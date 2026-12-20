@@ -19,7 +19,7 @@ const browser = await chromium.launch({headless:true});
 try {
   const page = await browser.newPage();
   const errors = [];
-  page.on('pageerror',e=>errors.push(e.message));
+  page.on('pageerror',e=>errors.push(e.stack||e.message));
   await page.addInitScript(() => {
     class MockWebSocket {
       static OPEN=1; static CONNECTING=0; static CLOSING=2; static CLOSED=3;
@@ -61,6 +61,9 @@ try {
   await page.locator('#buyerLabelName').fill('Alpha Whale');
   await page.locator('#saveBuyerLabel').click();
   await page.waitForFunction(()=>document.querySelector('#buyerRows')?.innerText.includes('Alpha Whale') && document.querySelector('#holderOwnerRows')?.innerText.includes('Alpha Whale'));
+  await page.setViewportSize({width:390,height:844});
+  const buyerBounds=await page.locator('#buyerTracker').evaluate(el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right}});
+  assert.ok(buyerBounds.left>=0 && buyerBounds.right<=390, 'Buyer tracker should fit an iPhone-width viewport');
   const scenarios=[['organic','No configured warning fired'],['wash','High turnover / thin pool'],['whale','Top account concentration'],['selloff','Liquidity down 68%'],['unknown','Need more data']];
   for (const [value,expected] of scenarios) {
     await page.locator('#scenarioPick').selectOption(value);
