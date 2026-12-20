@@ -20,7 +20,7 @@ for (const feature of [
   'function pumpFeeSplit',
   'function feeEstimate',
   'function flowCheck',
-  'volume1h:Number(volume.h1)',
+  'volume1h:volume.h1==null?null:Number(volume.h1)',
   'pump.fun/docs/fees',
   'Tracked est. fees · 1h'
 ]) assert.ok(html.includes(feature), 'Missing expected feature: ' + feature);
