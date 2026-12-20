@@ -10,7 +10,7 @@ const appScript = html.slice(start + 8, end);
 new vm.Script(appScript, { filename: 'index.html:inline-script' });
 const sw = readFileSync('sw.js', 'utf8');
 new vm.Script(sw, { filename: 'sw.js' });
-assert.ok(sw.includes('sol-scout-elite-v24'), 'Service worker cache version must be refreshed with app changes');
+assert.ok(sw.includes('sol-scout-elite-v25'), 'Service worker cache version must be refreshed with app changes');
 assert.ok(sw.includes('self.skipWaiting()'), 'Updated service worker should activate without waiting for all tabs to close');
 assert.ok(/caches\.delete\(/.test(sw), 'Old service worker caches should be cleaned up');
 for (const feature of [
@@ -93,6 +93,12 @@ for (const feature of [
   'Save RPC endpoint',
   'getTokenLargestAccounts',
   'ss_rpc_endpoint',
+  'api.jup.ag/tokens/v2/search',
+  'function runJupiterCheck',
+  'function renderJupiterResult',
+  'Jupiter identity check',
+  'largestResult.error',
+  'Organic Score',
   'Green means the theme is clearly described',
   'coinXSearch',
   '.narrative-peek.is-open .narrative-pop',
