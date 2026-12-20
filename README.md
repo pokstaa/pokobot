@@ -13,7 +13,8 @@ Open the GitHub Pages URL after Pages is enabled with **GitHub Actions** as the 
 - Session launch radar, migration view, watchlist, CSV export and local browser persistence.
 - Volume & fee lens: tracked 1h volume plus modelled Pump.fun pool-fee estimates split into creator, protocol and LP shares where the venue and fee tier can be identified.
 - Flow heuristics for high turnover against liquidity, repeat-trade patterns, buy/sell imbalance and low reported buyer/seller counts where provider data includes them.
-- Basic narrative tagging and session-based launch heat.
+- Basic narrative tagging with 5-minute acceleration/cooling compared with the prior 5-minute window, plus session-based launch heat.
+- Source-provided launch-wallet display and one-tap tracking from token details; the launch wallet is a lead for investigation, not automatically verified beneficial-owner identity.
 - Optional PumpPortal API-key support for metered token/account trade subscriptions; tracked wallet subscriptions are opt-in.
 - Opt-in trade parsing and same-token co-buy clustering from subscribed PumpPortal wallet/token trade streams; this is a coordination hint, not proof of common ownership.
 - Funding Link Lab: on-demand comparison of up to 18 recent successful transactions per tracked wallet, looking for repeated direct SOL transfer sources. It does not trace intermediary hops, exchange withdrawals, token transfers or complete histories.
