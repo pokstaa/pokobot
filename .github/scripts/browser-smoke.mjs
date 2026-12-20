@@ -92,7 +92,7 @@ try {
   await page.locator('#testSources').click();
   await page.waitForFunction(()=>document.querySelector('#sourceTestResult')?.innerText.includes('Solana RPC: reachable'));
   await page.waitForFunction(()=>document.querySelector('#sourceTestResult')?.innerText.includes('Holder-account RPC method: supported'));
-  assert.ok(await page.locator('#holderRpcHealth').innerText().then(t=>t.includes('supported')),'Holder-account RPC capability should be reported separately');
+  assert.ok(await page.locator('#holderRpcHealth').innerText().then(t=>t.includes('Supported')),'Holder-account RPC capability should be reported separately');
   await page.locator('#rpcEndpointInput').fill('ftp://not-an-rpc.example');
   await page.locator('#saveRpcEndpoint').click();
   assert.ok((await page.locator('#rpcEndpointStatus').innerText()).includes('not saved'),'Unsafe RPC protocols should be rejected');
