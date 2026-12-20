@@ -86,6 +86,17 @@ try {
   await page.waitForFunction(()=>document.querySelector('#breakEvenResult')?.innerText.includes('Estimated break-even price move'));
   await page.locator('#testSources').click();
   await page.waitForFunction(()=>document.querySelector('#sourceTestResult')?.innerText.includes('Solana RPC: reachable'));
+  await page.waitForFunction(()=>document.querySelector('#sourceTestResult')?.innerText.includes('Holder-account RPC method: supported'));
+  assert.ok(await page.locator('#holderRpcHealth').innerText().then(t=>t.includes('supported')),'Holder-account RPC capability should be reported separately');
+  await page.locator('#rpcEndpointInput').fill('ftp://not-an-rpc.example');
+  await page.locator('#saveRpcEndpoint').click();
+  assert.ok((await page.locator('#rpcEndpointStatus').innerText()).includes('not saved'),'Unsafe RPC protocols should be rejected');
+  await page.locator('#rpcEndpointInput').fill('https://rpc.example.test/?api-key=demo');
+  await page.locator('#saveRpcEndpoint').click();
+  assert.equal(await page.evaluate(()=>localStorage.getItem('ss_rpc_endpoint')),'https://rpc.example.test/?api-key=demo','Custom RPC URL should be stored locally');
+  await page.locator('#rpcEndpointInput').fill('');
+  await page.locator('#saveRpcEndpoint').click();
+  assert.equal(await page.evaluate(()=>localStorage.getItem('ss_rpc_endpoint')),null,'Clearing custom RPC should restore the default endpoint');
   await page.locator('#rbBankroll').fill('500');
   await page.locator('#runRiskBudget').click();
   await page.waitForFunction(()=>document.querySelector('#riskBudgetResult')?.innerText.includes('Illustrative position ceiling'));
