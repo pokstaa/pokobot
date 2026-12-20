@@ -134,3 +134,12 @@ Set `X_BEARER_TOKEN` to an X developer app bearer token with recent-search acces
 After deploying, copy the Worker HTTPS URL into the **Live X Intelligence** box in a coin detail and save it once on that device. The app sends only mint/name/ticker to your Worker. Bearer tokens and OpenAI keys remain in Cloudflare Worker secrets and are never stored in browser local storage or this repository. The Worker restricts browser CORS to the official SOL SCOUT ELITE Pages origin. X API access and OpenAI API usage may require paid plans and incur charges; no X scan is claimed until the Worker returns real posts. The browser caches each coin's result for 60 seconds to reduce repeat requests.
 
 If you do not configure the Worker and secrets, the app continues to show token artwork and metadata-based narrative clues, but the real X post and AI analysis panel stays unavailable rather than fabricating results.
+
+
+## v30: token artwork + real X AI research
+
+The launch list uses the actual token image as its primary visual, sourced from PumpPortal metadata JSON (the launch `uri`) or GeckoTerminal token image attributes. Metadata requests run through a three-request queue; IPFS and Arweave URIs are converted to HTTPS gateways. Failed/missing images use a neutral initial tile rather than a made-up logo.
+
+The per-token **X Intel** action calls a private Cloudflare Worker. It searches X API v2 recent posts for the exact mint, project name and ticker, returns real post text, post URLs, timestamps, engagement counts and expanded public author metrics, then optionally sends that evidence to the OpenAI Responses API for a concise narrative/momentum/risk summary. The client caches results for 60 seconds and spaces scans by 2.5 seconds. Recent Search covers only the last seven days; it is not a full historical archive. The model must not treat follower counts or verified badges as proof of authenticity, and the sample is not a buy/sell recommendation.
+
+The Worker source and Wrangler config are in `workers/x-intel`. Deploy it and set `X_BEARER_TOKEN` and `OPENAI_API_KEY` as Cloudflare Worker secrets; optionally set `AI_MODEL`. Then save the Worker HTTPS URL in a token's Live X Intelligence panel. Never paste provider keys into the public app or commit them to GitHub. X developer access and OpenAI API usage can incur charges.
