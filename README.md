@@ -62,8 +62,16 @@ In **Source health & diagnostics**, users can optionally save a custom HTTPS Sol
 
 Reference: [Solana `getTokenLargestAccounts` documentation](https://solana.com/developers/docs/rpc/http/gettokenlargestaccounts).
 
+## Independent Jupiter token intelligence
+
+Token detail includes an on-demand exact-mint lookup through Jupiter's Tokens API v2. It displays Jupiter verification status, Organic Score, mint/freeze authority audit fields, reported top-holder concentration, holder count and indexed liquidity/market cap. The request is made only when the user taps the button, cached in memory for 90 seconds, and throttled to respect keyless API limits. No Jupiter API key is stored or required for this basic lookup.
+
+Verification is a canonical identity signal, not an endorsement or a safety guarantee. Organic Score is Jupiter's model, not proof of organic trading. A missing token record or missing audit field remains unknown; it is not treated as a pass. API data can be delayed, rate-limited or unavailable.
+
+Reference: [Jupiter Tokens API v2](https://github.com/jup-ag/docs/blob/main/tokens/index.mdx).
+
 ## Pre-buy risk gate
-The browser-side pre-buy screen queries Solana RPC for mint/freeze authority flags, supply, largest token accounts and Token-2022 mint extension TLV entries, plus DexScreener for the largest indexed pool's liquidity, 1h volume and pool age. It flags active authorities, potentially restrictive extensions, concentrated token accounts, thin liquidity and extreme turnover. Token-2022 extension decoding is best-effort; malformed/unknown layouts remain unknown and need independent verification. These are risk prompts, not a probability-of-success score or guarantee. Largest token accounts are not verified beneficial owners. LP lock/burn, complete creator funding history, insider ownership and executable sell simulation are not verified. RPC and market data can be incomplete or stale.
+The browser-side pre-buy screen queries Solana RPC for mint/freeze authority flags, supply, largest token accounts and Token-2022 mint extension TLV entries, plus DexScreener for the largest indexed pool's liquidity, 1h volume and pool age. If the selected RPC blocks largest-account queries, holder fields remain unknown while the other checks continue. It flags active authorities, potentially restrictive extensions, concentrated token accounts, thin liquidity and extreme turnover. Token-2022 extension decoding is best-effort; malformed/unknown layouts remain unknown and need independent verification. These are risk prompts, not a probability-of-success score or guarantee. Largest token accounts are not verified beneficial owners. LP lock/burn, complete creator funding history, insider ownership and executable sell simulation are not verified. RPC and market data can be incomplete or stale.
 
 
 ## Red-team Scenario Lab
