@@ -27,7 +27,13 @@ for (const feature of [
   'function runExitCheck',
   '30% liquidity gone',
   '60% liquidity gone',
-  '80% liquidity gone'
+  '80% liquidity gone',
+  'Liquidity Fade Watchtower',
+  'async function refreshWatchtower',
+  'function runHolderShift',
+  'function runBreakEven',
+  'function runRiskBudget',
+  'ss_watch_snapshots'
 ]) assert.ok(html.includes(feature), 'Missing expected feature: ' + feature);
 assert.ok(!/sendTransaction|signTransaction|privateKey/i.test(appScript), 'Research app must not add wallet signing or trade execution');
 console.log('SOL SCOUT ELITE checks passed: inline JavaScript parses and core discovery/safety hooks are present.');
