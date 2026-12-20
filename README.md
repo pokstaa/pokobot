@@ -21,6 +21,8 @@ Open the GitHub Pages URL after Pages is enabled with **GitHub Actions** as the 
 - Browser-local wallet activity profiles persist observed buy/sell counts and token diversity between sessions; session panels also flag wallets trading across multiple tagged narratives and launch wallets associated with multiple launches. These are activity/relationship clues, not PnL, win-rate or proof of common ownership.
 - Largest token-account concentration check through Solana public RPC; highlights accounts at 4%+ of supply.
 - One-tap X search links; no unsupported scraping or claim of full X account-history coverage.
+- **Source health & diagnostics:** manually checks GeckoTerminal, DexScreener and Solana RPC reachability, reports latency and distinguishes an open PumpPortal socket from actual launch/trade events received. Provider reachability does not prove complete data coverage.
+- **Truthful feed states:** PumpPortal is labelled as connected/waiting until an actual event is received; a socket opening alone is no longer shown as a confirmed live event.
 
 ## Volume and fee methodology
 - `Volume 1h` is provider-reported pool volume, not independently verified organic volume. Wash trading, bots and self-trading can inflate reported volume.
@@ -43,7 +45,7 @@ Never paste a wallet seed phrase or private key. The optional PumpPortal API key
 2. Add transaction-history indexing for shared-funding and coordinated-exit analysis; live account-trade subscriptions alone cannot prove wallet clusters.
 3. Add X account/profile history only through an authorized X data provider or user-supplied feed.
 4. Enable GitHub Pages once in repository Settings → Pages with GitHub Actions as the source; the connected GitHub integration cannot create the Pages site when GitHub denies that permission.
-5. Perform browser/device testing and operational monitoring before calling the app production-grade.
+5. Perform real-device testing and operational monitoring before calling the app production-grade. Automated browser smoke tests use simulated provider responses and do not prove live provider reliability.
 
 ## Data sources
 - PumpPortal real-time API: https://pumpportal.fun/data-api/real-time/
@@ -80,3 +82,4 @@ All monitoring is browser-local and depends on public provider availability. It 
 
 ## Install on iPhone
 Once GitHub Pages is enabled and the site is published, open the website in Safari, tap **Share**, choose **Add to Home Screen**, then tap **Add**. SOL SCOUT ELITE runs as a browser-based progressive web app; it does not install from the App Store. Keep the page open for browser-local watchtower monitoring and live session signals. iOS may suspend background tabs, so this is not an always-on alert service.
+\n\n## Quality checks\nThe GitHub Actions quality workflow parses the application and service-worker JavaScript, checks for core risk/discovery safeguards, and runs a Playwright Chromium smoke test. The browser test simulates the PumpPortal stream and provider responses to verify UI behaviour, key calculators and source diagnostics; it is not a live-market integration test.\n
