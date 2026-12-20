@@ -44,6 +44,12 @@ try {
   assert.equal(await page.locator('h1').innerText(),'SOL SCOUT ELITE');
   await page.waitForFunction(()=>document.querySelector('#connection')?.textContent==='Connected · events received');
   await page.waitForFunction(()=>document.querySelector('#tokenRows')?.innerText.includes('SOL SCOUT TEST TOKEN'));
+  const scenarios=[['organic','No configured warning fired'],['wash','High turnover / thin pool'],['whale','Top account concentration'],['selloff','Liquidity down 68%'],['unknown','Need more data']];
+  for (const [value,expected] of scenarios) {
+    await page.locator('#scenarioPick').selectOption(value);
+    await page.locator('#runScenario').click();
+    await page.waitForFunction((needle)=>document.querySelector('#scenarioResult')?.innerText.includes(needle),expected);
+  }
   await page.locator('#beTarget').fill('20');
   await page.locator('#runBreakEven').click();
   await page.waitForFunction(()=>document.querySelector('#breakEvenResult')?.innerText.includes('Estimated break-even price move'));
