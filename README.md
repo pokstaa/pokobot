@@ -11,7 +11,7 @@ Open the GitHub Pages URL after enabling Pages (Settings → Pages → Deploy fr
 - Session launch radar, migration view, watchlist, CSV export and local browser persistence.
 - Basic narrative tagging and session-based launch heat.
 - Optional PumpPortal API-key support for metered token/account trade subscriptions; tracked wallet subscriptions are opt-in.
-- Repeated co-buy monitoring is a planned extension; shared-funder attribution is not claimed by this browser-only release.
+- Opt-in trade parsing and same-token co-buy clustering from subscribed PumpPortal wallet/token trade streams; this is a coordination hint, not proof of common ownership or shared funding.
 - Largest token-account concentration check through Solana public RPC; highlights accounts at 4%+ of supply.
 - One-tap X search links; no unsupported scraping or claim of full X account-history coverage.
 
