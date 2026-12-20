@@ -17,7 +17,7 @@ for (const feature of [
   'subscribeMigration',
   'discoverySource',
   'api.rugcheck.xyz/v1/tokens/',
-  'function pumpFeeRate',
+  'function pumpFeeSplit',
   'function feeEstimate',
   'function flowCheck',
   'volume1h:Number(volume.h1)',
