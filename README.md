@@ -11,11 +11,19 @@ Open the GitHub Pages URL after Pages is enabled with **GitHub Actions** as the 
 - On-demand RugCheck summary report for a token mint; third-party risk signals can be incomplete.
 - DexScreener token-pair enrichment for observed mints: market cap/FDV, liquidity, volume, transactions and pool link.
 - Session launch radar, migration view, watchlist, CSV export and local browser persistence.
+- Volume & fee lens: tracked 1h volume plus modelled Pump.fun pool-fee estimates where the venue and fee tier can be identified.
+- Flow heuristics for high turnover against liquidity, repeat-trade patterns, buy/sell imbalance and low reported buyer/seller counts where provider data includes them.
 - Basic narrative tagging and session-based launch heat.
 - Optional PumpPortal API-key support for metered token/account trade subscriptions; tracked wallet subscriptions are opt-in.
 - Opt-in trade parsing and same-token co-buy clustering from subscribed PumpPortal wallet/token trade streams; this is a coordination hint, not proof of common ownership or shared funding.
 - Largest token-account concentration check through Solana public RPC; highlights accounts at 4%+ of supply.
 - One-tap X search links; no unsupported scraping or claim of full X account-history coverage.
+
+## Volume and fee methodology
+- `Volume 1h` is provider-reported pool volume, not independently verified organic volume. Wash trading, bots and self-trading can inflate reported volume.
+- `Estimated pool fees 1h` = provider-reported 1h volume × the published Pump.fun pool fee rate, only where the venue and tier are identifiable. Bonding-curve estimate uses the published 1.25% total rate. PumpSwap canonical SOL/USDC pools use the published market-cap tiers.
+- Estimates are not observed fee receipts. They exclude Pump.fun's app-only platform fee, Block0 fee, network/priority fees, custom-pair and unknown DEX fee schedules, routing variations, and any waivers. The Pump.fun schedule can change; verify it at https://pump.fun/docs/fees.
+- Low estimated fees are not a rug signal. They may simply reflect low reported volume, a lower published tier, or a pool whose fee schedule is unknown. Flow flags are screening prompts, never proof of manipulation or safety.
 
 ## Important limitations
 - PumpPortal covers Pump.fun launches/migrations. GeckoTerminal adds indexed Solana DEX pools, but no public indexer guarantees every pool or instant discovery; its public API is cached and rate-limited.
@@ -27,12 +35,11 @@ Open the GitHub Pages URL after Pages is enabled with **GitHub Actions** as the 
 ## Security
 Never paste a wallet seed phrase or private key. The optional PumpPortal API key is held only in the page's in-memory input and is not written to local storage or sent to this repository. Use a dedicated low-balance wallet if you choose to use metered PumpPortal streams.
 
-## Roadmap
-1. Broaden Solana discovery beyond Pump.fun using a reliable indexed new-pair source.
-2. Add robust trade event aggregation and repeated co-buy cluster evidence with explicit data provenance.
-3. Add creator/wallet reputation history with durable, source-backed evidence.
-4. Add X monitoring through an authorized provider or user-supplied feeds, respecting API limits.
-5. Add automated tests and a backend for persistent, cross-device monitoring.
+## Remaining production work
+1. Add a hosted backend for reliable always-on monitoring, persistent wallet reputation and cross-device sync.
+2. Add transaction-history indexing for shared-funding and coordinated-exit analysis; live account-trade subscriptions alone cannot prove wallet clusters.
+3. Add X account/profile history only through an authorized X data provider or user-supplied feed.
+4. Perform browser/device testing and operational monitoring before calling the app production-grade.
 
 ## Data sources
 - PumpPortal real-time API: https://pumpportal.fun/data-api/real-time/
