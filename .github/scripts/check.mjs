@@ -119,7 +119,7 @@ for (const feature of [
   'Jupiter identity check',
   'largestResult.error',
   'Organic Score',
-  'Green means the theme is clearly described',
+  'This is name/metadata analysis',
   'coinXSearch',
   '.narrative-peek.is-open .narrative-pop',
   'Search this coin on X',
