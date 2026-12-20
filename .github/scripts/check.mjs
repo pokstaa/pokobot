@@ -67,7 +67,7 @@ for (const feature of [
   'function runScenario',
   'High turnover / thin pool',
   'Top account concentration',
-  'Liquidity down '+68+'%',
+  'liquidityDrop:68',
   'Missing / stale provider data',
 ]) assert.ok(html.includes(feature), 'Missing expected feature: ' + feature);
 assert.ok(!/sendTransaction|signTransaction|privateKey/i.test(appScript), 'Research app must not add wallet signing or trade execution');
