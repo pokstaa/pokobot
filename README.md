@@ -58,6 +58,9 @@ Never paste a wallet seed phrase or private key. The optional PumpPortal API key
 The browser-side pre-buy screen queries Solana RPC for mint/freeze authority flags, supply, largest token accounts and Token-2022 mint extension TLV entries, plus DexScreener for the largest indexed pool's liquidity, 1h volume and pool age. It flags active authorities, potentially restrictive extensions, concentrated token accounts, thin liquidity and extreme turnover. Token-2022 extension decoding is best-effort; malformed/unknown layouts remain unknown and need independent verification. These are risk prompts, not a probability-of-success score or guarantee. Largest token accounts are not verified beneficial owners. LP lock/burn, complete creator funding history, insider ownership and executable sell simulation are not verified. RPC and market data can be incomplete or stale.
 
 
+## Red-team Scenario Lab
+The dashboard includes a deterministic scenario bench that feeds synthetic balanced flow, thin-pool/high-turnover repeat trading, concentrated-holder/fragile-exit, sell-pressure/liquidity-fade, and missing-data cases through the app's flow heuristics. It is intended for training and regression checks, not for scoring real tokens. Scenarios are deliberately synthetic; passing them does not establish detection accuracy on live markets.
+
 ## Exit Reality Check
 The dashboard includes a hypothetical position-size stress test against the largest indexed pool. It models approximate price impact under current reported liquidity and scenarios where available liquidity falls by 30%, 60%, or 80%. It uses a simplified constant-product assumption based on half the reported total liquidity as one-sided depth. This is not a live quote, sellability test, execution simulation, or guarantee; concentrated-liquidity pools, routing, transfer taxes, fees, other traders and stale data can make actual exits materially different.
 
