@@ -38,6 +38,7 @@ try {
       if(u.includes('geckoterminal.com')) return new Response(JSON.stringify({data:[],included:[]}),{status:200,headers:{'content-type':'application/json'}});
       if(u.includes('token-pairs/v1/solana/')) return new Response(JSON.stringify([{pairAddress:'TESTPAIR123',dexId:'raydium',liquidity:{usd:25000}}]),{status:200,headers:{'content-type':'application/json'}});
       if(u.includes('dexscreener.com')) return new Response('[]',{status:200,headers:{'content-type':'application/json'}});
+      if(u.includes('api.jup.ag/tokens/v2/search')) return new Response(JSON.stringify([{id:'So11111111111111111111111111111111111111112',name:'SOL SCOUT TEST TOKEN',symbol:'SST',isVerified:false,organicScore:72,organicScoreLabel:'high',audit:{mintAuthorityDisabled:true,freezeAuthorityDisabled:true,topHoldersPercentage:12.5},holderCount:1000,liquidity:50000,mcap:100000}]),{status:200,headers:{'content-type':'application/json'}});
       if(u.includes('api.mainnet-beta.solana.com')) {const body=options.body?JSON.parse(options.body):{};let result='ok';if(body.method==='getTokenSupply')result={value:{amount:'1000000000',decimals:6,uiAmount:1000,uiAmountString:'1000'}};if(body.method==='getTokenLargestAccounts')result={value:[{address:'TokenAccount111111111111111111111111111111',amount:'100000000',uiAmount:100}]};if(body.method==='getMultipleAccounts')result={value:[{data:{parsed:{info:{owner:'11111111111111111111111111111111'}}}}]};return new Response(JSON.stringify({jsonrpc:'2.0',id:1,result}),{status:200,headers:{'content-type':'application/json'}})}
       return new Response('{}',{status:200,headers:{'content-type':'application/json'}});
     };
@@ -61,6 +62,10 @@ try {
 
   await page.locator('#tokenRows [data-open-mint]').first().click();
   await page.waitForSelector('#detail:not(.hidden)');
+  await page.locator('#jupiterCheck').click();
+  await page.waitForFunction(()=>document.querySelector('#jupiterResult')?.innerText.includes('Organic Score'));
+  assert.ok((await page.locator('#jupiterResult').innerText()).includes('12.50%'),'Jupiter holder concentration should render');
+  assert.ok((await page.locator('#jupiterResult').innerText()).includes('NOT JUPITER VERIFIED'),'Jupiter verification status should render explicitly');
   await page.waitForFunction(()=>document.querySelector('#tokenChart iframe')?.getAttribute('src')?.includes('TESTPAIR123'));
   assert.ok((await page.locator('#chartStatus').innerText()).includes('raydium'), 'Selected token should show its chart venue');
   await page.waitForFunction(()=>document.querySelector('#buyerRows')?.innerText.includes('2.5000%'));
