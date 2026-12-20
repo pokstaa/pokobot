@@ -63,7 +63,8 @@ try {
   await page.waitForFunction(()=>document.querySelector('#buyerRows')?.innerText.includes('Alpha Whale') && document.querySelector('#holderOwnerRows')?.innerText.includes('Alpha Whale'));
   await page.setViewportSize({width:390,height:844});
   const buyerBounds=await page.locator('#buyerTracker').evaluate(el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right}});
-  assert.ok(buyerBounds.left>=0 && buyerBounds.right<=390, 'Buyer tracker should fit an iPhone-width viewport');
+  const mobileViewport=await page.evaluate(()=>({width:document.documentElement.clientWidth,body:document.body.scrollWidth,document:document.documentElement.scrollWidth}));
+  assert.ok(buyerBounds.left>=0 && buyerBounds.right<=390, 'Buyer tracker should fit an iPhone-width viewport: '+JSON.stringify({buyerBounds,mobileViewport}));
   const scenarios=[['organic','No configured warning fired'],['wash','High turnover / thin pool'],['whale','Top account concentration'],['selloff','Liquidity down 68%'],['unknown','Need more data']];
   for (const [value,expected] of scenarios) {
     await page.locator('#scenarioPick').selectOption(value);
