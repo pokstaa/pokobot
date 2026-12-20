@@ -80,7 +80,7 @@ for (const feature of [
   'function renderBuyerTracker(mint)',
   'async function refreshHolderOwners(mint,force=false)',
   'function narrativeInfo(t)',
-  'QUICK NARRATIVE',
+  'RAPID NARRATIVE BRIEF',
   'coinIntelDesk',
   'coinNarrativeSummary',
   'coinNarrativeGrade',
