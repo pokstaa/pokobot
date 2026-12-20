@@ -9,6 +9,8 @@ assert.ok(start >= 0 && end > start, 'index.html must contain the application sc
 const appScript = html.slice(start + 8, end);
 new vm.Script(appScript, { filename: 'index.html:inline-script' });
 const sw = readFileSync('sw.js', 'utf8');
+const xWorker = readFileSync('workers/x-intel/src/index.js', 'utf8');
+for (const required of ['api.x.com/2/tweets/search/recent','api.openai.com/v1/responses','X_BEARER_TOKEN','OPENAI_API_KEY','public_metrics','searchWindow']) assert.ok(xWorker.includes(required), 'X Intel Worker missing: ' + required);
 new vm.Script(sw, { filename: 'sw.js' });
 assert.ok(sw.includes('sol-scout-elite-v30'), 'Service worker cache version must be refreshed with app changes');
 assert.ok(sw.includes('self.skipWaiting()'), 'Updated service worker should activate without waiting for all tabs to close');
