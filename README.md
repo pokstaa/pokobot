@@ -7,7 +7,7 @@ Open the GitHub Pages URL after Pages is enabled with **GitHub Actions** as the 
 
 ## Included
 - Live PumpPortal `subscribeNewToken` and `subscribeMigration` streams for Pump.fun launches/migrations.
-- GeckoTerminal Solana `new_pools` polling (about once per minute) to discover indexed pools across supported Solana DEXs, with base-token metadata, pool address, liquidity, FDV/market cap and volume where provided.
+- GeckoTerminal Solana `new_pools` polling (about every 25 seconds, with a manual refresh) to discover indexed pools across supported Solana DEXs, with base-token metadata, pool address, liquidity, FDV/market cap and volume where provided.
 - On-demand RugCheck summary report for a token mint; third-party risk signals can be incomplete.
 - DexScreener token-pair enrichment for observed mints: market cap/FDV, liquidity, volume, transactions and pool link.
 - Session launch radar, migration view, watchlist, CSV export and local browser persistence.
@@ -19,7 +19,8 @@ Open the GitHub Pages URL after Pages is enabled with **GitHub Actions** as the 
 - Opt-in trade parsing and same-token co-buy clustering from subscribed PumpPortal wallet/token trade streams; this is a coordination hint, not proof of common ownership.
 - Funding Link Lab: on-demand comparison of up to 10 recent successful transactions per tracked wallet, looking for repeated direct SOL transfer sources. It does not trace intermediary hops, exchange withdrawals, token transfers or complete histories.
 - Browser-local wallet activity profiles persist observed buy/sell counts and token diversity between sessions; session panels also flag wallets trading across multiple tagged narratives and launch wallets associated with multiple launches. These are activity/relationship clues, not PnL, win-rate or proof of common ownership.
-- Largest token-account concentration check through Solana public RPC; highlights accounts at 4%+ of supply.
+- Largest token-account concentration check through Solana public RPC; highlights accounts at 4%+ of supply and summarises the largest returned owner groups. This sample is not a complete holder census.
+- Per-token narrative preview: desktop hover/focus and mobile tap reveal a compact theme brief, evidence grade and direct X search link. The theme grade is metadata keyword heuristics, not AI fact-checking or a safety signal.
 - One-tap X search links; no unsupported scraping or claim of full X account-history coverage.
 - **Source health & diagnostics:** manually checks GeckoTerminal, DexScreener and Solana RPC reachability, reports latency and distinguishes an open PumpPortal socket from actual launch/trade events received. Provider reachability does not prove complete data coverage.
 - **Truthful feed states:** PumpPortal is labelled as connected/waiting until an actual event is received; a socket opening alone is no longer shown as a confirmed live event.
@@ -44,8 +45,7 @@ Never paste a wallet seed phrase or private key. The optional PumpPortal API key
 1. Add a hosted backend for reliable always-on monitoring, persistent wallet reputation and cross-device sync.
 2. Add transaction-history indexing for shared-funding and coordinated-exit analysis; live account-trade subscriptions alone cannot prove wallet clusters.
 3. Add X account/profile history only through an authorized X data provider or user-supplied feed.
-4. Enable GitHub Pages once in repository Settings → Pages with GitHub Actions as the source; the connected GitHub integration cannot create the Pages site when GitHub denies that permission.
-5. Perform real-device testing and operational monitoring before calling the app production-grade. Automated browser smoke tests use simulated provider responses and do not prove live provider reliability.
+4. Perform real-device testing and operational monitoring before calling the app production-grade. GitHub Pages deployment is configured and the latest workflow has deployed successfully. Automated browser smoke tests use simulated provider responses and do not prove live provider reliability.
 
 ## Data sources
 - PumpPortal real-time API: https://pumpportal.fun/data-api/real-time/
