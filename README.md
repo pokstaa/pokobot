@@ -35,7 +35,7 @@ Open the GitHub Pages URL after Pages is enabled with **GitHub Actions** as the 
 - PumpPortal covers Pump.fun launches/migrations. GeckoTerminal adds indexed Solana DEX pools, but no public indexer guarantees every pool or instant discovery; its public API is cached and rate-limited.
 - PumpPortal says new-token and migration streams are free. Token/account trade streams require an API key and are metered; read https://pumpportal.fun/fees/ before enabling them.
 - DexScreener data may be missing for brand-new tokens until a pool is indexed. Market cap/FDV and liquidity are provider-derived and can be null.
-- The holder check lists largest token accounts, not beneficial owners. LP, escrow and program accounts may be included. Public RPC may rate-limit.
+- The holder check lists up to 20 largest token accounts, not beneficial owners. LP, escrow and program accounts may be included. The default public Solana RPC currently documents this method as disabled; configure a compatible custom RPC endpoint in the app for holder scans.
 - This is research software, not a trading bot or investment advice. No wallet connection, private key, signing, or trade execution is included.
 
 ## Security
@@ -53,6 +53,14 @@ Never paste a wallet seed phrase or private key. The optional PumpPortal API key
 - DexScreener API: https://docs.dexscreener.com/api/reference
 - Solana JSON-RPC: https://solana.com/docs/rpc/http\n- GeckoTerminal API: https://api.geckoterminal.com/docs/index.html\n- RugCheck: https://rugcheck.xyz/
 
+
+## Solana RPC provider configuration
+
+The default Solana public mainnet RPC may respond to `getTokenLargestAccounts` with HTTP 429 rather than returning holder accounts. Solana's current RPC documentation explicitly notes that this method is disabled on the public mainnet, devnet and testnet endpoints. General RPC health therefore does not mean holder scanning is supported.
+
+In **Source health & diagnostics**, users can optionally save a custom HTTPS Solana RPC endpoint. The app tests general RPC health and `getTokenLargestAccounts` support separately, because holder concentration, holder shift and related pre-buy checks need that specific method. A provider URL is stored only in the current browser's local storage; the selected RPC provider receives requests and may see the API key embedded in the URL. Never share the URL publicly. Clearing the field restores the default endpoint. Use a provider that explicitly supports the required method and review its rate limits and terms.
+
+Reference: [Solana `getTokenLargestAccounts` documentation](https://solana.com/developers/docs/rpc/http/gettokenlargestaccounts).
 
 ## Pre-buy risk gate
 The browser-side pre-buy screen queries Solana RPC for mint/freeze authority flags, supply, largest token accounts and Token-2022 mint extension TLV entries, plus DexScreener for the largest indexed pool's liquidity, 1h volume and pool age. It flags active authorities, potentially restrictive extensions, concentrated token accounts, thin liquidity and extreme turnover. Token-2022 extension decoding is best-effort; malformed/unknown layouts remain unknown and need independent verification. These are risk prompts, not a probability-of-success score or guarantee. Largest token accounts are not verified beneficial owners. LP lock/burn, complete creator funding history, insider ownership and executable sell simulation are not verified. RPC and market data can be incomplete or stale.
