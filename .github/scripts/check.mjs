@@ -10,7 +10,7 @@ const appScript = html.slice(start + 8, end);
 new vm.Script(appScript, { filename: 'index.html:inline-script' });
 const sw = readFileSync('sw.js', 'utf8');
 new vm.Script(sw, { filename: 'sw.js' });
-assert.ok(sw.includes('sol-scout-elite-v20'), 'Service worker cache version must be refreshed with app changes');
+assert.ok(sw.includes('sol-scout-elite-v21'), 'Service worker cache version must be refreshed with app changes');
 assert.ok(sw.includes('self.skipWaiting()'), 'Updated service worker should activate without waiting for all tabs to close');
 assert.ok(/caches\.delete\(/.test(sw), 'Old service worker caches should be cleaned up');
 for (const feature of [
@@ -81,6 +81,10 @@ for (const feature of [
   'async function refreshHolderOwners(mint,force=false)',
   'function narrativeInfo(t)',
   'QUICK NARRATIVE',
+  'coinIntelDesk',
+  'coinNarrativeSummary',
+  'coinXSearch',
+  '.narrative-peek.is-open .narrative-pop',
   'Search this coin on X',
   '.narrative-peek:hover .narrative-pop',
   'getMultipleAccounts',
