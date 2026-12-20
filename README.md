@@ -69,3 +69,10 @@ The Funding Link Lab compares a bounded recent transaction window for the wallet
 - **Round-trip Break-even Calculator:** estimates the gross price move needed to offset user-entered buy/sell fees and slippage. Network/priority fees and route-specific mechanics are not included.
 - **Position Risk Budget:** calculates an illustrative position ceiling from a bankroll, planned loss budget and assumed adverse move. It cannot protect against gaps, failed sells or total loss.
 All monitoring is browser-local and depends on public provider availability. It is not an investment recommendation, sellability guarantee or win-rate claim.
+
+
+## Local data and mobile workflow
+- Token details include one-tap actions to run the pre-buy risk gate, check 4%+ holder accounts, and open X searches for the token/mint.
+- Browser-local JSON is loaded defensively: malformed or unexpected saved values fall back to empty defaults instead of preventing the dashboard from starting.
+- **Reset local data** clears all SOL SCOUT ELITE `ss_` browser storage, including tracked wallets, activity profiles, watchlists, holder snapshots and funding scan results. This reset affects only the current browser/device; it does not delete on-chain data or any repository content.
+- The service worker cache is versioned so new releases replace older cached app files when deployment is available.
