@@ -49,6 +49,11 @@ try {
   assert.equal(await page.locator('h1').innerText(),'SOL SCOUT ELITE');
   await page.waitForFunction(()=>document.querySelector('#connection')?.textContent==='Connected · events received');
   await page.waitForFunction(()=>document.querySelector('#tokenRows')?.innerText.includes('SOL SCOUT TEST TOKEN'));
+  await page.waitForFunction(()=>document.querySelector('#blackboxRows')?.innerText.includes('SOL SCOUT TEST TOKEN'));
+  assert.equal(await page.locator('#bbCount').innerText(),'1','New launch should be recorded in the local opportunity black box');
+  await page.locator('#bbRefresh').click();
+  await page.waitForFunction(()=>document.querySelector('#blackboxRows')?.innerText.includes('Baseline Token price'));
+  assert.ok((await page.locator('#bbStatus').innerText()).includes('Updated 1 records'),'Black box should sample the token market data');
   const narrativeButton=page.locator('#tokenRows .narrative-trigger').first();
   assert.equal(await page.locator('#tokenRows .narrative-trigger a').count(),0,'X link must not be nested inside a button');
   await narrativeButton.click();
