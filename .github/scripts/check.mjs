@@ -22,7 +22,12 @@ for (const feature of [
   'function flowCheck',
   'volume1h:volume.h1==null?null:Number(volume.h1)',
   'pump.fun/docs/fees',
-  'Tracked est. fees · 1h'
+  'Tracked est. fees · 1h',
+  'Exit Reality Check',
+  'function runExitCheck',
+  '30% liquidity gone',
+  '60% liquidity gone',
+  '80% liquidity gone'
 ]) assert.ok(html.includes(feature), 'Missing expected feature: ' + feature);
 assert.ok(!/sendTransaction|signTransaction|privateKey/i.test(appScript), 'Research app must not add wallet signing or trade execution');
 console.log('SOL SCOUT ELITE checks passed: inline JavaScript parses and core discovery/safety hooks are present.');
