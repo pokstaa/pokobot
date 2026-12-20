@@ -18,7 +18,7 @@ Open the GitHub Pages URL after Pages is enabled with **GitHub Actions** as the 
 - Optional PumpPortal API-key support for metered token/account trade subscriptions; tracked wallet subscriptions are opt-in.
 - Opt-in trade parsing and same-token co-buy clustering from subscribed PumpPortal wallet/token trade streams; this is a coordination hint, not proof of common ownership.
 - Funding Link Lab: on-demand comparison of up to 18 recent successful transactions per tracked wallet, looking for repeated direct SOL transfer sources. It does not trace intermediary hops, exchange withdrawals, token transfers or complete histories.
-- Browser-local wallet activity profiles persist observed buy/sell counts and token diversity between sessions. These are activity records, not PnL, win-rate or reputation claims.
+- Browser-local wallet activity profiles persist observed buy/sell counts and token diversity between sessions; session panels also flag wallets trading across multiple tagged narratives and launch wallets associated with multiple launches. These are activity/relationship clues, not PnL, win-rate or proof of common ownership.
 - Largest token-account concentration check through Solana public RPC; highlights accounts at 4%+ of supply.
 - One-tap X search links; no unsupported scraping or claim of full X account-history coverage.
 
