@@ -27,7 +27,7 @@ try {
       constructor(url){this.url=url;this.readyState=0;setTimeout(()=>{this.readyState=1;this.onopen?.()},0)}
       send(raw){
         let msg; try{msg=JSON.parse(raw)}catch{return}
-        if(msg.method==='subscribeNewToken') setTimeout(()=>this.onmessage?.({data:JSON.stringify({txType:'create',mint:'So11111111111111111111111111111111111111112',name:'SOL SCOUT TEST TOKEN',symbol:'SST',traderPublicKey:'11111111111111111111111111111111'})}),5);
+        if(msg.method==='subscribeNewToken') setTimeout(()=>this.onmessage?.({data:JSON.stringify({txType:'create',mint:'So11111111111111111111111111111111111111112',name:'SOL SCOUT TEST TOKEN',symbol:'SST',uri:'https://metadata.test/token.json',traderPublicKey:'11111111111111111111111111111111'})}),5);
         if(msg.method==='subscribeTokenTrade') setTimeout(()=>this.onmessage?.({data:JSON.stringify({txType:'buy',mint:msg.keys[0],traderPublicKey:'11111111111111111111111111111111',tokenAmount:25,solAmount:1.25,signature:'TESTBUY123'})}),5);
       }
       close(){this.readyState=3;this.onclose?.()}
@@ -35,6 +35,7 @@ try {
     window.WebSocket=MockWebSocket;
     window.fetch=async (url,options={})=>{
       const u=String(url);
+      if(u.includes('metadata.test/token.json')) return new Response(JSON.stringify({image:'https://images.test/sol-scout.png',description:'An AI agent research token with autonomous data tools and on-chain analytics.'}),{status:200,headers:{'content-type':'application/json'}});
       if(u.includes('geckoterminal.com')) return new Response(JSON.stringify({data:[],included:[]}),{status:200,headers:{'content-type':'application/json'}});
       if(u.includes('token-pairs/v1/solana/')) {const mint=decodeURIComponent(u.split('/').pop());return new Response(JSON.stringify([{pairAddress:'TESTPAIR123',dexId:'raydium',baseToken:{address:mint,name:'SOL SCOUT TEST TOKEN',symbol:'SST'},priceUsd:'0.00001',liquidity:{usd:25000}}]),{status:200,headers:{'content-type':'application/json'}})}
       if(u.includes('dexscreener.com')) return new Response('[]',{status:200,headers:{'content-type':'application/json'}});
@@ -50,6 +51,8 @@ try {
   await page.waitForFunction(()=>document.querySelector('#connection')?.textContent==='Connected · events received');
   await page.waitForFunction(()=>document.querySelector('#tokenRows')?.innerText.includes('SOL SCOUT TEST TOKEN'));
   await page.waitForFunction(()=>document.querySelector('#tokenRows')?.innerText.includes('$SST') && document.querySelector('#tokenRows')?.innerText.includes('raydium'));
+  await page.waitForFunction(()=>document.querySelector('#tokenRows img.token-avatar')?.getAttribute('src')==='https://images.test/sol-scout.png');
+  assert.ok(await page.locator('#tokenRows .token-avatar').count()>=1,'Launch row should prioritize the actual token artwork');
   assert.ok(await page.locator('#tokenRows .x-fast').count()>=1,'Launch rows should expose a one-tap X narrative search');
   assert.ok((await page.locator('#dexQueueStatus').innerText()).includes('Pair fast lane'),'Dex pair queue status should be visible');
   await page.waitForFunction(()=>document.querySelector('#blackboxRows')?.innerText.includes('SOL SCOUT TEST TOKEN'));
