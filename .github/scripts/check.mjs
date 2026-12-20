@@ -10,7 +10,7 @@ const appScript = html.slice(start + 8, end);
 new vm.Script(appScript, { filename: 'index.html:inline-script' });
 const sw = readFileSync('sw.js', 'utf8');
 new vm.Script(sw, { filename: 'sw.js' });
-assert.ok(sw.includes('sol-scout-elite-v27'), 'Service worker cache version must be refreshed with app changes');
+assert.ok(sw.includes('sol-scout-elite-v28'), 'Service worker cache version must be refreshed with app changes');
 assert.ok(sw.includes('self.skipWaiting()'), 'Updated service worker should activate without waiting for all tabs to close');
 assert.ok(/caches\.delete\(/.test(sw), 'Old service worker caches should be cleaned up');
 for (const feature of [
@@ -99,6 +99,13 @@ for (const feature of [
   'exitQuoteResult',
   'JUPITER ROUTE FOUND · READ ONLY',
   'No transaction is requested, built, signed or sent',
+  'Opportunity Black Box',
+  'function blackboxObserve',
+  'function renderBlackbox',
+  'async function refreshBlackbox',
+  'ss_blackbox',
+  '1hReturnPct',
+  'sol-scout-opportunity-blackbox.csv',
   'function runJupiterCheck',
   'function renderJupiterResult',
   'Jupiter identity check',
