@@ -1,1 +1,1 @@
-{"name":"SOL SCOUT ELITE","short_name":"SOL SCOUT","start_url":"./","display":"standalone","background_color":"#090d16","theme_color":"#090d16","description":"Solana launch intelligence dashboard","icons":[]}
+{"name":"SOL SCOUT ELITE","short_name":"SOL SCOUT","start_url":"./","scope":"./","display":"standalone","background_color":"#090d16","theme_color":"#090d16","description":"Solana launch intelligence dashboard","icons":[{"src":"./icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any"}]}
