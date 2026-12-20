@@ -45,7 +45,9 @@
 <script>
 (()=>{
 'use strict';
-const $=id=>document.getElementById(id);\nfunction loadLocalJSON(key,fallback,valid){try{const raw=localStorage.getItem(key);if(raw===null)return fallback;const value=JSON.parse(raw);return valid(value)?value:fallback}catch(e){return fallback}}\nconst state={tokens:new Map(),migrations:[],tab:'launches',ws:null,launches:0,migrationCount:0,events:[],trades:[],tradeByMint:new Map(),walletStats:loadLocalJSON('ss_wallet_stats',{},v=>v&&typeof v==='object'&&!Array.isArray(v)),wallets:loadLocalJSON('ss_wallets',[],Array.isArray),watch:loadLocalJSON('ss_watch',[],Array.isArray),watchSnapshots:loadLocalJSON('ss_watch_snapshots',{},v=>v&&typeof v==='object'&&!Array.isArray(v)),lastEvent:null,connecting:false};
+const $=id=>document.getElementById(id);
+function loadLocalJSON(key,fallback,valid){try{const raw=localStorage.getItem(key);if(raw===null)return fallback;const value=JSON.parse(raw);return valid(value)?value:fallback}catch(e){return fallback}}
+const state={tokens:new Map(),migrations:[],tab:'launches',ws:null,launches:0,migrationCount:0,events:[],trades:[],tradeByMint:new Map(),walletStats:loadLocalJSON('ss_wallet_stats',{},v=>v&&typeof v==='object'&&!Array.isArray(v)),wallets:loadLocalJSON('ss_wallets',[],Array.isArray),watch:loadLocalJSON('ss_watch',[],Array.isArray),watchSnapshots:loadLocalJSON('ss_watch_snapshots',{},v=>v&&typeof v==='object'&&!Array.isArray(v)),lastEvent:null,connecting:false};
 const narratives=[['AI / agents',/\b(ai|agent|gpt|claude|bot|neural|llm)\b/i],['Animals / memes',/\b(cat|dog|frog|pepe|meme|inu|ape|bear|penguin)\b/i],['Politics',/\b(trump|maga|biden|election|president|politic)\b/i],['Gaming',/\b(game|gaming|play|quest|pixel|metaverse)\b/i],['DeFi / finance',/\b(defi|yield|bank|finance|swap|stake|vault)\b/i],['AI x crypto',/\b(quantum|compute|gpu|data|cloud)\b/i]];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const short=s=>s?String(s).slice(0,4)+'…'+String(s).slice(-4):'—';
