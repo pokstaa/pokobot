@@ -1,4 +1,4 @@
-const CACHE='sol-scout-elite-v25';
+const CACHE='sol-scout-elite-v26';
 self.addEventListener('install',event=>{
   event.waitUntil(
     caches.open(CACHE)
