@@ -8,6 +8,11 @@ const end = html.lastIndexOf('</script>');
 assert.ok(start >= 0 && end > start, 'index.html must contain the application script');
 const appScript = html.slice(start + 8, end);
 new vm.Script(appScript, { filename: 'index.html:inline-script' });
+const sw = readFileSync('sw.js', 'utf8');
+new vm.Script(sw, { filename: 'sw.js' });
+assert.ok(sw.includes('sol-scout-elite-v12'), 'Service worker cache version must be refreshed with app changes');
+assert.ok(sw.includes('self.skipWaiting()'), 'Updated service worker should activate without waiting for all tabs to close');
+assert.ok(sw.includes('caches.delete(k)'), 'Old service worker caches should be cleaned up');
 for (const feature of [
   'api.geckoterminal.com/api/v2/networks/solana/new_pools',
   'wss://pumpportal.fun/api/data',
