@@ -1,0 +1,8 @@
+{
+  "name": "sol-scout-elite",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "test:browser": "node .github/scripts/browser-smoke.mjs" },
+  "devDependencies": { "playwright": "^1.58.0" }
+}
