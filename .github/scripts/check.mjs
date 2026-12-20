@@ -33,6 +33,8 @@ for (const feature of [
   'function runHolderShift',
   'function runBreakEven',
   'function runRiskBudget',
+  'spot-only ceiling; no leverage',
+  's between samples',
   'ss_watch_snapshots'
 ]) assert.ok(html.includes(feature), 'Missing expected feature: ' + feature);
 assert.ok(!/sendTransaction|signTransaction|privateKey/i.test(appScript), 'Research app must not add wallet signing or trade execution');
