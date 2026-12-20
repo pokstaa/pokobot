@@ -16,3 +16,9 @@ jobs:
           node-version: 22
       - name: Parse app and verify core safety hooks
         run: node .github/scripts/check.mjs
+      - name: Install browser test dependencies
+        run: npm install
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run browser smoke test with simulated public-data feeds
+        run: npm run test:browser
