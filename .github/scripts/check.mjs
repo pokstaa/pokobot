@@ -82,6 +82,7 @@ for (const feature of [
   'getMultipleAccounts',
   'ss_wallet_labels',
   'of total supply bought',
+  '.buyer-grid{grid-template-columns:1fr}',
 ]) assert.ok(html.includes(feature), 'Missing expected feature: ' + feature);
 assert.ok(!/sendTransaction|signTransaction|privateKey/i.test(appScript), 'Research app must not add wallet signing or trade execution');
 console.log('SOL SCOUT ELITE checks passed: inline JavaScript parses and core discovery/safety hooks are present.');
