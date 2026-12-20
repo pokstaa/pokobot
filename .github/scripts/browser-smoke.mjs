@@ -63,7 +63,13 @@ try {
 
   await page.locator('#tokenRows [data-open-mint]').first().click();
   await page.waitForSelector('#detail:not(.hidden)');
-  await page.locator('#exitMint').fill('So11111111111111111111111111111111111111112');\n  await page.locator('#exitSize').fill('20');\n  await page.locator('#runExitCheck').click();\n  await page.waitForFunction(()=>document.querySelector('#exitQuoteResult')?.innerText.includes('JUPITER ROUTE FOUND'));\n  assert.ok((await page.locator('#exitQuoteResult').innerText()).includes('0.250000 SOL'),'Read-only Jupiter quote output should render');\n  assert.ok((await page.locator('#exitQuoteResult').innerText()).includes('Raydium'),'Quote route label should render');\n  await page.locator('#jupiterCheck').click();
+  await page.locator('#exitMint').fill('So11111111111111111111111111111111111111112');
+  await page.locator('#exitSize').fill('20');
+  await page.locator('#runExitCheck').click();
+  await page.waitForFunction(()=>document.querySelector('#exitQuoteResult')?.innerText.includes('JUPITER ROUTE FOUND'));
+  assert.ok((await page.locator('#exitQuoteResult').innerText()).includes('0.250000 SOL'),'Read-only Jupiter quote output should render');
+  assert.ok((await page.locator('#exitQuoteResult').innerText()).includes('Raydium'),'Quote route label should render');
+  await page.locator('#jupiterCheck').click();
   await page.waitForFunction(()=>document.querySelector('#jupiterResult')?.innerText.includes('Organic Score'));
   assert.ok((await page.locator('#jupiterResult').innerText()).includes('12.50%'),'Jupiter holder concentration should render');
   assert.ok((await page.locator('#jupiterResult').innerText()).includes('NOT JUPITER VERIFIED'),'Jupiter verification status should render explicitly');
