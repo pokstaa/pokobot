@@ -122,7 +122,7 @@ for (const feature of [
   'This is name/metadata analysis',
   'coinXSearch',
   '.narrative-peek.is-open .narrative-pop',
-  'Search this coin on X',
+  'Search live X posts',
   '.narrative-peek:hover .narrative-pop',
   'getMultipleAccounts',
   'ss_wallet_labels',
