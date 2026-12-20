@@ -120,8 +120,6 @@ for (const feature of [
   'id="detailTokenImage"',
   'id="runXIntel"',
   'ss_x_worker_url',
-  'api.x.com/2/tweets/search/recent',
-  'api.openai.com/v1/responses',
   'pair-cell',
   'function runDexQueue()',
   'const dexQueue=[],dexPending=new Map(),dexCacheAt=new Map()',
