@@ -36,9 +36,9 @@ try {
     window.fetch=async (url,options={})=>{
       const u=String(url);
       if(u.includes('geckoterminal.com')) return new Response(JSON.stringify({data:[],included:[]}),{status:200,headers:{'content-type':'application/json'}});
-      if(u.includes('token-pairs/v1/solana/')) return new Response(JSON.stringify([{pairAddress:'TESTPAIR123',dexId:'raydium',liquidity:{usd:25000}}]),{status:200,headers:{'content-type':'application/json'}});
+      if(u.includes('token-pairs/v1/solana/')) {const mint=decodeURIComponent(u.split('/').pop());return new Response(JSON.stringify([{pairAddress:'TESTPAIR123',dexId:'raydium',baseToken:{address:mint,name:'SOL SCOUT TEST TOKEN',symbol:'SST'},priceUsd:'0.00001',liquidity:{usd:25000}}]),{status:200,headers:{'content-type':'application/json'}})}
       if(u.includes('dexscreener.com')) return new Response('[]',{status:200,headers:{'content-type':'application/json'}});
-      if(u.includes('api.jup.ag/tokens/v2/search')) return new Response(JSON.stringify([{id:'So11111111111111111111111111111111111111112',name:'SOL SCOUT TEST TOKEN',symbol:'SST',isVerified:false,organicScore:72,organicScoreLabel:'high',audit:{mintAuthorityDisabled:true,freezeAuthorityDisabled:true,topHoldersPercentage:12.5},holderCount:1000,liquidity:50000,mcap:100000}]),{status:200,headers:{'content-type':'application/json'}});
+      if(u.includes('api.jup.ag/swap/v2/order')) return new Response(JSON.stringify({inAmount:'2000000000000',outAmount:'250000000',outUsdValue:50,priceImpact:-0.8,router:'metis',routePlan:[{swapInfo:{label:'Raydium'}}]}),{status:200,headers:{'content-type':'application/json'}});\n      if(u.includes('api.jup.ag/tokens/v2/search')) return new Response(JSON.stringify([{id:'So11111111111111111111111111111111111111112',name:'SOL SCOUT TEST TOKEN',symbol:'SST',isVerified:false,organicScore:72,organicScoreLabel:'high',audit:{mintAuthorityDisabled:true,freezeAuthorityDisabled:true,topHoldersPercentage:12.5},holderCount:1000,liquidity:50000,mcap:100000}]),{status:200,headers:{'content-type':'application/json'}});
       if(u.includes('api.mainnet-beta.solana.com')) {const body=options.body?JSON.parse(options.body):{};let result='ok';if(body.method==='getTokenSupply')result={value:{amount:'1000000000',decimals:6,uiAmount:1000,uiAmountString:'1000'}};if(body.method==='getTokenLargestAccounts')result={value:[{address:'TokenAccount111111111111111111111111111111',amount:'100000000',uiAmount:100}]};if(body.method==='getMultipleAccounts')result={value:[{data:{parsed:{info:{owner:'11111111111111111111111111111111'}}}}]};return new Response(JSON.stringify({jsonrpc:'2.0',id:1,result}),{status:200,headers:{'content-type':'application/json'}})}
       return new Response('{}',{status:200,headers:{'content-type':'application/json'}});
     };
@@ -62,7 +62,7 @@ try {
 
   await page.locator('#tokenRows [data-open-mint]').first().click();
   await page.waitForSelector('#detail:not(.hidden)');
-  await page.locator('#jupiterCheck').click();
+  await page.locator('#exitMint').fill('So11111111111111111111111111111111111111112');\n  await page.locator('#exitSize').fill('20');\n  await page.locator('#runExitCheck').click();\n  await page.waitForFunction(()=>document.querySelector('#exitQuoteResult')?.innerText.includes('JUPITER ROUTE FOUND'));\n  assert.ok((await page.locator('#exitQuoteResult').innerText()).includes('0.250000 SOL'),'Read-only Jupiter quote output should render');\n  assert.ok((await page.locator('#exitQuoteResult').innerText()).includes('Raydium'),'Quote route label should render');\n  await page.locator('#jupiterCheck').click();
   await page.waitForFunction(()=>document.querySelector('#jupiterResult')?.innerText.includes('Organic Score'));
   assert.ok((await page.locator('#jupiterResult').innerText()).includes('12.50%'),'Jupiter holder concentration should render');
   assert.ok((await page.locator('#jupiterResult').innerText()).includes('NOT JUPITER VERIFIED'),'Jupiter verification status should render explicitly');
