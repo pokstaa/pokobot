@@ -111,3 +111,26 @@ The browser now records newly observed launch mints in a local research journal.
 ## Fast launch and pair lane (v29)
 
 New PumpPortal launch events are immediately placed into a prioritized DexScreener enrichment queue. The queue deduplicates mint lookups, caches recent results, starts up to four requests concurrently and spaces request starts by at least 220ms to reduce rate-limit bursts. Manual refresh prioritizes the newest 40 tracked tokens and refreshes GeckoTerminal discovery. The launch table now shows ticker, selected DEX/quote pair and a direct pool link, plus a one-tap X search for the token name, ticker and mint. Narrative briefs remain local name/metadata heuristics; they do not read or summarize actual X posts. Actual post ingestion requires an authorized X data source and is not falsely presented as live AI analysis.
+
+
+## Token imagery and real X intelligence (v30)
+
+The launch list now prioritises the actual token artwork. PumpPortal metadata URIs are fetched through a small concurrency-limited queue; GeckoTerminal indexed token image URLs are used when available. IPFS and Arweave metadata/image URLs are normalised to HTTPS gateways. Missing or unavailable artwork falls back to a letter tile; images are never fabricated.
+
+### Deploy the private X Intelligence Worker
+
+GitHub Pages is static and must not hold X or OpenAI secrets. Deploy the Worker in `workers/x-intel` to Cloudflare Workers, then add server-side secrets:
+
+```sh
+cd workers/x-intel
+npx wrangler login
+npx wrangler deploy
+npx wrangler secret put X_BEARER_TOKEN
+npx wrangler secret put OPENAI_API_KEY
+```
+
+Set `X_BEARER_TOKEN` to an X developer app bearer token with recent-search access. Set `OPENAI_API_KEY` to an OpenAI API key to enable the model-written narrative report. The Worker uses X API v2 recent search (last 7 days), requests real post text, creation time, public engagement counts and expanded public author details, and returns links to original posts. The OpenAI model receives only those retrieved public posts and must distinguish evidence from claims; it does not infer that engagement is genuine or that an account is a human.
+
+After deploying, copy the Worker HTTPS URL into the **Live X Intelligence** box in a coin detail and save it once on that device. The app sends only mint/name/ticker to your Worker. Bearer tokens and OpenAI keys remain in Cloudflare Worker secrets and are never stored in browser local storage or this repository. The Worker restricts browser CORS to the official SOL SCOUT ELITE Pages origin. X API access and OpenAI API usage may require paid plans and incur charges; no X scan is claimed until the Worker returns real posts. The browser caches each coin's result for 60 seconds to reduce repeat requests.
+
+If you do not configure the Worker and secrets, the app continues to show token artwork and metadata-based narrative clues, but the real X post and AI analysis panel stays unavailable rather than fabricating results.
