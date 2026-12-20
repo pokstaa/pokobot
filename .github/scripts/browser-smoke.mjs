@@ -18,6 +18,7 @@ await new Promise(resolve=>server.listen(4173,'127.0.0.1',resolve));
 const browser = await chromium.launch({headless:true});
 try {
   const page = await browser.newPage();
+  await page.route('https://dexscreener.com/**',route=>route.abort());
   const errors = [];
   page.on('pageerror',e=>errors.push(e.stack||e.message));
   await page.addInitScript(() => {
