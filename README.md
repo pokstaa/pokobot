@@ -46,3 +46,7 @@ Never paste a wallet seed phrase or private key. The optional PumpPortal API key
 - PumpPortal fees: https://pumpportal.fun/fees/
 - DexScreener API: https://docs.dexscreener.com/api/reference
 - Solana JSON-RPC: https://solana.com/docs/rpc/http\n- GeckoTerminal API: https://api.geckoterminal.com/docs/index.html\n- RugCheck: https://rugcheck.xyz/
+
+
+## Pre-buy risk gate
+The browser-side pre-buy screen queries Solana RPC for the standard SPL mint and freeze authority flags, supply and largest token accounts, and DexScreener for the largest indexed pool's liquidity, 1h volume and pool age. It flags active authorities, concentrated token accounts, thin liquidity and extreme turnover. These are risk prompts, not a probability-of-success score or guarantee. Largest token accounts are not verified beneficial owners. LP lock/burn, creator funding history, insider wallets, sell simulation and Token-2022 extension analysis are not yet comprehensively verified. RPC and market data can be incomplete or stale.
