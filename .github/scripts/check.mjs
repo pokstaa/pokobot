@@ -10,7 +10,7 @@ const appScript = html.slice(start + 8, end);
 new vm.Script(appScript, { filename: 'index.html:inline-script' });
 const sw = readFileSync('sw.js', 'utf8');
 new vm.Script(sw, { filename: 'sw.js' });
-assert.ok(sw.includes('sol-scout-elite-v15'), 'Service worker cache version must be refreshed with app changes');
+assert.ok(sw.includes('sol-scout-elite-v16'), 'Service worker cache version must be refreshed with app changes');
 assert.ok(sw.includes('self.skipWaiting()'), 'Updated service worker should activate without waiting for all tabs to close');
 assert.ok(/caches\.delete\(/.test(sw), 'Old service worker caches should be cleaned up');
 for (const feature of [
@@ -69,6 +69,10 @@ for (const feature of [
   'Top account concentration',
   'liquidityDrop:68',
   'Missing / stale provider data',
+  'LIVE MARKET CHART',
+  'async function loadTokenChart',
+  'data-open-mint',
+  'chartframe',
 ]) assert.ok(html.includes(feature), 'Missing expected feature: ' + feature);
 assert.ok(!/sendTransaction|signTransaction|privateKey/i.test(appScript), 'Research app must not add wallet signing or trade execution');
 console.log('SOL SCOUT ELITE checks passed: inline JavaScript parses and core discovery/safety hooks are present.');
