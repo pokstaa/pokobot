@@ -50,3 +50,7 @@ Never paste a wallet seed phrase or private key. The optional PumpPortal API key
 
 ## Pre-buy risk gate
 The browser-side pre-buy screen queries Solana RPC for the standard SPL mint and freeze authority flags, supply and largest token accounts, and DexScreener for the largest indexed pool's liquidity, 1h volume and pool age. It flags active authorities, concentrated token accounts, thin liquidity and extreme turnover. These are risk prompts, not a probability-of-success score or guarantee. Largest token accounts are not verified beneficial owners. LP lock/burn, creator funding history, insider wallets, sell simulation and Token-2022 extension analysis are not yet comprehensively verified. RPC and market data can be incomplete or stale.
+
+
+## Exit Reality Check
+The dashboard includes a hypothetical position-size stress test against the largest indexed pool. It models approximate price impact under current reported liquidity and scenarios where available liquidity falls by 30%, 60%, or 80%. It uses a simplified constant-product assumption based on half the reported total liquidity as one-sided depth. This is not a live quote, sellability test, execution simulation, or guarantee; concentrated-liquidity pools, routing, transfer taxes, fees, other traders and stale data can make actual exits materially different.
