@@ -43,7 +43,10 @@ for (const feature of [
   'ss_wallet_stats',
   'Transfer fee config',
   'Permanent delegate',
-  'Token-2022 extensions'
+  'Token-2022 extensions',
+  'prior 5m',
+  'trackCreator',
+  'ss_wallet_stats'
 ]) assert.ok(html.includes(feature), 'Missing expected feature: ' + feature);
 assert.ok(!/sendTransaction|signTransaction|privateKey/i.test(appScript), 'Research app must not add wallet signing or trade execution');
 console.log('SOL SCOUT ELITE checks passed: inline JavaScript parses and core discovery/safety hooks are present.');
