@@ -20,7 +20,7 @@ Open the Worker → **Settings** → **Variables and Secrets**. Add these as **S
 Add these as ordinary variables:
 
 - `ALLOWED_ORIGIN` = `https://pokstaa.github.io`
-- `AI_MODEL` = `gpt-5.4-mini`
+- `AI_MODEL` = `gpt-6-luna`
 
 Save changes and redeploy if prompted. Do not paste either secret into SOL SCOUT ELITE, GitHub source files, or a public message.
 
@@ -42,3 +42,8 @@ The first scan can fail if the X developer project has not been approved for rec
 ## Security and data handling
 
 The Worker allows browser requests only from `https://pokstaa.github.io` by default. It sends token name, ticker and mint to X search, and sends the retrieved public posts to OpenAI for summarization. It does not request wallet keys, sign transactions or execute trades. The browser caches each token's response for 60 seconds. No X or OpenAI secret is returned to the browser.
+
+
+## 5. Protect the public endpoint
+
+CORS only controls which browsers can read responses; it is not authentication. In Cloudflare, add a WAF rate-limiting rule for the Worker hostname and path `/api/x-intel`, keyed by source IP. Start conservatively (for example, 10 requests per minute per IP) and return a block or managed challenge when exceeded. This protects your X and OpenAI quotas from direct non-browser calls. Check Cloudflare plan availability and rule pricing before enabling it.
