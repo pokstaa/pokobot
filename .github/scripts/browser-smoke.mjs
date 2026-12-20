@@ -36,6 +36,8 @@ try {
     window.fetch=async (url,options={})=>{
       const u=String(url);
       if(u.includes('metadata.test/token.json')) return new Response(JSON.stringify({image:'https://images.test/sol-scout.png',description:'An AI agent research token with autonomous data tools and on-chain analytics.'}),{status:200,headers:{'content-type':'application/json'}});
+      if(u.includes('metadata.test/token.json')) return new Response(JSON.stringify({image:'https://images.test/sol-scout.png',description:'An AI agent research token with autonomous data tools and on-chain analytics.'}),{status:200,headers:{'content-type':'application/json'}});
+      if(u.includes('x-intel.test/api/x-intel')) return new Response(JSON.stringify({ok:true,posts:[{id:'123',text:'SOL SCOUT TEST TOKEN has shipped an AI agent research dashboard.',created_at:new Date().toISOString(),author:{name:'Test Researcher',username:'test_researcher',verified:true,followers_count:1200},metrics:{like_count:12,retweet_count:3,reply_count:2},url:'https://x.com/test_researcher/status/123'}],ai:{available:true,narrative:'AI agent tooling',summary:'Public posts describe an AI research dashboard. This is a small sample, not proof of product quality.',momentum:'mixed · low sample',risks:['Small sample size'],evidence:['One retrieved post describes a dashboard']}}),{status:200,headers:{'content-type':'application/json'}});
       if(u.includes('geckoterminal.com')) return new Response(JSON.stringify({data:[],included:[]}),{status:200,headers:{'content-type':'application/json'}});
       if(u.includes('token-pairs/v1/solana/')) {const mint=decodeURIComponent(u.split('/').pop());return new Response(JSON.stringify([{pairAddress:'TESTPAIR123',dexId:'raydium',baseToken:{address:mint,name:'SOL SCOUT TEST TOKEN',symbol:'SST'},priceUsd:'0.00001',liquidity:{usd:25000}}]),{status:200,headers:{'content-type':'application/json'}})}
       if(u.includes('dexscreener.com')) return new Response('[]',{status:200,headers:{'content-type':'application/json'}});
@@ -51,6 +53,8 @@ try {
   await page.waitForFunction(()=>document.querySelector('#connection')?.textContent==='Connected · events received');
   await page.waitForFunction(()=>document.querySelector('#tokenRows')?.innerText.includes('SOL SCOUT TEST TOKEN'));
   await page.waitForFunction(()=>document.querySelector('#tokenRows')?.innerText.includes('$SST') && document.querySelector('#tokenRows')?.innerText.includes('raydium'));
+  await page.waitForFunction(()=>document.querySelector('#tokenRows img.token-avatar')?.getAttribute('src')==='https://images.test/sol-scout.png');
+  assert.ok(await page.locator('#tokenRows .token-avatar').count()>=1,'Launch row should prioritize actual token artwork');
   await page.waitForFunction(()=>document.querySelector('#tokenRows img.token-avatar')?.getAttribute('src')==='https://images.test/sol-scout.png');
   assert.ok(await page.locator('#tokenRows .token-avatar').count()>=1,'Launch row should prioritize the actual token artwork');
   assert.ok(await page.locator('#tokenRows .x-fast').count()>=1,'Launch rows should expose a one-tap X narrative search');
@@ -74,6 +78,11 @@ try {
 
   await page.locator('#tokenRows [data-open-mint]').first().click();
   await page.waitForSelector('#detail:not(.hidden)');
+  await page.locator('#xWorkerUrl').fill('https://x-intel.test');
+  await page.locator('#saveXWorker').click();
+  await page.locator('#runXIntel').click();
+  await page.waitForFunction(()=>document.querySelector('#xIntelResult')?.innerText.includes('Test Researcher') && document.querySelector('#xIntelResult')?.innerText.includes('AI agent tooling'));
+  assert.ok((await page.locator('#xIntelResult').innerText()).includes('SOL SCOUT TEST TOKEN has shipped'),'X post text should render from Worker response');
   await page.locator('#exitMint').fill('So11111111111111111111111111111111111111112');
   await page.locator('#exitSize').fill('20');
   await page.locator('#runExitCheck').click();
