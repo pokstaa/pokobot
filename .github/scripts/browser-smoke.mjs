@@ -19,6 +19,7 @@ const browser = await chromium.launch({headless:true});
 try {
   const page = await browser.newPage();
   await page.route('https://dexscreener.com/**',route=>route.abort());
+  await page.route('https://images.test/**',route=>route.fulfill({status:200,contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/9ZsAAAAASUVORK5CYII=','base64')}));
   const errors = [];
   page.on('pageerror',e=>errors.push(e.stack||e.message));
   await page.addInitScript(() => {
