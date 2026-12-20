@@ -45,6 +45,11 @@ try {
   assert.equal(await page.locator('h1').innerText(),'SOL SCOUT ELITE');
   await page.waitForFunction(()=>document.querySelector('#connection')?.textContent==='Connected · events received');
   await page.waitForFunction(()=>document.querySelector('#tokenRows')?.innerText.includes('SOL SCOUT TEST TOKEN'));
+  assert.ok(await page.locator('#refreshPairs').isVisible(), 'Manual live refresh control should be visible');
+  assert.ok((await page.locator('#pairRefreshStatus').innerText()).includes('25 seconds'), 'Fast automatic refresh interval should be disclosed');
+  await page.locator('#refreshPairs').click();
+  await page.waitForFunction(()=>document.querySelector('#pairRefreshStatus')?.innerText.includes('Updated'));
+
   await page.locator('#tokenRows [data-open-mint]').first().click();
   await page.waitForSelector('#detail:not(.hidden)');
   await page.waitForFunction(()=>document.querySelector('#tokenChart iframe')?.getAttribute('src')?.includes('TESTPAIR123'));
