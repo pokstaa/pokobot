@@ -76,3 +76,7 @@ All monitoring is browser-local and depends on public provider availability. It 
 - Browser-local JSON is loaded defensively: malformed or unexpected saved values fall back to empty defaults instead of preventing the dashboard from starting.
 - **Reset local data** clears all SOL SCOUT ELITE `ss_` browser storage, including tracked wallets, activity profiles, watchlists, holder snapshots and funding scan results. This reset affects only the current browser/device; it does not delete on-chain data or any repository content.
 - The service worker cache is versioned so new releases replace older cached app files when deployment is available.
+
+
+## Install on iPhone
+Once GitHub Pages is enabled and the site is published, open the website in Safari, tap **Share**, choose **Add to Home Screen**, then tap **Add**. SOL SCOUT ELITE runs as a browser-based progressive web app; it does not install from the App Store. Keep the page open for browser-local watchtower monitoring and live session signals. iOS may suspend background tabs, so this is not an always-on alert service.
