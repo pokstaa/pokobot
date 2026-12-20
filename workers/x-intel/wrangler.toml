@@ -1,0 +1,7 @@
+name = "sol-scout-elite-x-intel"
+main = "src/index.js"
+compatibility_date = "2026-12-21"
+
+[vars]
+ALLOWED_ORIGIN = "https://pokstaa.github.io"
+AI_MODEL = "gpt-5.4-mini"
