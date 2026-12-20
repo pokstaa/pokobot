@@ -54,3 +54,11 @@ The browser-side pre-buy screen queries Solana RPC for the standard SPL mint and
 
 ## Exit Reality Check
 The dashboard includes a hypothetical position-size stress test against the largest indexed pool. It models approximate price impact under current reported liquidity and scenarios where available liquidity falls by 30%, 60%, or 80%. It uses a simplified constant-product assumption based on half the reported total liquidity as one-sided depth. This is not a live quote, sellability test, execution simulation, or guarantee; concentrated-liquidity pools, routing, transfer taxes, fees, other traders and stale data can make actual exits materially different.
+
+
+## Additional risk tools
+- **Liquidity Fade Watchtower:** periodically samples the largest indexed pool for each watched token and compares reported liquidity, price, and 1h buy/sell counts against the prior browser-local sample. It flags configured changes, not every market event. Data is provider-reported and only runs while the page is open.
+- **Holder Shift Tracker:** snapshots the largest token accounts through Solana RPC and compares percentage-point changes for matching addresses on later runs. It cannot identify beneficial owners or infer intent; top-20 membership changes can affect comparisons.
+- **Round-trip Break-even Calculator:** estimates the gross price move needed to offset user-entered buy/sell fees and slippage. Network/priority fees and route-specific mechanics are not included.
+- **Position Risk Budget:** calculates an illustrative position ceiling from a bankroll, planned loss budget and assumed adverse move. It cannot protect against gaps, failed sells or total loss.
+All monitoring is browser-local and depends on public provider availability. It is not an investment recommendation, sellability guarantee or win-rate claim.
