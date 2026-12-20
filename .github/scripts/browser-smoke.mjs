@@ -27,16 +27,17 @@ try {
       send(raw){
         let msg; try{msg=JSON.parse(raw)}catch{return}
         if(msg.method==='subscribeNewToken') setTimeout(()=>this.onmessage?.({data:JSON.stringify({txType:'create',mint:'So11111111111111111111111111111111111111112',name:'SOL SCOUT TEST TOKEN',symbol:'SST',traderPublicKey:'11111111111111111111111111111111'})}),5);
+        if(msg.method==='subscribeTokenTrade') setTimeout(()=>this.onmessage?.({data:JSON.stringify({txType:'buy',mint:msg.keys[0],traderPublicKey:'11111111111111111111111111111111',tokenAmount:25,solAmount:1.25,signature:'TESTBUY123'})}),5);
       }
       close(){this.readyState=3;this.onclose?.()}
     }
     window.WebSocket=MockWebSocket;
-    window.fetch=async (url)=>{
+    window.fetch=async (url,options={})=>{
       const u=String(url);
       if(u.includes('geckoterminal.com')) return new Response(JSON.stringify({data:[],included:[]}),{status:200,headers:{'content-type':'application/json'}});
       if(u.includes('token-pairs/v1/solana/')) return new Response(JSON.stringify([{pairAddress:'TESTPAIR123',dexId:'raydium',liquidity:{usd:25000}}]),{status:200,headers:{'content-type':'application/json'}});
       if(u.includes('dexscreener.com')) return new Response('[]',{status:200,headers:{'content-type':'application/json'}});
-      if(u.includes('api.mainnet-beta.solana.com')) return new Response(JSON.stringify({jsonrpc:'2.0',id:1,result:'ok'}),{status:200,headers:{'content-type':'application/json'}});
+      if(u.includes('api.mainnet-beta.solana.com')) {const body=options.body?JSON.parse(options.body):{};let result='ok';if(body.method==='getTokenSupply')result={value:{amount:'1000000000',decimals:6,uiAmount:1000,uiAmountString:'1000'}};if(body.method==='getTokenLargestAccounts')result={value:[{address:'TokenAccount111111111111111111111111111111',amount:'100000000',uiAmount:100}]};if(body.method==='getMultipleAccounts')result={value:[{data:{parsed:{info:{owner:'11111111111111111111111111111111'}}}}]};return new Response(JSON.stringify({jsonrpc:'2.0',id:1,result}),{status:200,headers:{'content-type':'application/json'}})}
       return new Response('{}',{status:200,headers:{'content-type':'application/json'}});
     };
   });
@@ -54,6 +55,12 @@ try {
   await page.waitForSelector('#detail:not(.hidden)');
   await page.waitForFunction(()=>document.querySelector('#tokenChart iframe')?.getAttribute('src')?.includes('TESTPAIR123'));
   assert.ok((await page.locator('#chartStatus').innerText()).includes('raydium'), 'Selected token should show its chart venue');
+  await page.waitForFunction(()=>document.querySelector('#buyerRows')?.innerText.includes('2.5000%'));
+  await page.waitForFunction(()=>document.querySelector('#holderOwnerRows')?.innerText.includes('10.00%'));
+  await page.locator('#buyerLabelAddress').fill('11111111111111111111111111111111');
+  await page.locator('#buyerLabelName').fill('Alpha Whale');
+  await page.locator('#saveBuyerLabel').click();
+  await page.waitForFunction(()=>document.querySelector('#buyerRows')?.innerText.includes('Alpha Whale') && document.querySelector('#holderOwnerRows')?.innerText.includes('Alpha Whale'));
   const scenarios=[['organic','No configured warning fired'],['wash','High turnover / thin pool'],['whale','Top account concentration'],['selloff','Liquidity down 68%'],['unknown','Need more data']];
   for (const [value,expected] of scenarios) {
     await page.locator('#scenarioPick').selectOption(value);
@@ -69,7 +76,7 @@ try {
   await page.locator('#runRiskBudget').click();
   await page.waitForFunction(()=>document.querySelector('#riskBudgetResult')?.innerText.includes('Illustrative position ceiling'));
   assert.deepEqual(errors,[], 'Browser runtime errors: '+errors.join('; '));
-  console.log('Browser smoke test passed: page booted, simulated launch stream populated, token Open action displayed its pair chart, break-even and risk-budget calculators worked, no uncaught browser errors.');
+  console.log('Browser smoke test passed: simulated launch and buy streams populated, buyer supply share and resolved holder ownership rendered, wallet labels appeared across both views, token chart and calculators worked, no uncaught browser errors.');
 } finally {
   await browser.close();
   await new Promise(resolve=>server.close(resolve));
