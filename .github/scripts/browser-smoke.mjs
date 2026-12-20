@@ -47,6 +47,13 @@ try {
   assert.equal(await page.locator('h1').innerText(),'SOL SCOUT ELITE');
   await page.waitForFunction(()=>document.querySelector('#connection')?.textContent==='Connected · events received');
   await page.waitForFunction(()=>document.querySelector('#tokenRows')?.innerText.includes('SOL SCOUT TEST TOKEN'));
+  const narrativeButton=page.locator('#tokenRows .narrative-trigger').first();
+  assert.equal(await page.locator('#tokenRows .narrative-trigger a').count(),0,'X link must not be nested inside a button');
+  await narrativeButton.click();
+  await page.waitForFunction(()=>document.querySelector('#tokenRows .narrative-peek')?.classList.contains('is-open'));
+  assert.equal(await narrativeButton.getAttribute('aria-expanded'),'true','Narrative preview should expose expanded state');
+  assert.ok(await page.locator('#tokenRows .narrative-pop a').first().getAttribute('href').then(h=>h.includes('x.com/search')),'Narrative preview should expose a real X search link');
+  await narrativeButton.click();
   assert.ok(await page.locator('#refreshPairs').isVisible(), 'Manual live refresh control should be visible');
   assert.ok((await page.locator('#pairRefreshStatus').innerText()).includes('25 seconds'), 'Fast automatic refresh interval should be disclosed');
   await page.locator('#refreshPairs').click();
@@ -63,6 +70,8 @@ try {
   await page.locator('#saveBuyerLabel').click();
   await page.waitForFunction(()=>document.querySelector('#buyerRows')?.innerText.includes('Alpha Whale') && document.querySelector('#holderOwnerRows')?.innerText.includes('Alpha Whale'));
   await page.setViewportSize({width:390,height:844});
+  await page.locator('#tokenRows .narrative-trigger').first().click();
+  await page.waitForFunction(()=>document.querySelector('#tokenRows .narrative-peek')?.classList.contains('is-open'));
   const buyerBounds=await page.locator('#buyerTracker').evaluate(el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right}});
   const mobileViewport=await page.evaluate(()=>({width:document.documentElement.clientWidth,body:document.body.scrollWidth,document:document.documentElement.scrollWidth}));
   assert.ok(buyerBounds.left>=0 && buyerBounds.right<=390, 'Buyer tracker should fit an iPhone-width viewport: '+JSON.stringify({buyerBounds,mobileViewport}));
