@@ -1,5 +1,5 @@
 import {runSpecialistWorkers} from "./agents/coordinator.js";
-// v1.9.6: D1-backed per-coin wallet history, creator cross-launch observations, and co-buy evidence for AI.
+// v1.9.7: batched confirmed wallet-event ingestion and D1-backed coin AI wallet intelligence.
 const coinBriefCache = new Map();
 const specialistCache = new Map();
 const specialistPending = new Map();
@@ -207,7 +207,7 @@ export default {
   if (request.method === "OPTIONS") return new Response(null,{status:originAllowed?204:403,headers:cors});
   const url = new URL(request.url);
   if (!originAllowed) return json({error:"Origin not allowed"},403,cors);
-  if (url.pathname === "/" && request.method === "GET") return json({ok:true,service:"POKOBOT Intelligence",version:"1.9.6",status:"online",health:"/health",endpoints:["/api/admin/discovery/tick","/api/discovery/latest","/api/coin-brief","/api/history/observe","/api/history/trade","/api/history/compare","/api/history/import","/api/paper/status","/api/paper/control","/api/paper/model","/api/paper/learn","/api/intel/overview","/api/x-intel","/api/pump-callouts"]},200,{...cors,"Cache-Control":"no-store"});
+  if (url.pathname === "/" && request.method === "GET") return json({ok:true,service:"POKOBOT Intelligence",version:"1.9.7",status:"online",health:"/health",endpoints:["/api/admin/discovery/tick","/api/discovery/latest","/api/coin-brief","/api/history/observe","/api/history/trade","/api/history/compare","/api/history/import","/api/paper/status","/api/paper/control","/api/paper/model","/api/paper/learn","/api/intel/overview","/api/x-intel","/api/pump-callouts"]},200,{...cors,"Cache-Control":"no-store"});
   if((url.pathname.startsWith("/api/history/")&&url.pathname!=="/api/history/import"||url.pathname.startsWith("/api/paper/")||url.pathname.startsWith("/api/intel/")||url.pathname.startsWith("/api/discovery/"))&&env.HISTORY_RATE_LIMITER){
     const ip=request.headers.get("CF-Connecting-IP")||"unknown";
     const limited=await env.HISTORY_RATE_LIMITER.limit({key:ip+":"+url.pathname});
@@ -261,7 +261,7 @@ export default {
     }catch(error){return json({ok:false,error:"Discovery archive query failed: "+String(error?.message||error).slice(0,140)},503,cors)}
   }
   if (url.pathname === "/api/admin/discovery/tick" && request.method === "POST") {if(!env.HISTORY_IMPORT_TOKEN||request.headers.get("Authorization")!=="Bearer "+env.HISTORY_IMPORT_TOKEN)return json({ok:false,error:"Valid private discovery credential required"},401,cors);const discovery=await runDiscoveryCron(env,"operator");return json({ok:discovery.status==="SUCCESS",discovery},discovery.status==="SUCCESS"?200:502,{...cors,"Cache-Control":"no-store"})}
-  if (url.pathname === "/health") {let serverDiscovery={status:env.DB?"WAITING_FOR_FIRST_RUN":"UNAVAILABLE",lastRunAt:null,poolsSeen:0,uniqueTokens:0,snapshotsWritten:0,error:null};if(env.DB){try{const row=await env.DB.prepare("SELECT started_at,completed_at,status,pools_seen,unique_tokens,snapshots_written,source,error FROM server_discovery_runs ORDER BY id DESC LIMIT 1").first();if(row)serverDiscovery={status:row.status,lastRunAt:row.completed_at||row.started_at,poolsSeen:Number(row.pools_seen)||0,uniqueTokens:Number(row.unique_tokens)||0,snapshotsWritten:Number(row.snapshots_written)||0,source:row.source||null,error:row.error||null}}catch(e){serverDiscovery={status:"MIGRATION_PENDING",lastRunAt:null,poolsSeen:0,uniqueTokens:0,snapshotsWritten:0,error:"Server discovery migration not yet applied"}}}return json({ok:true,service:"POKOBOT Intelligence",version:"1.9.6",xConfigured:!!env.X_BEARER_TOKEN,aiConfigured:!!env.AI,historyConfigured:!!env.DB,openAIConfigured:!!env.OPENAI_API_KEY,pumpCalloutsConfigured:!!env.PUMP_API_KEY,jupiterConfigured:!!env.JUPITER_API_KEY,paperLearningConfigured:!!env.DB,serverDiscoveryConfigured:!!env.DB,serverDiscovery,specialistWorkers:10,logicalAgentCapacity:1000000,agentMeshMode:"lazy-virtual",intelOverviewConfigured:!!env.DB},200,cors)}
+  if (url.pathname === "/health") {let serverDiscovery={status:env.DB?"WAITING_FOR_FIRST_RUN":"UNAVAILABLE",lastRunAt:null,poolsSeen:0,uniqueTokens:0,snapshotsWritten:0,error:null};if(env.DB){try{const row=await env.DB.prepare("SELECT started_at,completed_at,status,pools_seen,unique_tokens,snapshots_written,source,error FROM server_discovery_runs ORDER BY id DESC LIMIT 1").first();if(row)serverDiscovery={status:row.status,lastRunAt:row.completed_at||row.started_at,poolsSeen:Number(row.pools_seen)||0,uniqueTokens:Number(row.unique_tokens)||0,snapshotsWritten:Number(row.snapshots_written)||0,source:row.source||null,error:row.error||null}}catch(e){serverDiscovery={status:"MIGRATION_PENDING",lastRunAt:null,poolsSeen:0,uniqueTokens:0,snapshotsWritten:0,error:"Server discovery migration not yet applied"}}}return json({ok:true,service:"POKOBOT Intelligence",version:"1.9.7",xConfigured:!!env.X_BEARER_TOKEN,aiConfigured:!!env.AI,historyConfigured:!!env.DB,openAIConfigured:!!env.OPENAI_API_KEY,pumpCalloutsConfigured:!!env.PUMP_API_KEY,jupiterConfigured:!!env.JUPITER_API_KEY,paperLearningConfigured:!!env.DB,serverDiscoveryConfigured:!!env.DB,serverDiscovery,specialistWorkers:10,logicalAgentCapacity:1000000,agentMeshMode:"lazy-virtual",intelOverviewConfigured:!!env.DB},200,cors)}
 
 
   if ((url.pathname === "/api/paper/status" || url.pathname === "/api/paper/control") && !env.DB) return json({ok:false,configured:false,error:"Cloudflare D1 is not configured"},503,cors);
@@ -385,6 +385,14 @@ export default {
       ]);
       return json({ok:true,mint,bucket,stored:true},200,{...cors,"Cache-Control":"no-store"});
     }catch(e){return json({ok:false,error:"Historical snapshot write failed: "+String(e.message||e).slice(0,160)},503,cors)}
+  }
+  if (url.pathname === "/api/history/trades/batch" && request.method === "POST") {
+    if(!env.DB)return json({ok:false,configured:false,error:"Historical D1 database binding is not configured"},503,cors);
+    let p;try{p=await request.json()}catch{return json({error:"Valid JSON required"},400,cors)}
+    const events=Array.isArray(p?.events)?p.events:[];
+    if(!events.length||events.length>25)return json({ok:false,error:"Batch must contain between 1 and 25 wallet events"},400,cors);
+    const valid=events.map(x=>{const mint=String(x?.mint||"").trim(),wallet=String(x?.wallet||"").trim(),signature=String(x?.signature||"").trim(),type=String(x?.type||"").toUpperCase();if(!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(mint)||!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(wallet)||signature.length<20||signature.length>120||!["BUY","SELL"].includes(type))return null;const observedAt=Number.isFinite(Number(x.observedAt))?Math.min(Date.now(),Math.max(0,Number(x.observedAt))):Date.now(),tokenAmount=Number.isFinite(Number(x.tokenAmount))?Number(x.tokenAmount):null,solAmount=Number.isFinite(Number(x.solAmount))?Number(x.solAmount):null,source=String(x.source||"confirmed trade stream").replace(/[\\u0000-\\u001f]/g," ").slice(0,80);return{mint,wallet,signature,type,observedAt,tokenAmount,solAmount,source}});if(valid.some(x=>!x))return json({ok:false,error:"Every batch event must contain valid mint, wallet, signature and BUY/SELL type"},400,cors);
+    try{await env.DB.batch(valid.map(x=>env.DB.prepare("INSERT OR IGNORE INTO history_wallet_events (signature,mint,wallet,trade_type,observed_at,token_amount,sol_amount,source) VALUES (?,?,?,?,?,?,?,?)").bind(x.signature,x.mint,x.wallet,x.type,x.observedAt,x.tokenAmount,x.solAmount,x.source)));return json({ok:true,received:valid.length,accepted:valid.length,stored:true},200,{...cors,"Cache-Control":"no-store"})}catch(e){return json({ok:false,error:"Historical wallet batch write failed: "+String(e.message||e).slice(0,160)},503,cors)}
   }
   if (url.pathname === "/api/history/trade" && request.method === "POST") {
     if(!env.DB)return json({ok:false,configured:false,error:"Historical D1 database binding is not configured"},503,cors);
