@@ -20,7 +20,7 @@ assert.ok(html.includes("new URL('/api/x-intel',intelBase)") && html.includes('r
 assert.ok(xWorker.includes('riskLevel') && xWorker.includes('riskReason'), 'X Intel must return a separate risk assessment');
 assert.ok(xWorker.includes('search/all') && xWorker.includes('last 7 days (full archive access unavailable)'), 'X Intel must prefer full archive search and label recent-only fallback');
 assert.ok(xWorker.includes('announcementPostId'), 'X Intel must identify the original announcement when evidence supports it');
-assert.ok(sw.includes('sol-scout-poko-v60'), 'Service worker cache version must be refreshed with app changes');
+assert.ok(sw.includes('sol-scout-poko-v61'), 'Service worker cache version must be refreshed with app changes');
 assert.ok(sw.includes('self.skipWaiting()'), 'Updated service worker should activate without waiting for all tabs to close');
 assert.ok(/caches\.delete\(/.test(sw), 'Old service worker caches should be cleaned up');
 for (const feature of [
@@ -198,7 +198,7 @@ assert.ok(html.includes('id="dockPairs"') && html.includes('id="dockTools"') && 
 assert.ok(html.includes("overflow:hidden!important"), 'The app shell must not scroll as a document');
 assert.ok(html.includes('POKO / SOL SCOUT') && html.includes('art-moon') && html.includes('POKO<br>SOL SCOUT'), 'Poko / SOL SCOUT brand must be used consistently');
 assert.ok(html.includes('.hero{display:grid!important;}'), 'The hero must not be hidden by an older app-shell override');
-assert.ok(html.includes('grid-template-rows:auto auto auto minmax(0,1fr)') && html.includes('grid-template-columns:minmax(0,1fr)!important'), 'The app shell must allocate a real scrollable feed area without an empty desktop column');
+assert.ok(html.includes('.wrap{display:flex!important;flex-direction:column') && html.includes('.layout{display:flex!important;flex:1 1 auto'), 'The app shell must allocate a real scrollable feed area without an empty desktop column');
 assert.ok(html.includes('.layout>section>.panel:first-child>.tablewrap{display:block;flex:1 1 auto;min-height:0'), 'The New Pairs table must own a contained scroll area');
 assert.ok(!html.includes('SHADOW<br>PROTOCOL') && !html.includes('SOL SCOUT <span class="green">ELITE</span>'), 'Remove old invented logo and Elite branding');
 assert.ok(html.includes('LIVE MARKET CHART') && html.includes('async function loadTokenChart'), 'Patch 1 must retain the live token chart');
