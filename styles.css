@@ -837,3 +837,18 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 
 /* Independent per-coin scan state */
 .token-trail{gap:7px;flex-wrap:wrap}.scan-pill{display:inline-flex;align-items:center;min-height:20px;padding:3px 6px;border:1px solid #33444c;border-radius:4px;color:#9eabb3;font:600 9px/1.1 ui-monospace,monospace;letter-spacing:.04em;white-space:nowrap}.scan-pill[data-scan-state="good"]{color:#b8ef91;border-color:#58794b;background:#18251a}.scan-pill[data-scan-state="bad"]{color:#efbd75;border-color:#765b37}
+
+/* Personal wallet forensics */
+#walletForensicsResults{overflow:hidden}#walletForensicsResults .tool-results{padding:0;border:0;background:transparent}
+.wallet-forensic-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}
+.wallet-forensic-metrics>div{padding:11px;border:1px solid var(--line,#26313b);border-radius:10px;min-width:0}
+.wallet-forensic-metrics small{display:block;font-size:10px;letter-spacing:.08em;color:var(--muted,#91a0ad)}
+.wallet-forensic-metrics b{display:block;margin-top:5px;font-size:16px;overflow-wrap:anywhere}
+#walletForensicsResults h4{margin:18px 0 8px;font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+.table-scroll{width:100%;overflow-x:auto}
+.table-scroll table{width:100%;border-collapse:collapse;font-size:12px;min-width:460px}
+.table-scroll th,.table-scroll td{padding:9px 7px;text-align:left;border-bottom:1px solid var(--line,#26313b);white-space:nowrap}
+.table-scroll th{font-size:10px;color:var(--muted,#91a0ad);letter-spacing:.07em}
+.table-scroll td small{display:block;color:var(--muted,#91a0ad);margin-top:3px}
+.table-scroll a{color:var(--accent,#80c6a8);text-decoration:none;font-size:10px}
+@media(max-width:520px){.wallet-forensic-metrics>div{padding:8px}.wallet-forensic-metrics b{font-size:14px}}
