@@ -62,7 +62,7 @@ th,td{border-bottom-color:#222!important}
 .research-riskline .research-chip.risky{color:#ff647c;background:#2a0e17;border-color:#873347}.research-riskline{display:flex;align-items:center;gap:8px;margin-top:8px;padding-top:8px;border-top:1px solid var(--line);font-size:12px}
 @media(max-width:520px){.research-legend{gap:5px}.research-grade{padding:7px 5px;font-size:10px}}
 
-/* POKO anime scout deck + unified New Pairs toolkit */
+/* Unified New Pairs toolkit */
 .hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(190px,.55fr);align-items:center;gap:18px;border-color:#3a2d68!important;background:radial-gradient(ellipse at 82% 12%,#6d28d933,transparent 42%),linear-gradient(115deg,#080812,#100d20 62%,#080812)!important;min-height:190px}
 .hero .eyebrow{color:#c4b5fd}.hero h2{font-size:clamp(26px,4vw,42px);max-width:680px}.hero p{color:#c4c0d8}.hero .chips span{border-color:#493c70;background:#100d20;color:#ddd6fe}
 .logo{background:linear-gradient(145deg,#ddd6fe,#8b5cf6)!important;color:#10091e!important;font-size:25px;clip-path:polygon(50% 0,62% 28%,94% 18%,78% 50%,100% 75%,65% 73%,50% 100%,35% 73%,0 75%,22% 50%,6% 18%,38% 28%)!important;border-radius:0!important}
@@ -87,7 +87,7 @@ th,td{border-bottom-color:#222!important}
 #detail{scroll-margin-top:12px}
 #scoutToolkit [id]{scroll-margin-top:14px}
 @media(max-width:700px){.hero{grid-template-columns:1fr;gap:10px;padding:18px}.mascot-stage{min-height:112px;max-width:100%}.mascot{height:82px;width:88px}.mascot span{font-size:39px}.toolkit{padding:10px}.toolkit-grid{grid-template-columns:1fr}.toolkit-intro h2{font-size:17px}.toolkit-nav{margin-right:-4px}.toolkit-nav a{padding:7px 9px}}
-/* POKO CONTROL ROOM customizable anime cyberpunk skin */
+/* Control room skin */
 :root{--scout-accent:#a78bfa;--scout-accent-rgb:167,139,250;--scout-glow:0 0 28px rgba(var(--scout-accent-rgb),.22)}
 html{scroll-behavior:smooth}
 body{min-height:100vh;position:relative;isolation:isolate;background:#05040b!important}
@@ -306,14 +306,47 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
  .layout>section>.panel:first-child .new-pairs-note{display:none}
 }
 @media(prefers-reduced-motion:reduce){.tablewrap tbody tr[data-mint]{transition:none}}
+
+/* PATCH 1.0 — professional intelligence skin; no character/anime artwork or motion */
+:root{--scout-accent:#62b6d9;--scout-accent-rgb:98,182,217;--scout-glow:0 0 22px rgba(98,182,217,.12)}
+body{background:#070d16!important;color:#e7eef8}
+body:before{background:radial-gradient(ellipse at 82% 0%,rgba(28,83,119,.17),transparent 42%),linear-gradient(180deg,#0a1320,#070d16 58%,#080e17)!important}
+body:after{opacity:.045;background-image:linear-gradient(rgba(148,178,204,.16) 1px,transparent 1px),linear-gradient(90deg,rgba(148,178,204,.16) 1px,transparent 1px)!important}
+.top,.panel,.metric,.toolkit,.appearance-studio,.bottom-links{border-color:#26394c!important;box-shadow:0 10px 28px #0005!important}
+.top{background:rgba(10,18,29,.96)!important}
+.logo{background:linear-gradient(145deg,#b7e4f3,#3989ae)!important;color:#07131d!important;clip-path:none!important;border-radius:10px!important;box-shadow:none!important}
+.brand .sub,.hero .eyebrow{color:#82bcd5!important}
+.hero{position:relative;grid-template-columns:minmax(0,1fr) minmax(220px,.55fr);border-color:#2b455b!important;background:linear-gradient(120deg,#0c1724,#101e2d 62%,#0b1521)!important;box-shadow:0 12px 34px #0005!important;min-height:160px}
+.hero:before{display:none!important}
+.hero h2{color:#f2f7fc;letter-spacing:-.035em}
+.hero p{color:#a9b9c9}
+.hero .chips span{border-color:#30495d;background:#101e2c;color:#c4d9e8}
+.hero-signal{display:flex;flex-direction:column;justify-content:center;gap:10px;min-height:125px;padding:15px 16px;border:1px solid #2c465a;border-radius:13px;background:linear-gradient(145deg,#0b1723,#0b111b)}
+.signal-head{display:flex;align-items:center;gap:8px;color:#9db7c9;font-size:9px;font-weight:850;letter-spacing:.15em}
+.signal-dot{width:7px;height:7px;border-radius:50%;background:#62b6d9;box-shadow:0 0 0 4px #62b6d91a}
+.signal-row{display:flex;justify-content:space-between;gap:10px;padding-top:8px;border-top:1px solid #203246;color:#8fa4b8;font-size:10px}
+.signal-row b{color:#d1e4f0;font-size:9px;letter-spacing:.06em;text-align:right}
+.signal-foot{margin-top:1px;color:#6f8ba2;font-size:9px}
+.mascot-stage,.mascot,.mascot-caption{display:none!important}
+.toolkit{border-color:#26394c!important;background:linear-gradient(145deg,#0b1420,#080e17)!important}
+.toolkit-intro h2{color:#e7eef8}.toolkit-nav a{border-color:#2a4054;background:#101c2a;color:#c6d9e8}
+.metric,.panel{background:#0c1521!important}
+button.primary{background:linear-gradient(120deg,#176b8a,#15536e)!important;border-color:#3e91b0!important;box-shadow:none!important}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid #78c6e3!important;outline-offset:2px}
+.app-dock{border-color:#2a4054!important;background:rgba(8,15,24,.97)!important;box-shadow:0 8px 28px #000a!important}
+.app-dock button.dock-active,.app-dock button[aria-expanded=true]{background:#102b39!important;border-color:#28566b!important;color:#c5eaf7!important}
+.panel{transition:none!important}.panel:hover{transform:none!important;border-color:#38556d!important;box-shadow:0 10px 28px #0005!important}
+.hero,.hero:before,.mascot,.mascot-stage{animation:none!important;transition:none!important}
+@media(max-width:700px){.hero{grid-template-columns:1fr;min-height:0;padding:13px}.hero-signal{min-height:0;padding:11px 12px}.hero h2{font-size:clamp(23px,7vw,32px)}.hero .chips{gap:5px}.hero .chips span{font-size:8px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
 </style>
 <link rel="preconnect" href="https://api.dexscreener.com" crossorigin>
 <link rel="preconnect" href="https://api.geckoterminal.com" crossorigin>
 <link rel="dns-prefetch" href="//cdn.jsdelivr.net">
 </head>
 <body><main class="wrap" id="top">
-<header class="top"><div class="brand"><div class="logo" aria-label="Sol Scout logo">✦</div><div><h1>SOL SCOUT <span class="green">ELITE</span></h1><div class="sub">POKO EDITION · SOLANA LAUNCH INTELLIGENCE</div></div></div><div class="status"><span class="dot" id="liveDot"></span><span id="connection">Connecting…</span><button class="ghost" id="reconnect">Reconnect</button></div></header>
-<section class="hero"><div class="hero-copy"><div class="eyebrow">POKO PRESENTS · THE SOLANA SCOUT DECK</div><h2>See the launch.<br>Read the whole story.</h2><p>One radar for new pairs, wallet behaviour, narratives and exit risk. Built to catch the details hype traders miss.</p><div class="chips"><span>LIVE DISCOVERY</span><span>FREE CORE · NO PAID AI</span><span>VOLUME + FEES</span><span>HOLDER CONCENTRATION</span><span>NO AUTO-TRADING</span></div></div><div class="mascot-stage" aria-label="Anime-inspired Inu and cat mascots"><div class="mascot mascot-inu"><span>🐕</span><b>INU</b></div><div class="mascot mascot-cat"><span>🐈</span><b>CAT</b></div><div class="mascot-caption">THE UNOFFICIAL SCOUT DUO</div></div></section><section class="metrics">
+<header class="top"><div class="brand"><div class="logo" aria-label="Sol Scout logo">✦</div><div><h1>SOL SCOUT <span class="green">ELITE</span></h1><div class="sub">INDEPENDENT SOLANA LAUNCH INTELLIGENCE</div></div></div><div class="status"><span class="dot" id="liveDot"></span><span id="connection">Connecting…</span><button class="ghost" id="reconnect">Reconnect</button></div></header>
+<section class="hero"><div class="hero-copy"><div class="eyebrow">SOL SCOUT ELITE · SOLANA MARKET INTELLIGENCE</div><h2>See the launch.<br>Read the whole story.</h2><p>One radar for new pairs, wallet behaviour, narratives and exit risk. Built to catch the details hype traders miss.</p><div class="chips"><span>LIVE DISCOVERY</span><span>FREE CORE · NO PAID AI</span><span>VOLUME + FEES</span><span>HOLDER CONCENTRATION</span><span>NO AUTO-TRADING</span></div></div><div class="hero-signal" aria-label="SOL SCOUT intelligence coverage"><div class="signal-head"><span class="signal-dot"></span> INTELLIGENCE SYSTEM</div><div class="signal-row"><span>Launch discovery</span><b>STREAM + INDEX</b></div><div class="signal-row"><span>Market structure</span><b>LIVE CHARTS</b></div><div class="signal-row"><span>Downside screening</span><b>RISK FIRST</b></div><div class="signal-foot">Evidence before entry. Exit before hype.</div></div></section><section class="metrics">
 <div class="metric"><small>Launches captured · session</small><strong id="launchCount">0</strong></div>
 <div class="metric"><small>Migrations · session</small><strong id="migrationCount">0</strong></div>
 <div class="metric"><small>Market heat · launch activity</small><strong id="heat">—</strong><div class="meter"><span id="heatBar" style="width:0%"></span></div></div>
@@ -326,7 +359,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
 <div class="feed-filters" role="group" aria-label="Quick token filters"><button class="active" type="button" data-feed-filter="all">All pairs</button><button type="button" data-feed-filter="fresh">Fresh · 5m</button><button type="button" data-feed-filter="liquid">Liquidity · $10k+</button><button type="button" data-feed-filter="active">Active · 20+ txns</button><button type="button" data-feed-filter="flagged">Risk flags</button></div><div class="tablewrap"><table><thead><tr><th>Coin</th><th>Pair</th><th>Age</th><th>Market cap</th><th>Liquidity</th><th>Volume · 1h</th><th>Est. fees</th><th>Buys / sells</th><th>Scout flags</th></tr></thead><tbody id="tokenRows"><tr><td colspan="9" class="empty">Waiting for live launch sources…</td></tr></tbody></table></div>
 <div class="small" style="margin-top:9px">PumpPortal launch stream + GeckoTerminal indexed pools. Feed coverage is broad, not exhaustive. Volume is provider-reported, not proof of organic trading.</div>
 </div>
-<section class="toolkit drawer-panel" id="scoutToolkit" aria-label="Scout tools" aria-hidden="true"><div class="toolkit-intro"><div><div class="eyebrow">POKO'S SCOUT DECK</div><h2>Every tool, right under the live radar.</h2><p>Use these checks without leaving New Pairs. Token-specific tools are also available when you open a coin.</p></div><span class="pill blue">SCOUT TOOLKIT</span></div><div class="toolkit-grid"><div class="panel"><h2>Market pulse <span class="pill blue">LIVE SESSION</span></h2><div id="pulse"><div class="statline"><span>Launch rate</span><b>—</b></div></div><div class="small">Heat is a simple measure of observed launch frequency and buy/sell flow where available. It is not a price prediction.</div></div>
+<section class="toolkit drawer-panel" id="scoutToolkit" aria-label="Scout tools" aria-hidden="true"><div class="toolkit-intro"><div><div class="eyebrow">SOL SCOUT CONTROL ROOM</div><h2>Every tool, right under the live radar.</h2><p>Use these checks without leaving New Pairs. Token-specific tools are also available when you open a coin.</p></div><span class="pill blue">SCOUT TOOLKIT</span></div><div class="toolkit-grid"><div class="panel"><h2>Market pulse <span class="pill blue">LIVE SESSION</span></h2><div id="pulse"><div class="statline"><span>Launch rate</span><b>—</b></div></div><div class="small">Heat is a simple measure of observed launch frequency and buy/sell flow where available. It is not a price prediction.</div></div>
 <div class="panel" id="wallet-cluster"><h2>Wallet cluster watch</h2><div class="alert">Wallet trade streams require a PumpPortal API key and may incur metered fees. No wallet key or private key is required for the free launch feed.</div><div class="section stack"><input id="apiKey" type="password" placeholder="Optional PumpPortal API key"><input id="walletInput" placeholder="Wallet address to track"><button id="addWallet">Add tracked wallet</button><div id="wallets"></div></div><div class="small section">Cluster flags identify wallets repeatedly buying the same watched token in a short window. The Funding Link Lab below checks recent parsed transfers for repeated upstream funders; this is a lead, not proof of common ownership.</div><div class="section"><b class="small">FUNDING LINK LAB</b></div><div class="section stack"><button id="scanFunders">Scan shared funding links</button><div id="fundingResult" class="small">Add at least two tracked wallets to compare recent funding activity.</div></div>
 <div class="panel" id="supply-alert"><h2>4% supply alert <span class="pill warn">HOLDER RISK</span></h2><div class="small">Checks largest token accounts against total supply using Solana public RPC. A 4%+ account is flagged. This is an account concentration check, not proof of insider ownership; LP and program accounts can distort it.</div><div class="section stack"><input id="supplyMint" placeholder="Paste token mint address"><button id="checkSupply">Check top holders</button><div id="supplyResult" class="small"></div></div></div>
 
