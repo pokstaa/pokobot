@@ -495,3 +495,12 @@ body{background:#080909}
  .holder-wallet small{max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
  .holder-pct{font-size:16px}
 }
+
+
+/* v21 — correct mobile grid overflow from trade sidebar intrinsic width */
+@media(max-width:680px){
+  .terminal-body{width:100%;min-width:0;max-width:100%;box-sizing:border-box}
+  .terminal-main,.trade-sidebar,.trade-card{min-width:0;max-width:100%;box-sizing:border-box}
+  .trade-sidebar{width:auto;margin-left:0;margin-right:0;overflow:hidden}
+  .trade-card{width:100%;margin-left:0;margin-right:0}
+}
