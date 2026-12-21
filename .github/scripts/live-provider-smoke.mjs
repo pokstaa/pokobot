@@ -84,27 +84,27 @@ await check('PublicNode free HTTP + WebSocket RPC', async () => {
   return subscription;
 }, false);
 
-await check('POKOBOT v32 terminal, free trade stream and modular assets', async () => {
+await check('POKOBOT v33 terminal, free trade stream and modular assets', async () => {
   const response = await request(BASE, { headers: { Accept: 'text/html' } });
   assert.equal(response.status, 200, 'Pages must return HTTP 200');
   const html = await response.text();
-  assert.ok(html.includes('Market intelligence') && html.includes('QUICK TRADE'), 'Deployed HTML is not the POKOBOT v32 terminal');
-  assert.ok(html.includes('styles.css?v=32') && html.includes('app.js?v=32'), 'Deployed HTML does not reference both v32 assets');
+  assert.ok(html.includes('Market intelligence') && html.includes('QUICK TRADE'), 'Deployed HTML is not the POKOBOT v33 terminal');
+  assert.ok(html.includes('styles.css?v=33') && html.includes('app.js?v=33'), 'Deployed HTML does not reference both v33 assets');
   assert.ok(html.includes('New Tokens') && html.includes('About to Migrate') && html.includes('Migrated') && html.includes('newTokenCards') && html.includes('migrationTokenCards') && html.includes('migratedTokenCards'), 'Three-lane trenches board is not deployed');
   const [styleResponse, appResponse, freeStreamResponse, ecosystemResponse] = await Promise.all([
-    request(BASE + 'styles.css?v=32'),
-    request(BASE + 'app.js?v=32'),
-    request(BASE + 'pokobot-free-trades.js?v=32'),
+    request(BASE + 'styles.css?v=33'),
+    request(BASE + 'app.js?v=33'),
+    request(BASE + 'pokobot-free-trades.js?v=33'),
     request(BASE + 'pokobot-ecosystem.js?v=34')
   ]);
-  assert.equal(styleResponse.status, 200, 'v32 stylesheet must return HTTP 200');
-  assert.equal(appResponse.status, 200, 'v32 application script must return HTTP 200');
+  assert.equal(styleResponse.status, 200, 'v33 stylesheet must return HTTP 200');
+  assert.equal(appResponse.status, 200, 'v33 application script must return HTTP 200');
   assert.equal(freeStreamResponse.status, 200, 'Free on-chain trade stream script must return HTTP 200');
   assert.equal(ecosystemResponse.status, 200, 'Free cross-launchpad discovery script must return HTTP 200');
   const [style, app, freeStream, ecosystem] = await Promise.all([styleResponse.text(), appResponse.text(), freeStreamResponse.text(), ecosystemResponse.text()]);
   assert.ok(style.includes('@media(max-width:520px)') && style.includes('.mobile-nav'), 'Responsive mobile layout is missing');
-  assert.ok(html.includes('wallet-cluster') && html.includes('creator-research') && html.includes('exit-reality') && html.includes('rugcheck-panel'), 'Full v32 intelligence desk is deployed');
-  assert.ok(html.includes('POKOBOT') && html.includes('freeTradeStatus') && html.includes('pokobot-free-trades.js?v=32') && freeStream.includes('logsSubscribe') && freeStream.includes('getTransaction') && freeStream.includes('isSwapInstruction'), 'POKOBOT free selected-token trade tape is deployed');
+  assert.ok(html.includes('wallet-cluster') && html.includes('creator-research') && html.includes('exit-reality') && html.includes('rugcheck-panel'), 'Full v33 intelligence desk is deployed');
+  assert.ok(html.includes('POKOBOT') && html.includes('freeTradeStatus') && html.includes('pokobot-free-trades.js?v=33') && freeStream.includes('logsSubscribe') && freeStream.includes('getTransaction') && freeStream.includes('isSwapInstruction'), 'POKOBOT free selected-token trade tape is deployed');
   assert.ok(html.includes('launchpadFilter') && html.includes('ecosystemStatus') && html.includes('pokobot-ecosystem.js?v=34') && html.includes('orca_wavebreak') && html.includes('token_mill') && html.includes('value="heaven"') && html.includes('value="virtuals"') && html.includes('value="bags"') && html.includes('value="believe"') && html.includes('value="juppad"') && html.includes('value="jupiter_studio"') && html.includes('value="bags"') && html.includes('value="believe"') && html.includes('value="juppad"') && html.includes('value="jupiter_studio"') && ecosystem.includes('logsSubscribe') && ecosystem.includes('getTokenSupply') && ['waveQX2yP3H1pVU8djGvEHmYg8uamQ84AuyGtpsrXTF','HEAVENoP2qxoeuF8Dj2oT1GHEnu49U5mJYkdeC8BAX2o','5U3EU2ubXtK84QcRjWVmYt9RaDyA8gKxdUrPFXmZyaki'].every(id=>ecosystem.includes(id)), 'Free cross-launchpad discovery and source filter are deployed');
   for (const id of ['LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj','dbcij3LWUppWqq96dh6gJWwBifmcGfLSB5D4DuSMaqN','boop8hVGQGqehUK2iVEMEnMrL5RbjywRzHKBmBE7ry4','MoonCVVNZFSYkqNXP6bxHLPL6QQJiMagDL3qcqUQTrG','FfYek5vEz23cMkWsdG2oa6EphsvXSHrGpdALN4g6W1']) assert.ok(ecosystem.includes(id), 'Cross-launchpad program/config registry missing '+id);
   for (const method of ['initialize_v2','initialize_with_token_2022','initialize_virtual_pool_with_spl_token','migrate_meteora_damm','graduate','migrateFunds','create_token','token_mint','create_launch','create_standard_liquidity_pool','launch']) assert.ok(ecosystem.includes(method), 'Cross-launchpad event method missing '+method);
@@ -114,7 +114,7 @@ await check('POKOBOT v32 terminal, free trade stream and modular assets', async 
   assert.ok(html.includes('id="feedSort"') && ['newest','radar','liquidity','volume','momentum','risk'].every(x => html.includes('value="' + x + '"')), 'Profile-aware sortable feed controls are not deployed');
   assert.ok(html.includes('walletConnectBtn') && html.includes('executeSwapBtn') && html.includes('tradeRoute') && app.includes('api/trade-local') && app.includes('swap/v2/order') && app.includes('swap/v2/execute') && app.includes('api/trade-local') && app.includes('assertWalletSigner'), 'Pump.fun curve and Jupiter manual Phantom swap paths are deployed');
   for (const feature of ['wss://pumpportal.fun/api/data','new_pools?include=base_token,quote_token,dex','pollDexProfilesFallback','dexRetryAt','/networks/solana/new_pools','token-pairs/v1/solana/','getTokenLargestAccounts',"'/ohlcv/'+spec.timeframe",'4%+ account concentration detected','async function loadChart']) {
-    assert.ok(app.includes(feature), 'Deployed v32 application is missing: ' + feature);
+    assert.ok(app.includes(feature), 'Deployed v33 application is missing: ' + feature);
   }
   return { status: response.status, htmlBytes: html.length, cssBytes: style.length, appBytes: app.length, freeTradeScriptBytes: freeStream.length, mobileLayout: true, liveDiscovery: true, chartModule: true, concentrationCheck: true };
 });
