@@ -107,7 +107,7 @@ body{background:#090909}
 .pf-coin-page .chart-zoom-tools span{margin-right:auto;color:#777;font:8px var(--mono);letter-spacing:.1em}
 .pf-coin-page .chart-zoom-tools button{border:1px solid #343434;background:#191919;color:#ccc;border-radius:4px;padding:5px 8px;font:9px var(--mono)}
 .pf-coin-page .chart-zoom-tools button:hover{border-color:#8fe39b;color:#a9f19b}
-@media(max-width:1100px){.terminal-body{grid-template-columns:180px minmax(0,1fr)}.trade-sidebar{display:none}.pf-market-layout{grid-template-columns:minmax(0,1fr) 320px}}
+@media(max-width:1100px){.terminal-body{grid-template-columns:180px minmax(0,1fr)}.trade-sidebar{grid-column:2;position:static;height:auto;min-height:0;overflow:visible;border-left:0;border-top:1px solid #292929}.pf-market-layout{grid-template-columns:minmax(0,1fr) 320px}}
 @media(max-width:760px){
  .terminal-topbar{gap:7px;padding:0 9px}
  .reference-nav{display:none}
