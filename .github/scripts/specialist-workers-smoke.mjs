@@ -15,7 +15,7 @@ const events=[
 const snapshots=[{mint:tokens[0].mint,observed_at:now-60000,price:0.00001},{mint:tokens[0].mint,observed_at:now-30000,price:0.000012},{mint:tokens[0].mint,observed_at:now,price:0.000011},{mint:tokens[1].mint,observed_at:now-60000,price:0.00002},{mint:tokens[1].mint,observed_at:now,price:0.00001}];
 const result=runSpecialistWorkers(tokens,events,snapshots,now);
 assert.equal(result.ok,true);
-assert.equal(result.workers.length,10,'Nine independent specialist roles are executed');
+assert.equal(result.workers.length,10,'Ten independent specialist roles are executed');
 assert.equal(result.market.scanned,3);
 assert.equal(result.wallets.uniqueWallets,2);
 assert.equal(result.wallets.repeatBuyers,1,'Repeated cross-token buyer is surfaced');
@@ -31,4 +31,4 @@ assert.equal(result.coverage.chartSnapshotRows,5);
 assert.equal(result.dataQuality.tokenRows,3,'Data-quality sentinel audits the shared token set');
 assert.ok(result.dataQuality.metricCompletenessPct>0,'Data-quality sentinel reports observed field completeness');
 assert.match(result.architecture,/without duplicate provider polling/);
-console.log('Specialist worker smoke test passed: nine agents, two replicas, shared seven-day snapshot, crypto, chart, new-pair, wallet, narrative and risk checks.');
+console.log('Specialist worker smoke test passed: ten agents, two replicas, shared seven-day snapshot, crypto, chart, new-pair, wallet, narrative and risk checks.');
