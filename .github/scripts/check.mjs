@@ -20,7 +20,7 @@ assert.ok(html.includes("new URL('/api/x-intel',intelBase)") && html.includes('r
 assert.ok(xWorker.includes('riskLevel') && xWorker.includes('riskReason'), 'X Intel must return a separate risk assessment');
 assert.ok(xWorker.includes('search/all') && xWorker.includes('last 7 days (full archive access unavailable)'), 'X Intel must prefer full archive search and label recent-only fallback');
 assert.ok(xWorker.includes('announcementPostId'), 'X Intel must identify the original announcement when evidence supports it');
-assert.ok(sw.includes('sol-scout-elite-v56'), 'Service worker cache version must be refreshed with app changes');
+assert.ok(sw.includes('sol-scout-elite-v57'), 'Service worker cache version must be refreshed with app changes');
 assert.ok(sw.includes('self.skipWaiting()'), 'Updated service worker should activate without waiting for all tabs to close');
 assert.ok(/caches\.delete\(/.test(sw), 'Old service worker caches should be cleaned up');
 for (const feature of [
@@ -196,7 +196,8 @@ assert.ok(!/sendTransaction|signTransaction|privateKey/i.test(appScript), 'Resea
 assert.ok(appScript.includes("const box=document.querySelector('.tablewrap')"), 'Auto-scroll must target the New Pairs feed only');
 assert.ok(html.includes('id="dockPairs"') && html.includes('id="dockTools"') && html.includes('id="dockAppearance"'), 'Fixed bottom app navigation is required');
 assert.ok(html.includes("overflow:hidden!important"), 'The app shell must not scroll as a document');
-assert.ok(html.includes('class="hero-signal"') && !html.includes('Anime-inspired Inu'), 'Patch 1 professional hero must replace anime mascots');
+assert.ok(html.includes('SOL SCOUT anime-inspired intelligence interface') && html.includes('SHADOW') && html.includes('art-moon'), 'Patch 1 anime-inspired abstract hero artwork must be present');
 assert.ok(html.includes('LIVE MARKET CHART') && html.includes('async function loadTokenChart'), 'Patch 1 must retain the live token chart');
 assert.ok(html.includes('data-feed-filter="fresh"') && html.includes('data-feed-filter="liquid"'), 'Patch 1 feed filters must remain available');
-console.log('SOL SCOUT ELITE Patch 1 checks passed: JavaScript, live chart, mobile feed, risk hooks and professional no-mascot skin.');
+assert.ok(html.includes('12 SEC POLL') && html.includes('60 SEC POLL') && html.includes('subscribeNewToken'), 'Live PumpPortal, GeckoTerminal and DexScreener update paths must remain present');
+console.log('SOL SCOUT ELITE Patch 1 checks passed: JavaScript, anime-inspired hero, live discovery, chart, mobile feed and safety hooks.');
