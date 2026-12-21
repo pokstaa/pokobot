@@ -271,13 +271,13 @@ try{
 
 response=await worker.fetch(new Request('https://worker.test/api/admin/discovery/tick',{method:'POST',headers:{Origin:origin}}),{ALLOWED_ORIGINS:origin,HISTORY_IMPORT_TOKEN:'test-discovery-secret',DB:cronDb});
 assert.equal(response.status,401,'Manual server discovery must reject requests without its private credential');
-cronLastStartAt=Date.now()-60000;
+cronLastStartAt=Date.now()-120000;
 const originalDiscoveryFetch=globalThis.fetch;
 globalThis.fetch=mockCronFetch('1.25');
 try{
  response=await worker.fetch(new Request('https://worker.test/api/admin/discovery/tick',{method:'POST',headers:{Origin:origin,Authorization:'Bearer test-discovery-secret'}}),{ALLOWED_ORIGINS:origin,HISTORY_IMPORT_TOKEN:'test-discovery-secret',DB:cronDb});
  body=await response.json();
- assert.equal(response.status,200,'Credentialed operator discovery run should complete');
+ assert.equal(response.status,200,'Credentialed operator discovery run should complete: '+JSON.stringify(body.discovery||body));
  assert.equal(body.discovery.status,'SUCCESS');
  assert.equal(body.discovery.uniqueTokens,3,'Operator discovery run should persist two fresh profiles plus one eligible archived token while excluding quote assets');
 assert.equal(body.discovery.tokensPersisted,3,'Discovery verification must report actual D1 token upserts separately from deduplicated snapshots');
