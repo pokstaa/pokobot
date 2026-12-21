@@ -1,5 +1,5 @@
 import {runSpecialistWorkers} from "./agents/coordinator.js";
-// v1.9.4: batched DexScreener discovery, shared paper-cycle cache, and D1 upsert telemetry.
+// v1.9.6: D1-backed per-coin wallet history, creator cross-launch observations, and co-buy evidence for AI.
 const coinBriefCache = new Map();
 const specialistCache = new Map();
 const specialistPending = new Map();
@@ -207,7 +207,7 @@ export default {
   if (request.method === "OPTIONS") return new Response(null,{status:originAllowed?204:403,headers:cors});
   const url = new URL(request.url);
   if (!originAllowed) return json({error:"Origin not allowed"},403,cors);
-  if (url.pathname === "/" && request.method === "GET") return json({ok:true,service:"POKOBOT Intelligence",version:"1.9.5",status:"online",health:"/health",endpoints:["/api/admin/discovery/tick","/api/discovery/latest","/api/coin-brief","/api/history/observe","/api/history/trade","/api/history/compare","/api/history/import","/api/paper/status","/api/paper/control","/api/paper/model","/api/paper/learn","/api/intel/overview","/api/x-intel","/api/pump-callouts"]},200,{...cors,"Cache-Control":"no-store"});
+  if (url.pathname === "/" && request.method === "GET") return json({ok:true,service:"POKOBOT Intelligence",version:"1.9.6",status:"online",health:"/health",endpoints:["/api/admin/discovery/tick","/api/discovery/latest","/api/coin-brief","/api/history/observe","/api/history/trade","/api/history/compare","/api/history/import","/api/paper/status","/api/paper/control","/api/paper/model","/api/paper/learn","/api/intel/overview","/api/x-intel","/api/pump-callouts"]},200,{...cors,"Cache-Control":"no-store"});
   if((url.pathname.startsWith("/api/history/")&&url.pathname!=="/api/history/import"||url.pathname.startsWith("/api/paper/")||url.pathname.startsWith("/api/intel/")||url.pathname.startsWith("/api/discovery/"))&&env.HISTORY_RATE_LIMITER){
     const ip=request.headers.get("CF-Connecting-IP")||"unknown";
     const limited=await env.HISTORY_RATE_LIMITER.limit({key:ip+":"+url.pathname});
@@ -428,6 +428,41 @@ export default {
     let historical={status:"ARCHIVE_NOT_CONFIGURED",sampleCount:0,comparableLaunches:[]};
     let researchCohort={status:"NOT_IMPORTED",matchedSamples:0,medianMaxReturn24h:null,shareReached2x:null,examples:[]};
     if(env.DB){try{researchCohort=await getResearchCohort(env.DB,market,payload.launchAgeSeconds);const peers=await env.DB.prepare("SELECT mint,name,symbol,narrative,sample_count,peak_fdv,peak_liquidity,outcome FROM history_tokens WHERE mint<>? AND narrative=? AND sample_count>=2 ORDER BY sample_count DESC,last_seen_at DESC LIMIT 8").bind(mint,safeText(payload.narrative||"UNCLASSIFIED",80)).all();const current=await env.DB.prepare("SELECT sample_count,first_seen_at,peak_fdv,outcome FROM history_tokens WHERE mint=?").bind(mint).first();historical={status:(peers.results||[]).length>=3?"COMPARABLE_COHORT_AVAILABLE":(peers.results||[]).length?"SMALL_COHORT":"INSUFFICIENT_ARCHIVE",sampleCount:Number(current?.sample_count)||0,firstSeenAt:current?.first_seen_at||null,peakFdv:current?.peak_fdv??null,outcome:current?.outcome||"UNKNOWN",researchCohort,comparableLaunches:(peers.results||[]).map(x=>({mint:x.mint,name:x.name,symbol:x.symbol,narrative:x.narrative,sampleCount:Number(x.sample_count)||0,peakFdv:x.peak_fdv??null,peakLiquidity:x.peak_liquidity??null,outcome:x.outcome||"UNKNOWN"}))}}catch(e){historical={status:"ARCHIVE_QUERY_FAILED",sampleCount:0,error:String(e.message||e).slice(0,120),comparableLaunches:[]}}}
+    let serverWalletEvidence={status:env.DB?"NO_OBSERVED_EVENTS":"D1_UNAVAILABLE",eventCount:0,uniqueWallets:0,buyEvents:0,sellEvents:0,buySol:0,sellSol:0,crossLaunchWallets:0,repeatedCoBuyPairs:[],topWallets:[],creatorProfile:null,scope:"Persisted D1 wallet events only; observed sample, not full-chain ownership."};
+    if(env.DB){
+      try{
+        const walletRowsResult=await env.DB.prepare("SELECT wallet,trade_type,observed_at,sol_amount,token_amount FROM history_wallet_events WHERE mint=? ORDER BY observed_at DESC LIMIT 200").bind(mint).all();
+        const walletRows=walletRowsResult.results||[],walletMap=new Map();let buyEvents=0,sellEvents=0,buySol=0,sellSol=0;
+        for(const row of walletRows){
+          const wallet=safeText(row.wallet,64);if(!wallet)continue;
+          const type=String(row.trade_type||"").toUpperCase(),sol=safeNumber(row.sol_amount)||0;
+          if(type.includes("BUY")){buyEvents++;buySol+=sol}else if(type.includes("SELL")){sellEvents++;sellSol+=sol}
+          const current=walletMap.get(wallet)||{wallet,buys:0,sells:0,buySol:0,sellSol:0,tokens:new Set([mint])};
+          if(type.includes("BUY")){current.buys++;current.buySol+=sol}else if(type.includes("SELL")){current.sells++;current.sellSol+=sol}
+          walletMap.set(wallet,current);
+        }
+        const addresses=[...new Set([...walletMap.keys(),safeText(payload.creatorEvidence?.address,64)].filter(Boolean))].slice(0,40);
+        let crossRows=[];
+        if(addresses.length){
+          const marks=addresses.map(()=>"?").join(",");
+          const result=await env.DB.prepare("SELECT wallet,mint,COUNT(*) AS events,SUM(CASE WHEN UPPER(trade_type) LIKE '%BUY%' THEN 1 ELSE 0 END) AS buys,SUM(CASE WHEN UPPER(trade_type) LIKE '%SELL%' THEN 1 ELSE 0 END) AS sells,SUM(CASE WHEN UPPER(trade_type) LIKE '%BUY%' THEN COALESCE(sol_amount,0) ELSE 0 END) AS buy_sol,SUM(CASE WHEN UPPER(trade_type) LIKE '%SELL%' THEN COALESCE(sol_amount,0) ELSE 0 END) AS sell_sol FROM history_wallet_events WHERE wallet IN ("+marks+") GROUP BY wallet,mint").bind(...addresses).all();
+          crossRows=result.results||[];
+        }
+        const tokensByWallet=new Map();
+        for(const row of crossRows){const wallet=safeText(row.wallet,64),token=safeText(row.mint,64);if(!wallet||!token)continue;const current=walletMap.get(wallet);if(current)current.tokens.add(token);if(!tokensByWallet.has(wallet))tokensByWallet.set(wallet,new Set());tokensByWallet.get(wallet).add(token)}
+        const topWallets=[...walletMap.values()].map(x=>({wallet:x.wallet,buys:x.buys,sells:x.sells,buySol:x.buySol,sellSol:x.sellSol,distinctTokens:x.tokens.size,crossLaunch:x.tokens.size>1})).sort((a,b)=>b.buySol-a.buySol).slice(0,8);
+        const candidateWallets=[...tokensByWallet.entries()].filter(([,tokens])=>tokens.size>1).map(([wallet,tokens])=>({wallet,tokens:[...tokens]}));
+        const pairs=[];
+        for(let i=0;i<candidateWallets.length;i++)for(let j=i+1;j<candidateWallets.length;j++){
+          const shared=candidateWallets[i].tokens.filter(token=>candidateWallets[j].tokens.includes(token));
+          if(shared.length>1)pairs.push({wallets:[candidateWallets[i].wallet,candidateWallets[j].wallet],sharedTokens:shared.length});
+        }
+        pairs.sort((a,b)=>b.sharedTokens-a.sharedTokens);
+        const creatorAddress=safeText(payload.creatorEvidence?.address,64),creatorRows=crossRows.filter(row=>safeText(row.wallet,64)===creatorAddress);
+        const creatorProfile=creatorAddress?{address:creatorAddress,events:creatorRows.reduce((n,x)=>n+(Number(x.events)||0),0),buys:creatorRows.reduce((n,x)=>n+(Number(x.buys)||0),0),sells:creatorRows.reduce((n,x)=>n+(Number(x.sells)||0),0),distinctTokens:creatorRows.length,scope:"D1-observed events only"}:null;
+        serverWalletEvidence={status:walletRows.length?"OBSERVED":"NO_OBSERVED_EVENTS",eventCount:walletRows.length,uniqueWallets:walletMap.size,buyEvents,sellEvents,buySol:Number(buySol.toFixed(6)),sellSol:Number(sellSol.toFixed(6)),crossLaunchWallets:candidateWallets.length,repeatedCoBuyPairs:pairs.slice(0,5),topWallets,creatorProfile,scope:"Persisted D1 wallet events only; observed sample, not full-chain ownership."};
+      }catch(error){serverWalletEvidence={...serverWalletEvidence,status:"QUERY_FAILED",error:String(error.message||error).slice(0,120)}}
+    }
     const evidence={
       historical,
       researchCohort,
@@ -440,6 +475,7 @@ export default {
       chainEvidence:(()=>{const x=payload.chainEvidence&&typeof payload.chainEvidence==="object"?payload.chainEvidence:{};return{mintAuthorityActive:typeof x.mintAuthorityActive==="boolean"?x.mintAuthorityActive:null,freezeAuthorityActive:typeof x.freezeAuthorityActive==="boolean"?x.freezeAuthorityActive:null,largestAccountPct:safeNumber(x.largestAccountPct),topHolderCount:safeNumber(x.topHolderCount),accountsAtOrAbove4Pct:safeNumber(x.accountsAtOrAbove4Pct),holderScanAt:safeNumber(x.holderScanAt),lastNetworkFeeLamports:safeNumber(x.lastNetworkFeeLamports)}})(),
       creatorEvidence:(()=>{const x=payload.creatorEvidence&&typeof payload.creatorEvidence==="object"?payload.creatorEvidence:{},p=x.observedProfile&&typeof x.observedProfile==="object"?x.observedProfile:{},s=x.localSessionStats&&typeof x.localSessionStats==="object"?x.localSessionStats:{};return{address:safeText(x.address,64)||null,observedProfile:{observations:safeNumber(p.observations),buys:safeNumber(p.buys),sells:safeNumber(p.sells),distinctTokens:safeNumber(p.distinctTokens),label:safeText(p.label,80),confidence:safeText(p.confidence,20)},localSessionStats:{buys:safeNumber(s.buys),sells:safeNumber(s.sells),distinctTokens:safeNumber(s.distinctTokens)},scope:safeText(x.scope,180)}})(),
       walletEvidence:(()=>{const x=payload.walletEvidence&&typeof payload.walletEvidence==="object"?payload.walletEvidence:{};return{sampleCoveragePct:safeNumber(x.sampleCoveragePct),observedBuys:safeNumber(x.observedBuys),uniqueBuyers:safeNumber(x.uniqueBuyers),crossLaunchWallets:safeNumber(x.crossLaunchWallets),crossLaunchPct:safeNumber(x.crossLaunchPct),repeatedCoBuyPairs:(Array.isArray(x.repeatedCoBuyPairs)?x.repeatedCoBuyPairs:[]).slice(0,5).map(p=>({wallets:(Array.isArray(p.wallets)?p.wallets:[]).slice(0,2).map(v=>safeText(v,64)),sharedTokens:safeNumber(p.sharedTokens)})),topObservedBuyers:(Array.isArray(x.topObservedBuyers)?x.topObservedBuyers:[]).slice(0,5).map(p=>({wallet:safeText(p.wallet,64),observedBuySol:safeNumber(p.observedBuySol),sharePct:safeNumber(p.sharePct),profile:safeText(p.profile,80),profileConfidence:safeText(p.profileConfidence,20)})),scope:safeText(x.scope,180)}})(),
+      serverWalletEvidence,
       liveTradeFlow:(()=>{const x=payload.liveTradeFlow&&typeof payload.liveTradeFlow==="object"?payload.liveTradeFlow:{};return{buys5m:safeNumber(x.buys5m),sells5m:safeNumber(x.sells5m)}})(),
       dataSources:Array.isArray(payload.dataSources)?payload.dataSources.slice(0,8).map(x=>safeText(x,60)):[]
     };
