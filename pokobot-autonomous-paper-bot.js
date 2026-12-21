@@ -76,8 +76,8 @@ function render(){const root=$('paperBotPanel');if(!root)return;const viewTrades
 function node(tag,text,cls){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e}
 function start(){startLocal()}
 function pause(){pauseLocal()}
-function reset(){if(!confirm('Reset the local $10 paper portfolio and clear simulated positions and trade tape? Cloudflare learning history is retained.'))return;pauseLocal();data=fresh();lastDecision='Local paper account reset to $10.00.';save();render()}
-function startLocal(){active=true;lastDecision='Local test simulation started.';tick();if(!timer)timer=setInterval(tick,2000);render()}
+function reset(){if(!confirm('Reset the local $10 paper portfolio and clear simulated positions and trade tape? Cloudflare learning history is retained.'))return;active=false;if(timer){clearInterval(timer);timer=null}data=fresh();lastDecision='Local paper account reset to $10.00.';save();render()}
+function startLocal(){active=true;lastDecision='Local paper simulation started.';tick();if(!timer)timer=setInterval(tick,2000);render()}
 function pauseLocal(){active=false;lastDecision='Local paper simulation paused; open positions remain monitored.';if(!data.positions.length&&timer){clearInterval(timer);timer=null}render()}
 function candidates(){const s=window.POKOBOT_STATE,now=Date.now();return s?.tokens?[...s.tokens.values()].slice(0,300).map(t=>evaluate(t,now)).sort((a,b)=>b.score-a.score):[]}
 function init(){const root=$('paperBotPanel');if(!root)return;const lab=root.closest('details.optional-paper-lab');$('paperBotToggle')?.addEventListener('click',()=>active?pause():start());$('paperBotReset')?.addEventListener('click',reset);const openLab=()=>{if(!lab||lab.open){fetchModel(true);if(pending().length)flushLearning();render()}};lab?.addEventListener('toggle',()=>{if(lab.open)openLab();else pauseLocal()});if(!lab||lab.open)openLab();else render()}
