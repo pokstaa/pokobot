@@ -1,0 +1,6 @@
+const n=v=>v==null||v===""||!Number.isFinite(Number(v))?0:Number(v);
+export function runWalletWorker(events,now=Date.now()){
+ const map=new Map();for(const e of events){const wallet=String(e.wallet||"");if(!wallet)continue;let x=map.get(wallet);if(!x){x={wallet,buys:0,sells:0,mints:new Set(),netSol:0,lastSeenAt:0,events:0};map.set(wallet,x)}const type=String(e.trade_type||"").toLowerCase();if(type.includes("buy"))x.buys++;if(type.includes("sell"))x.sells++;x.mints.add(e.mint);const sol=n(e.sol_amount);x.netSol+=type.includes("sell")?-sol:sol;x.lastSeenAt=Math.max(x.lastSeenAt,n(e.observed_at));x.events++}
+ const leaders=[...map.values()].map(x=>({wallet:x.wallet,buys:x.buys,sells:x.sells,uniqueMints:x.mints.size,events:x.events,netSol:Number(x.netSol.toFixed(4)),lastSeenAt:x.lastSeenAt,repeatBuyer:x.buys>=3&&x.mints.size>=2})).sort((a,b)=>b.uniqueMints-a.uniqueMints||b.buys-a.buys).slice(0,12);
+ return{role:"wallet-radar",status:"ACTIVE",eventsScanned:events.length,uniqueWallets:map.size,repeatBuyers:leaders.filter(x=>x.repeatBuyer).length,leaders,updatedAt:now,window:"rolling 7d observed wallet events",identityNote:"Wallets remain address-only unless a source verifies an entity label."}
+}
