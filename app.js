@@ -1,4 +1,4 @@
-const $=s=>document.querySelector(s),$=s=>[...document.querySelectorAll(s)];
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 function storageGet(store,key,fallback=''){try{return store.getItem(key)??fallback}catch{return fallback}}
 function storageJSON(key,fallback,validate){try{const value=JSON.parse(storageGet(localStorage,key,'null'));return validate(value)?value:fallback}catch{return fallback}}
 const ENDPOINTS={pump:'wss://pumpportal.fun/api/data',gecko:'https://api.geckoterminal.com/api/v2',rpc:'https://api.mainnet-beta.solana.com',rug:'https://api.rugcheck.xyz/v1'};
