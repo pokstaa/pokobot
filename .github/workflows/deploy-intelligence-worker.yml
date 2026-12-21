@@ -62,7 +62,7 @@ jobs:
           curl --fail --silent --show-error --retry 8 --retry-delay 3 "$BASE/health" -o /tmp/pokobot-health.json
           node -e "const h=require('/tmp/pokobot-health.json');if(!h.ok||!h.historyConfigured||!h.paperLearningConfigured)throw Error('Worker health or D1 binding failed');console.log('Worker health and D1 binding verified')"
           curl --fail --silent --show-error --retry 4 --retry-delay 2 -H "Origin: https://sol-scout-elite.vercel.app" "$BASE/api/paper/status?clientId=123e4567-e89b-42d3-a456-426614174000" -o /tmp/pokobot-paper-status.json
-          node -e "const s=require('/tmp/pokobot-paper-status.json');if(!s.ok||!s.server||s.schedule!=='every 5 minutes'||s.model.window!=='rolling-7d')throw Error('Server paper status or D1 migration verification failed');console.log('Server paper portfolio, seven-day model and recent market archive verified')"
+          node -e "const s=require('/tmp/pokobot-paper-status.json');if(!s.ok||!s.server||s.schedule!=='disabled; no background paper scans'||s.model.window!=='rolling-7d')throw Error('Server paper status or D1 migration verification failed');console.log('Paper endpoint and seven-day learning model verified; no background cron')"
 
           curl --fail --silent --show-error --retry 4 --retry-delay 2 -H "Origin: https://sol-scout-elite.vercel.app" "$BASE/api/intel/overview" -o /tmp/pokobot-specialists.json
           node -e "const x=require('/tmp/pokobot-specialists.json');if(!x.ok||x.window!=='rolling-7d'||x.workers?.length!==10)throw Error('Ten-agent overview failed live verification');console.log('Ten specialist agents and rolling seven-day coverage verified')"
