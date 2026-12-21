@@ -1,0 +1,41 @@
+name: POKOBOT server discovery monitor
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "*/15 * * * *"
+permissions:
+  contents: read
+concurrency:
+  group: pokobot-discovery-monitor
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify the five-minute discovery heartbeat
+        run: |
+          set -euo pipefail
+          BASE="https://pokobot-intel.calebpoko12.workers.dev"
+          curl --fail --silent --show-error --retry 3 --retry-delay 2 "$BASE/health" -o /tmp/pokobot-health.json
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const health = JSON.parse(fs.readFileSync('/tmp/pokobot-health.json', 'utf8'));
+          const discovery = health.serverDiscovery || {};
+          const ageMs = Date.now() - Number(discovery.lastRunAt || 0);
+          if (!health.ok || !health.historyConfigured || !health.serverDiscoveryConfigured) {
+            throw new Error('Worker or D1 discovery binding is unavailable');
+          }
+          if (discovery.status !== 'SUCCESS') {
+            throw new Error('Latest server discovery status is ' + String(discovery.status));
+          }
+          if (!Number.isFinite(ageMs) || ageMs < -60000 || ageMs > 20 * 60 * 1000) {
+            throw new Error('Discovery heartbeat is stale or invalid; ageMs=' + ageMs);
+          }
+          if (!(Number(discovery.poolsSeen) > 0) || !(Number(discovery.uniqueTokens) > 0)) {
+            throw new Error('Latest discovery run returned no pools or token profiles');
+          }
+          console.log('Discovery heartbeat healthy: ' + Math.round(ageMs / 1000) + 's old; ' +
+            discovery.poolsSeen + ' pool pairs; ' + discovery.uniqueTokens +
+            ' token profiles; ' + discovery.snapshotsWritten + ' snapshots.');
+          NODE
