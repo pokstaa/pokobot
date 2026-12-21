@@ -45,6 +45,7 @@ assert.ok(status.metrics.events>0);
 const html=readFileSync('index.html','utf8');
 const app=readFileSync('app.js','utf8');
 const sw=readFileSync('sw.js','utf8');
+const styles=readFileSync('styles.css','utf8');
 const forensicsSource=readFileSync('sol-scout-forensics.js','utf8');
 context.window=context;context.POKOBOT_STATE={tokens:new Map(),trades:[]};
 vm.runInNewContext(forensicsSource,context,{filename:'sol-scout-forensics.js'});
@@ -71,6 +72,8 @@ assert.ok(html.includes('pokobot-historical-intelligence.js?v=1')&&sw.includes('
 assert.ok(app.includes('t.topHolderPct=a.length?a[0].pct:null')&&app.includes('window.POKOBOT_FORENSICS.render(t,state)'),'Verified top-holder scan feeds the forensic panel');
 assert.ok(app.includes('window.POKOBOT_STATE=state')&&app.includes('window.POKOBOT_FORENSICS.render(t,state)')&&app.includes('id="forensicBrief"'),'forensics engine is connected to the token dossier');
 assert.ok(html.includes('app.js?v=64'),'app asset version bumped');
+assert.ok(app.includes('function syncTradeHolderPreview()')&&app.includes("const groups=[['Trades',holderPreview,flow],['Holders',holder]")&&app.includes('const priorCloseDrawer=closeDrawer;closeDrawer=function(){restoreTradeCard();priorCloseDrawer()}'),'Coin page has a real Holders tab, live Trades preview and restores the trade panel on all close paths');
+assert.ok(styles.includes('.token-drawer{position:fixed!important;inset:0!important')&&styles.includes('width:100vw!important')&&styles.includes('body.drawer-open{overflow:hidden!important}'),'Coin page is full-viewport and locks background scrolling');
 assert.ok(app.includes("document.addEventListener('click',e=>{const target=e.target instanceof Element?e.target:null")&&app.includes("const card=target.closest('[data-mint]');if(card){e.preventDefault();openDrawer(card.dataset.mint)}")&&app.includes("target?.closest('[data-mint]')"),'token cards open dossiers through document-level delegated mouse, touch and keyboard events');
 assert.ok(app.includes("registerModule('wallet-cohort-graph'")&&app.includes("registerModule('watchtower'")&&app.includes('t.liquiditySnapshots.push')&&app.includes('tokenCount:Object.keys(stats.tokens||{}).length'),'automated cohort graph, watchtower and liquidity history are wired');
 assert.ok(app.includes('SOL SCOUT CORE bridge')&&app.includes("registerModule('token-index'")&&app.includes("registerModule('wallet-memory'")&&app.includes("registerModule('narrative-memory'")&&app.includes("registerModule('risk-index'"),'first-party scanners publish to shared core');
