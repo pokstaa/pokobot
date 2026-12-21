@@ -238,3 +238,14 @@ These changes reduce browser CPU/DOM work and unnecessary concurrent metadata re
 - The dashboard refreshes at most once per 60 seconds, with visibility-aware refresh on return to the page. Specialist passes use deterministic rules; no Workers AI inference is required.
 - The $10 paper-trading lab is now collapsed by default under Optional Tools. It remains separate from the main Pump.fun-style workspace and can be ignored entirely.
 - Data coverage is limited to observations POKOBOT has actually stored. It is not a claim of complete Solana-chain coverage, and wallet identities are not inferred from addresses.
+
+## Release 1.7.1 — Autonomous Cloudflare server trader
+
+- The paper portfolio is now server-managed in Cloudflare D1 and processed by a Cron Trigger every five minutes. It continues running when the browser tab is closed.
+- The Worker only scans while at least one server paper portfolio is active. Each scan fetches the latest DexScreener Solana token profiles, merges in POKOBOT tokens observed in the last seven days, and requests details for at most 20 token addresses in one batch.
+- Each scan stores bounded, five-minute-bucketed market snapshots and updates server-side paper positions. It applies the existing $1.50 position size, three-position cap, 12% stop, 22% take profit, trailing protection, one-hour time stop and 15% daily drawdown guard.
+- The dashboard reads the server portfolio and model status once per minute. It displays the server scan timestamp, cash, equity, P/L, positions and trade tape.
+- The online model is retrained only from completed server paper trades in the latest seven-day window, with a low-frequency refresh when the sample window changes. It begins influencing ranking after 15 recent closed trades and never overrides hard risk gates.
+- Cloudflare cost controls: no scheduled work while no portfolio is active; two public market requests per five-minute scan; maximum 20 tokens per scan; one D1 batch for market snapshots; no per-token AI inference; status polling capped at one request per minute.
+- Market source limitation: DexScreener latest profiles plus the local rolling seven-day archive are a partial discovery universe, not a complete feed of all Solana launches. Existing browser PumpPortal discovery remains separate.
+- Live trading remains disabled. The per-installation ID is a partition key, not authentication; the site and API still require a protected domain/gateway before personal-only access or real-money execution.
