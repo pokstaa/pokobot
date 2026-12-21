@@ -52,6 +52,12 @@ This is a differentiated POKOBOT feature, not a claim that no other product or r
 
 Provider access remains subject to each provider's own licensing, quotas, keys and terms. POKOBOT owns its analysis and orchestration; it does not claim to own upstream chain, social or market data.
 
+## First-party on-chain chart engine
+
+The coin chart no longer loads an external charting library or requests GeckoTerminal OHLC candles. A native canvas renderer aggregates confirmed Pump.fun, PumpSwap and supported Solana DEX trade events into 1s, 1m, 5m, 15m, 1h, 4h and 1d OHLC candles. Trade prices are derived from observed SOL/token balance deltas and displayed as SOL per token. The renderer includes volume bars, price scale, crosshair, pointer pan, wheel zoom, fit/reset controls, signature deduplication and browser-local persistence.
+
+When a token opens, the free RPC trade monitor requests up to 30 recent signatures for each of the selected mint and pool addresses, subject to overlap, provider history and rate limits, then continues with WebSocket log subscriptions. This is a bounded recent sample, not an archival chart service or guaranteed full trade history. Candles only appear when an actual qualifying swap is decoded; no synthetic prices are generated. USD candles are intentionally omitted until a trustworthy SOL/USD quote source is available. GeckoTerminal remains in the broader app for token discovery and market enrichment, not chart candles.
+
 ## Personal wallet transaction intelligence
 
 The connected-wallet panel is read-only and uses public Solana RPC endpoints. It paginates up to the latest 100 wallet signatures, parses confirmed transaction metadata, and records wallet-owned SPL and Token-2022 balance changes with Solana balance deltas. The local transaction ledger groups each signature into a single evidence row and labels it as a token-to-token swap candidate, SOL/token swap candidate, unresolved transfer/airdrop/liquidity flow, or no token balance change. Candidate labels include explicit confidence and limitations; they are not definitive swap decoding.
