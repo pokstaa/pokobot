@@ -430,14 +430,14 @@ async function pollGeckoNewPoolsFallback(){
   for(const [wallet,p] of [...wallets.entries()].sort((a,b)=>b[1].buys-a[1].buys).slice(0,400)){
    const data={wallet,observedMints:[...p.mints].slice(0,100),observedMintCount:p.mints.size,buysInWindow:p.buys,lastObservedAt:p.lastSeen,windowMs:600000,scope:'latest 1,200 browser-observed trade events; rolling 10 minute window'};
    const signature=JSON.stringify(data);if(state.__walletGraphFingerprints.get(wallet)===signature)continue;
-   state.__walletGraphFingerprints.set(wallet,signature);await core.putEntity('wallet-cohort',wallet,data,[{source:'PumpPortal trade events observed in this browser',verified:false}]);saved.push(wallet);
+   state.__walletGraphFingerprints.set(wallet,signature);if(state.__walletGraphFingerprints.size>1500)state.__walletGraphFingerprints.delete(state.__walletGraphFingerprints.keys().next().value);await core.putEntity('wallet-cohort',wallet,data,[{source:'PumpPortal trade events observed in this browser',verified:false}]);saved.push(wallet);
   }
   const edges=new Map(),activeGroups=[...groups.entries()].sort((a,b)=>b[1].size-a[1].size).slice(0,20);
   for(const [mint,participants] of activeGroups){const list=[...participants.entries()].sort((a,b)=>b[1]-a[1]).slice(0,30).map(x=>x[0]);
    for(let i=0;i<list.length;i++)for(let j=i+1;j<list.length;j++){const key=[list[i],list[j]].sort().join('|');if(!edges.has(key))edges.set(key,{wallets:[list[i],list[j]],mints:[],coBuys:0});const edge=edges.get(key);edge.mints.push(mint);edge.coBuys+=Math.min(participants.get(list[i]),participants.get(list[j]));}
   }
   let clusters=0;state.__walletEdgeFingerprints=state.__walletEdgeFingerprints||new Map();
-  for(const [key,edge] of edges){if(edge.mints.length<2)continue;const data={wallets:edge.wallets,sharedMints:edge.mints,sharedMintCount:edge.mints.length,coBuyEvents:edge.coBuys,windowMs:600000,classification:'REPEATED CO-BUY CORRELATION',warning:'Correlation only; does not establish common ownership or coordination.'};const signature=JSON.stringify(data);if(state.__walletEdgeFingerprints.get(key)===signature)continue;state.__walletEdgeFingerprints.set(key,signature);await core.putEntity('wallet-cohort-edge',key,data,[{source:'PumpPortal trade events observed in this browser',verified:false}]);clusters++}
+  for(const [key,edge] of edges){if(edge.mints.length<2)continue;const data={wallets:edge.wallets,sharedMints:edge.mints,sharedMintCount:edge.mints.length,coBuyEvents:edge.coBuys,windowMs:600000,classification:'REPEATED CO-BUY CORRELATION',warning:'Correlation only; does not establish common ownership or coordination.'};const signature=JSON.stringify(data);if(state.__walletEdgeFingerprints.get(key)===signature)continue;state.__walletEdgeFingerprints.set(key,signature);if(state.__walletEdgeFingerprints.size>5000)state.__walletEdgeFingerprints.delete(state.__walletEdgeFingerprints.keys().next().value);await core.putEntity('wallet-cohort-edge',key,data,[{source:'PumpPortal trade events observed in this browser',verified:false}]);clusters++}
   return {walletProfiles:saved.length,coBuyEdges:clusters,examinedEvents:events.length,examinedMints:activeGroups.length,scope:'bounded rolling 10 minute observed sample'};
  },{intervalMs:12000,priority:8,timeoutMs:10000});
  core.registerModule('watchtower',async()=>{
