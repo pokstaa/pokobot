@@ -225,3 +225,7 @@ These changes reduce browser CPU/DOM work and unnecessary concurrent metadata re
 - One model fetch occurs on load; one learning write occurs per completed paper trade. No per-token Worker calls, per-token AI inference, or AI training loop is added.
 - D1 events are scoped to a rolling seven-day training query. A daily scheduled cleanup is configured for old retained events.
 - This is adaptive paper research, not proof of profitability or a live trading system. Real-money execution remains disabled.
+
+### Privacy and identity boundary
+- The browser creates a random per-installation UUID to partition its paper-learning records. This is not authentication, cannot prevent deliberate model poisoning by a caller who can reach the public API, and does not make the public website private.
+- Do not place wallet signing keys, seed phrases, or real account credentials in this feature. Proper personal-only access requires a Cloudflare Access protected custom domain or equivalent authenticated gateway before any real-money execution.
