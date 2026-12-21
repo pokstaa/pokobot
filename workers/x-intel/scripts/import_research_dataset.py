@@ -14,10 +14,10 @@ import time
 import urllib.request
 from pathlib import Path
 
-DATA_URL = "https://raw.githubusercontent.com/ian05012/solana-memecoin-dataset/main/data/tokens.parquet"
-SOURCE_URL = "https://github.com/ian05012/solana-memecoin-dataset"
+DATA_URL = "https://raw.githubusercontent.com/ian05012/solana-memecoin-dataset/7070d00e1e4492f8604d988549d91785cc5f43f7/data/tokens.parquet"
+SOURCE_URL = "https://github.com/ian05012/solana-memecoin-dataset/tree/7070d00e1e4492f8604d988549d91785cc5f43f7"
 DATASET = "solana-memecoin-dataset"
-VERSION = "2026-06-30"
+VERSION = "2026-06-30@7070d00"
 FEATURES = [
     "time_since_launch_sec","market_cap_usd","liquidity_usd","volume_h24",
     "holder_count","top10_holder_pct","dev_remaining_pct","rat_position_pct",
