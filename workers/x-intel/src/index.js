@@ -1,6 +1,7 @@
 import {runSpecialistWorkers} from "./agents/coordinator.js";
 const coinBriefCache = new Map();
 const specialistCache = new Map();
+const specialistPending = new Map();
 const aiRateWindows = new Map();
 
 function paperFeatureVector(t,now){
@@ -115,24 +116,37 @@ export default {
 
   if (url.pathname === "/api/intel/overview" && request.method === "GET") {
     if(!env.DB)return json({ok:false,configured:false,error:"Cloudflare D1 is not configured"},503,cors);
-    const cacheKey="rolling-7d-specialist-overview";
-    const cached=specialistCache.get(cacheKey);
-    if(cached&&Date.now()-cached.cachedAt<240000)return json({...cached.payload,cache:"HIT",cachedAt:cached.cachedAt},200,{...cors,"Cache-Control":"public, max-age=240"});
+    const cacheKey="rolling-7d-specialist-overview",now=Date.now(),cached=specialistCache.get(cacheKey),age=cached?now-cached.cachedAt:Infinity;
+    if(cached&&age<240000)return json({...cached.payload,cache:"HIT",cachedAt:cached.cachedAt},200,{...cors,"Cache-Control":"public, max-age=240, stale-while-revalidate=900"});
+    const refresh=()=>{
+      const existing=specialistPending.get(cacheKey);if(existing)return existing;
+      const job=(async()=>{
+        const refreshedAt=Date.now(),since=refreshedAt-7*86400000;
+        const [tokenResult,walletResult,snapshotResult]=await Promise.all([
+          env.DB.prepare("SELECT mint,name,symbol,narrative,launchpad,first_seen_at,last_seen_at,sample_count,latest_price,latest_fdv,latest_liquidity,latest_volume1h,latest_volume24,latest_price_change1h,latest_buys1h,latest_sells1h FROM history_tokens WHERE last_seen_at>=? ORDER BY last_seen_at DESC LIMIT 500").bind(since).all(),
+          env.DB.prepare("SELECT wallet,mint,trade_type,observed_at,sol_amount,token_amount FROM history_wallet_events WHERE observed_at>=? ORDER BY observed_at DESC LIMIT 3000").bind(since).all(),
+          env.DB.prepare("SELECT mint,observed_at,price,fdv,liquidity,volume1h,volume24,price_change1h,buys1h,sells1h FROM history_snapshots WHERE observed_at>=? ORDER BY observed_at DESC LIMIT 5000").bind(since).all()
+        ]);
+        const tokens=tokenResult.results||[],walletEvents=walletResult.results||[],snapshots=snapshotResult.results||[];
+        const payload=runSpecialistWorkers(tokens,walletEvents,snapshots,refreshedAt);
+        specialistCache.set(cacheKey,{cachedAt:refreshedAt,payload});
+        if(specialistCache.size>4){const oldest=[...specialistCache.keys()][0];specialistCache.delete(oldest)}
+        return{payload,cachedAt:refreshedAt};
+      })().finally(()=>specialistPending.delete(cacheKey));
+      specialistPending.set(cacheKey,job);return job;
+    };
+    if(cached&&age<900000){
+      ctx.waitUntil(refresh().catch(()=>{}));
+      return json({...cached.payload,cache:"STALE",cachedAt:cached.cachedAt,refreshing:true},200,{...cors,"Cache-Control":"public, max-age=15, stale-while-revalidate=900"});
+    }
     try{
-      const now=Date.now(),since=now-7*86400000;
-      const [tokenResult,walletResult,snapshotResult]=await Promise.all([
-        env.DB.prepare("SELECT mint,name,symbol,narrative,launchpad,first_seen_at,last_seen_at,sample_count,latest_price,latest_fdv,latest_liquidity,latest_volume1h,latest_volume24,latest_price_change1h,latest_buys1h,latest_sells1h FROM history_tokens WHERE last_seen_at>=? ORDER BY last_seen_at DESC LIMIT 500").bind(since).all(),
-        env.DB.prepare("SELECT wallet,mint,trade_type,observed_at,sol_amount,token_amount FROM history_wallet_events WHERE observed_at>=? ORDER BY observed_at DESC LIMIT 3000").bind(since).all(),
-        env.DB.prepare("SELECT mint,observed_at,price,fdv,liquidity,volume1h,volume24,price_change1h,buys1h,sells1h FROM history_snapshots WHERE observed_at>=? ORDER BY observed_at DESC LIMIT 5000").bind(since).all()
-      ]);
-      const tokens=tokenResult.results||[],walletEvents=walletResult.results||[],snapshots=snapshotResult.results||[];
-      const payload=runSpecialistWorkers(tokens,walletEvents,snapshots,now);
-      specialistCache.set(cacheKey,{cachedAt:now,payload});
-      if(specialistCache.size>4){const oldest=[...specialistCache.keys()][0];specialistCache.delete(oldest)}
-      return json({...payload,cache:"MISS",cachedAt:now},200,{...cors,"Cache-Control":"public, max-age=240"});
-    }catch(e){return json({ok:false,error:"Specialist intelligence unavailable: "+String(e.message||e).slice(0,160)},503,cors)}
+      const pending=specialistPending.get(cacheKey),fresh=await(pending||refresh());
+      return json({...fresh.payload,cache:pending?"COALESCED":"MISS",cachedAt:fresh.cachedAt},200,{...cors,"Cache-Control":"public, max-age=240, stale-while-revalidate=900"});
+    }catch(e){
+      if(cached)return json({...cached.payload,cache:"STALE-ON-ERROR",cachedAt:cached.cachedAt,refreshError:true},200,{...cors,"Cache-Control":"public, max-age=15"});
+      return json({ok:false,error:"Specialist intelligence unavailable: "+String(e.message||e).slice(0,160)},503,cors);
+    }
   }
-
   if (url.pathname === "/health") return json({ok:true,service:"POKOBOT Intelligence",version:"1.9.3",xConfigured:!!env.X_BEARER_TOKEN,aiConfigured:!!env.AI,historyConfigured:!!env.DB,openAIConfigured:!!env.OPENAI_API_KEY,pumpCalloutsConfigured:!!env.PUMP_API_KEY,jupiterConfigured:!!env.JUPITER_API_KEY,paperLearningConfigured:!!env.DB,specialistWorkers:10,intelOverviewConfigured:!!env.DB},200,cors);
 
 
