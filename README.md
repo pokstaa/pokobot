@@ -15,7 +15,9 @@ POKOBOT is a mobile-first Solana market-intelligence terminal. The token dossier
 - Optional private Cloudflare Worker: X search (full archive where plan access permits, otherwise recent seven days) and official Pump.fun callout intelligence. X_BEARER_TOKEN, OPENAI_API_KEY and PUMP_API_KEY must remain Worker secrets. Without a configured Worker, automated X/callout data is unavailable; manual research links remain available.
 
 ## Intelligence methodology
+- Every opened coin gets a live evidence brief combining indexed liquidity, price/volume changes, buy/sell flow, narrative tags, data freshness and current risk flags. Adaptive coin badges (diamond, fire, caution, thin-liquidity, unknown) are rule-based and recalculate as provider data refreshes; they are not predictions or buy recommendations.
 - Narrative tags use keywords in token name, symbol and observed metadata. Session acceleration counts launches observed in this browser over rolling five-minute windows; it is not a market-wide social-attention measure.
+- X posts are not scraped or invented in free mode. The public X search link is available per coin; automatic post retrieval and model-written summaries require an authorised X API source. The optional archived Worker uses X and OpenAI credentials and may incur charges; the site does not silently call paid endpoints.
 - Buyer tracker aggregates captured PumpPortal trade events. Token amount bought divided by supply is a stream purchase share, not current holdings.
 - Co-buy clusters flag repeated observed buys in a short window; they do not prove common ownership or coordination.
 - Funding Link Lab samples up to ten recent signatures per tracked wallet and looks for direct parsed SOL transfers. It does not trace intermediaries or prove control.
