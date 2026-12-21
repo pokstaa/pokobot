@@ -12,7 +12,7 @@ const sw = readFileSync('sw.js', 'utf8');
 const xWorker = readFileSync('workers/x-intel/src/index.js', 'utf8');
 for (const required of ['api.x.com/2/tweets/search/recent','api.openai.com/v1/responses','X_BEARER_TOKEN','OPENAI_API_KEY','public_metrics','searchWindow']) assert.ok(xWorker.includes(required), 'X Intel Worker missing: ' + required);
 new vm.Script(sw, { filename: 'sw.js' });
-assert.ok(sw.includes('sol-scout-elite-v37'), 'Service worker cache version must be refreshed with app changes');
+assert.ok(sw.includes('sol-scout-elite-v38'), 'Service worker cache version must be refreshed with app changes');
 assert.ok(sw.includes('self.skipWaiting()'), 'Updated service worker should activate without waiting for all tabs to close');
 assert.ok(/caches\.delete\(/.test(sw), 'Old service worker caches should be cleaned up');
 for (const feature of [
