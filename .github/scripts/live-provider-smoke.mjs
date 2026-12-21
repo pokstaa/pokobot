@@ -100,7 +100,7 @@ await check('POKOBOT v33 terminal, free trade stream and modular assets', async 
   const { response, body: html } = await waitForText(BASE, body =>
     body.includes('Market intelligence') && body.includes('QUICK TRADE') &&
     body.includes('styles.css?v=33') && body.includes('app.js?v=33') &&
-    body.includes('pokobot-free-trades.js?v=40') && body.includes('pokobot-ecosystem.js?v=37'),
+    body.includes('pokobot-free-trades.js?v=40') && body.includes('pokobot-ecosystem.js?v=38'),
     'current POKOBOT HTML and versioned assets');
   assert.equal(response.status, 200, 'Pages must return HTTP 200');
   assert.ok(html.includes('POKOBOT'), 'Deployed product brand must be POKOBOT');
