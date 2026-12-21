@@ -420,7 +420,8 @@ export default {
  ,
  async scheduled(controller,env,ctx){
   if(!env.DB)return;
-  ctx.waitUntil((async()=>{await runPaperCron(env);await env.DB.prepare("DELETE FROM paper_learning_events WHERE closed_at < ?").bind(Date.now()-30*86400000).run()})());
+  const scheduledAt=new Date(Number(controller?.scheduledTime)||Date.now()),dailyCleanup=scheduledAt.getUTCHours()===0&&scheduledAt.getUTCMinutes()<5;
+  ctx.waitUntil((async()=>{await runPaperCron(env);if(dailyCleanup)await env.DB.prepare("DELETE FROM paper_learning_events WHERE closed_at < ?").bind(Date.now()-30*86400000).run()})());
  }
 
 };
