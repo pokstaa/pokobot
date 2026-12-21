@@ -22,7 +22,7 @@ jobs:
           import re
           from pathlib import Path
 
-          configured = re.search(r'^database_id\\s*=\\s*"([^"]+)"', Path("workers/x-intel/wrangler.toml").read_text(), re.M)
+          configured = re.search(r'^database_id\s*=\s*"([^"]+)"', Path("workers/x-intel/wrangler.toml").read_text(), re.M)
           expected = os.environ.get("HISTORY_DATABASE_ID", "").strip()
           if not expected:
               raise SystemExit("Missing repository variable HISTORY_DATABASE_ID; set it to the pokobot-history D1 Database ID.")
