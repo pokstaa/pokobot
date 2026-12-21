@@ -21,13 +21,13 @@ export default {
   if (request.method === "OPTIONS") return new Response(null,{status:originAllowed?204:403,headers:cors});
   const url = new URL(request.url);
   if (!originAllowed) return json({error:"Origin not allowed"},403,cors);
-  if (url.pathname === "/" && request.method === "GET") return json({ok:true,service:"POKOBOT Intelligence",status:"online",health:"/health",endpoints:["/api/coin-brief","/api/history/observe","/api/history/trade","/api/history/compare","/api/history/import","/api/x-intel","/api/pump-callouts"]},200,{...cors,"Cache-Control":"no-store"});
+  if (url.pathname === "/" && request.method === "GET") return json({ok:true,service:"POKOBOT Intelligence",status:"online",health:"/health",endpoints:["/api/coin-brief","/api/history/observe","/api/history/trade","/api/history/compare","/api/history/import","/api/paper/model","/api/paper/learn","/api/x-intel","/api/pump-callouts"]},200,{...cors,"Cache-Control":"no-store"});
   if((url.pathname.startsWith("/api/history/")&&url.pathname!=="/api/history/import"||url.pathname.startsWith("/api/paper/"))&&env.HISTORY_RATE_LIMITER){
     const ip=request.headers.get("CF-Connecting-IP")||"unknown";
     const limited=await env.HISTORY_RATE_LIMITER.limit({key:ip+":"+url.pathname});
     if(!limited.success)return json({ok:false,error:"Historical API rate limit reached; retry shortly"},429,{...cors,"Retry-After":"60"});
   }
-  if (url.pathname === "/health") return json({ok:true,service:"POKOBOT Intelligence",xConfigured:!!env.X_BEARER_TOKEN,aiConfigured:!!env.AI,historyConfigured:!!env.DB,openAIConfigured:!!env.OPENAI_API_KEY,pumpCalloutsConfigured:!!env.PUMP_API_KEY,jupiterConfigured:!!env.JUPITER_API_KEY},200,cors);
+  if (url.pathname === "/health") return json({ok:true,service:"POKOBOT Intelligence",xConfigured:!!env.X_BEARER_TOKEN,aiConfigured:!!env.AI,historyConfigured:!!env.DB,openAIConfigured:!!env.OPENAI_API_KEY,pumpCalloutsConfigured:!!env.PUMP_API_KEY,jupiterConfigured:!!env.JUPITER_API_KEY,paperLearningConfigured:!!env.DB},200,cors);
 
   if ((url.pathname === "/api/paper/model" || url.pathname === "/api/paper/learn") && !env.DB) return json({ok:false,configured:false,error:"Cloudflare D1 is not configured"},503,cors);
   if (url.pathname === "/api/paper/model" && request.method === "GET") {
@@ -267,6 +267,12 @@ export default {
   }catch(e){ai={available:false,reason:"AI analysis failed: "+String(e.message||e).slice(0,220),grade:"UNRATED",gradeReason:"The analysis service did not return a valid assessment."}}}
   return json({ok:true,mint,handle:handle||null,query,searchWindow,count:posts.length,posts,projectPosts,ai,scannedAt:new Date().toISOString()},200,{...cors,"Cache-Control":"public, max-age=45"});
  }
+ ,
+ async scheduled(controller,env,ctx){
+  if(!env.DB)return;
+  ctx.waitUntil(env.DB.prepare("DELETE FROM paper_learning_events WHERE closed_at < ?").bind(Date.now()-30*86400000).run());
+ }
+
 };
 async function getResearchCohort(db,market,ageSeconds){
  const liquidity=Number(market?.liquidity),fdv=Number(market?.fdv),age=ageSeconds==null||ageSeconds===""?null:Number(ageSeconds);
