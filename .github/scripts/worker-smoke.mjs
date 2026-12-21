@@ -228,16 +228,17 @@ assert.equal(response.status,200);assert.equal(serverPortfolios.get(serverClient
 response=await worker.fetch(new Request('https://worker.test/api/paper/control',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify({clientId:serverClient,action:'reset'})}),{ALLOWED_ORIGINS:origin,DB:serverDb});
 assert.equal(response.status,200);assert.equal(serverPortfolios.get(serverClient).cash,10,'Server reset restores the virtual $10 starting balance');
 
-const cronMint='22222222222222222222222222222222',cronDiscoveryMint='33333333333333333333333333333333',cronClient='abcde678-1234-4abc-8abc-1234567890ab',cronNow=Date.now();
+const cronMint='22222222222222222222222222222222',cronDiscoveryMint='33333333333333333333333333333333',cronArchiveMint='44444444444444444444444444444444',cronClient='abcde678-1234-4abc-8abc-1234567890ab',cronNow=Date.now();
 const cronPortfolio={client_id:cronClient,active:1,entries_enabled:1,cash:10,realized:0,positions_json:'[]',trades_json:'[]',cooldowns_json:'{}',day_key:new Date(cronNow).toISOString().slice(0,10),day_start_equity:10,peak_equity:10};
-let cronModel=null,cronRunRecord=null,cronLastStartAt=null;const cronEvents=[],cronDiscoveryWrites=[];
-const cronDb={prepare(sql){let args=[];return{sql,args:[],bind(...a){args=a;this.args=a;return this},run:async()=>{const a=args;if(sql.includes('INSERT INTO server_discovery_runs')){cronRunRecord={args:a};cronLastStartAt=a[0];cronDiscoveryWrites.push(sql)}if(sql.includes('UPDATE paper_portfolios SET active=?,entries_enabled=?')){Object.assign(cronPortfolio,{active:a[0],entries_enabled:a[1],cash:a[2],realized:a[3],positions_json:a[4],trades_json:a[5],cooldowns_json:a[6],day_key:a[7],day_start_equity:a[8],peak_equity:a[9],last_scan_at:a[10],last_decision:a[11],updated_at:a[12]})}else if(sql.includes('INSERT INTO paper_model_state'))cronModel={model_version:a[1],weights_json:a[2],bias:a[3],sample_count:a[4],mean_return_pct:a[5],win_rate:a[6],updated_at:a[7]};return{meta:{changes:1}}},first:async()=>sql.includes('paper_model_state')?cronModel:sql.includes('FROM server_discovery_runs')&&cronLastStartAt?{started_at:cronLastStartAt}:null,all:async()=>sql.includes('paper_portfolios WHERE active=1')?{results:[cronPortfolio]}:sql.includes('history_tokens WHERE last_seen_at')?{results:[]}:sql.includes('paper_learning_events')?{results:cronEvents.map(x=>({features_json:x.features_json,return_pct:x.return_pct}))}:{results:[]}}},async batch(statements){for(const st of statements){if(st.sql?.includes('INSERT OR IGNORE INTO paper_learning_events'))cronEvents.push({features_json:st.args[8],return_pct:st.args[5]});if(/history_tokens|history_snapshots|server_discovery_runs/.test(st.sql||''))cronDiscoveryWrites.push(st.sql)}return statements.map(()=>({meta:{changes:1}}))}};
+let cronModel=null,cronRunRecord=null,cronLastStartAt=null;const cronEvents=[],cronDiscoveryWrites=[],cronDiscoveryMints=[];
+const cronDb={prepare(sql){let args=[];return{sql,args:[],bind(...a){args=a;this.args=a;return this},run:async()=>{const a=args;if(sql.includes('INSERT INTO server_discovery_runs')){cronRunRecord={args:a};cronLastStartAt=a[0];cronDiscoveryWrites.push(sql)}if(sql.includes('UPDATE paper_portfolios SET active=?,entries_enabled=?')){Object.assign(cronPortfolio,{active:a[0],entries_enabled:a[1],cash:a[2],realized:a[3],positions_json:a[4],trades_json:a[5],cooldowns_json:a[6],day_key:a[7],day_start_equity:a[8],peak_equity:a[9],last_scan_at:a[10],last_decision:a[11],updated_at:a[12]})}else if(sql.includes('INSERT INTO paper_model_state'))cronModel={model_version:a[1],weights_json:a[2],bias:a[3],sample_count:a[4],mean_return_pct:a[5],win_rate:a[6],updated_at:a[7]};return{meta:{changes:1}}},first:async()=>sql.includes('paper_model_state')?cronModel:sql.includes('FROM server_discovery_runs')&&cronLastStartAt?{started_at:cronLastStartAt}:null,all:async()=>sql.startsWith('SELECT mint FROM history_tokens')?{results:[{mint:cronArchiveMint}]}:sql.includes('paper_portfolios WHERE active=1')?{results:[cronPortfolio]}:sql.includes('history_tokens WHERE last_seen_at')?{results:[]}:sql.includes('paper_learning_events')?{results:cronEvents.map(x=>({features_json:x.features_json,return_pct:x.return_pct}))}:{results:[]}}},async batch(statements){for(const st of statements){if(st.sql?.includes('INSERT OR IGNORE INTO paper_learning_events'))cronEvents.push({features_json:st.args[8],return_pct:st.args[5]});if(st.sql?.includes('INSERT INTO history_tokens'))cronDiscoveryMints.push(st.args[0]);if(/history_tokens|history_snapshots|server_discovery_runs/.test(st.sql||''))cronDiscoveryWrites.push(st.sql)}return statements.map(()=>({meta:{changes:1}}))}};
 const cronEnv={DB:cronDb};
 const originalCronFetch=globalThis.fetch;
 const cronProfiles=[{chainId:'solana',tokenAddress:cronMint},{chainId:'solana',tokenAddress:cronDiscoveryMint}];
 const cronPairs=paperPrice=>[
  {chainId:'solana',dexId:'pumpfun',pairAddress:'CronPool111111111111111111111111111111',baseToken:{address:cronMint,name:'Cron Alpha',symbol:'CRON'},priceUsd:paperPrice,fdv:100000,liquidity:{usd:80000},volume:{h1:50000,h24:70000},txns:{h1:{buys:60,sells:15}},priceChange:{h1:25},pairCreatedAt:Date.now()-3600000},
- {chainId:'solana',dexId:'pumpfun',pairAddress:'DiscoveryPool111111111111111111111111111111',baseToken:{address:cronDiscoveryMint,name:'Server Discovery Alpha',symbol:'SDA'},priceUsd:'0.00002',fdv:250000,liquidity:{usd:5000},volume:{h1:500,h24:3000},txns:{h1:{buys:4,sells:2}},priceChange:{h1:2},pairCreatedAt:Date.now()-120000}
+ {chainId:'solana',dexId:'pumpfun',pairAddress:'DiscoveryPool111111111111111111111111111111',baseToken:{address:cronDiscoveryMint,name:'Server Discovery Alpha',symbol:'SDA'},priceUsd:'0.00002',fdv:250000,liquidity:{usd:5000},volume:{h1:500,h24:3000},txns:{h1:{buys:4,sells:2}},priceChange:{h1:2},pairCreatedAt:Date.now()-120000},
+ {chainId:'solana',dexId:'pumpfun',pairAddress:'ArchivePool111111111111111111111111111111',baseToken:{address:cronArchiveMint,name:'Archived Scout',symbol:'ARCH'},priceUsd:'0.00003',fdv:300000,liquidity:{usd:18000},volume:{h1:1500,h24:9000},txns:{h1:{buys:12,sells:8}},priceChange:{h1:4},pairCreatedAt:Date.now()-7200000}
 ];
 let cronProfileCalls=0,cronPairCalls=0;const mockCronFetch=paperPrice=>async url=>{const u=String(url);if(u.includes('/token-profiles/latest/v1')){cronProfileCalls++;return new Response(JSON.stringify(cronProfiles),{status:200})}if(u.includes('/tokens/v1/solana/')){cronPairCalls++;return new Response(JSON.stringify(cronPairs(paperPrice)),{status:200})}throw Error('Unexpected DexScreener cron upstream '+u)};
 globalThis.fetch=mockCronFetch('1');
@@ -248,8 +249,9 @@ try{
  assert.ok(cronDiscoveryWrites.some(sql=>sql.includes('INSERT INTO history_tokens')),'Five-minute server discovery persists newly discovered token identities to D1');
  assert.ok(cronDiscoveryWrites.some(sql=>sql.includes('INSERT OR IGNORE INTO history_snapshots')),'Server discovery stores deduplicated market snapshots');
  assert.ok(cronDiscoveryWrites.some(sql=>sql.includes('INSERT INTO server_discovery_runs')),'Server discovery records its coverage heartbeat');
- assert.equal(cronRunRecord.args[4],2,'Discovery heartbeat records the two unique token profiles processed');
- assert.equal(cronRunRecord.args[5],2,'Discovery heartbeat records actual D1 snapshot inserts, not candidate token count');
+ assert.equal(cronRunRecord.args[4],3,'Discovery heartbeat records the two new profiles plus one rotating archived token');
+ assert.equal(cronRunRecord.args[5],3,'Discovery heartbeat records actual D1 snapshot inserts, including the rotating archived token');
+ assert.ok(cronDiscoveryMints.includes(cronArchiveMint),'Oldest-first D1 rotation re-enriches a previously discovered token with an active pair');
  assert.equal(cronProfileCalls,1,'Paper learning reuses the server discovery profile batch instead of polling the provider twice');
  const callsBeforeDuplicate=cronProfileCalls;
  scheduledPromise=null;worker.scheduled({cron:'*/5 * * * *'},cronEnv,{waitUntil(p){scheduledPromise=p}});await scheduledPromise;
@@ -276,8 +278,8 @@ try{
  body=await response.json();
  assert.equal(response.status,200,'Credentialed operator discovery run should complete');
  assert.equal(body.discovery.status,'SUCCESS');
- assert.equal(body.discovery.uniqueTokens,2,'Operator discovery run should persist unique token profiles while excluding quote assets');
-assert.equal(body.discovery.tokensPersisted,2,'Discovery verification must report actual D1 token upserts separately from deduplicated snapshots');
+ assert.equal(body.discovery.uniqueTokens,3,'Operator discovery run should persist two fresh profiles plus one eligible archived token while excluding quote assets');
+assert.equal(body.discovery.tokensPersisted,3,'Discovery verification must report actual D1 token upserts separately from deduplicated snapshots');
 }finally{globalThis.fetch=originalDiscoveryFetch}
 
 
