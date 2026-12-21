@@ -28,7 +28,7 @@ export function runSpecialistWorkers(tokens,walletEvents,snapshots=[],now=Date.n
  const riskPrimary=new Set(results[3].leaders.map(x=>x.mint)),riskReplica=new Set(results[5].leaders.map(x=>x.mint));
  const riskOverlap=[...riskPrimary].filter(m=>riskReplica.has(m));
  const sourceUpdatedAt=Math.max(0,...tokens.map(x=>Number(x.last_seen_at)||0),...walletEvents.map(x=>Number(x.observed_at)||0),...snapshots.map(x=>Number(x.observed_at)||0));
- const workers=results.map(x=>({role:x.role,status:x.status,scanned:x.scanned??x.eventsScanned??x.trackedNarratives??x.tokensAnalysed??x.snapshotRows??0,flagged:x.flaggedCount??x.flagged??0,updatedAt:x.updatedAt}));
+ const workers=results.map(x=>({role:x.role,status:x.status,scanned:x.scanned??x.eventsScanned??x.trackedNarratives??x.tokensAnalysed??x.snapshotRows??x.tokenRows??x.walletRows??x.chartRows??0,flagged:x.flaggedCount??x.flagged??0,updatedAt:x.updatedAt}));
  const meshTasks=AGENT_TASKS.map(task=>({id:task.id,role:task.role,status:"COMPLETED",dependsOn:task.dependsOn,sharesWith:task.sharesWith}));
  const collaborations=[
   {from:"market",to:"risk",signal:"Liquidity, momentum and buy/sell evidence"},
