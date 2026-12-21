@@ -900,13 +900,13 @@ function renderHolderOwners(mint){
 }
 function parseCustomBundleWallets(){
  const raw=$('customBundleWallets').value;
- const list=[...new Set(raw.split(/[\\s,;]+/).map(x=>x.trim()).filter(Boolean))];
+ const list=[...new Set(raw.split(/[\s,;]+/).map(x=>x.trim()).filter(Boolean))];
  const valid=list.filter(x=>/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(x));
  return {list,valid};
 }
 function loadCustomBundleWallets(){
  const saved=JSON.parse(localStorage.getItem('ss_custom_bundle_wallets')||'[]');
- $('customBundleWallets').value=Array.isArray(saved)?saved.join('\\n'):'';
+ $('customBundleWallets').value=Array.isArray(saved)?saved.join('\n'):'';
 }
 function saveCustomBundleWalletSet(){
  const {list,valid}=parseCustomBundleWallets();
@@ -914,7 +914,7 @@ function saveCustomBundleWalletSet(){
  if(valid.length>12){$('customBundleResult').textContent='Maximum 12 wallets per scan. Remove '+(valid.length-12)+' address(es).';return}
  if(valid.length!==list.length){$('customBundleResult').textContent='One or more entries do not look like valid Solana addresses. Check the list before saving.';return}
  localStorage.setItem('ss_custom_bundle_wallets',JSON.stringify(valid));
- $('customBundleWallets').value=valid.join('\\n');
+ $('customBundleWallets').value=valid.join('\n');
  $('customBundleResult').innerHTML='<div class="signal"><b class="green">WALLET SET SAVED</b><div class="small">'+valid.length+' external wallets saved on this device. No private keys or signing permissions are requested.</div></div>';
 }
 async function scanCustomBundleWalletSet(){
