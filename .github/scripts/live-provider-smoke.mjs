@@ -99,24 +99,24 @@ await check('PublicNode free HTTP + WebSocket RPC', async () => {
 await check('POKOBOT v42 terminal, independent coin monitor and modular assets', async () => {
   const { response, body: html } = await waitForText(BASE, body =>
     body.includes('Coins') && body.includes('QUICK TRADE') &&
-    body.includes('styles.css?v=41') && body.includes('app.js?v=53') && body.includes('sol-scout-core.js?v=2') && body.includes('sol-scout-forensics.js?v=2') && body.includes('pokobot-coin-monitor.js?v=1') && body.includes('pokobot-wallet-forensics.js?v=3') && body.includes('pokobot-native-chart.js?v=1') && body.includes('pokobot-wallet-intelligence.js?v=1') && body.includes('pokobot-historical-intelligence.js?v=1') && body.includes('pumpfun-experience.css?v=1') && body.includes('pokobot-pumpfun-experience.js?v=2') && !body.includes('lightweight-charts@') &&
+    body.includes('styles.css?v=46') && body.includes('app.js?v=58') && body.includes('sol-scout-core.js?v=2') && body.includes('sol-scout-forensics.js?v=2') && body.includes('pokobot-coin-monitor.js?v=1') && body.includes('pokobot-wallet-forensics.js?v=3') && body.includes('pokobot-native-chart.js?v=2') && body.includes('pokobot-wallet-intelligence.js?v=1') && body.includes('pokobot-historical-intelligence.js?v=1') && body.includes('pumpfun-experience.css?v=1') && body.includes('pokobot-pumpfun-experience.js?v=2') && !body.includes('lightweight-charts@') &&
     body.includes('pokobot-free-trades.js?v=42') && body.includes('pokobot-ecosystem.js?v=38'),
     'current POKOBOT HTML and versioned assets');
   assert.equal(response.status, 200, 'Pages must return HTTP 200');
   assert.ok(html.includes('MARKET DATA: COINGECKO'),'CoinGecko attribution is present in the deployed terminal');assert.ok(html.includes('POKOBOT'), 'Deployed product brand must be POKOBOT');
   assert.ok(html.includes('New Pairs') && html.includes('Final Stretch') && html.includes('Migrated') && html.includes('newTokenCards') && html.includes('migrationTokenCards') && html.includes('migratedTokenCards'), 'Three-lane trenches board is not deployed');
   const [styleResponse, pumpStyleResponse, pumpExperienceReady, appResponse, coreReady, forensicReady, freeReady, monitorReady, ecosystemReady, walletReady, chartReady, walletIntelReady, historyReady] = await Promise.all([
-    request(BASE + 'styles.css?v=41'),
+    request(BASE + 'styles.css?v=46'),
     request(BASE + 'pumpfun-experience.css?v=1'),
     waitForText(BASE + 'pokobot-pumpfun-experience.js?v=2', body => body.includes('COPY CA') && body.includes('holderPanel') && body.includes('Comments'), 'Pump.fun experience asset'),
-    request(BASE + 'app.js?v=53'),
+    request(BASE + 'app.js?v=58'),
     waitForText(BASE + 'sol-scout-core.js?v=2', body => body.includes('entityFingerprints') && body.includes('registerModule'), 'shared intelligence core asset'),
     waitForText(BASE + 'sol-scout-forensics.js?v=2', body => body.includes('CROSS_LAUNCH_COHORT') && body.includes('LIQUIDITY_DRAIN'), 'launch forensics asset'),
     waitForText(BASE + 'pokobot-free-trades.js?v=42', body => body.includes('logsSubscribe') && body.includes('getSignaturesForAddress') && body.includes('isSwapInstruction'), 'free trade stream asset'),
     waitForText(BASE + 'pokobot-coin-monitor.js?v=1', body => body.includes('const MAX_COINS=8') && body.includes('logsSubscribe') && body.includes('monitoredMints'), 'independent coin monitor asset'),
     waitForText(BASE + 'pokobot-ecosystem.js?v=38', body => body.includes('logsSubscribe') && body.includes('getTokenSupply') && body.includes('FfYek5vEz23cMkWsdJwG2oa6EphsvXSHrGpdALN4g6W1'), 'cross-launchpad discovery asset'),
     waitForText(BASE + 'pokobot-wallet-forensics.js?v=3', body => body.includes('getTokenAccountsByOwner') && body.includes('maxSupportedTransactionVersion:1') && body.includes('latest 150 signatures') && body.includes('function rpcBatch') && body.includes('instructionEvidence') && body.includes('classifyTransaction'), 'personal wallet forensics asset'),
-     waitForText(BASE + 'pokobot-native-chart.js?v=1', body => body.includes('function aggregate') && body.includes('function ingest') && body.includes('SOL/token') && !body.includes('api.geckoterminal.com'), 'native on-chain chart asset'),
+     waitForText(BASE + 'pokobot-native-chart.js?v=2', body => body.includes('function aggregate') && body.includes('function ingest') && body.includes('SOL/token') && !body.includes('api.geckoterminal.com'), 'native on-chain chart asset'),
      waitForText(BASE + 'pokobot-wallet-intelligence.js?v=1', body => body.includes('function analyse') && body.includes('Repeated co-buy') && body.includes('browser-local'), 'wallet profiles and cohort intelligence asset'),
     waitForText(BASE + 'pokobot-historical-intelligence.js?v=1', body => body.includes('/api/history/observe') && body.includes('/api/history/compare') && body.includes('RESEARCH BASELINE'), 'historical intelligence archive asset')
   ]);
@@ -160,7 +160,7 @@ await check('POKOBOT v42 terminal, independent coin monitor and modular assets',
 });
 
 await check('First-party native on-chain chart asset', async () => {
- const response=await request(BASE+'pokobot-native-chart.js?v=1');const body=await response.text();
+ const response=await request(BASE+'pokobot-native-chart.js?v=2');const body=await response.text();
  assert.equal(response.status,200);assert.ok(body.includes('function aggregate')&&body.includes('POKOBOT_NATIVE_CHART'));
  return {status:response.status,bytes:body.length,chartDataSource:'confirmed Solana RPC trade events',externalChartLibrary:false};
 });
