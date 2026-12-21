@@ -117,6 +117,8 @@ for (const feature of [
   'function loadTokenMetadata(mint,priority=false)',
   'metadataQueue',
   'metadataRetryTimers',
+  'onerror="this.onerror=null;this.outerHTML=',
+  'metadataAttempts.set(mint,attempt)',
   'p.info?.imageUrl',
   'uri:e.uri||e.metadataUri',
 
