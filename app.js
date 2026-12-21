@@ -246,7 +246,7 @@ function pushLiveChartTick(d){
 async function loadChart(t,range=state.chartRange||'1m'){
  const status=$('#chartStatus');if(!ensureLiveChart()){if(status)status.textContent='Chart library unavailable. Refresh the page to retry the TradingView chart library.';return}
  const requestId=++state.chartRequestId;state.liveChartCandle=null;
- if(range==='1s'){state.liveChartUnit='SOL/token';state.liveChartSeries.setData([]);if(status)status.textContent=state.metered?'Waiting for actual selected-token trades. One-second candles appear only when PumpPortal trade events arrive.':'Enable the optional metered PumpPortal trade stream to receive live one-second candles. No synthetic ticks are generated.';return}
+ if(range==='1s'){state.liveChartUnit='SOL/token';state.liveChartSeries.setData([]);if(status)status.textContent='Waiting for free confirmed Pump.fun / PumpSwap trade events over public Solana RPC. No synthetic ticks are generated.';return}
  const spec=CHART_RANGES[range];if(!spec){if(status)status.textContent='Unsupported chart timeframe.';return}
  state.liveChartUnit='USD';if(!t.pool){if(status)status.textContent='No indexed pool history is available for this token. Live 1-second candles require the metered trade stream.';return}
  const cacheKey=t.pool+':'+range,cached=state.chartCache.get(cacheKey);
