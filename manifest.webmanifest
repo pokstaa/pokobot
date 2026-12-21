@@ -1,12 +1,12 @@
 {
-  "name": "SOL SCOUT ELITE — On-chain Intelligence",
-  "short_name": "SOL SCOUT",
+  "name": "POKOBOT — Solana Intelligence Terminal",
+  "short_name": "POKOBOT",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#090b0d",
   "theme_color": "#090b0d",
-  "description": "Solana launch, wallet, narrative and risk intelligence research terminal.",
+  "description": "Real-time Solana market intelligence, trade flow, wallet tracking and risk research.",
   "icons": [
     {
       "src": "./icon.svg",
