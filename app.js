@@ -559,3 +559,50 @@ async function pollGeckoNewPoolsFallback(){
   if(added){setSource('dexStatus','GeckoTerminal · fallback page indexed '+added+' pool tokens','good');render()}
  }catch(error){setSource('dexStatus','GeckoTerminal · recent-pool fallback unavailable','wait')}
 }
+
+
+// SOL SCOUT CORE bridge: existing first-party scanners publish into one shared local intelligence store.
+(function(){
+ const core=window.SOL_SCOUT_CORE;
+ if(!core||window.__SOL_SCOUT_CORE_BRIDGED)return;
+ window.__SOL_SCOUT_CORE_BRIDGED=true;
+ core.registerModule('token-index',async()=>{
+  const rows=[...state.tokens.values()].slice(0,250);
+  await Promise.all(rows.map(t=>core.putEntity('token',t.mint,{
+   mint:t.mint,name:t.name||null,symbol:t.symbol||null,price:t.price??null,
+   liquidity:t.liquidity??null,fdv:t.fdv??null,volume24:t.volume24??null,
+   theme:t.theme?.name||null,source:t.source||null,observedAt:Date.now()
+  },(t.sources||[t.source||'browser-observation']).map(source=>({source,verified:false,classification:'SOURCE-OBSERVED'})))));
+  return {indexed:rows.length,total:state.tokens.size};
+ },{intervalMs:10000,priority:10});
+ core.registerModule('wallet-memory',async()=>{
+  const entries=Object.entries(state.walletStats||{}).slice(0,500);
+  await Promise.all(entries.map(([wallet,stats])=>core.putEntity('wallet',wallet,{
+   wallet,buys:Number(stats.buys)||0,sells:Number(stats.sells)||0,
+   tokens:Number(stats.tokens)||0,lastSeen:Number(stats.lastSeen)||null,
+   themes:stats.themes||{},firstSeen:Number(stats.firstSeen)||null
+  },[{source:'first-party observed trade stream',verified:false}])));
+  return {wallets:entries.length};
+ },{intervalMs:30000,priority:5});
+ core.registerModule('narrative-memory',async()=>{
+  const events=(state.narrativeEvents||[]).slice(-1000);
+  await core.snapshot('narratives',events,{source:'first-party token metadata classification',verified:false});
+  return {events:events.length};
+ },{intervalMs:30000,priority:4});
+ core.registerModule('risk-index',async()=>{
+  const rows=[...state.tokens.values()].slice(0,150);
+  for(const t of rows){
+   const signals={};
+   if(Number.isFinite(Number(t.liquidity)))signals.liquidityFragility=Number(t.liquidity)<10000?1:Number(t.liquidity)<25000?.65:Number(t.liquidity)<50000?.35:0;
+   if(Number.isFinite(Number(t.sells1h))&&Number.isFinite(Number(t.buys1h))&&Number(t.sells1h)+Number(t.buys1h)>0)signals.sellPressure=Number(t.sells1h)/(Number(t.sells1h)+Number(t.buys1h));
+   if(t.metadataError)signals.metadataRisk=.5;
+   const risk=core.scoreRisk(signals);
+   await core.putEntity('risk',t.mint,{mint:t.mint,...risk,signals,assessedAt:Date.now()},
+    [{source:'first-party observed market data',verified:false}]);
+  }
+  return {assessed:rows.length};
+ },{intervalMs:15000,priority:9});
+ core.on('core:error',event=>{const el=document.getElementById('coreRuntimeStatus');if(el)el.textContent='CORE DEGRADED · '+event.payload.source});
+ core.on('core:cycle',event=>{const el=document.getElementById('coreRuntimeStatus');if(el)el.textContent='CORE ONLINE · '+event.payload.modules+' modules · '+event.payload.completed+' completed'});
+ core.start();
+})();
