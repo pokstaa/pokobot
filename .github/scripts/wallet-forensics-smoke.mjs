@@ -16,4 +16,13 @@ assert.equal(rows[0].delta,35,'token inflow is calculated from pre/post balances
 assert.equal(rows[0].solDelta,-0.15,'SOL delta is calculated from account lamports');
 assert.equal(api.deltas({...tx,meta:{...tx.meta,err:{InstructionError:[0,'Custom']}}},'Wallet111').length,0,'failed transactions are excluded');
 assert.equal(api.deltas(tx,'OtherWallet').length,1,'wallet-specific ownership is respected');
+const swap=api.classifyTransaction(tx,'Wallet111',[{mint:'MintAAA',delta:35,solDelta:-0.15},{mint:'MintCCC',delta:-4,solDelta:-0.15}]);
+assert.equal(swap.classification,'TOKEN-TO-TOKEN SWAP CANDIDATE','opposing token flows are surfaced as a candidate, not asserted as a confirmed swap');
+assert.equal(swap.confidence,'MEDIUM');
+const solSwap=api.classifyTransaction(tx,'Wallet111',[{mint:'MintAAA',delta:35,solDelta:-0.15}]);
+assert.equal(solSwap.classification,'SOL↔TOKEN SWAP CANDIDATE','opposing SOL and token movement is only a low-confidence candidate');
+assert.equal(solSwap.confidence,'LOW');
+const unresolved=api.classifyTransaction(tx,'Wallet111',[{mint:'MintAAA',delta:35,solDelta:0}]);
+assert.equal(unresolved.classification,'TRANSFER / AIRDROP / LP — UNRESOLVED','ambiguous one-sided token movement is not labelled a swap');
+assert.ok(unresolved.reason.includes('distinguish'),'classification includes its evidence limitation');
 console.log('Personal wallet forensics parser smoke tests passed.');
