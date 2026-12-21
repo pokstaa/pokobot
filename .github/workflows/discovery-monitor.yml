@@ -29,6 +29,9 @@ jobs:
           if (discovery.status !== 'SUCCESS') {
             throw new Error('Latest server discovery status is ' + String(discovery.status));
           }
+          if (!String(discovery.source || '').includes('[scheduled]')) {
+            throw new Error('Latest successful discovery record was not produced by the five-minute scheduled Worker');
+          }
           if (!Number.isFinite(ageMs) || ageMs < -60000 || ageMs > 20 * 60 * 1000) {
             throw new Error('Discovery heartbeat is stale or invalid; ageMs=' + ageMs);
           }
