@@ -5,7 +5,9 @@
   "type": "module",
   "scripts": {
     "test:browser": "node .github/scripts/browser-smoke.mjs",
-    "test:worker": "node .github/scripts/worker-smoke.mjs"
+    "test:worker": "node .github/scripts/worker-smoke.mjs",
+    "test:core": "node .github/scripts/core-smoke.mjs",
+    "test:all": "npm run test:core && npm run test:worker && npm run test:browser"
   },
   "devDependencies": {
     "playwright": "^1.58.0"
