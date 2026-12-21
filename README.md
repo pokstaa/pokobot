@@ -277,4 +277,4 @@ These changes reduce browser CPU/DOM work and unnecessary concurrent metadata re
 - Dedicated browser workers receive only the data needed for their role: token metrics, wallet events or selected-token candles.
 - Unchanged market snapshots skip repeated analysis for up to 60 seconds; a watchdog and worker restart prevent one failed agent from stalling future passes.
 - The selected-token chart analyst reports trend, momentum, return dispersion, peak drawdown, observed buy flow and volume expansion from confirmed swaps, without extra provider subscriptions or server calls.
-- Cloudflare remains reserved for the persistent five-minute paper portfolio, D1 rolling-week history and on-demand research; local specialist passes consume no D1 reads or Workers AI inference.
+- Cloudflare remains available for D1 rolling-week history and on-demand research. The five-minute paper-trading cron is disabled; local specialist passes consume no D1 reads, Workers AI inference or server requests.
