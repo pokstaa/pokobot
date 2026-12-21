@@ -339,3 +339,25 @@ async function loadMetadata(t){
 }
 
 setInterval(()=>{const now=Date.now(),tokens=[...state.tokens.values()].filter(t=>!state.dexBusy.has(t.mint)&&(!t.dexUpdatedAt||now-t.dexUpdatedAt>=((state.selected===t.mint||state.watch.has(t.mint))?12000:45000)));tokens.sort((a,b)=>((b.mint===state.selected?1:0)+(state.watch.has(b.mint)?1:0))-((a.mint===state.selected?1:0)+(state.watch.has(a.mint)?1:0))||tokenSortCompare(a,b));tokens.slice(0,30).forEach(t=>enrichDex(t))},10000);
+
+/* Coalesce profile fallback lookups into one batch; keep profile artwork even before a pool appears. */
+async function pollDexProfilesFallback(){
+ if(Date.now()-(state.lastDexProfilePoll||0)<60000)return;
+ state.lastDexProfilePoll=Date.now();
+ try{
+  const response=await fetch(ENDPOINTS.dex+'/token-profiles/latest/v1',{signal:AbortSignal.timeout(7000)});
+  if(!response.ok)throw Error('DexScreener profiles '+response.status);
+  const profiles=await response.json();
+  const candidates=(Array.isArray(profiles)?profiles:[]).filter(p=>p?.chainId==='solana'&&p.tokenAddress).slice(0,12);
+  const pending=[];
+  for(const p of candidates){
+   let t=state.tokens.get(p.tokenAddress);
+   if(t){if(!t.image&&p.icon)t.image=p.icon;if(!t.description&&p.description)t.description=p.description}
+   else t=mergeToken({mint:p.tokenAddress,name:'Token profile pending pair lookup',symbol:'—',image:p.icon||p.header||null,description:p.description||'',source:'DexScreener profile',sources:['DexScreener profile']});
+   if(t&&!t.dexUpdatedAt&&Date.now()>=(t.dexRetryAt||0))pending.push({mint:p.tokenAddress,promise:enrichDex(t)});
+  }
+  const results=await Promise.all(pending.map(x=>x.promise));
+  for(let i=0;i<pending.length;i++)if(!results[i]?.pool){const mint=pending[i].mint;if(state.tokens.get(mint)?.source==='DexScreener profile')state.tokens.delete(mint)}
+  if(candidates.length)render();
+ }catch(e){setSource('dexStatus','DexScreener profile fallback · unavailable','wait')}
+}
