@@ -20,6 +20,7 @@ try {
   const page = await browser.newPage();
   await page.route('https://dexscreener.com/**',route=>route.abort());
   await page.route('https://cdn.jsdelivr.net/**',route=>route.fulfill({status:200,contentType:'application/javascript',body:"window.LightweightCharts={CandlestickSeries:{},createChart:function(el){const node=document.createElement('div');node.className='mock-chart-surface';node.style.cssText='width:100%;height:280px;min-height:220px';el.appendChild(node);return{addSeries:function(){return{setData:function(data){window.__chartCandles=data},update:function(){}}},timeScale:function(){return{fitContent:function(){},getVisibleLogicalRange:function(){return null},setVisibleLogicalRange:function(){},scrollToRealTime:function(){}}},applyOptions:function(){},remove:function(){node.remove()}}}};"}));
+  await page.route('https://unpkg.com/@solana/web3.js@1.99.0/lib/index.iife.min.js',route=>route.fulfill({status:200,contentType:'application/javascript',body:`window.solanaWeb3={LAMPORTS_PER_SOL:1000000000,Connection:class{async getBalance(){return 5000000000}async getLatestBlockhash(){return{blockhash:'TESTBLOCK',lastValidBlockHeight:100}}async confirmTransaction(){return{value:{err:null}}}},PublicKey:class{constructor(v){if(!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(v))throw Error('Invalid public key');this.v=v}toString(){return this.v}toBase58(){return this.v}equals(x){return x.v===this.v}},Transaction:class{constructor(x){Object.assign(this,x)}add(x){this.instruction=x;return this}},SystemProgram:{transfer:x=>x},VersionedTransaction:{deserialize:()=>({serialize:()=>new Uint8Array([1,2,3])})}};`}));
   await page.route('https://images.test/**',route=>route.fulfill({status:200,contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/9ZsAAAAASUVORK5CYII=','base64')}));
   const errors = [];
   page.on('pageerror',e=>errors.push(e.stack||e.message));
@@ -35,6 +36,7 @@ try {
       close(){this.readyState=3;this.onclose?.()}
     }
     window.WebSocket=MockWebSocket;
+    window.phantom={solana:{isPhantom:true,publicKey:null,connect:async()=>({publicKey:{toString:()=> '11111111111111111111111111111111'}}),disconnect:async()=>{},signAndSendTransaction:async()=>({signature:'TESTTRANSFERSIG'}),signTransaction:async tx=>tx}};
     window.fetch=async (url,options={})=>{
       const u=String(url);
       if(u.includes('metadata.test/token.json')) return new Response(JSON.stringify({image:'https://images.test/sol-scout.png',description:'An AI agent research token with autonomous data tools and on-chain analytics.'}),{status:200,headers:{'content-type':'application/json'}});
@@ -45,7 +47,8 @@ try {
       if(u.includes('geckoterminal.com')) return new Response(JSON.stringify({data:[],included:[]}),{status:200,headers:{'content-type':'application/json'}});
       if(u.includes('token-pairs/v1/solana/')) {const mint=decodeURIComponent(u.split('/').pop());return new Response(JSON.stringify([{pairAddress:'TESTPAIR123',dexId:'raydium',baseToken:{address:mint,name:'SOL SCOUT TEST TOKEN',symbol:'SST'},priceUsd:'0.00001',liquidity:{usd:25000}}]),{status:200,headers:{'content-type':'application/json'}})}
       if(u.includes('dexscreener.com')) return new Response('[]',{status:200,headers:{'content-type':'application/json'}});
-      if(u.includes('api.jup.ag/swap/v2/order')) return new Response(JSON.stringify({inAmount:'2000000000000',outAmount:'250000000',outUsdValue:50,priceImpact:-0.8,router:'metis',routePlan:[{swapInfo:{label:'Raydium'}}]}),{status:200,headers:{'content-type':'application/json'}});
+      if(u.includes('api.jup.ag/swap/v2/order')) return new Response(JSON.stringify({transaction:'AQID',requestId:'TESTORDER',lastValidBlockHeight:'100',inAmount:'50000000',outAmount:'250000000',priceImpactPct:'0.8',router:'metis',routePlan:[{swapInfo:{label:'Raydium'}}]}),{status:200,headers:{'content-type':'application/json'}});
+      if(u.includes('api.jup.ag/swap/v2/execute')) return new Response(JSON.stringify({status:'Success',signature:'TESTSWAPSIG'}),{status:200,headers:{'content-type':'application/json'}});
       if(u.includes('api.jup.ag/tokens/v2/search')) return new Response(JSON.stringify([{id:'So11111111111111111111111111111111111111112',name:'SOL SCOUT TEST TOKEN',symbol:'SST',isVerified:false,organicScore:72,organicScoreLabel:'high',audit:{mintAuthorityDisabled:true,freezeAuthorityDisabled:true,topHoldersPercentage:12.5},holderCount:1000,liquidity:50000,mcap:100000}]),{status:200,headers:{'content-type':'application/json'}});
       if(u.includes('api.mainnet-beta.solana.com')) {const body=options.body?JSON.parse(options.body):{};let result='ok';if(body.method==='getTokenSupply')result={value:{amount:'1000000000',decimals:6,uiAmount:1000,uiAmountString:'1000'}};if(body.method==='getTokenLargestAccounts')result={value:[{address:'TokenAccount111111111111111111111111111111',amount:'100000000',uiAmount:100}]};if(body.method==='getMultipleAccounts')result={value:[{data:{parsed:{info:{owner:'11111111111111111111111111111111'}}}}]};return new Response(JSON.stringify({jsonrpc:'2.0',id:1,result}),{status:200,headers:{'content-type':'application/json'}})}
       return new Response('{}',{status:200,headers:{'content-type':'application/json'}});
@@ -56,10 +59,27 @@ try {
   assert.equal(await page.locator('.brand-product h1').innerText(),'SOL SCOUT');
   assert.ok(await page.locator('.brand-owner').innerText()==='POKO','Header brand should read POKO / SOL SCOUT');
   assert.ok(await page.locator('.hero').isVisible(),'Hero should be visible, not hidden by a legacy CSS override');
+  assert.ok(await page.locator('#wallet-desk').count()===1,'Poko Bot wallet desk must be present');
   const desktopShell=await page.locator('.layout').evaluate(el=>({width:el.getBoundingClientRect().width,section:el.querySelector(':scope > section')?.getBoundingClientRect().width,layoutHeight:el.getBoundingClientRect().height,sectionHeight:el.querySelector(':scope > section')?.getBoundingClientRect().height,panelHeight:el.querySelector(':scope > section > .panel')?.getBoundingClientRect().height,table:el.querySelector('.tablewrap')?.getBoundingClientRect().height}));
   assert.ok(desktopShell.width-desktopShell.section<4,'Desktop feed must use the full layout width: '+JSON.stringify(desktopShell));
   assert.ok(desktopShell.table>=120,'Desktop feed must have a visible table viewport: '+JSON.stringify(desktopShell));
   await page.waitForFunction(()=>document.querySelector('#connection')?.textContent==='Connected · events received');
+  await page.locator('#dockTools').click();
+  await page.locator('#walletConnect').click();
+  await page.waitForFunction(()=>document.querySelector('#walletAddress')?.textContent==='111111…111111');
+  assert.ok((await page.locator('#walletBalance').innerText()).includes('5.0000 SOL'),'Wallet balance should refresh after connection');
+  await page.locator('#transferRecipient').fill('22222222222222222222222222222222');
+  await page.locator('#transferAmount').fill('0.01');
+  page.on('dialog',dialog=>dialog.accept());
+  await page.locator('#transferSol').click();
+  await page.waitForFunction(()=>document.querySelector('#transferStatus')?.innerText.includes('Confirmed'));
+  await page.locator('#quickBuyMint').fill('So11111111111111111111111111111111111111112');
+  await page.locator('#quickBuyMint').fill('22222222222222222222222222222222');
+  await page.locator('#quickBuyQuote').click();
+  await page.waitForFunction(()=>document.querySelector('#quickBuyApprove')?.disabled===false);
+  await page.locator('#quickBuyApprove').click();
+  await page.waitForFunction(()=>document.querySelector('#quickBuyStatus')?.innerText.includes('SWAP CONFIRMED'));
+  await page.locator('#dockPairs').click();
   await page.waitForFunction(()=>document.querySelector('#tokenRows')?.innerText.includes('SOL SCOUT TEST TOKEN'));
   await page.waitForFunction(()=>document.querySelector('#tokenRows')?.innerText.includes('$SST') && document.querySelector('#tokenRows')?.innerText.includes('raydium'));
   await page.waitForFunction(()=>document.querySelector('#tokenRows img.token-avatar')?.getAttribute('src')==='https://images.test/sol-scout.png');
