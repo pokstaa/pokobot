@@ -1,0 +1,23 @@
+name: SOL SCOUT ELITE live provider verification
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '30 0 * * *'
+permissions:
+  contents: read
+concurrency:
+  group: live-provider-verification
+  cancel-in-progress: true
+jobs:
+  live-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify deployed site and real public provider responses
+        run: node .github/scripts/live-provider-smoke.mjs
