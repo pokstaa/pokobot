@@ -1,14 +1,15 @@
 {
   "name": "pokobot",
-  "version": "1.2.2",
+  "version": "1.3.0",
   "private": true,
   "type": "module",
   "scripts": {
     "test:browser": "node .github/scripts/browser-smoke.mjs",
     "test:worker": "node .github/scripts/worker-smoke.mjs",
     "test:core": "node .github/scripts/core-smoke.mjs",
-    "test:all": "npm run test:core && npm run test:worker && npm run test:browser",
-    "test:wallet": "node .github/scripts/wallet-forensics-smoke.mjs"
+    "test:all": "npm run test:core && npm run test:wallet && npm run test:chart && npm run test:worker && npm run test:browser",
+    "test:wallet": "node .github/scripts/wallet-forensics-smoke.mjs",
+    "test:chart": "node .github/scripts/native-chart-smoke.mjs"
   },
   "devDependencies": {
     "playwright": "^1.58.0"
