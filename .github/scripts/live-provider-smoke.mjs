@@ -51,21 +51,21 @@ async function json(url, options) {
   return body;
 }
 
-await check('GitHub Pages v4 trading terminal and modular assets', async () => {
+await check('GitHub Pages v5 trading terminal and modular assets', async () => {
   const response = await request(BASE, { headers: { Accept: 'text/html' } });
   assert.equal(response.status, 200, 'Pages must return HTTP 200');
   const html = await response.text();
   assert.ok(html.includes('Explore tokens') && html.includes('QUICK TRADE'), 'Deployed HTML is not the new SOL SCOUT ELITE v4 trading terminal');
-  assert.ok(html.includes('styles.css?v=4') && html.includes('app.js?v=4'), 'Deployed HTML does not reference both v4 assets');
+  assert.ok(html.includes('styles.css?v=5') && html.includes('app.js?v=5'), 'Deployed HTML does not reference both v5 assets');
   const [styleResponse, appResponse] = await Promise.all([
     request(BASE + 'styles.css?v=4'),
     request(BASE + 'app.js?v=4')
   ]);
-  assert.equal(styleResponse.status, 200, 'v4 stylesheet must return HTTP 200');
-  assert.equal(appResponse.status, 200, 'v4 application script must return HTTP 200');
+  assert.equal(styleResponse.status, 200, 'v5 stylesheet must return HTTP 200');
+  assert.equal(appResponse.status, 200, 'v5 application script must return HTTP 200');
   const [style, app] = await Promise.all([styleResponse.text(), appResponse.text()]);
   assert.ok(style.includes('@media(max-width:520px)') && style.includes('.mobile-nav'), 'Responsive mobile layout is missing');
-  assert.ok(html.includes('wallet-cluster') && html.includes('creator-research') && html.includes('exit-reality') && html.includes('rugcheck-panel'), 'Full v4 intelligence desk is deployed');
+  assert.ok(html.includes('wallet-cluster') && html.includes('creator-research') && html.includes('exit-reality') && html.includes('rugcheck-panel'), 'Full v5 intelligence desk is deployed');
   assert.ok(html.includes('walletConnectBtn') && html.includes('executeSwapBtn') && app.includes('swap/v2/order') && app.includes('swap/v2/execute'), 'Manual Phantom/Jupiter swap path is deployed');
   for (const feature of ['wss://pumpportal.fun/api/data','/networks/solana/new_pools','token-pairs/v1/solana/','getTokenLargestAccounts','ohlcv/minute','4%+ account concentration detected','async function loadChart']) {
     assert.ok(app.includes(feature), 'Deployed v4 application is missing: ' + feature);

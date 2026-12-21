@@ -98,3 +98,6 @@ body{background:#080a0d;color:var(--text);font-family:var(--sans)}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 
 .x-post{border-top:1px solid var(--line);padding:11px 0}.x-post p{font-size:10px;line-height:1.7;color:#d6ded7;white-space:pre-wrap;overflow-wrap:anywhere}.x-post small{display:block;color:var(--dim);font-size:9px;margin:5px 0}.x-post>a{font-size:9px;color:var(--lime);text-decoration:none}.wallet-ident small#walletBalance{display:block;color:var(--lime);margin-top:3px;font:9px var(--mono)}
+
+/* v5: keep the dossier above the sticky terminal header on desktop and mobile */
+.drawer-backdrop{z-index:90}.token-drawer{z-index:91}
