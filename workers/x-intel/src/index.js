@@ -81,7 +81,7 @@ export default {
       const ai=JSON.parse(cleaned.slice(start,end+1));
       const list=(v,max)=>Array.isArray(v)?v.slice(0,max).map(x=>safeText(x,220)):[];
       const body={ok:true,configured:true,mint,model:env.AI_MODEL||"@cf/zai-org/glm-4.7-flash",ai:{
-        summary:safeText(ai.summary,420),marketRead:safeText(ai.marketRead,240),strengths:list(ai.strengths,3),risks:list(ai.risks,4),missing:list(ai.missing,4),nextChecks:list(ai.nextChecks,3),
+        summary:safeText(ai.summary,420),marketRead:safeText(ai.marketRead,240),historicalComparison:safeText(ai.historicalComparison,320),strengths:list(ai.strengths,3),risks:list(ai.risks,4),missing:list(ai.missing,4),nextChecks:list(ai.nextChecks,3),
         confidence:["LOW","MEDIUM","HIGH"].includes(ai.confidence)?ai.confidence:"LOW",
         riskLevel:["UNKNOWN","LOW","MEDIUM","HIGH"].includes(ai.riskLevel)?ai.riskLevel:"UNKNOWN"
       },evidence,scannedAt:new Date().toISOString()};
