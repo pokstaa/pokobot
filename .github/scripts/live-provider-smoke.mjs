@@ -27,6 +27,18 @@ async function request(url, options = {}, attempts = 3) {
   throw lastError || new Error('Request failed');
 }
 
+async function waitForText(url, predicate, label, attempts = 30) {
+  let lastStatus = 0;
+  for (let attempt = 0; attempt < attempts; attempt++) {
+    const response = await request(url, { headers: { Accept: 'text/html', 'Cache-Control': 'no-cache', Pragma: 'no-cache' } });
+    const body = await response.text();
+    if (response.status === 200 && predicate(body)) return { response, body };
+    lastStatus = response.status;
+    await new Promise(resolve => setTimeout(resolve, 2000));
+  }
+  throw new Error('Timed out waiting for published ' + label + ' (last HTTP ' + lastStatus + ')');
+}
+
 async function check(name, fn, required = true) {
   const started = Date.now();
   try {
@@ -85,23 +97,27 @@ await check('PublicNode free HTTP + WebSocket RPC', async () => {
 }, false);
 
 await check('POKOBOT v33 terminal, free trade stream and modular assets', async () => {
-  const response = await request(BASE, { headers: { Accept: 'text/html' } });
+  const { response, body: html } = await waitForText(BASE, body =>
+    body.includes('Market intelligence') && body.includes('QUICK TRADE') &&
+    body.includes('styles.css?v=33') && body.includes('app.js?v=33') &&
+    body.includes('pokobot-free-trades.js?v=40') && body.includes('pokobot-ecosystem.js?v=37'),
+    'current POKOBOT HTML and versioned assets');
   assert.equal(response.status, 200, 'Pages must return HTTP 200');
-  const html = await response.text();
-  assert.ok(html.includes('Market intelligence') && html.includes('QUICK TRADE'), 'Deployed HTML is not the POKOBOT v33 terminal');
-  assert.ok(html.includes('styles.css?v=33') && html.includes('app.js?v=33'), 'Deployed HTML does not reference both v33 assets');
+  assert.ok(html.includes('POKOBOT'), 'Deployed product brand must be POKOBOT');
   assert.ok(html.includes('New Tokens') && html.includes('About to Migrate') && html.includes('Migrated') && html.includes('newTokenCards') && html.includes('migrationTokenCards') && html.includes('migratedTokenCards'), 'Three-lane trenches board is not deployed');
-  const [styleResponse, appResponse, freeStreamResponse, ecosystemResponse] = await Promise.all([
+  const [styleResponse, appResponse, freeReady, ecosystemReady] = await Promise.all([
     request(BASE + 'styles.css?v=33'),
     request(BASE + 'app.js?v=33'),
-    request(BASE + 'pokobot-free-trades.js?v=40'),
-    request(BASE + 'pokobot-ecosystem.js?v=37')
+    waitForText(BASE + 'pokobot-free-trades.js?v=40', body => body.includes('logsSubscribe') && body.includes('getSignaturesForAddress') && body.includes('isSwapInstruction'), 'free trade stream asset'),
+    waitForText(BASE + 'pokobot-ecosystem.js?v=37', body => body.includes('logsSubscribe') && body.includes('getTokenSupply') && body.includes('FfYek5vEz23cMkWsdJwG2oa6EphsvXSHrGpdALN4g6W1'), 'cross-launchpad discovery asset')
   ]);
+  const freeStreamResponse = freeReady.response, ecosystemResponse = ecosystemReady.response;
   assert.equal(styleResponse.status, 200, 'v33 stylesheet must return HTTP 200');
   assert.equal(appResponse.status, 200, 'v33 application script must return HTTP 200');
   assert.equal(freeStreamResponse.status, 200, 'Free on-chain trade stream script must return HTTP 200');
   assert.equal(ecosystemResponse.status, 200, 'Free cross-launchpad discovery script must return HTTP 200');
-  const [style, app, freeStream, ecosystem] = await Promise.all([styleResponse.text(), appResponse.text(), freeStreamResponse.text(), ecosystemResponse.text()]);
+  const [style, app] = await Promise.all([styleResponse.text(), appResponse.text()]);
+  const freeStream = freeReady.body, ecosystem = ecosystemReady.body;
   assert.ok(style.includes('@media(max-width:520px)') && style.includes('.mobile-nav'), 'Responsive mobile layout is missing');
   assert.ok(html.includes('wallet-cluster') && html.includes('creator-research') && html.includes('exit-reality') && html.includes('rugcheck-panel'), 'Full v33 intelligence desk is deployed');
   assert.ok(html.includes('POKOBOT') && html.includes('freeTradeStatus') && html.includes('pokobot-free-trades.js?v=33') && freeStream.includes('logsSubscribe') && freeStream.includes('getTransaction') && freeStream.includes('async function backfillMint(mint)') && freeStream.includes('token[_]?buy') && freeStream.includes('getSignaturesForAddress') && freeStream.includes('isSwapInstruction'), 'POKOBOT free selected-token trade tape is deployed');
