@@ -1,4 +1,4 @@
-const CACHE='poko-bot-launchpad-v76';
+const CACHE='poko-bot-launchpad-v77';
 self.addEventListener('install',event=>{
   event.waitUntil(
     caches.open(CACHE)
