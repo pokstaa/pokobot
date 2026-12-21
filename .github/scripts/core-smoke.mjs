@@ -70,10 +70,10 @@ assert.ok(html.includes('pokobot-wallet-forensics.js?v=3')&&sw.includes('const c
 assert.ok(html.includes('pokobot-historical-intelligence.js?v=1')&&sw.includes('const cachePromise=caches.open(CACHE)'),'historical intelligence archive module is loaded and cached');
 assert.ok(app.includes('t.topHolderPct=a.length?a[0].pct:null')&&app.includes('window.POKOBOT_FORENSICS.render(t,state)'),'Verified top-holder scan feeds the forensic panel');
 assert.ok(app.includes('window.POKOBOT_STATE=state')&&app.includes('window.POKOBOT_FORENSICS.render(t,state)')&&app.includes('id="forensicBrief"'),'forensics engine is connected to the token dossier');
-assert.ok(html.includes('app.js?v=59'),'app asset version bumped');
+assert.ok(html.includes('app.js?v=60'),'app asset version bumped');
 assert.ok(app.includes("registerModule('wallet-cohort-graph'")&&app.includes("registerModule('watchtower'")&&app.includes('t.liquiditySnapshots.push')&&app.includes('tokenCount:Object.keys(stats.tokens||{}).length'),'automated cohort graph, watchtower and liquidity history are wired');
 assert.ok(app.includes('SOL SCOUT CORE bridge')&&app.includes("registerModule('token-index'")&&app.includes("registerModule('wallet-memory'")&&app.includes("registerModule('narrative-memory'")&&app.includes("registerModule('risk-index'"),'first-party scanners publish to shared core');
-assert.ok(sw.includes("const CORE_ASSETS=['./','./index.html','./styles.css?v=48','./pumpfun-experience.css?v=1','./sol-scout-core.js?v=2','./app.js?v=59']")&&sw.includes('const cachePromise=caches.open(CACHE)')&&!sw.includes('pokobot-specialist-workers.js?v=10'),'service worker installs only the critical shell and lazy-caches secondary assets');
+assert.ok(sw.includes("const CORE_ASSETS=['./','./index.html','./styles.css?v=48','./pumpfun-experience.css?v=1','./sol-scout-core.js?v=2','./app.js?v=60']")&&sw.includes('const cachePromise=caches.open(CACHE)')&&!sw.includes('pokobot-specialist-workers.js?v=10'),'service worker installs only the critical shell and lazy-caches secondary assets');
 assert.ok(sw.includes('if(cached)return cached')&&sw.includes('event.waitUntil(updatePromise.then(()=>undefined))'),'static assets return cache immediately and refresh in the background');
 assert.ok(sw.includes('staticAsset=/\\.(?:css|js|svg|webmanifest|png|jpe?g|webp|woff2?)(?:$)/i'),'static asset cache matcher is valid');
 assert.ok(sw.includes('const cachePromise=caches.open(CACHE)'),'static asset cache matcher is valid');
