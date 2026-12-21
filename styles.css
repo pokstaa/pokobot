@@ -507,3 +507,37 @@ body{background:#080909}
 
 /* v23 chart timeframe controls */
 .chart-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}.chart-heading h3{margin:0}.chart-unit-label{font:8px var(--mono);color:var(--dim);letter-spacing:.06em}.chart-range-tabs{display:flex;gap:4px;overflow-x:auto;padding:10px 0 9px;scrollbar-width:none}.chart-range-tabs::-webkit-scrollbar{display:none}.chart-range-tabs button{flex:0 0 auto;min-width:34px;border:1px solid var(--line);border-radius:4px;background:#0c1214;color:var(--muted);padding:6px 8px;font:9px var(--mono)}.chart-range-tabs button.active{border-color:#536b36;background:#1a2416;color:var(--lime)}@media(max-width:520px){.chart-range-tabs{gap:5px}.chart-range-tabs button{padding:7px 10px}.chart-heading{align-items:flex-start;flex-direction:column;gap:4px}}
+
+/* v24 — Pump.fun-inspired full coin terminal and robust token artwork */
+.token-drawer{width:min(1480px,100vw);max-width:100vw;padding:22px clamp(16px,2.2vw,34px) 70px;background:#080a0c;border-left:1px solid #252b2f}
+.pump-coin-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,360px);gap:18px;align-items:start;margin:0 0 22px}
+.pump-coin-main{min-width:0}.pump-coin-side{min-width:0;position:sticky;top:12px}
+.pump-coin-main .drawer-hero{padding:4px 0 14px;align-items:center}
+.pump-coin-main .drawer-hero .token-avatar{width:68px;height:68px;border-radius:12px}
+.pump-coin-main .drawer-hero h2{font-size:clamp(22px,2.4vw,32px);font-weight:800;letter-spacing:-.055em}
+.pump-coin-main .drawer-hero p{font-size:11px}
+.pump-coin-main .drawer-actions{margin:0 0 12px}
+.pump-coin-main .detail-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;margin:0 0 12px}
+.pump-coin-main .detail-metric{background:#101417;border-color:#252d31;padding:11px}
+.pump-coin-main .detail-metric b{font-size:clamp(11px,1vw,14px)}
+.pump-coin-main .detail-section{border:1px solid #252d31;background:#0d1114;border-radius:7px;padding:14px;margin:0}
+.pump-coin-main .chart-wrap{height:clamp(300px,42vw,520px);padding:8px;border:0;background:#090d10}
+.pump-coin-main .chart-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.pump-coin-main .chart-heading h3{font-size:15px}
+.pump-coin-side .trade-card{border-radius:8px;border-color:#303a41;background:#11171c;box-shadow:0 12px 32px #0005}
+.pump-coin-side .trade-card-head h2{font-size:20px}
+.pump-coin-side .trade-side-tabs{margin-top:12px}
+#drawerContent>.detail-section{max-width:none}
+#drawerContent>.detail-section:not(:has(.chart-heading)){margin:12px 0;padding:18px;border:1px solid #252d31;border-radius:7px;background:#0d1114}
+#drawerContent>.detail-section h3{font-size:14px}
+#drawerContent .mobile-detail-tabs{position:sticky;top:0;z-index:8;margin:0 0 12px;background:#090c0e;border:1px solid #252d31;border-radius:6px}
+.token-avatar-img{background:#151b1e;object-fit:cover}
+@media(max-width:760px){
+ .token-drawer{width:100vw;padding:14px 12px calc(105px + env(safe-area-inset-bottom))}
+ .pump-coin-layout{grid-template-columns:minmax(0,1fr);gap:12px}
+ .pump-coin-side{position:static;grid-row:2}
+ .pump-coin-main .detail-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .pump-coin-main .chart-wrap{height:300px}
+ .pump-coin-main .drawer-hero .token-avatar{width:58px;height:58px}
+ #drawerContent>.detail-section:not(:has(.chart-heading)){padding:14px}
+}
