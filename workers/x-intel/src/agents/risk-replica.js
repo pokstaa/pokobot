@@ -1,0 +1,5 @@
+const n=v=>v==null||v===""||!Number.isFinite(Number(v))?null:Number(v);
+export function runRiskReplica(tokens,now=Date.now()){
+ const rows=tokens.map(t=>{const liq=n(t.latest_liquidity),vol=n(t.latest_volume1h),buys=n(t.latest_buys1h),sells=n(t.latest_sells1h),change=n(t.latest_price_change1h);let severity=0;const reasons=[];if(liq==null){severity+=3;reasons.push("Liquidity unknown")}else if(liq<10000){severity+=4;reasons.push("Liquidity under $10k")}else if(liq<25000){severity+=2;reasons.push("Liquidity under $25k")}if(vol!=null&&liq>0&&vol/liq>3){severity+=2;reasons.push("Turnover exceeds 3x liquidity")}if(buys!=null&&sells!=null&&sells>buys*1.2){severity+=2;reasons.push("Sell pressure materially higher")}if(change!=null&&change< -10){severity+=3;reasons.push("1h drawdown exceeds 10%")}return{mint:t.mint,name:t.name||t.symbol||t.mint,severity,reasons}}).filter(x=>x.severity>0).sort((a,b)=>b.severity-a.severity);
+ return{role:"risk-audit-replica",status:"ACTIVE",flaggedCount:rows.length,critical:rows.filter(x=>x.severity>=6).length,leaders:rows.slice(0,12),updatedAt:now,method:"Independent conservative rule set; same snapshot, no extra provider calls."}
+}
