@@ -10,6 +10,7 @@ export default {
   if (request.method === "OPTIONS") return new Response(null,{status:originAllowed?204:403,headers:cors});
   const url = new URL(request.url);
   if (!originAllowed) return json({error:"Origin not allowed"},403,cors);
+  if (url.pathname === "/" && request.method === "GET") return json({ok:true,service:"POKOBOT Intelligence",status:"online",health:"/health",endpoints:["/api/coin-brief","/api/history/observe","/api/history/trade","/api/history/compare","/api/history/import","/api/x-intel","/api/pump-callouts"]},200,{...cors,"Cache-Control":"no-store"});
   if(url.pathname.startsWith("/api/history/")&&url.pathname!=="/api/history/import"&&env.HISTORY_RATE_LIMITER){
     const ip=request.headers.get("CF-Connecting-IP")||"unknown";
     const limited=await env.HISTORY_RATE_LIMITER.limit({key:ip+":"+url.pathname});
