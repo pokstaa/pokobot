@@ -45,5 +45,5 @@ const sw=readFileSync('sw.js','utf8');
 assert.ok(html.includes('sol-scout-core.js?v=1'),'core loads before app');
 assert.ok(html.includes('app.js?v=40'),'app asset version bumped');
 assert.ok(app.includes('SOL SCOUT CORE bridge')&&app.includes("registerModule('token-index'")&&app.includes("registerModule('wallet-memory'")&&app.includes("registerModule('narrative-memory'")&&app.includes("registerModule('risk-index'"),'first-party scanners publish to shared core');
-assert.ok(sw.includes('pokobot-v48')&&sw.includes('sol-scout-core.js?v=1'),'service worker precaches core');
+assert.ok(sw.includes('pokobot-v49')&&sw.includes('sol-scout-core.js?v=1'),'service worker precaches core');
 console.log('SOL SCOUT CORE smoke tests passed: event bus, persistence fallback, source adapters, parallel modules, job queue, evidence-aware risk scoring and application bridge.');
