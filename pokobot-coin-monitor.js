@@ -11,7 +11,7 @@
  const MAX_COINS=8,MAX_HISTORY=4;
  let socket=null,providerIndex=0,requestId=100,retryTimer=null,syncTimer=null,stopped=false,manualTarget=null;
  const tracks=new Map(),pending=new Map(),subToTrack=new Map(),queue=[],backfillJobs=[];
- let draining=false,backfilling=false,dropped=0;
+ let draining=false,backfilling=false,dropped=0,rotationCursor=0,lastRotationAt=0;
  const delay=ms=>new Promise(r=>setTimeout(r,ms));
  const short=s=>String(s||'').slice(0,5)+'…'+String(s||'').slice(-5);
  const selectedMint=()=>state.selected||manualTarget?.mint||null;
@@ -113,9 +113,13 @@
  }
  function desiredCoins(){
   const all=[...state.tokens.values()],selected=state.selected||manualTarget?.mint;
-  all.sort((a,b)=>Number(b.mint===selected)-Number(a.mint===selected)||Number(state.watch.has(b.mint))-Number(state.watch.has(a.mint))||Number(b.liquidity||0)-Number(a.liquidity||0)||Number(b.firstSeenAt||0)-Number(a.firstSeenAt||0));
-  const out=all.slice(0,MAX_COINS);if(manualTarget?.mint&&!out.some(t=>t.mint===manualTarget.mint))out.unshift({mint:manualTarget.mint,pool:manualTarget.pool||null,firstSeenAt:Date.now()});
-  return out.slice(0,MAX_COINS);
+  const pinned=all.filter(t=>t.mint===selected||state.watch.has(t.mint)).sort((a,b)=>Number(b.mint===selected)-Number(a.mint===selected)||Number(b.liquidity||0)-Number(a.liquidity||0));
+  if(manualTarget?.mint&&!pinned.some(t=>t.mint===manualTarget.mint))pinned.unshift({mint:manualTarget.mint,pool:manualTarget.pool||null,firstSeenAt:Date.now()});
+  const pinnedIds=new Set(pinned.map(t=>t.mint)),rest=all.filter(t=>!pinnedIds.has(t.mint)).sort((a,b)=>Number(b.liquidity||0)-Number(a.liquidity||0)||Number(b.firstSeenAt||0)-Number(a.firstSeenAt||0));
+  const slots=Math.max(0,MAX_COINS-Math.min(MAX_COINS,pinned.length));
+  if(slots>0&&rest.length>slots&&Date.now()-lastRotationAt>=30000){rotationCursor=(rotationCursor+slots)%rest.length;lastRotationAt=Date.now()}
+  const rotated=rest.length?rest.slice(rotationCursor).concat(rest.slice(0,rotationCursor)):[];
+  return pinned.slice(0,MAX_COINS).concat(rotated.slice(0,Math.max(0,MAX_COINS-pinned.length))).slice(0,MAX_COINS);
  }
  function sync(){
   if(stopped)return;const desired=desiredCoins(),ids=new Set(desired.map(t=>t.mint));
@@ -126,7 +130,7 @@
  }
  function updateSummary(){
   const rows=[...tracks.values()],selected=tracks.get(selectedMint()),live=rows.filter(t=>t.subscribed.size).length;
-  if(selected){const label=selected.trades?'LIVE · '+selected.trades+' CONFIRMED TRADES':selected.subscribed.size?'LIVE · AWAITING FIRST SWAP':'CONNECTING SELECTED COIN';status(label+' · '+live+'/'+rows.length+' coins monitored','good')}
+  if(selected){const label=selected.trades?'LIVE · '+selected.trades+' CONFIRMED TRADES':selected.subscribed.size?'LIVE · AWAITING FIRST SWAP':'CONNECTING SELECTED COIN';status(label+' · '+live+'/'+rows.length+' active · '+Math.max(0,state.tokens.size-rows.length)+' queued for rotation','good')}
   document.querySelectorAll('.scan-pill').forEach(el=>{const t=tracks.get(el.dataset.scanMint);if(t){el.textContent=t.trades?'LIVE · '+t.trades:t.subscribed.size?'MONITORING':'CONNECTING';el.dataset.scanState=t.subscribed.size?'good':'wait'}else{el.textContent='QUEUED';el.dataset.scanState='wait'}});
  }
  function start(mint,pool=null){stopped=false;manualTarget={mint,pool};sync()}
@@ -136,6 +140,6 @@
  openDrawer=function(mint){const result=oldOpen(mint);try{previousApi?.stop()}catch{}manualTarget=null;sync();return result};
  closeDrawer=function(){const result=oldClose();sync();return result};
  if(previousApi){try{previousApi.stop()}catch{}}
- window.POKOBOT_FREE_STREAM={start,stop,isSwapInstruction,parseTrade,get status(){const t=tracks.get(selectedMint())||tracks.values().next().value;return{connected:!!socket&&socket.readyState===1&&!!t?.subscribed.size,mint:t?.mint||null,pool:t?.pool||null,addresses:t?[...t.addresses]:[],subscriptions:subToTrack.size,provider:RPCS[providerIndex].name,queued:queue.length,dropped,backfillComplete:!!t?.backfillComplete,backfilled:t?.backfilled||0,monitoredMints:[...tracks.keys()],coins:[...tracks.values()].map(x=>({mint:x.mint,pool:x.pool,connected:x.subscribed.size>0,subscriptions:x.subscribed.size,trades:x.trades,buys:x.buys,sells:x.sells,backfillComplete:x.backfillComplete}))}}};
+ window.POKOBOT_FREE_STREAM={start,stop,isSwapInstruction,parseTrade,get status(){const t=tracks.get(selectedMint())||tracks.values().next().value;return{connected:!!socket&&socket.readyState===1&&!!t?.subscribed.size,mint:t?.mint||null,pool:t?.pool||null,addresses:t?[...t.addresses]:[],subscriptions:subToTrack.size,provider:RPCS[providerIndex].name,queued:queue.length,dropped,backfillComplete:!!t?.backfillComplete,backfilled:t?.backfilled||0,monitoredMints:[...tracks.keys()],discoveredCount:state.tokens.size,queuedCount:Math.max(0,state.tokens.size-tracks.size),rotationCursor,coins:[...tracks.values()].map(x=>({mint:x.mint,pool:x.pool,connected:x.subscribed.size>0,subscriptions:x.subscribed.size,trades:x.trades,buys:x.buys,sells:x.sells,backfillComplete:x.backfillComplete}))}}};
  sync();syncTimer=setInterval(sync,6000);window.addEventListener('beforeunload',stop);
 })();
