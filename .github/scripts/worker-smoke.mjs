@@ -12,13 +12,14 @@ assert.equal(body.jupiterConfigured,false,'Health must disclose when no server-s
 assert.equal(body.aiConfigured,false,'Health must disclose when the free Workers AI binding is not configured');
 assert.equal(body.historyConfigured,false,'Health must disclose when D1 history is not configured');
 assert.equal(body.serverDiscoveryConfigured,false,'Health must disclose when server-side discovery is not configured');
-const discoveryHealthDb={prepare(sql){return{first:async()=>({started_at:1700000000000,completed_at:1700000005000,status:'SUCCESS',pools_seen:20,unique_tokens:16,snapshots_written:16,error:null})}}};
+const discoveryHealthDb={prepare(sql){return{first:async()=>({started_at:1700000000000,completed_at:1700000005000,status:'SUCCESS',pools_seen:20,unique_tokens:16,snapshots_written:16,source:'DexScreener latest Solana token profiles + batched pair enrichment [scheduled]',error:null})}}};
 response=await worker.fetch(request('/health'),{ALLOWED_ORIGINS:origin,DB:discoveryHealthDb});
 body=await response.json();
 assert.equal(response.status,200);
 assert.equal(body.serverDiscoveryConfigured,true,'Health must expose configured server-side discovery');
 assert.equal(body.serverDiscovery.status,'SUCCESS','Health must expose the latest server discovery result');
 assert.equal(body.serverDiscovery.uniqueTokens,16,'Health must expose the unique token count from the latest discovery run');
+assert.ok(body.serverDiscovery.source.includes('[scheduled]'),'Health must identify scheduled cron runs separately from operator-triggered checks');
 response=await worker.fetch(new Request('https://worker.test/api/history/import',{method:'OPTIONS',headers:{Origin:origin,'Access-Control-Request-Method':'POST','Access-Control-Request-Headers':'authorization,content-type'}}),{ALLOWED_ORIGINS:origin});
 assert.equal(response.status,204,'Authenticated research import preflight must succeed');
 assert.match(response.headers.get('access-control-allow-headers')||'',/authorization/i,'CORS must explicitly permit the importer Authorization header');
