@@ -206,3 +206,6 @@ These changes reduce browser CPU/DOM work and unnecessary concurrent metadata re
 - This limits pair generation to at most 8,700 candidate pairs per cycle, avoiding quadratic growth across the full trade tape.
 - Wallet profiles and repeated co-buy edges are fingerprinted so unchanged intelligence is not rewritten to IndexedDB.
 - App runtime asset version advanced to app.js v55 and service-worker cache v73.
+
+- Follow-up runtime hardening caps wallet profile fingerprints at 1,500 and pair-edge fingerprints at 5,000, preventing unbounded browser-memory growth during long sessions.
+- Added direct sidebar navigation to the autonomous paper bot.
