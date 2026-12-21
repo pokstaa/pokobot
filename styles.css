@@ -471,3 +471,26 @@ body{background:#080909}
   body.drawer-open .mobile-nav{display:none}body.drawer-open .mobile-detail-cta{display:block}
 }
 @media(min-width:681px){.mobile-detail-tabs,.mobile-detail-cta{display:none!important}}
+
+
+/* v19 — holder distribution panel and compact iPhone wallet rows */
+.holder-summary{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0;padding:12px 14px;border:1px solid #242b29;border-radius:13px;background:#111615;color:#a8b0ac;font-size:12px}
+.holder-summary b{font-size:13px;color:#78e9a6}
+.holder-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 12px;border-bottom:1px solid #1b211f;border-radius:0;background:transparent}
+.holder-row.alert{background:linear-gradient(90deg,rgba(105,22,26,.18),transparent 75%);border-left:2px solid #f06b72}
+.holder-wallet{display:flex;align-items:center;gap:11px;min-width:0}
+.holder-icon{display:grid;place-items:center;width:42px;height:42px;flex:0 0 42px;border-radius:50%;background:#151a19;color:#a4aaa8;font-size:19px}
+.holder-wallet>span:last-child{min-width:0}
+.holder-wallet b{display:block;font-size:14px}
+.holder-wallet small{display:block;margin-top:3px;color:#929a96;font-size:10px}
+.holder-pct{flex:0 0 auto;text-align:right;font-size:15px;color:#79e7a5}
+.holder-pct small{display:block;margin-top:3px;color:#fa777d;font-size:9px}
+@media(max-width:680px){
+ .holder-panel{scroll-margin-top:112px}
+ .holder-summary{padding:13px;border-radius:12px;font-size:11px}
+ .holder-row{min-height:76px;padding:12px 4px}
+ .holder-icon{width:48px;height:48px;flex-basis:48px;font-size:20px}
+ .holder-wallet b{font-size:14px}
+ .holder-wallet small{max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .holder-pct{font-size:16px}
+}
