@@ -1,7 +1,7 @@
 export default {
  async fetch(request, env, ctx) {
   const origin = request.headers.get("Origin") || "";
-  const allowedOrigins = (env.ALLOWED_ORIGINS || env.ALLOWED_ORIGIN || "https://pokstaa.github.io").split(",").map(x=>x.trim()).filter(Boolean);
+  const allowedOrigins = (env.ALLOWED_ORIGINS || env.ALLOWED_ORIGIN || "https://sol-scout-elite.vercel.app,https://pokstaa.github.io").split(",").map(x=>x.trim()).filter(Boolean);
   const originAllowed = !origin || allowedOrigins.includes(origin);
   const cors = {"Access-Control-Allow-Origin": origin && originAllowed ? origin : (allowedOrigins[0] || "*"), "Access-Control-Allow-Methods":"GET, OPTIONS", "Access-Control-Allow-Headers":"Content-Type", "Vary":"Origin"};
   if (request.method === "OPTIONS") return new Response(null,{status:originAllowed?204:403,headers:cors});
