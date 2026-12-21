@@ -24,7 +24,7 @@ function analyse(detail){
 function render(d){
  const root=$('liveChartIntel');if(!root)return;const a=analyse(d);
  const set=(id,v)=>{const el=$(id);if(el)el.textContent=v};
- set('chartIntelStatus',a.status);set('chartIntelTrend',a.trend);set('chartIntelMomentum',pct(a.momentum));set('chartIntelVolatility',a.volatility==null?'—':a.volatility.toFixed(2)+'%');set('chartIntelDrawdown',pct(a.drawdown));set('chartIntelFlow',a.flow==null?'Unknown':a.flow.toFixed(0)+'% buys');set('chartIntelVolume',a.volume==null?'Baseline pending':a.volume.toFixed(2)+'×');set('chartIntelSignals',a.signals?.length?a.signals.join(' · '):'No material signal');set('chartIntelNote',a.note);
+ set('chartIntelStatus',a.status);set('chartIntelTrend',a.trend);set('chartIntelMomentum',pct(a.momentum));set('chartIntelVolatility',Number.isFinite(a.volatility)?a.volatility.toFixed(2)+'%':'—');set('chartIntelDrawdown',pct(a.drawdown));set('chartIntelFlow',Number.isFinite(a.flow)?a.flow.toFixed(0)+'% buys':'Unknown');set('chartIntelVolume',Number.isFinite(a.volume)?a.volume.toFixed(2)+'×':'Baseline pending');set('chartIntelSignals',a.signals?.length?a.signals.join(' · '):'No material signal');set('chartIntelNote',a.note);
  root.dataset.mint=d.mint||'';root.dataset.range=d.range||'';
 }
 window.addEventListener('pokobot:chart-update',e=>render(e.detail||{}));
