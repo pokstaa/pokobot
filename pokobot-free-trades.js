@@ -1,6 +1,6 @@
 /* POKOBOT free selected-token trade tape.
  * PublicNode/Solana public RPC: no API key or paid plan. Shared capacity; best effort only.
- * Uses confirmed Pump.fun/PumpSwap transactions and parses net token/SOL deltas.
+ * Uses confirmed transactions across major Solana DEXes; requires a buy/sell/swap instruction and signer-owned token/SOL deltas.
  */
 (() => {
  'use strict';
@@ -79,9 +79,10 @@
   if(amount==null)return Number(row?.uiTokenAmount?.uiAmountString||row?.uiTokenAmount?.uiAmount)||0;
   try{return Number(BigInt(amount))/Math.pow(10,decimals)}catch{return 0}
  };
+ function isSwapInstruction(logs){return (logs||[]).some(line=>/Program log: Instruction:\\s*(?:buy|sell|swap)[a-z0-9_]*/i.test(line))}
  function parseTrade(tx,mint,logs,signature){
   if(!tx?.meta||tx.meta.err)return null;
-  if(!logs.some(line=>PROGRAMS.some(id=>line.includes('Program '+id+' invoke'))))return null;
+  if(!logs.some(line=>PROGRAMS.some(id=>line.includes('Program '+id+' invoke')))||!isSwapInstruction(logs))return null;
   const message=tx.transaction?.message||{},keys=message.accountKeys||[],signers=new Set(keys.filter(k=>typeof k==='object'&&k?.signer===true).map(k=>k.pubkey));
   const pre=tx.meta.preTokenBalances||[],post=tx.meta.postTokenBalances||[],owners=new Map();
   for(const row of pre){if(row.mint!==mint||!row.owner||!signers.has(row.owner))continue;const x=owners.get(row.owner)||{pre:0,post:0};x.pre+=uiAmount(row);owners.set(row.owner,x)}
@@ -114,7 +115,7 @@
    const event=parseTrade(tx,activeMint,item.logs,item.signature);
    if(event&&activeMint===event.mint&&typeof recordTrade==='function'){
     recordTrade(event,event.txType);
-    status('LIVE · confirmed Pump.fun/PumpSwap trades · '+RPCS[providerIndex].name,'good');
+    status('LIVE · confirmed Solana DEX trade deltas · '+RPCS[providerIndex].name,'good');
     const chart=document.querySelector('#chartStatus');
     if(chart&&state.chartRange==='1s')chart.textContent='LIVE · 1-SECOND TRADE CANDLES · SOL/token · confirmed on-chain balance deltas via free public RPC.';
    }
@@ -126,5 +127,5 @@
  const originalCloseDrawer=closeDrawer;
  closeDrawer=function(){stop();return originalCloseDrawer()};
  window.addEventListener('beforeunload',stop);
- window.POKOBOT_FREE_STREAM={start,stop,get status(){return{connected:socket?.readyState===1,mint:activeMint,provider:RPCS[providerIndex].name,queued:queue.length,dropped}}};
+ window.POKOBOT_FREE_STREAM={start,stop,isSwapInstruction,get status(){return{connected:socket?.readyState===1,mint:activeMint,provider:RPCS[providerIndex].name,queued:queue.length,dropped}}};
 })();
