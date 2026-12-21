@@ -13,8 +13,23 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Verify configured D1 binding
-        run: grep -A4 "^\[\[d1_databases\]\]" workers/x-intel/wrangler.toml
+      - name: Verify configured D1 binding matches repository variable
+        env:
+          HISTORY_DATABASE_ID: ${{ vars.HISTORY_DATABASE_ID }}
+        run: |
+          python - <<'PY'
+          import os
+          import re
+          from pathlib import Path
+
+          configured = re.search(r'^database_id\\s*=\\s*"([^"]+)"', Path("workers/x-intel/wrangler.toml").read_text(), re.M)
+          expected = os.environ.get("HISTORY_DATABASE_ID", "").strip()
+          if not expected:
+              raise SystemExit("Missing repository variable HISTORY_DATABASE_ID; set it to the pokobot-history D1 Database ID.")
+          if not configured or configured.group(1) != expected:
+              raise SystemExit("D1 binding mismatch: wrangler.toml must match repository variable HISTORY_DATABASE_ID. Refusing to deploy against the wrong database.")
+          print("D1 binding matches HISTORY_DATABASE_ID.")
+          PY
       - name: Apply D1 migrations
         uses: cloudflare/wrangler-action@v4
         with:
