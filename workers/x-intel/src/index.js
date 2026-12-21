@@ -439,7 +439,7 @@ export default {
     let serverWalletEvidence={status:env.DB?"NO_OBSERVED_EVENTS":"D1_UNAVAILABLE",eventCount:0,uniqueWallets:0,buyEvents:0,sellEvents:0,buySol:0,sellSol:0,crossLaunchWallets:0,repeatedCoBuyPairs:[],topWallets:[],creatorProfile:null,scope:"Persisted D1 wallet events only; observed sample, not full-chain ownership."};
     if(env.DB){
       try{
-        const walletRowsResult=await env.DB.prepare("SELECT wallet,trade_type,observed_at,sol_amount,token_amount FROM history_wallet_events WHERE mint=? ORDER BY observed_at DESC LIMIT 200").bind(mint).all();
+        const walletRowsResult=await env.DB.prepare("SELECT wallet,trade_type,observed_at,sol_amount,token_amount FROM history_wallet_events WHERE mint=? AND observed_at>=? ORDER BY observed_at DESC LIMIT 200").bind(mint,Date.now()-7*86400000).all();
         const walletRows=walletRowsResult.results||[],walletMap=new Map();let buyEvents=0,sellEvents=0,buySol=0,sellSol=0;
         for(const row of walletRows){
           const wallet=safeText(row.wallet,64);if(!wallet)continue;
@@ -453,22 +453,19 @@ export default {
         let crossRows=[];
         if(addresses.length){
           const marks=addresses.map(()=>"?").join(",");
-          const result=await env.DB.prepare("SELECT wallet,mint,COUNT(*) AS events,SUM(CASE WHEN UPPER(trade_type) LIKE '%BUY%' THEN 1 ELSE 0 END) AS buys,SUM(CASE WHEN UPPER(trade_type) LIKE '%SELL%' THEN 1 ELSE 0 END) AS sells,SUM(CASE WHEN UPPER(trade_type) LIKE '%BUY%' THEN COALESCE(sol_amount,0) ELSE 0 END) AS buy_sol,SUM(CASE WHEN UPPER(trade_type) LIKE '%SELL%' THEN COALESCE(sol_amount,0) ELSE 0 END) AS sell_sol FROM history_wallet_events WHERE wallet IN ("+marks+") GROUP BY wallet,mint").bind(...addresses).all();
+          const result=await env.DB.prepare("SELECT wallet,mint,trade_type,observed_at,sol_amount FROM history_wallet_events WHERE wallet IN ("+marks+") AND observed_at>=? ORDER BY observed_at DESC LIMIT 500").bind(...addresses,Date.now()-7*86400000).all();
           crossRows=result.results||[];
         }
-        const tokensByWallet=new Map();
-        for(const row of crossRows){const wallet=safeText(row.wallet,64),token=safeText(row.mint,64);if(!wallet||!token)continue;const current=walletMap.get(wallet);if(current)current.tokens.add(token);if(!tokensByWallet.has(wallet))tokensByWallet.set(wallet,new Set());tokensByWallet.get(wallet).add(token)}
+        const tokensByWallet=new Map(),buysByMint=new Map();
+        for(const row of crossRows){const wallet=safeText(row.wallet,64),token=safeText(row.mint,64);if(!wallet||!token)continue;const current=walletMap.get(wallet);if(current)current.tokens.add(token);if(!tokensByWallet.has(wallet))tokensByWallet.set(wallet,new Set());tokensByWallet.get(wallet).add(token);if(String(row.trade_type||"").toUpperCase().includes("BUY")){if(!buysByMint.has(token))buysByMint.set(token,[]);buysByMint.get(token).push({wallet,time:safeNumber(row.observed_at)||0})}}
         const topWallets=[...walletMap.values()].map(x=>({wallet:x.wallet,buys:x.buys,sells:x.sells,buySol:x.buySol,sellSol:x.sellSol,distinctTokens:x.tokens.size,crossLaunch:x.tokens.size>1})).sort((a,b)=>b.buySol-a.buySol).slice(0,8);
         const candidateWallets=[...tokensByWallet.entries()].filter(([,tokens])=>tokens.size>1).map(([wallet,tokens])=>({wallet,tokens:[...tokens]}));
-        const pairs=[];
-        for(let i=0;i<candidateWallets.length;i++)for(let j=i+1;j<candidateWallets.length;j++){
-          const shared=candidateWallets[i].tokens.filter(token=>candidateWallets[j].tokens.includes(token));
-          if(shared.length>1)pairs.push({wallets:[candidateWallets[i].wallet,candidateWallets[j].wallet],sharedTokens:shared.length});
-        }
-        pairs.sort((a,b)=>b.sharedTokens-a.sharedTokens);
+        const pairMap=new Map();
+        for(const [token,rows] of buysByMint){const ordered=rows.sort((a,b)=>a.time-b.time);for(let i=0;i<ordered.length;i++)for(let j=i+1;j<ordered.length;j++){if(ordered[j].time-ordered[i].time>120000)break;if(ordered[i].wallet===ordered[j].wallet)continue;const wallets=[ordered[i].wallet,ordered[j].wallet].sort(),key=wallets.join("|");if(!pairMap.has(key))pairMap.set(key,{wallets,tokens:new Set()});pairMap.get(key).tokens.add(token)}}
+        const pairs=[...pairMap.values()].filter(x=>x.tokens.size>=2).map(x=>({wallets:x.wallets,sharedTokens:x.tokens.size})).sort((a,b)=>b.sharedTokens-a.sharedTokens);
         const creatorAddress=safeText(payload.creatorEvidence?.address,64),creatorRows=crossRows.filter(row=>safeText(row.wallet,64)===creatorAddress);
-        const creatorProfile=creatorAddress?{address:creatorAddress,events:creatorRows.reduce((n,x)=>n+(Number(x.events)||0),0),buys:creatorRows.reduce((n,x)=>n+(Number(x.buys)||0),0),sells:creatorRows.reduce((n,x)=>n+(Number(x.sells)||0),0),distinctTokens:creatorRows.length,scope:"D1-observed events only"}:null;
-        serverWalletEvidence={status:walletRows.length?"OBSERVED":"NO_OBSERVED_EVENTS",eventCount:walletRows.length,uniqueWallets:walletMap.size,buyEvents,sellEvents,buySol:Number(buySol.toFixed(6)),sellSol:Number(sellSol.toFixed(6)),crossLaunchWallets:candidateWallets.length,repeatedCoBuyPairs:pairs.slice(0,5),topWallets,creatorProfile,scope:"Persisted D1 wallet events only; observed sample, not full-chain ownership."};
+        const creatorProfile=creatorAddress?{address:creatorAddress,events:creatorRows.length,buys:creatorRows.filter(x=>String(x.trade_type||"").toUpperCase().includes("BUY")).length,sells:creatorRows.filter(x=>String(x.trade_type||"").toUpperCase().includes("SELL")).length,distinctTokens:new Set(creatorRows.map(x=>x.mint)).size,scope:"D1-observed events only"}:null;
+        serverWalletEvidence={status:walletRows.length?"OBSERVED":"NO_OBSERVED_EVENTS",eventCount:walletRows.length,uniqueWallets:walletMap.size,buyEvents,sellEvents,buySol:Number(buySol.toFixed(6)),sellSol:Number(sellSol.toFixed(6)),crossLaunchWallets:candidateWallets.length,repeatedCoBuyPairs:pairs.slice(0,5),pairEvidenceWindowSeconds:120,topWallets,creatorProfile,scope:"Persisted D1 wallet events from the rolling 7-day observed sample; repeated co-buys require two or more shared mints bought within 120-second windows. Correlation is not proof of common control."};
       }catch(error){serverWalletEvidence={...serverWalletEvidence,status:"QUERY_FAILED",error:String(error.message||error).slice(0,120)}}
     }
     const evidence={
