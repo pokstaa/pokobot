@@ -195,6 +195,10 @@ body.drawer-visible .app-dock{z-index:70}
  #scoutToolkit .toolkit-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+/* Native momentum scrolling for iPhone feed, drawers and token details */
+body,.wrap{height:100vh;height:100dvh}
+.layout>section>.panel:first-child .tablewrap,#detail,.drawer-panel.drawer-open{-webkit-overflow-scrolling:touch;}
 </style>
 </head>
 <body><main class="wrap" id="top">
