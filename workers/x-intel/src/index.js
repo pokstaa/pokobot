@@ -28,9 +28,10 @@ function scorePaperToken(t,model,now){
  if(Number(model?.sampleCount)>=15){let z=Number(model.bias)||0;for(const k of PAPER_FEATURE_KEYS)z+=(Number(model.weights?.[k])||0)*features[k];adjustment=clamp(Math.tanh(z)*8,-8,8);score+=adjustment}
  return{score:clamp(score,0,100),eligible:!blockers.length&&score>=70,blockers,features,modelAdjustment:adjustment,price};
 }
-async function runPaperCron(env){
+async function runPaperCron(env,clientId=null){
  if(!env.DB)return{skipped:"D1 unavailable"};
- const activeResult=await env.DB.prepare("SELECT * FROM paper_portfolios WHERE active=1 LIMIT 20").all(),portfolios=activeResult.results||[];
+ const activeQuery=clientId?env.DB.prepare("SELECT * FROM paper_portfolios WHERE active=1 AND client_id=? LIMIT 1").bind(clientId):env.DB.prepare("SELECT * FROM paper_portfolios WHERE active=1 LIMIT 20");
+ const activeResult=await activeQuery.all(),portfolios=activeResult.results||[];
  if(!portfolios.length)return{skipped:"No active server paper portfolios"};
  const now=Date.now(),since=now-7*86400000;
  let profileRows=[];
@@ -147,8 +148,18 @@ export default {
       const portfolio=row?{active:Number(row.active)===1,entriesEnabled:Number(row.entries_enabled)===1,cash:Number(row.cash)||0,realized:Number(row.realized)||0,positions:JSON.parse(row.positions_json||"[]"),trades:JSON.parse(row.trades_json||"[]"),cooldowns:JSON.parse(row.cooldowns_json||"{}"),dayKey:row.day_key,dayStartEquity:Number(row.day_start_equity)||10,peakEquity:Number(row.peak_equity)||10,lastScanAt:row.last_scan_at||null,lastDecision:row.last_decision||"Awaiting scheduled server scan.",updatedAt:row.updated_at||null}:{active:false,entriesEnabled:false,cash:10,realized:0,positions:[],trades:[],cooldowns:{},dayKey:new Date().toISOString().slice(0,10),dayStartEquity:10,peakEquity:10,lastScanAt:null,lastDecision:"Server paper bot has not been started.",updatedAt:null};
       const equity=portfolio.cash+portfolio.positions.reduce((s,p)=>s+(Number(p.quantity)||0)*(Number(p.lastPrice)||Number(p.entryPrice)||0),0);
       const recentMarketContext={window:"rolling-7d",trackedTokens:Number(market?.tracked_tokens)||0,mean1hPriceChangePct:market?.mean_change==null?null:Number(market.mean_change),meanLiquidityUsd:market?.mean_liquidity==null?null:Number(market.mean_liquidity),mean1hVolumeUsd:market?.mean_volume==null?null:Number(market.mean_volume),source:"D1 tokens observed by POKOBOT in the last seven days; not chain-wide coverage"};
-      return json({ok:true,server:true,schedule:"every 5 minutes",source:"DexScreener latest token profiles + recent D1 token archive",portfolio:{...portfolio,equity},model,recentMarketContext},200,{...cors,"Cache-Control":"private, max-age=15"});
+      return json({ok:true,server:true,schedule:"on-demand every 5 minutes while paper lab is open",source:"DexScreener latest token profiles + recent D1 token archive",portfolio:{...portfolio,equity},model,recentMarketContext},200,{...cors,"Cache-Control":"private, max-age=15"});
     }catch(e){return json({ok:false,error:"Paper status lookup failed: "+String(e.message||e).slice(0,140)},503,cors)}
+  }
+
+  if (url.pathname === "/api/paper/tick" && request.method === "POST") {
+    let p;try{p=await request.json()}catch{return json({error:"Valid JSON required"},400,cors)}
+    const clientId=String(p?.clientId||"").trim();
+    if(!/^[a-f0-9-]{36}$/i.test(clientId))return json({error:"Valid paper bot installation ID required"},400,cors);
+    try{
+      const tick=await runPaperCron(env,clientId);
+      return json({ok:true,server:true,tick,updatedAt:Date.now(),schedule:"on-demand every 5 minutes while paper lab is open"},200,{...cors,"Cache-Control":"no-store"});
+    }catch(e){return json({ok:false,error:"On-demand paper scan failed: "+String(e.message||e).slice(0,160)},503,cors)}
   }
   if (url.pathname === "/api/paper/control" && request.method === "POST") {
     let p;try{p=await request.json()}catch{return json({error:"Valid JSON required"},400,cors)}
