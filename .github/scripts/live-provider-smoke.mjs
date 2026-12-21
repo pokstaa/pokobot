@@ -96,10 +96,10 @@ await check('PublicNode free HTTP + WebSocket RPC', async () => {
   return subscription;
 }, false);
 
-await check('POKOBOT v41 terminal, independent coin monitor and modular assets', async () => {
+await check('POKOBOT v42 terminal, independent coin monitor and modular assets', async () => {
   const { response, body: html } = await waitForText(BASE, body =>
     body.includes('Coins') && body.includes('QUICK TRADE') &&
-    body.includes('styles.css?v=38') && body.includes('app.js?v=41') && body.includes('pokobot-coin-monitor.js?v=1') &&
+    body.includes('styles.css?v=38') && body.includes('app.js?v=42') && body.includes('pokobot-coin-monitor.js?v=1') &&
     body.includes('pokobot-free-trades.js?v=41') && body.includes('pokobot-ecosystem.js?v=38'),
     'current POKOBOT HTML and versioned assets');
   assert.equal(response.status, 200, 'Pages must return HTTP 200');
@@ -107,14 +107,14 @@ await check('POKOBOT v41 terminal, independent coin monitor and modular assets',
   assert.ok(html.includes('New Tokens') && html.includes('About to Migrate') && html.includes('Migrated') && html.includes('newTokenCards') && html.includes('migrationTokenCards') && html.includes('migratedTokenCards'), 'Three-lane trenches board is not deployed');
   const [styleResponse, appResponse, freeReady, monitorReady, ecosystemReady] = await Promise.all([
     request(BASE + 'styles.css?v=38'),
-    request(BASE + 'app.js?v=41'),
+    request(BASE + 'app.js?v=42'),
     waitForText(BASE + 'pokobot-free-trades.js?v=41', body => body.includes('logsSubscribe') && body.includes('getSignaturesForAddress') && body.includes('isSwapInstruction'), 'free trade stream asset'),
     waitForText(BASE + 'pokobot-coin-monitor.js?v=1', body => body.includes('const MAX_COINS=8') && body.includes('logsSubscribe') && body.includes('monitoredMints'), 'independent coin monitor asset'),
     waitForText(BASE + 'pokobot-ecosystem.js?v=38', body => body.includes('logsSubscribe') && body.includes('getTokenSupply') && body.includes('FfYek5vEz23cMkWsdJwG2oa6EphsvXSHrGpdALN4g6W1'), 'cross-launchpad discovery asset')
   ]);
   const freeStreamResponse = freeReady.response, monitorResponse = monitorReady.response, ecosystemResponse = ecosystemReady.response;
   assert.equal(styleResponse.status, 200, 'v37 stylesheet must return HTTP 200');
-  assert.equal(appResponse.status, 200, 'v41 application script must return HTTP 200');
+  assert.equal(appResponse.status, 200, 'v42 application script must return HTTP 200');
   assert.equal(freeStreamResponse.status, 200, 'Free on-chain trade stream script must return HTTP 200');
   assert.equal(monitorResponse.status, 200, 'Independent multi-coin monitor script must return HTTP 200');
   assert.equal(ecosystemResponse.status, 200, 'Free cross-launchpad discovery script must return HTTP 200');
