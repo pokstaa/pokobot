@@ -235,7 +235,7 @@ These changes reduce browser CPU/DOM work and unnecessary concurrent metadata re
 - Added six independent analysis passes: market radar, wallet radar, narrative radar, risk sentinel, market-radar replica and risk-audit replica.
 - The six passes share one bounded D1 snapshot covering the rolling seven-day observation window. The replicas independently cross-check the primary market and risk results; they do not make duplicate upstream market-data requests.
 - `GET /api/intel/overview` reads at most 500 recent token rows and 3,000 wallet-event rows, caches the assembled result in the Worker isolate for four minutes, and returns coverage and consensus metadata.
-- The dashboard refreshes at most once every five minutes, with visibility-aware refresh on return to the page. Specialist passes use deterministic rules; no Workers AI inference is required.
+- The browser specialist dashboard runs independent local agents every 15 seconds while visible, skipping unchanged snapshots for up to 60 seconds. It makes no Cloudflare or provider requests; no Workers AI inference is used.
 - The $10 paper-trading lab is now collapsed by default under Optional Tools. It remains separate from the main Pump.fun-style workspace and can be ignored entirely.
 - Data coverage is limited to observations POKOBOT has actually stored. It is not a claim of complete Solana-chain coverage, and wallet identities are not inferred from addresses.
 
@@ -243,10 +243,10 @@ These changes reduce browser CPU/DOM work and unnecessary concurrent metadata re
 
 - Background paper scans are disabled. The optional local simulation only runs while the browser tab is active.
 - The Worker only scans while at least one server paper portfolio is active. Each scan fetches the latest DexScreener Solana token profiles, merges in POKOBOT tokens observed in the last seven days, and requests details for at most 20 token addresses in one batch.
-- Each scan stores bounded, five-minute-bucketed market snapshots and updates server-side paper positions. It applies the existing $1.50 position size, three-position cap, 12% stop, 22% take profit, trailing protection, one-hour time stop and 15% daily drawdown guard.
+- Optional paper trading is a local browser simulation with a $10 starting balance, $1.50 position size, three-position cap, hard stop, take-profit, trailing protection and daily drawdown guard. It does not execute or submit real trades.
 - The optional paper lab runs a local $10 simulation in the browser. It does not require a server portfolio or background scan. When the lab is opened, it can refresh the seven-day model; completed paper-trade outcomes are sent to Cloudflare for learning only.
 - The online model is retrained only from completed server paper trades in the latest seven-day window, with a low-frequency refresh when the sample window changes. It begins influencing ranking after 15 recent closed trades and never overrides hard risk gates.
-- Cloudflare cost controls: no scheduled work while no portfolio is active; two public market requests per five-minute scan; maximum 20 tokens per scan; one D1 batch for market snapshots; no per-token AI inference; status polling capped at one request per minute.
+- Cloudflare usage is limited to optional model refreshes when the paper lab is opened and completed paper-trade outcome submissions for learning. The five-minute cron is disabled; there are no background market scans or paper status polls.
 - Market source limitation: DexScreener latest profiles plus the local rolling seven-day archive are a partial discovery universe, not a complete feed of all Solana launches. Existing browser PumpPortal discovery remains separate.
 - Live trading remains disabled. The per-installation ID is a partition key, not authentication; the site and API still require a protected domain/gateway before personal-only access or real-money execution.
 
@@ -256,7 +256,7 @@ These changes reduce browser CPU/DOM work and unnecessary concurrent metadata re
 - Chart intelligence evaluates timestamped D1 price snapshots for trend, return dispersion and drawdown. It does not fabricate candles or imply complete intraday coverage.
 - New-pair intelligence ranks recent first-observed tokens using first-seen age, launchpad, liquidity, volume and trade flow. First-seen time is not represented as verified chain creation time.
 - The coordinator now runs nine independent roles: market, wallet, narrative, risk, two independent scoring replicas, crypto, chart and new-pair intelligence.
-- One Cloudflare overview call shares a bounded rolling-seven-day snapshot (up to 500 token rows, 3,000 wallet events and 5,000 chart snapshots); a four-minute Worker-isolate cache and five-minute browser refresh limit repeat work.
+- The Cloudflare overview endpoint remains available for backend analysis, but the main specialist dashboard now uses local browser workers and does not call that endpoint.
 - No per-agent external provider polling or AI inference is added. The agents are isolated analysis modules, not nine duplicated Cloudflare deployments.
 - Coverage remains limited to D1 observations POKOBOT has stored.
 
