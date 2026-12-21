@@ -1,0 +1,28 @@
+name: SOL SCOUT core regression
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'sol-scout-core.js'
+      - 'app.js'
+      - 'index.html'
+      - 'sw.js'
+      - 'package.json'
+      - '.github/scripts/core-smoke.mjs'
+      - '.github/scripts/check.mjs'
+      - '.github/workflows/core-smoke.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Core runtime smoke tests
+        run: npm run test:core
+      - name: Application regression checks
+        run: node .github/scripts/check.mjs
