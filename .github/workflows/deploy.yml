@@ -1,4 +1,4 @@
-name: Deploy SOL SCOUT ELITE to GitHub Pages
+name: Deploy POKOBOT to GitHub Pages
 on:
   push:
     branches: [main]
