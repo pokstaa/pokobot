@@ -2,7 +2,7 @@ import {readFileSync} from 'node:fs';import vm from 'node:vm';import assert from
 const html=readFileSync('index.html','utf8'),css=readFileSync('styles.css','utf8'),app=readFileSync('app.js','utf8'),sw=readFileSync('sw.js','utf8');
 assert.ok(html.includes('SOL SCOUT ELITE')&&html.includes('tokenList')&&html.includes('tokenDrawer'),'Terminal shell exists');
 for(const id of ['wallet-cluster','creator-research','exit-reality','rugcheck-panel','narrativePulse'])assert.ok(html.includes(id),'Missing intelligence desk panel: '+id);
-assert.ok(html.includes('styles.css?v=3')&&html.includes('app.js?v=3'),'v3 modular assets linked');
+assert.ok(html.includes('styles.css?v=4')&&html.includes('app.js?v=4'),'v3 modular assets linked');
 new vm.Script(app,{filename:'app.js'});new vm.Script(sw,{filename:'sw.js'});
 for(const feature of ['subscribeNewToken','subscribeMigration','subscribeTokenTrade','subscribeAccountTrade','unsubscribeTokenTrade','new_pools','token-pairs/v1/solana','getTokenLargestAccounts','getTokenAccountsByOwner','getTokenSupply','ohlcv/minute','4% THRESHOLD','runCallouts','scanFundingLinks','runExitCheck','runScenario','scanXIntel','runRugToken','renderNarrativePulse'])assert.ok(app.includes(feature)||html.includes(feature),'Missing capability: '+feature);
 assert.ok(css.includes('@media(max-width:520px)')&&css.includes('.mobile-nav')&&css.includes('.tool-grid'),'Responsive mobile intelligence desk required');

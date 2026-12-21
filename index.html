@@ -1,120 +1,102 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#090b0d">
-<meta name="description" content="SOL SCOUT ELITE — live Solana launch intelligence, wallet signals and risk research.">
-<title>SOL SCOUT ELITE — Launch Intelligence</title>
-<link rel="icon" href="./icon.svg" type="image/svg+xml">
-<link rel="manifest" href="./manifest.webmanifest">
-<link rel="stylesheet" href="./styles.css?v=3">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080a0c"><meta name="description" content="SOL SCOUT ELITE — live Solana launch terminal, wallet flow and on-chain risk intelligence.">
+<title>SOL SCOUT ELITE — Solana Terminal</title>
+<link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="manifest" href="./manifest.webmanifest">
+<link rel="stylesheet" href="./styles.css?v=4">
+<script src="https://unpkg.com/@solana/web3.js@1.98.4/lib/index.iife.min.js"></script>
 </head>
 <body>
-<div class="app-shell">
-  <header class="topbar">
-    <a class="brand" href="./" aria-label="SOL SCOUT home"><span class="brand-mark">S</span><span><b>SOL SCOUT</b><small>ELITE / ON-CHAIN INTELLIGENCE</small></span></a>
-    <div class="top-status"><span class="live-dot" id="globalDot"></span><span id="globalStatus">CONNECTING SOURCES</span><span class="network-tag">SOLANA MAINNET</span></div>
-    <button class="icon-btn" id="refreshBtn" aria-label="Refresh feeds" title="Refresh feeds">↻</button>
-  </header>
-
-  <main>
-    <section class="intro">
-      <div class="intro-copy">
-        <div class="overline"><span class="pulse-dot"></span> LIVE LAUNCH INTELLIGENCE</div>
-        <h1>See the signal.<br><em>Before the noise.</em></h1>
-        <p>One research terminal for new Solana launches, liquidity, narrative momentum and the risks that are easy to miss.</p>
-        <div class="source-row">
-          <span class="source" id="pumpStatus"><i></i> PumpPortal · waiting</span>
-          <span class="source" id="geckoStatus"><i></i> GeckoTerminal · checking</span>
-          <span class="source" id="dexStatus"><i></i> DexScreener · on demand</span>
-        </div>
-      </div>
-      <div class="intro-aside">
-        <div class="aside-label">SCOUT PRINCIPLE</div>
-        <div class="aside-quote">Unknown is not safe.<br><strong>Activity is not proof.</strong></div>
-        <div class="aside-foot">Signals are evidence prompts, never guarantees.</div>
-      </div>
-    </section>
-
-    <section class="metric-grid" aria-label="Market overview">
-      <article class="metric"><span>DISCOVERED THIS SESSION</span><b id="metricDiscovered">—</b><small>Observed by connected feeds</small></article>
-      <article class="metric"><span>WITH INDEXED LIQUIDITY</span><b id="metricPools">—</b><small>Pool data available</small></article>
-      <article class="metric"><span>HIGH-RISK FLAGS</span><b id="metricRisk">—</b><small>Visible screening flags</small></article>
-      <article class="metric"><span>TOP NARRATIVE</span><b class="metric-narrative" id="metricNarrative">—</b><small id="metricNarrativeSub">Based on observed launches</small></article>
-    </section>
-
-    <section class="workspace">
-      <div class="feed-column">
-        <div class="section-head">
-          <div><div class="overline">THE RADAR</div><h2>New pairs & launches</h2><p>Live launch events plus newly indexed Solana pools.</p></div>
-          <button class="outline-btn" id="exportBtn">↓ Export CSV</button>
-        </div>
-        <div class="feed-controls">
-          <label class="search-box"><span>⌕</span><input id="searchInput" type="search" placeholder="Search token, ticker or mint…" autocomplete="off"></label>
-          <div class="filter-tabs" role="group" aria-label="Filter launches">
-            <button class="filter active" data-filter="all">All</button><button class="filter" data-filter="fresh">Fresh</button><button class="filter" data-filter="liquid">Liquidity</button><button class="filter" data-filter="watch">Watchlist</button>
-          </div>
-        </div>
-        <div class="feed-meta"><span id="feedCount">Waiting for first observations…</span><span id="lastUpdated">—</span></div>
-        <div class="token-list" id="tokenList" aria-live="polite"><div class="empty-state"><div class="loader"></div><b>Opening the radar</b><span>Waiting for public launch and pool data.</span></div></div>
-        <div class="feed-footer"><span>Public provider data can be delayed, incomplete or rate-limited.</span><button class="text-btn" id="loadMoreBtn">Show more</button></div>
-      </div>
-
-      <aside class="intel-column">
-        <section class="intel-panel market-panel">
-          <div class="panel-heading"><div><div class="overline">MARKET TEMPERATURE</div><h3>Launch pulse</h3></div><span class="live-label">SESSION</span></div>
-          <div class="pulse-score"><b id="pulseScore">—</b><span><strong id="pulseLabel">Collecting data</strong><small id="pulseCaption">Waiting for observed launches</small></span></div>
-          <div class="pulse-track"><i id="pulseBar"></i></div>
-          <div class="pulse-stats"><span><b id="pulseFresh">0</b> fresh / 5m</span><span><b id="pulsePools">0</b> indexed pools</span><span><b id="pulseThemes">0</b> themes seen</span></div>
-        </section>
-
-        <section class="intel-panel">
-          <div class="panel-heading"><div><div class="overline">NARRATIVE RADAR</div><h3>What is gaining attention</h3></div><span class="subtle">HEURISTIC</span></div>
-          <div id="narrativeList" class="narrative-list"><div class="quiet">Narrative signals appear as launch metadata is observed.</div></div>
-          <div id="narrativePulse" class="tool-results"><div class="quiet">Collecting narrative momentum observations…</div></div><p class="disclaimer">Theme labels come from names and metadata keywords. They are not AI verification or proof of a real project.</p>
-        </section>
-
-        <section class="intel-panel watch-panel" id="watch-panel">
-          <div class="panel-heading"><div><div class="overline">YOUR MONITOR</div><h3>Watch profile</h3></div><span class="subtle">LOCAL ONLY</span></div>
-          <div class="profile-switch" role="group" aria-label="Monitoring profile">
-            <button data-profile="diamond" class="selected">Diamond<br><small>Thesis-led</small></button>
-            <button data-profile="swing">Swing<br><small>Structure</small></button>
-            <button data-profile="momentum">Momentum<br><small>Fast moves</small></button>
-          </div>
-          <p id="profileDescription" class="profile-description">Prioritise liquidity durability, concentration and evidence quality. This changes monitoring emphasis only.</p>
-          <div class="watch-summary"><span>Saved tokens</span><b id="watchCount">0</b></div>
-        </section>
-
-        <section class="intel-panel">
-          <div class="panel-heading"><div><div class="overline">SOURCE INTEGRITY</div><h3>What we can verify</h3></div><span class="subtle">HONEST MODE</span></div>
-          <div class="integrity-list">
-            <div><span class="integrity-good">●</span><span><b>Observed on-chain / provider event</b><small>We show the source and observation time.</small></span></div>
-            <div><span class="integrity-warn">●</span><span><b>Heuristic signal</b><small>Useful prompt, not proof or a verdict.</small></span></div>
-            <div><span class="integrity-unknown">●</span><span><b>Unknown / unavailable</b><small>Never silently treated as a pass.</small></span></div>
-          </div>
-        </section>
-      </aside>
-    </section>
-
-<section class="tool-deck" id="intelTools"><div class="section-head"><div><div class="overline">THE INTELLIGENCE DESK</div><h2>Beyond the launch feed</h2><p>Deeper checks for overlooked risks. Every tool reports its source and limitations.</p></div></div><div class="tool-grid">
-<article class="intel-panel tool-card" id="wallet-cluster"><div class="panel-heading"><div><div class="overline">WALLET INTELLIGENCE</div><h3>Buyer & cluster tracker</h3></div><span class="subtle">OPTIONAL METERED STREAM</span></div><p class="tool-copy">Track public wallet addresses, label them locally, observe buy/sell activity and find repeated co-buy patterns. A cluster is a lead, not proof of shared ownership.</p><div class="tool-form"><input id="walletInput" placeholder="Wallet address to track"><input id="walletLabel" placeholder="Optional wallet label"><button class="action-btn" id="addWallet">ADD WALLET</button></div><div id="walletRows" class="tool-results"><div class="quiet">No tracked wallets yet.</div></div><div id="clusterSummary" class="tool-results"></div><div class="tool-divider"></div><label class="tool-label" for="pumpApiKey">PumpPortal API key · optional</label><input id="pumpApiKey" type="password" placeholder="Only if you choose metered streams"><label class="inline-check"><input type="checkbox" id="enableMetered"> I understand token/account trade streams are metered</label><div class="tool-actions"><button class="outline-btn" id="savePumpKey">SAVE & CONNECT STREAM</button><button class="text-btn" id="clearPumpKey">DISABLE METERED STREAM</button></div><p class="tool-note">PumpPortal documents 0.01 SOL per 10,000 trade events. Token/account subscriptions require an API key and linked wallet funded with at least 0.02 SOL. Free launch feed does not. Key is held in this browser session only. It is linked to a PumpPortal wallet and may also authorise trading there; use a dedicated low-balance wallet key, never a main-wallet key. <a href="https://pumpportal.fun/data-api/real-time/" target="_blank" rel="noopener">Provider terms ↗</a></p><button class="outline-btn" id="scanFunders">SCAN DIRECT FUNDING LINKS</button><div id="fundingResult" class="tool-results">Add two or more tracked wallets to compare recent direct SOL funders.</div></article>
-<article class="intel-panel tool-card" id="creator-research"><div class="panel-heading"><div><div class="overline">CREATOR INVESTIGATOR</div><h3>X & official callouts</h3></div><span class="subtle">BACKEND OPTIONAL</span></div><p class="tool-copy">Connect a private research Worker to search recent public X posts and official Pump.fun callouts. Secrets stay on the Worker, never in this website.</p><label class="tool-label" for="intelWorkerUrl">Secure Worker URL</label><input id="intelWorkerUrl" type="url" placeholder="https://your-worker.workers.dev"><div class="tool-actions"><button class="outline-btn" id="saveWorkerUrl">SAVE WORKER</button><button class="text-btn" id="testWorker">TEST CONFIGURATION</button></div><div id="workerStatus" class="tool-results">Not configured. Public X research links remain available from each token dossier.</div><p class="tool-note">X Recent Search covers seven days, not the full archive. X API and AI access may cost money. Official callout counts appear only when the Worker confirms its Pump.fun API key.</p><a class="tool-link" href="https://docs.x.com/x-api/posts/search/introduction" target="_blank" rel="noopener">X API search documentation ↗</a></article>
-<article class="intel-panel tool-card" id="exit-reality"><div class="panel-heading"><div><div class="overline">EXIT REALITY CHECK</div><h3>Stress-test your exit</h3></div><span class="subtle">READ ONLY</span></div><p class="tool-copy">Estimate how much of a pool's reported liquidity a hypothetical position represents, then stress-test thinner liquidity. Simplified warning model, not an AMM quote.</p><input id="exitMint" placeholder="Token mint address"><input id="exitSize" type="number" min="1" step="1" placeholder="Hypothetical position · USD"><button class="action-btn" id="runExitCheck">RUN EXIT STRESS TEST</button><div id="exitResult" class="tool-results">No exit check run yet.</div><div class="tool-divider"></div><div class="overline">RED-TEAM SCENARIO LAB</div><select id="scenarioPick"><option value="organic">Balanced activity</option><option value="wash">Thin pool / extreme turnover</option><option value="whale">Concentrated holder / shallow exit</option><option value="selloff">Sudden sell pressure</option><option value="unknown">Missing or stale data</option></select><button class="outline-btn" id="runScenario">RUN SIMULATED SCENARIO</button><div id="scenarioResult" class="tool-results">Simulation only. Not live-token analysis.</div></article>
-<article class="intel-panel tool-card" id="rugcheck-panel"><div class="panel-heading"><div><div class="overline">EXTERNAL RISK REPORT</div><h3>RugCheck lookup</h3></div><span class="subtle">ON DEMAND</span></div><p class="tool-copy">Request a provider report for a mint. Treat its score and risk labels as one independent source, not a guarantee.</p><input id="rugMint" placeholder="Token mint address"><button class="outline-btn" id="runRugCheck">FETCH RUGCHECK REPORT</button><div id="rugResult" class="tool-results">No report requested.</div><p class="tool-note">If the endpoint blocks browser requests or rate-limits, the result is unavailable rather than inferred.</p></article>
-</div></section>
-    <section class="bottom-note"><b>Research, not certainty.</b> SOL SCOUT does not guarantee safety, returns, liquidity or the ability to sell. Always verify the mint, pool and transaction independently.</section>
-  </main>
-
-  <nav class="mobile-nav" aria-label="Quick navigation"><a class="active" href="#tokenList">⌁<span>Radar</span></a><a href="#narrativeList">◈<span>Narratives</span></a><a href="#watch-panel">☆<span>Watch</span></a><button id="mobileRefresh">↻<span>Refresh</span></button></nav>
-</div>
-
-<div class="drawer-backdrop" id="drawerBackdrop"></div>
-<aside class="token-drawer" id="tokenDrawer" aria-label="Token intelligence" aria-hidden="true">
-  <div class="drawer-top"><span class="overline">TOKEN INTELLIGENCE / LIVE DOSSIER</span><button class="icon-btn" id="closeDrawer" aria-label="Close token dossier">×</button></div>
-  <div id="drawerContent"><div class="empty-state">Select a token to open its dossier.</div></div>
+<div class="terminal-app">
+<header class="terminal-topbar">
+ <a class="brand" href="./"><span class="brand-mark">S</span><span><b>SOL SCOUT</b><small>ELITE TERMINAL</small></span></a>
+ <div class="terminal-search"><span>⌕</span><input id="searchInput" type="search" placeholder="Search name, ticker or mint address…" autocomplete="off"></div>
+ <div class="top-status"><span class="live-dot" id="globalDot"></span><span id="globalStatus">CONNECTING</span><span class="network-tag">SOLANA</span></div>
+ <button class="wallet-connect" id="walletConnectBtn">CONNECT WALLET</button>
+ <button class="icon-btn" id="refreshBtn" aria-label="Refresh feeds">↻</button>
+</header>
+<div class="terminal-body">
+<aside class="terminal-sidebar">
+ <div class="side-label">DISCOVER</div>
+ <a class="side-link active" href="#tokenList"><span>◈</span> Explore</a>
+ <button class="side-link" data-filter="fresh"><span>✳</span> New launches</button>
+ <button class="side-link" data-filter="liquid"><span>↗</span> Liquid pairs</button>
+ <a class="side-link" href="#narrativeList"><span>⌁</span> Narratives</a>
+ <button class="side-link" data-filter="watch"><span>☆</span> Watchlist</button>
+ <div class="side-label side-gap">INTELLIGENCE</div>
+ <a class="side-link" href="#wallet-cluster"><span>⌘</span> Wallet radar</a>
+ <a class="side-link" href="#creator-research"><span>◎</span> Creator research</a>
+ <a class="side-link" href="#exit-reality"><span>⌁</span> Exit simulator</a>
+ <a class="side-link" href="#rugcheck-panel"><span>⛨</span> Risk scanner</a>
+ <div class="sidebar-bottom"><div class="side-label">DATA SOURCES</div>
+  <div class="side-source" id="pumpStatus"><i></i> PumpPortal · waiting</div>
+  <div class="side-source" id="geckoStatus"><i></i> GeckoTerminal · checking</div>
+  <div class="side-source" id="dexStatus"><i></i> DexScreener · on demand</div>
+  <div class="sidebar-disclaimer">Signals are research prompts, not guarantees. Unknown is never marked safe.</div>
+ </div>
 </aside>
+<main class="terminal-main">
+ <section class="terminal-heading">
+  <div><div class="overline">SOLANA / LIVE MARKETS</div><h1>Explore tokens</h1><p>New launches, active pools and on-chain signals in one view.</p></div>
+  <div class="terminal-heading-actions"><span class="network-tag">MAINNET BETA</span><button class="outline-btn" id="exportBtn">↓ CSV</button></div>
+ </section>
+ <section class="terminal-metrics" aria-label="Live session metrics">
+  <div><small>SESSION DISCOVERED</small><b id="metricDiscovered">—</b></div>
+  <div><small>INDEXED POOLS</small><b id="metricPools">—</b></div>
+  <div><small>RISK FLAGS</small><b id="metricRisk">—</b></div>
+  <div><small>LEADING THEME</small><b id="metricNarrative">—</b><em id="metricNarrativeSub">Observed launches</em></div>
+ </section>
+ <section class="launch-panel">
+  <div class="launch-toolbar">
+   <div class="launch-tabs" role="group" aria-label="Token feed filters">
+    <button class="filter active" data-filter="all">All tokens</button><button class="filter" data-filter="fresh">New</button><button class="filter" data-filter="liquid">Liquidity</button><button class="filter" data-filter="watch">Watchlist</button>
+   </div>
+   <div class="launch-meta"><span id="feedCount">Waiting for feed…</span><span id="lastUpdated">—</span></div>
+  </div>
+  <div class="token-table-head"><span>TOKEN / PAIR</span><span>PRICE</span><span>LIQUIDITY</span><span>MCAP / FDV</span><span>VOLUME 24H</span><span>AGE / SIGNAL</span><span></span></div>
+  <div class="token-list" id="tokenList" aria-live="polite"><div class="empty-state"><div class="loader"></div><b>Connecting to launch feeds</b><span>Waiting for new-token events and indexed pools.</span></div></div>
+  <div class="feed-footer"><span>Feed coverage is limited to connected public providers.</span><button class="text-btn" id="loadMoreBtn">LOAD MORE</button></div>
+ </section>
+ <section class="lower-terminal-grid">
+  <article class="terminal-card"><div class="panel-heading"><div><div class="overline">MARKET TEMPERATURE</div><h3>Launch pulse</h3></div><span class="subtle">SESSION ONLY</span></div><div class="pulse-score"><b id="pulseScore">—</b><span><strong id="pulseLabel">Collecting data</strong><small id="pulseCaption">Waiting for launches</small></span></div><div class="pulse-track"><i id="pulseBar"></i></div><div class="pulse-stats"><span><b id="pulseFresh">0</b> fresh / 5m</span><span><b id="pulsePools">0</b> pools</span><span><b id="pulseThemes">0</b> themes</span></div></article>
+  <article class="terminal-card" id="narrativePanel"><div class="panel-heading"><div><div class="overline">NARRATIVE RADAR</div><h3>Emerging themes</h3></div><span class="subtle">HEURISTIC</span></div><div class="narrative-list" id="narrativeList"><div class="quiet">Theme signals appear as metadata is observed.</div></div><div id="narrativePulse" class="tool-results"><div class="quiet">Collecting narrative momentum…</div></div><p class="disclaimer">Keyword matches and observed session launch counts are not proof of attention, legitimacy or market-wide momentum.</p></article>
+  <article class="terminal-card"><div class="panel-heading"><div><div class="overline">MONITORING PROFILE</div><h3>Choose your radar</h3></div><span class="subtle">LOCAL ONLY</span></div><div class="profile-switch"><button data-profile="diamond" class="selected">Diamond<br><small>Thesis-led</small></button><button data-profile="swing">Swing<br><small>Structure</small></button><button data-profile="momentum">Momentum<br><small>Fast moves</small></button></div><p id="profileDescription" class="profile-description">Prioritise liquidity durability, concentration and evidence quality.</p><div class="watch-summary"><span>Saved tokens</span><b id="watchCount">0</b></div></article>
+ </section>
+ <section class="tool-deck" id="intelTools"><div class="section-head"><div><div class="overline">DEEP INTELLIGENCE</div><h2>Research desk</h2><p>Wallet tracking, creator checks and exit-risk tools.</p></div></div><div class="tool-grid">
+ <article class="intel-panel tool-card" id="wallet-cluster"><div class="panel-heading"><div><div class="overline">WALLET INTELLIGENCE</div><h3>Buyer & cluster tracker</h3></div><span class="subtle">OPTIONAL METERED STREAM</span></div><p class="tool-copy">Track addresses, add local labels and inspect repeated observed buys. Co-buying is not proof of common control.</p><div class="tool-form"><input id="walletInput" placeholder="Solana wallet address"><input id="walletLabel" placeholder="Optional label"><button class="action-btn" id="addWallet">ADD WALLET</button></div><div id="walletRows" class="tool-results"><div class="quiet">No tracked wallets yet.</div></div><div id="clusterSummary" class="tool-results"></div><div class="tool-divider"></div><label class="tool-label" for="pumpApiKey">PumpPortal API key · optional</label><input id="pumpApiKey" type="password" placeholder="Metered API key"><label class="inline-check"><input type="checkbox" id="enableMetered"> I understand token/account trade streams are metered</label><div class="tool-actions"><button class="outline-btn" id="savePumpKey">SAVE & CONNECT</button><button class="text-btn" id="clearPumpKey">DISABLE STREAM</button></div><p class="tool-note">Metered PumpPortal streams may incur costs and require a funded linked wallet. Use a dedicated low-balance wallet. <a href="https://pumpportal.fun/data-api/real-time/" target="_blank" rel="noopener">Provider terms ↗</a></p><button class="outline-btn" id="scanFunders">SCAN DIRECT FUNDING LINKS</button><div id="fundingResult" class="tool-results">Track two wallets to compare recent direct funders.</div></article>
+ <article class="intel-panel tool-card" id="creator-research"><div class="panel-heading"><div><div class="overline">CREATOR INVESTIGATOR</div><h3>X & official callouts</h3></div><span class="subtle">BACKEND OPTIONAL</span></div><p class="tool-copy">Connect a private Worker for X search and official Pump.fun callouts. Secrets remain on your Worker.</p><label class="tool-label" for="intelWorkerUrl">Secure Worker URL</label><input id="intelWorkerUrl" type="url" placeholder="https://your-worker.workers.dev"><div class="tool-actions"><button class="outline-btn" id="saveWorkerUrl">SAVE WORKER</button><button class="text-btn" id="testWorker">TEST</button></div><div id="workerStatus" class="tool-results">Not configured. Manual research links remain available from token dossiers.</div><p class="tool-note">X Recent Search covers seven days. X API and AI access may cost money. Official callouts require a configured Pump.fun API key.</p><a class="tool-link" href="https://docs.x.com/x-api/posts/search/introduction" target="_blank" rel="noopener">X API documentation ↗</a></article>
+ <article class="intel-panel tool-card" id="exit-reality"><div class="panel-heading"><div><div class="overline">EXIT REALITY</div><h3>Stress-test your exit</h3></div><span class="subtle">READ ONLY</span></div><p class="tool-copy">Estimate position size against indexed liquidity and test thinner-pool scenarios. Not an AMM quote.</p><input id="exitMint" placeholder="Token mint"><input id="exitSize" type="number" min="1" step="1" placeholder="Hypothetical position · USD"><button class="action-btn" id="runExitCheck">RUN EXIT TEST</button><div id="exitResult" class="tool-results">No check run.</div><div class="tool-divider"></div><label class="tool-label" for="scenarioPick">Scenario lab</label><select id="scenarioPick"><option value="organic">Balanced activity</option><option value="wash">Thin pool / extreme turnover</option><option value="whale">Concentrated holder / shallow exit</option><option value="selloff">Sudden sell pressure</option><option value="unknown">Missing / stale data</option></select><button class="outline-btn" id="runScenario">RUN SIMULATION</button><div id="scenarioResult" class="tool-results">Synthetic inputs only.</div></article>
+ <article class="intel-panel tool-card" id="rugcheck-panel"><div class="panel-heading"><div><div class="overline">EXTERNAL RISK REPORT</div><h3>RugCheck lookup</h3></div><span class="subtle">ON DEMAND</span></div><p class="tool-copy">Request an independent report for a token mint. A provider score is not a guarantee.</p><input id="rugMint" placeholder="Token mint"><button class="outline-btn" id="runRugCheck">FETCH REPORT</button><div id="rugResult" class="tool-results">No report requested.</div></article>
+ </div></section>
+ <footer class="terminal-footer">SOL SCOUT ELITE · Research, not certainty. Verify every mint, quote, route and transaction before signing.</footer>
+</main>
+<aside class="trade-sidebar">
+ <div class="trade-card">
+  <div class="trade-card-head"><div><div class="overline">QUICK TRADE</div><h2>Swap</h2></div><span class="trade-chain">SOLANA</span></div>
+  <div class="wallet-state"><div class="wallet-ident"><span class="wallet-avatar">◉</span><span><b id="walletStatus">Wallet not connected</b><small id="walletAddress">Connect Phantom to trade</small></span></div><button class="mini-action" id="walletDisconnectBtn" hidden>DISCONNECT</button></div>
+  <div class="trade-token-label">YOU PAY</div>
+  <div class="trade-asset"><div class="asset-identity"><span class="asset-icon sol-icon">◎</span><span><b id="inputAssetName">SOL</b><small id="inputAssetHint">Solana</small></span></div><input id="tradeAmount" type="number" inputmode="decimal" min="0" step="any" placeholder="0.00"></div>
+  <div class="trade-switch"><span>↓</span></div>
+  <div class="trade-token-label">YOU RECEIVE</div>
+  <div class="trade-asset"><div class="asset-identity"><span class="asset-icon token-icon" id="outputAssetIcon">S</span><span><b id="outputAssetName">Select a token</b><small id="outputAssetHint">Choose from the launch feed</small></span></div><b class="trade-output" id="estimatedOutput">—</b></div>
+  <div class="trade-side-tabs"><button class="trade-side active" data-trade-side="buy">BUY</button><button class="trade-side" data-trade-side="sell">SELL</button></div>
+  <div class="trade-presets" id="buyPresets"><button data-buy-amount="0.1">0.1 SOL</button><button data-buy-amount="0.25">0.25</button><button data-buy-amount="0.5">0.5</button><button data-buy-amount="1">1 SOL</button></div>
+  <div class="trade-presets" id="sellPresets" hidden><button data-sell-percent="25">25%</button><button data-sell-percent="50">50%</button><button data-sell-percent="75">75%</button><button data-sell-percent="100">100%</button></div>
+  <button class="quote-button" id="getTradeQuoteBtn">GET LIVE QUOTE</button>
+  <div class="quote-details" id="tradeQuoteDetails"><span>Route</span><b>Not quoted</b><span>Price impact / fees</span><b>Shown by Jupiter quote</b></div>
+  <button class="execute-button" id="executeSwapBtn" disabled>CONNECT WALLET TO TRADE</button>
+  <p class="trade-warning">Trades are real blockchain transactions. Check mint, amount, route, fees and slippage in Phantom before signing. Never share a seed phrase. Jupiter API key is stored in this browser session only.</p>
+  <details class="trade-settings"><summary>Trading connection settings</summary><label for="jupApiKey">Jupiter API key</label><input id="jupApiKey" type="password" placeholder="Paste your Jupiter API key"><button class="outline-btn" id="saveJupKey">SAVE SESSION KEY</button><a href="https://portal.jup.ag" target="_blank" rel="noopener">Get a Jupiter API key ↗</a><small id="jupKeyStatus">Required for Jupiter Swap API v2.</small></details>
+ </div>
+ <div class="trade-card mini-watch"><div class="panel-heading"><div><div class="overline">MARKET PULSE</div><h3>Live session</h3></div><span class="live-label">LOCAL</span></div><div class="mini-pulse"><b id="miniPulseCount">—</b><span>new launches observed</span></div><div class="mini-pulse-row"><span>Launch heat</span><b id="miniPulseLabel">Collecting</b></div><div class="mini-pulse-row"><span>Current theme</span><b id="miniTheme">—</b></div><p class="disclaimer">Session-only activity; not market-wide attention.</p></div>
+</aside>
+</div>
+</div>
+<div class="drawer-backdrop" id="drawerBackdrop"></div>
+<aside class="token-drawer" id="tokenDrawer" aria-label="Token intelligence" aria-hidden="true"><div class="drawer-top"><span class="overline">TOKEN INTELLIGENCE / LIVE DOSSIER</span><button class="icon-btn" id="closeDrawer" aria-label="Close token dossier">×</button></div><div id="drawerContent"><div class="empty-state">Select a token to open its dossier.</div></div></aside>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="./app.js?v=3" defer></script>
-</body>
-</html>
+<nav class="mobile-nav" aria-label="Quick navigation"><a class="active" href="#tokenList">⌁<span>Explore</span></a><a href="#narrativeList">◈<span>Signals</span></a><a href="#intelTools">⌘<span>Intel</span></a><button id="mobileRefresh">↻<span>Refresh</span></button></nav>
+<script src="./app.js?v=4" defer></script>
+</body></html>
