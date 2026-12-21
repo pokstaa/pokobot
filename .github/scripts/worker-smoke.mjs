@@ -217,4 +217,15 @@ try{
  assert.equal(cronModel.sample_count,1,'Server cron updates the rolling-week model from closed outcomes');
 }finally{globalThis.fetch=originalCronFetch}
 
+
+const overviewDb={prepare(sql){let args=[];return{bind(...a){args=a;return this},all:async()=>sql.includes('FROM history_tokens')?{results:[{mint,name:'Overview Alpha',symbol:'OA',narrative:'AI Agents',last_seen_at:Date.now(),latest_liquidity:60000,latest_volume1h:25000,latest_price_change1h:9,latest_buys1h:50,latest_sells1h:12}]}:{results:[{wallet:'WalletOverview1111111111111111111111111111',mint,trade_type:'buy',observed_at:Date.now(),sol_amount:1} ]}}}};
+response=await worker.fetch(request('/api/intel/overview'),{ALLOWED_ORIGINS:origin,DB:overviewDb});
+body=await response.json();
+assert.equal(response.status,200,'Specialist overview endpoint returns the shared D1 intelligence snapshot');
+assert.equal(body.workers.length,6,'Six independent workers and replicas execute on one snapshot');
+assert.equal(body.market.scanned,1);
+assert.equal(body.wallets.uniqueWallets,1);
+assert.equal(body.coverage.tokenRows,1);
+assert.equal(body.window,'rolling-7d');
+
 console.log('Worker smoke test passed: secure trade proxies, free Workers AI coin briefs, per-mint caching and origin allowlist work.');
