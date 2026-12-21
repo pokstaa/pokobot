@@ -137,3 +137,6 @@ body{background:#090909}
  .pf-intel-tabs{margin:0 -11px 10px}
 }
 @media(max-width:390px){.board-cards{grid-template-columns:1fr}.pf-coin-head .detail-metric{padding:8px}.pf-coin-head .detail-metric b{font-size:11px}}
+
+.pf-community-panel{padding:18px 0}.pf-community-panel h3{margin:0 0 8px}.pf-community-panel p{max-width:760px;color:#aaa;line-height:1.7}.pf-community-actions{display:flex;gap:8px;flex-wrap:wrap;margin:13px 0}.pf-community-actions a{text-decoration:none;display:inline-flex;align-items:center}.pf-community-actions button{cursor:pointer}
+@media(max-width:760px){.pf-community-actions>*{flex:1 1 auto;justify-content:center}.pf-coin-head .drawer-actions button,.pf-coin-head .drawer-actions a{padding:8px}.pf-contract-row{font-size:8px}}
