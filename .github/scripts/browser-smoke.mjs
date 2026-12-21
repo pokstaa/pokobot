@@ -56,7 +56,7 @@ try {
   assert.equal(await page.locator('.brand-product h1').innerText(),'SOL SCOUT');
   assert.ok(await page.locator('.brand-owner').innerText()==='POKO','Header brand should read POKO / SOL SCOUT');
   assert.ok(await page.locator('.hero').isVisible(),'Hero should be visible, not hidden by a legacy CSS override');
-  const desktopShell=await page.locator('.layout').evaluate(el=>({width:el.getBoundingClientRect().width,section:el.querySelector(':scope > section')?.getBoundingClientRect().width,table:el.querySelector('.tablewrap')?.getBoundingClientRect().height}));
+  const desktopShell=await page.locator('.layout').evaluate(el=>({width:el.getBoundingClientRect().width,section:el.querySelector(':scope > section')?.getBoundingClientRect().width,layoutHeight:el.getBoundingClientRect().height,sectionHeight:el.querySelector(':scope > section')?.getBoundingClientRect().height,panelHeight:el.querySelector(':scope > section > .panel')?.getBoundingClientRect().height,table:el.querySelector('.tablewrap')?.getBoundingClientRect().height}));
   assert.ok(desktopShell.width-desktopShell.section<4,'Desktop feed must use the full layout width: '+JSON.stringify(desktopShell));
   assert.ok(desktopShell.table>120,'Desktop feed must have a visible table viewport: '+JSON.stringify(desktopShell));
   await page.waitForFunction(()=>document.querySelector('#connection')?.textContent==='Connected · events received');
@@ -67,7 +67,7 @@ try {
   assert.ok(await page.locator('#tokenRows .x-fast').count()>=1,'Launch rows should expose a one-tap X narrative search');
   await page.setViewportSize({width:390,height:844});
   await page.waitForTimeout(100);
-  const mobileShell=await page.locator('.layout').evaluate(el=>({width:el.getBoundingClientRect().width,section:el.querySelector(':scope > section')?.getBoundingClientRect().width,table:el.querySelector('.tablewrap')?.getBoundingClientRect().height}));
+  const mobileShell=await page.locator('.layout').evaluate(el=>({width:el.getBoundingClientRect().width,section:el.querySelector(':scope > section')?.getBoundingClientRect().width,layoutHeight:el.getBoundingClientRect().height,sectionHeight:el.querySelector(':scope > section')?.getBoundingClientRect().height,panelHeight:el.querySelector(':scope > section > .panel')?.getBoundingClientRect().height,table:el.querySelector('.tablewrap')?.getBoundingClientRect().height}));
   assert.ok(mobileShell.width-mobileShell.section<4,'Mobile feed must use the full layout width: '+JSON.stringify(mobileShell));
   assert.ok(mobileShell.table>120,'Mobile feed must have a usable scroll viewport: '+JSON.stringify(mobileShell));
   assert.ok(await page.evaluate(()=>document.documentElement.scrollHeight<=window.innerHeight+1),'Mobile app shell must not scroll as a whole');
