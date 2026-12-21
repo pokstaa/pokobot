@@ -20,6 +20,27 @@ assert.equal(body.serverDiscoveryConfigured,true,'Health must expose configured 
 assert.equal(body.serverDiscovery.status,'SUCCESS','Health must expose the latest server discovery result');
 assert.equal(body.serverDiscovery.uniqueTokens,16,'Health must expose the unique token count from the latest discovery run');
 assert.ok(body.serverDiscovery.source.includes('[scheduled]'),'Health must identify scheduled cron runs separately from operator-triggered checks');
+
+const archiveRow={mint:'ArchiveMint1111111111111111111111111111111',name:'Archive Scout',symbol:'ARCH',launchpad:'Pump.fun',first_seen_at:1700000000000,last_seen_at:1700000100000,sample_count:4,latest_price:0.00002,latest_fdv:null,latest_liquidity:25000,latest_volume1h:12000,latest_volume24:45000,latest_price_change1h:8,latest_buys1h:32,latest_sells1h:11,snapshot_at:1700000100000,age_seconds:600};
+let archiveBound=null;
+const archiveDb={prepare(sql){assert.ok(sql.includes('FROM history_tokens')&&sql.includes('FROM history_snapshots'),'Discovery archive must query persisted token and latest snapshot tables');return{bind(...args){archiveBound=args;return{all:async()=>({results:[archiveRow]})}}}}};
+response=await worker.fetch(request('/api/discovery/latest?limit=500'),{ALLOWED_ORIGINS:origin,DB:archiveDb});
+body=await response.json();
+assert.equal(response.status,200,'Read-only D1 discovery archive endpoint should return recent tokens');
+assert.equal(archiveBound[1],100,'Discovery archive request limit is clamped to 100 rows');
+assert.equal(body.source,'Cloudflare D1 scheduled discovery archive');
+assert.equal(body.window,'rolling-7d');
+assert.equal(body.count,1);
+assert.equal(body.tokens[0].mint,archiveRow.mint);
+assert.equal(body.tokens[0].sampleCount,4);
+assert.equal(body.tokens[0].fdv,null,'Unknown FDV remains null rather than being fabricated as zero');
+assert.equal(body.tokens[0].pairCreatedAt,1699999500000,'Pair age is reconstructed from the latest persisted snapshot');
+assert.match(response.headers.get('cache-control')||'',/max-age=30/,'Read-only discovery archive uses a short bounded cache');
+response=await worker.fetch(request('/api/discovery/latest'),{ALLOWED_ORIGINS:origin});
+assert.equal(response.status,503,'Discovery archive reports unavailable when D1 is not configured');
+response=await worker.fetch(request('/api/discovery/latest'),{ALLOWED_ORIGINS:origin,DB:archiveDb,HISTORY_RATE_LIMITER:{limit:async()=>({success:false})}});
+assert.equal(response.status,429,'Discovery archive enforces the shared historical API rate limit');
+
 response=await worker.fetch(new Request('https://worker.test/api/history/import',{method:'OPTIONS',headers:{Origin:origin,'Access-Control-Request-Method':'POST','Access-Control-Request-Headers':'authorization,content-type'}}),{ALLOWED_ORIGINS:origin});
 assert.equal(response.status,204,'Authenticated research import preflight must succeed');
 assert.match(response.headers.get('access-control-allow-headers')||'',/authorization/i,'CORS must explicitly permit the importer Authorization header');
