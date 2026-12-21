@@ -8,7 +8,7 @@ let timer=null,inFlight=false,lastFetch=0;
 const set=(id,value)=>{const el=$(id);if(el)el.textContent=value};
 const short=(v,max=30)=>String(v||'—').slice(0,max);
 function render(data){
- const market=data.market||{},wallets=data.wallets||{},narratives=data.narratives||{},risk=data.risk||{},crypto=data.crypto||{},charts=data.charts||{},pairs=data.newPairs||{},consensus=data.consensus||{};
+ const market=data.market||{},wallets=data.wallets||{},narratives=data.narratives||{},risk=data.risk||{},crypto=data.crypto||{},charts=data.charts||{},pairs=data.newPairs||{},replicas=data.replicas||{},quality=data.dataQuality||{},consensus=data.consensus||{};
  const marketLead=market.leaders?.[0],walletLead=wallets.leaders?.[0],narrativeLead=narratives.leaders?.[0],cryptoLead=crypto.leaders?.[0],chartLead=charts.leaders?.[0],pairLead=pairs.leaders?.[0];
  set('specialistMarketCount',String(market.scanned??0)+' scanned');
  set('specialistMarketLead',marketLead?short(marketLead.name)+' · score '+Number(marketLead.score||0).toFixed(0):'No ranked market observations');
@@ -24,6 +24,13 @@ function render(data){
  set('specialistChartLead',chartLead?short(chartLead.mint,18)+' · '+chartLead.trend+' · '+(chartLead.changePct==null?'change unknown':Number(chartLead.changePct).toFixed(1)+'%'):'No usable stored price history');
  set('specialistPairCount',String(pairs.newWithin24h??0)+' first seen <24h');
  set('specialistPairLead',pairLead?short(pairLead.name)+' · '+pairLead.stage+' · '+(pairLead.launchpad||'unknown launchpad'):'No recent first-seen pairs');
+ const marketReplica=replicas.market||{},riskReplica=replicas.risk||{};
+ set('specialistMarketReplicaCount',String(marketReplica.scanned??0)+' rescored');
+ set('specialistMarketReplicaLead',marketReplica.leaders?.[0]?'Independent lead '+short(marketReplica.leaders[0].mint,18)+' · score '+Number(marketReplica.leaders[0].score||0).toFixed(0):'No independent market ranking');
+ set('specialistRiskReplicaCount',String(riskReplica.flaggedCount??0)+' flags');
+ set('specialistRiskReplicaLead',String(riskReplica.critical??0)+' critical · independent rule set');
+ set('specialistQualityCount',quality.health||'UNKNOWN');
+ set('specialistQualityLead',(quality.metricCompletenessPct==null?'Metric coverage unknown':quality.metricCompletenessPct+'% metrics present')+' · '+String(quality.staleTokenRows??0)+' stale · '+String(quality.invalidMetricRows??0)+' invalid');
  set('specialistConsensus','Replica agreement · market '+String(consensus.marketOverlap??0)+' leaders overlap · risk '+String(consensus.riskOverlap??0)+' shared flags · '+String(consensus.riskDisagreements??0)+' risk disagreements');
  set('specialistCoverage',String(data.coverage?.tokenRows??0)+' tokens / '+String(data.coverage?.walletEventRows??0)+' wallet events · '+String(data.coverage?.chartSnapshotRows??0)+' chart snapshots · 7d archive');
  set('specialistWorkerStatus',data.cache==='HIT'?'CONNECTED · CACHED':'CONNECTED · UPDATED');
