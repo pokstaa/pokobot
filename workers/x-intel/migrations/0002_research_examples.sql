@@ -35,4 +35,3 @@ CREATE TABLE IF NOT EXISTS history_research_examples (
  UNIQUE(dataset,sample_id)
 );
 CREATE INDEX IF NOT EXISTS idx_research_similarity ON history_research_examples(liquidity_usd,market_cap_usd,time_since_launch_sec);
-CREATE INDEX IF NOT EXISTS idx_research_mint ON history_research_examples(mint);
