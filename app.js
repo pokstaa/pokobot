@@ -195,7 +195,220 @@ async function getTradeQuote(){
 async function executeJupiterSwap(){if(state.tradeBusy)return;const b=$('#executeSwapBtn');state.tradeBusy=true;b.disabled=true;b.textContent='REFRESHING ORDER…';try{const q=await buildJupiterOrder();if(!q.transaction)throw Error(q.errorMessage||'Jupiter did not return an executable transaction.');const out=formatRaw(q.outAmount,q.decimalsOut,6),unit=state.tradeSide==='buy'?(q.token.symbol||'tokens'):'SOL',direction=state.tradeSide.toUpperCase();state.tradeQuote=q;$('#estimatedOutput').textContent=out;const quoteMeta=renderJupiterQuote(q);const impactText=quoteMeta.impact==null?'impact unknown':fmt(quoteMeta.impact,3)+'% price impact';const impactWarning=quoteMeta.impact!=null&&Math.abs(quoteMeta.impact)>=5?'WARNING: high price impact. ':'';const ok=confirm(impactWarning+direction+' '+$('#tradeAmount').value+' '+(state.tradeSide==='buy'?'SOL':'tokens')+' for approximately '+out+' '+unit+' via '+(q.router||'Jupiter')+'. '+impactText+'. Total fee '+quoteMeta.fee+'. Minimum output '+quoteMeta.min+'. Phantom will show the transaction for final review.');if(!ok)return;b.textContent='WAITING FOR PHANTOM…';const web3=await ensureSolanaWeb3();const bytes=Uint8Array.from(atob(q.transaction),c=>c.charCodeAt(0));const tx=web3.VersionedTransaction.deserialize(bytes);assertWalletSigner(tx);const signed=await state.walletProvider.signTransaction(tx);const signedTransaction=b64FromBytes(signed.serialize());b.textContent='SUBMITTING TO JUPITER…';const r=await fetch('https://api.jup.ag/swap/v2/execute',{method:'POST',headers:{'content-type':'application/json','x-api-key':state.jupApiKey},body:JSON.stringify({signedTransaction,requestId:q.requestId,lastValidBlockHeight:q.lastValidBlockHeight}),signal:AbortSignal.timeout(60000)});const result=await r.json().catch(()=>({}));if(!r.ok)throw Error(result.error||'Jupiter execute HTTP '+r.status);if(result.status!=='Success')throw Error(result.error||'Swap failed with code '+result.code+(result.signature?' · '+result.signature:''));$('#tradeQuoteDetails').innerHTML='<span>Transaction</span><b>CONFIRMED</b><span>Actual input</span><b>'+esc(formatRaw(result.totalInputAmount,state.tradeSide==='buy'?9:(await getTokenDecimals(q.token.mint)),6))+'</b><span>Actual output</span><b>'+esc(formatRaw(result.totalOutputAmount,q.decimalsOut,6))+'</b>';toast('Swap confirmed');refreshWalletBalance();const link='https://solscan.io/tx/'+result.signature;$('#estimatedOutput').innerHTML='<a target="_blank" rel="noopener" href="'+esc(link)+'">VIEW TX ↗</a>';state.tradeQuote=null}catch(e){state.tradeQuote=null;toast(e.message||'Swap failed');$('#tradeQuoteDetails').innerHTML='<span>Swap status</span><b>'+esc(e.message||'Failed')+'</b>'}finally{state.tradeBusy=false;b.disabled=!state.walletAddress||!state.selected;syncTradeRoute()}}
 function updateMiniPulse(){const n=$('#metricDiscovered')?.textContent||'—';$('#miniPulseCount').textContent=n;$('#miniPulseLabel').textContent=$('#pulseLabel')?.textContent||'Collecting';$('#miniTheme').textContent=$('#metricNarrative')?.textContent||'—'}
 const priorRender=render;render=function(){priorRender();updateMiniPulse();if(state.selected)renderCoinBrief(state.tokens.get(state.selected))};
-const tradeCard=$('.trade-sidebar > .trade-card'),tradeHome=$('.trade-sidebar'),tradeAnchor=document.createComment('trade-panel-anchor');if(tradeCard&&tradeHome)tradeHome.insertBefore(tradeAnchor,tradeCard);function restoreTradeCard(){if(tradeCard&&tradeAnchor.parentNode)tradeAnchor.parentNode.insertBefore(tradeCard,tradeAnchor.nextSibling)}function dockTradeCard(){const target=$('#drawerContent');if(tradeCard&&target&&tradeCard.parentNode!==target)target.prepend(tradeCard)}const priorOpenDrawer=openDrawer;openDrawer=function(mint){priorOpenDrawer(mint);renderTradePanel(state.tokens.get(mint));dockTradeCard();const content=$('#drawerContent'),trade=content.querySelector(':scope > .trade-card'),hero=content.querySelector(':scope > .drawer-hero'),actions=content.querySelector(':scope > .drawer-actions'),metrics=content.querySelector(':scope > .detail-grid'),sections=[...content.querySelectorAll(':scope > .detail-section')],holder=content.querySelector(':scope > #holderPanel'),chart=sections.find(x=>x.querySelector('.chart-heading')),narrative=sections.find(x=>x.textContent.includes('Narrative identity & acceleration')),flow=sections.find(x=>x.querySelector('#buyerRows')),creator=sections.find(x=>x.textContent.includes('Creator investigator')),callouts=sections.find(x=>x.textContent.includes('Official Pump.fun callouts')),risk=sections.find(x=>x.textContent.includes('On-chain risk gate')),rug=sections.find(x=>x.textContent.includes('RugCheck independent report')),exit=sections.find(x=>x.textContent.includes('Exit reality')),source=sections.find(x=>x.textContent.includes('Source evidence'));if(trade&&hero&&metrics&&chart&&!content.querySelector('.pf-coin-page')){const page=document.createElement('div'),head=document.createElement('section'),market=document.createElement('div'),main=document.createElement('div'),side=document.createElement('aside'),lower=document.createElement('section'),tabs=document.createElement('nav'),panels=document.createElement('div');page.className='pf-coin-page';head.className='pf-coin-head';market.className='pf-market-layout';main.className='pf-market-main';side.className='pf-market-side';lower.className='pf-coin-lower';tabs.className='pf-coin-tabs';panels.className='pf-coin-panels';head.append(hero);if(actions)head.append(actions);head.append(metrics);const brief=document.createElement('section');brief.className='pf-coin-brief';brief.innerHTML='<div class="pf-brief-heading"><span>POKOBOT COIN INTELLIGENCE</span><small>LIVE EVIDENCE SYNTHESIS</small></div><div id="coinBriefBody"></div><div class="pf-ai-brief" id="coinAiBrief"><b>AI COIN ANALYSIS</b><p>Connecting to the free Workers AI endpoint when configured…</p></div><div class="pf-social-brief"><b>X / SOCIAL INTELLIGENCE</b><span id="coinSocialBrief">Checking available social evidence…</span><button type="button" id="coinXScan">SCAN X · OPTIONAL</button></div>';head.append(brief);const xSearch=document.createElement('a');xSearch.href='https://x.com/search?q='+encodeURIComponent(mint);xSearch.target='_blank';xSearch.rel='noopener';xSearch.className='pf-x-search-link';xSearch.textContent='OPEN X SEARCH ↗';brief.querySelector('.pf-social-brief')?.append(xSearch);const aiRefresh=document.createElement('button');aiRefresh.type='button';aiRefresh.id='coinAiRefresh';aiRefresh.textContent='REFRESH AI';aiRefresh.className='pf-ai-refresh';brief.querySelector('.pf-ai-brief')?.append(aiRefresh);aiRefresh.addEventListener('click',()=>runCoinAI(mint,true));main.append(chart);const zoom=document.createElement('div');zoom.className='chart-zoom-tools';zoom.innerHTML='<span>CHART ZOOM</span><button type="button" data-chart-zoom="out" aria-label="Zoom out">−</button><button type="button" data-chart-zoom="in" aria-label="Zoom in">+</button><button type="button" data-chart-zoom="fit">FIT</button><button type="button" data-chart-zoom="reset">RESET</button>';chart.querySelector('.chart-heading')?.after(zoom);side.append(trade);market.append(main,side);const groups=[['Trades',flow],['Holders',holder],['About',narrative,source],['Intel',creator,callouts,risk,rug,exit]];groups.forEach((g,index)=>{const b=document.createElement('button');b.type='button';b.textContent=g[0];b.className=index===0?'active':'';b.dataset.pfTab=g[0];tabs.append(b);const panel=document.createElement('div');panel.className='pf-tab-panel'+(index===0?' active':'');panel.dataset.pfPanel=g[0];g.slice(1).filter(Boolean).forEach(node=>panel.append(node));panels.append(panel)});tabs.addEventListener('click',e=>{const b=e.target.closest('[data-pf-tab]');if(!b)return;tabs.querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b));panels.querySelectorAll('.pf-tab-panel').forEach(x=>x.classList.toggle('active',x.dataset.pfPanel===b.dataset.pfTab))});lower.append(tabs,panels);page.append(head,market,lower);content.replaceChildren(page);renderCoinBrief(state.tokens.get(mint))}$('#tokenDrawer').querySelector('.mobile-detail-cta')?.remove();$('#cmdExitPrefill')?.addEventListener('click',restoreTradeCard);$('#coinXScan')?.addEventListener('click',()=>{if(workerBase()){scanXIntel(mint)}else{const social=$('#coinSocialBrief');if(social)social.textContent='No X API Worker connected. Open the public X search link below; automatic tweet retrieval requires an X API connection.';const box=$('#xIntelResult');if(box)box.innerHTML='<a target="_blank" rel="noopener" href="https://x.com/search?q='+encodeURIComponent(mint)+'">SEARCH THIS MINT ON X ↗</a>'}});runCoinAI(mint);const social=$('#coinSocialBrief');if(social)social.textContent=workerBase()?'X search is separate and manual. Scanning posts uses your configured X API credentials and may incur provider charges.':'Free mode: live token/market/on-chain synthesis is active. Open the public X search for this mint; automated tweet retrieval is not a free public API.'};$('#closeDrawer').addEventListener('click',restoreTradeCard);$('#drawerBackdrop').addEventListener('click',restoreTradeCard);
+const tradeCard=$('.trade-sidebar > .trade-card'),tradeHome=$('.trade-sidebar'),tradeAnchor=document.createComment('trade-panel-anchor');if(tradeCard&&tradeHome)tradeHome.insertBefore(tradeAnchor,tradeCard);function restoreTradeCard(){if(tradeCard&&tradeAnchor.parentNode)tradeAnchor.parentNode.insertBefore(tradeCard,tradeAnchor.nextSibling)}function dockTradeCard(){const target=$('#drawerContent');if(tradeCard&&target&&tradeCard.parentNode!==target)target.prepend(tradeCard)}const priorOpenDrawer=openDrawer;openDrawer=function(mint){priorOpenDrawer(mint);renderTradePanel(state.tokens.get(mint));dockTradeCard();const content=$('#drawerContent'),trade=content.querySelector(':scope > .trade-card'),hero=content.querySelector(':scope > .drawer-hero'),actions=content.querySelector(':scope > .drawer-actions'),metrics=content.querySelector(':scope > .detail-grid'),sections=[...content.querySelectorAll(':scope > .detail-section')],holder=content.querySelector(':scope > #holderPanel'),chart=sections.find(x=>x.querySelector('.chart-heading')),narrative=sections.find(x=>x.textContent.includes('Narrative identity & acceleration')),flow=sections.find(x=>x.querySelector('#buyerRows')),creator=sections.find(x=>x.textContent.includes('Creator investigator')),callouts=sections.find(x=>x.textContent.includes('Official Pump.fun callouts')),risk=sections.find(x=>x.textContent.includes('On-chain risk gate')),rug=sections.find(x=>x.textContent.includes('RugCheck independent report')),exit=sections.find(x=>x.textContent.includes('Exit reality')),source=sections.find(x=>x.textContent.includes('Source evidence'));if(trade&&hero&&metrics&&chart&&!content.querySelector('.pf-coin-page')){const page=document.createElement('div'),head=document.createElement('section'),market=document.createElement('div'),main=document.createElement('div'),side=document.createElement('aside'),lower=document.createElement('section'),tabs=document.createElement('nav'),panels=document.createElement('div');page.className='pf-coin-page';head.className='pf-coin-head';market.className='pf-market-layout';main.className='pf-market-main';side.className='pf-market-side';lower.className='pf-coin-lower';tabs.className='pf-coin-tabs';panels.className='pf-coin-panels';head.append(hero);if(actions)head.append(actions);head.append(metrics);const brief=document.createElement('section');brief.className='pf-coin-brief';brief.innerHTML='<div class="pf-brief-heading"><span>POKOBOT COIN INTELLIGENCE</span><small>LIVE EVIDENCE SYNTHESIS</small></div><div id="coinBriefBody"></div><div class="pf-ai-brief" id="coinAiBrief"><b>AI COIN ANALYSIS</b><p>Connecting to the free Workers AI endpoint when configured…</p></div><div class="pf-social-brief"><b>X / SOCIAL INTELLIGENCE</b><span id="coinSocialBrief">Checking available social evidence…</span><button type="button" id="coinXScan">SCAN X · OPTIONAL</button></div>';head.append(brief);const xSearch=document.createElement('a');xSearch.href='https://x.com/search?q='+encodeURIComponent([mint,state.tokens.get(mint)?.symbol?'xSearch.target='_blank';xSearch.rel='noopener';xSearch.className='pf-x-search-link';xSearch.textContent='OPEN X SEARCH ↗';brief.querySelector('.pf-social-brief')?.append(xSearch);const aiRefresh=document.createElement('button');aiRefresh.type='button';aiRefresh.id='coinAiRefresh';aiRefresh.textContent='REFRESH AI';aiRefresh.className='pf-ai-refresh';brief.querySelector('.pf-ai-brief')?.append(aiRefresh);aiRefresh.addEventListener('click',()=>runCoinAI(mint,true));main.append(chart);const zoom=document.createElement('div');zoom.className='chart-zoom-tools';zoom.innerHTML='<span>CHART ZOOM</span><button type="button" data-chart-zoom="out" aria-label="Zoom out">−</button><button type="button" data-chart-zoom="in" aria-label="Zoom in">+</button><button type="button" data-chart-zoom="fit">FIT</button><button type="button" data-chart-zoom="reset">RESET</button>';chart.querySelector('.chart-heading')?.after(zoom);side.append(trade);market.append(main,side);const groups=[['Trades',flow],['Holders',holder],['About',narrative,source],['Intel',creator,callouts,risk,rug,exit]];groups.forEach((g,index)=>{const b=document.createElement('button');b.type='button';b.textContent=g[0];b.className=index===0?'active':'';b.dataset.pfTab=g[0];tabs.append(b);const panel=document.createElement('div');panel.className='pf-tab-panel'+(index===0?' active':'');panel.dataset.pfPanel=g[0];g.slice(1).filter(Boolean).forEach(node=>panel.append(node));panels.append(panel)});tabs.addEventListener('click',e=>{const b=e.target.closest('[data-pf-tab]');if(!b)return;tabs.querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b));panels.querySelectorAll('.pf-tab-panel').forEach(x=>x.classList.toggle('active',x.dataset.pfPanel===b.dataset.pfTab))});lower.append(tabs,panels);page.append(head,market,lower);content.replaceChildren(page);renderCoinBrief(state.tokens.get(mint))}$('#tokenDrawer').querySelector('.mobile-detail-cta')?.remove();$('#cmdExitPrefill')?.addEventListener('click',restoreTradeCard);$('#coinXScan')?.addEventListener('click',()=>{if(workerBase()){scanXIntel(mint)}else{const social=$('#coinSocialBrief');if(social)social.textContent='No X API Worker connected. Open the public X search link below; automatic tweet retrieval requires an X API connection.';const box=$('#xIntelResult');if(box)box.innerHTML='<a target="_blank" rel="noopener" href="https://x.com/search?q='+encodeURIComponent(mint)+'">SEARCH THIS MINT ON X ↗</a>'}});runCoinAI(mint);const social=$('#coinSocialBrief');if(social)social.textContent=workerBase()?'X search is separate and manual. Scanning posts uses your configured X API credentials and may incur provider charges.':'Free mode: live token/market/on-chain synthesis is active. Open the public X search for this mint; automated tweet retrieval is not a free public API.'};$('#closeDrawer').addEventListener('click',restoreTradeCard);$('#drawerBackdrop').addEventListener('click',restoreTradeCard);
+$('#walletConnectBtn').addEventListener('click',connectPhantom);$('#walletDisconnectBtn').addEventListener('click',disconnectPhantom);$('#saveJupKey').addEventListener('click',()=>{const k=$('#jupApiKey').value.trim();if(!k){$('#jupKeyStatus').textContent='Paste a Jupiter API key first.';return}state.jupApiKey=k;sessionStorage.setItem('ss_jup_api_key',k);$('#jupKeyStatus').textContent='Saved for this browser session.';toast('Jupiter key saved for this session')});
+$('#jupApiKey').value=state.jupApiKey;$('#jupKeyStatus').textContent=state.jupApiKey?'Session key loaded.':'Required only for Jupiter route.';$('#tradeRoute').addEventListener('change',()=>{state.tradeQuote=null;syncTradeRoute();$('#executeSwapBtn').disabled=!state.walletAddress||!state.selected});$('#tradeAmount').addEventListener('input',()=>{state.tradeQuote=null;syncTradeRoute()});$('#tradeSlippage').addEventListener('input',()=>{state.tradeQuote=null;syncTradeRoute()});$('#tradePriorityFee').addEventListener('input',()=>{state.tradeQuote=null;syncTradeRoute()});syncTradeRoute();
+$$('[data-trade-side]').forEach(x=>x.addEventListener('click',()=>setTradeSide(x.dataset.tradeSide)));
+$$('[data-buy-amount]').forEach(x=>x.addEventListener('click',()=>{$('#tradeAmount').value=x.dataset.buyAmount;setTradeSide('buy')}));
+$$('[data-sell-percent]').forEach(x=>x.addEventListener('click',async()=>{try{if(!state.walletAddress||!state.selected)throw Error('Connect Phantom and select a token first.');const d=await getSellBalance(state.selected),v=Number(d.raw)*Number(x.dataset.sellPercent)/100/10**d.decimals;$('#tradeAmount').value=Number(v.toFixed(Math.min(8,d.decimals)));setTradeSide('sell')}catch(e){toast(e.message)}}));
+$('#getTradeQuoteBtn').addEventListener('click',getTradeQuote);$('#executeSwapBtn').addEventListener('click',()=>{if(!state.walletAddress){connectPhantom();return}if(!state.tradeQuote){getTradeQuote();return}if($('#tradeRoute').value==='jupiter')executeJupiterSwap();else executePumpPortalSwap()});
+
+render();connectPump();pollPools();setInterval(pollPools,15000);setInterval(()=>{if(state.tokens.size)render()},30000);setInterval(()=>{for(const t of state.tokens.values())if(state.selected===t.mint||state.watch.has(t.mint))enrichDex(t)},60000);
+if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+
+
+// TradingView Lightweight Charts: minute OHLC history plus one-second
+// OHLC bars built only from actual PumpPortal trade events (never synthetic prices).
+state.liveChartTicks = state.liveChartTicks || new Map();
+state.liveChartApi = null;
+state.liveChartSeries = null;
+state.liveChartMint = null;
+state.liveChartHost = null;
+state.liveChartUnit = null;
+state.liveChartCandle = null;
+function ensureLiveChart(){
+  const host=$('#priceChart');
+  const lib=window.LightweightCharts;
+  if(!host||!lib?.createChart||!lib?.CandlestickSeries)return false;
+  if(state.liveChartMint===state.selected&&state.liveChartHost===host&&state.liveChartApi)return true;
+  try{state.liveChartApi?.remove()}catch{}
+  state.liveChartApi=lib.createChart(host,{
+    width:host.clientWidth||520,height:host.clientHeight||155,
+    layout:{background:{type:'solid',color:'#0b1012'},textColor:'#93a19a',fontFamily:'DM Mono, monospace'},
+    grid:{vertLines:{color:'#1c2628'},horzLines:{color:'#1c2628'}},
+    rightPriceScale:{borderColor:'#344039'},timeScale:{borderColor:'#344039',timeVisible:true,secondsVisible:true},
+    crosshair:{mode:0},handleScroll:{mouseWheel:true,pressedMouseMove:true,horzTouchDrag:true,vertTouchDrag:true},handleScale:{mouseWheel:true,pinch:true,axisPressedMouseMove:true,axisDoubleClickReset:true},
+    attributionLogo:true
+  });
+  state.liveChartSeries=state.liveChartApi.addSeries(lib.CandlestickSeries,{
+    upColor:'#6ed69b',downColor:'#fa7777',borderUpColor:'#6ed69b',borderDownColor:'#fa7777',
+    wickUpColor:'#6ed69b',wickDownColor:'#fa7777',priceLineVisible:true
+  });
+  state.liveChartMint=state.selected;state.liveChartHost=host;state.liveChartCandle=null;
+  if(typeof ResizeObserver!=='undefined'){
+    state.liveChartResize?.disconnect();
+    state.liveChartResize=new ResizeObserver(entries=>{const e=entries[0];if(e&&state.liveChartApi)state.liveChartApi.applyOptions({width:Math.max(1,Math.floor(e.contentRect.width)),height:Math.max(1,Math.floor(e.contentRect.height))})});
+    state.liveChartResize.observe(host);
+  }
+  return true;
+}
+function drawChart(host,rows){
+  if(!ensureLiveChart())return false;
+  const data=rows.map(r=>({time:Number(r[0]),open:Number(r[1]),high:Number(r[2]),low:Number(r[3]),close:Number(r[4])}))
+    .filter(x=>Number.isFinite(x.time)&&[x.open,x.high,x.low,x.close].every(Number.isFinite))
+    .sort((x,y)=>x.time-y.time);
+  if(!data.length)return false;
+  state.liveChartSeries.setData(data);
+  state.liveChartApi.timeScale().fitContent();
+  state.liveChartUnit='USD';return true;
+}
+function pushLiveChartTick(d){
+  if(!state.selected||(d.mint||d.tokenAddress)!==state.selected)return;
+  const tokenAmount=Number(d.tokenAmount),solAmount=Number(d.solAmount);
+  if(!(tokenAmount>0&&solAmount>0))return;
+  const price=solAmount/tokenAmount;
+  if(!Number.isFinite(price)||price<=0||!ensureLiveChart())return;
+  if(state.liveChartUnit!=='SOL/token'){
+    state.liveChartSeries.setData([]);
+    state.liveChartUnit='SOL/token';state.liveChartCandle=null;
+  }
+  const second=Math.floor(Date.now()/1000),old=state.liveChartCandle;
+  if(old&&second<old.time)return;
+  const candle=old&&second===old.time
+    ?{...old,high:Math.max(old.high,price),low:Math.min(old.low,price),close:price}
+    :{time:second,open:price,high:price,low:price,close:price};
+  state.liveChartCandle=candle;
+  try{state.liveChartSeries.update(candle);state.liveChartApi.timeScale().scrollToRealTime()}catch{}
+  const status=$('#chartStatus');
+  if(status)status.textContent='LIVE · 1-SECOND TRADE CANDLES · SOL/token · updated from confirmed on-chain balance deltas via free public RPC. Historical USD candles are replaced when live ticks begin.';
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-chart-zoom]');if(!b||!state.liveChartApi)return;const scale=state.liveChartApi.timeScale(),range=scale.getVisibleLogicalRange();if(b.dataset.chartZoom==='fit'){scale.fitContent();return}if(b.dataset.chartZoom==='reset'){scale.fitContent();try{state.liveChartApi.priceScale('right').applyOptions({autoScale:true})}catch{}return}if(!range)return;const center=(range.from+range.to)/2,width=Math.max(5,range.to-range.from),factor=b.dataset.chartZoom==='in'?.72:1.38,next=width*factor;scale.setVisibleLogicalRange({from:center-next/2,to:center+next/2})});
+state.chartRange=state.chartRange||'1m';
+state.chartRequestId=state.chartRequestId||0;
+state.chartCache=state.chartCache||new Map();
+const CHART_RANGES={'1m':{timeframe:'minute',aggregate:1,label:'1-minute'},'5m':{timeframe:'minute',aggregate:5,label:'5-minute'},'15m':{timeframe:'minute',aggregate:15,label:'15-minute'},'1h':{timeframe:'hour',aggregate:1,label:'1-hour'},'4h':{timeframe:'hour',aggregate:4,label:'4-hour'},'1d':{timeframe:'day',aggregate:1,label:'daily'}};
+function setChartRange(range){if(range!=='1s'&&!CHART_RANGES[range])return;state.chartRange=range;document.querySelectorAll('[data-chart-range]').forEach(b=>{const active=b.dataset.chartRange===range;b.classList.toggle('active',active);b.setAttribute('aria-pressed',active?'true':'false')});const t=state.tokens.get(state.selected);if(t)loadChart(t,range)}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-chart-range]');if(b){e.preventDefault();setChartRange(b.dataset.chartRange)}});
+function pushLiveChartTick(d){
+ if(state.chartRange!=='1s'||!state.selected||(d.mint||d.tokenAddress)!==state.selected)return;
+ const tokenAmount=Number(d.tokenAmount),solAmount=Number(d.solAmount);if(!(tokenAmount>0&&solAmount>0))return;
+ const price=solAmount/tokenAmount;if(!Number.isFinite(price)||price<=0||!ensureLiveChart())return;
+ if(state.liveChartUnit!=='SOL/token'){state.liveChartSeries.setData([]);state.liveChartUnit='SOL/token';state.liveChartCandle=null}
+ const second=Math.floor(Date.now()/1000),old=state.liveChartCandle;if(old&&second<old.time)return;
+ const candle=old&&second===old.time?{...old,high:Math.max(old.high,price),low:Math.min(old.low,price),close:price}:{time:second,open:price,high:price,low:price,close:price};
+ state.liveChartCandle=candle;try{state.liveChartSeries.update(candle);state.liveChartApi.timeScale().scrollToRealTime()}catch{}
+ const status=$('#chartStatus');if(status)status.textContent='LIVE · 1-SECOND TRADE CANDLES · SOL/token · sourced only from confirmed on-chain balance deltas via free public RPC.';
+}
+async function loadChart(t,range=state.chartRange||'1m'){
+ const status=$('#chartStatus');if(!ensureLiveChart()){if(status)status.textContent='Chart library unavailable. Refresh the page to retry the TradingView chart library.';return}
+ const requestId=++state.chartRequestId;state.liveChartCandle=null;
+ if(range==='1s'){state.liveChartUnit='SOL/token';state.liveChartSeries.setData([]);if(status)status.textContent='Waiting for free confirmed Pump.fun / PumpSwap trade events over public Solana RPC. No synthetic ticks are generated.';return}
+ const spec=CHART_RANGES[range];if(!spec){if(status)status.textContent='Unsupported chart timeframe.';return}
+ state.liveChartUnit='USD';if(!t.pool){if(status)status.textContent='No indexed pool history is available for this token. Live 1-second candles require the metered trade stream.';return}
+ const cacheKey=t.pool+':'+range,cached=state.chartCache.get(cacheKey);
+ if(cached&&Date.now()-cached.time<60000){if(requestId!==state.chartRequestId||state.selected!==t.mint)return;if(drawChart($('#priceChart'),cached.rows)&&status)status.textContent='GeckoTerminal · '+spec.label+' USD history · cached for responsiveness. Live 1s trades are available in the 1s view.';return}
+ try{const url=ENDPOINTS.gecko+'/networks/solana/pools/'+encodeURIComponent(t.pool)+'/ohlcv/'+spec.timeframe+'?aggregate='+spec.aggregate+'&limit=120&currency=usd&token=base';const r=await fetch(url,{headers:{accept:'application/json;version=20230203'},signal:AbortSignal.timeout(9000)});if(!r.ok)throw Error('Candle endpoint '+r.status);const j=await r.json(),rows=j.data?.attributes?.ohlcv_list||[];if(requestId!==state.chartRequestId||state.selected!==t.mint)return;if(!drawChart($('#priceChart'),rows))throw Error('No valid OHLC candles returned');state.chartCache.set(cacheKey,{time:Date.now(),rows});if(state.chartCache.size>30)state.chartCache.delete(state.chartCache.keys().next().value);if(status)status.textContent='GeckoTerminal · '+spec.label+' USD candles. Live 1-second trade candles are a separate view and require the metered stream.'}
+ catch(e){if(requestId===state.chartRequestId&&status)status.textContent='Historical '+spec.label+' chart unavailable: '+e.message+'. Try another interval or retry later.'}
+}
+setInterval(()=>{for(const t of [...state.tokens.values()].filter(x=>x.uri&&!x.metadataLoaded&&!x.metadataBusy&&Date.now()>=(x.metadataRetryAt||0)).slice(0,5))loadMetadata(t);if(!state.selected||!document.body.classList.contains('drawer-open')||state.chartRange!=='1s')return;const s=$('#chartStatus'),c=state.liveChartCandle;if(c&&s)s.textContent='LIVE · 1-SECOND TRADE CANDLES · SOL/token · last event '+Math.max(0,Math.floor(Date.now()-c.time*1000))+'ms ago.'},1000);
+
+
+/* v27 fast market-data pipeline: DexScreener batched token lookups (up to 30 mints/request). */
+state.dexBatchQueue=state.dexBatchQueue||new Map();
+state.dexBatchTimer=state.dexBatchTimer||null;
+state.dexBatchRunning=state.dexBatchRunning||false;
+state.dexNextRequestAt=state.dexNextRequestAt||0;
+state.dexBatchStats=state.dexBatchStats||{requests:0,tokens:0,lastMs:0};
+function dexPairForMint(pairs,mint){return(pairs||[]).filter(p=>p?.chainId==='solana'&&(p.baseToken?.address===mint||p.quoteToken?.address===mint)).sort((a,b)=>(Number(b.liquidity?.usd)||0)-(Number(a.liquidity?.usd)||0))[0]||null}
+function applyDexPair(t,p){
+ if(!t||!p)return false;
+ const tokenMeta=[p.baseToken,p.quoteToken].find(x=>x?.address===t.mint);
+ if(tokenMeta){if(tokenMeta.name)t.name=tokenMeta.name;if(tokenMeta.symbol)t.symbol=tokenMeta.symbol}
+ const numeric=(v)=>v==null||v===''||!Number.isFinite(Number(v))?null:Number(v);
+ const price=numeric(p.priceUsd),fdv=numeric(p.fdv)??numeric(p.marketCap),liq=numeric(p.liquidity?.usd),v24=numeric(p.volume?.h24),v1=numeric(p.volume?.h1),buys=numeric(p.txns?.h1?.buys),sells=numeric(p.txns?.h1?.sells),change=numeric(p.priceChange?.h1);
+ if(price!==null)t.price=price;if(fdv!==null)t.fdv=fdv;if(liq!==null)t.liquidity=liq;if(v24!==null)t.volume24=v24;if(v1!==null)t.volume1h=v1;if(buys!==null)t.buys1h=buys;if(sells!==null)t.sells1h=sells;if(change!==null)t.priceChange1h=change;
+ const image=imageValue(p.info?.imageUrl)||imageValue(p.info?.header);if(image)t.image=image;
+ t.twitter=t.twitter||p.info?.socials?.find(x=>x.type==='twitter')?.url||null;t.website=t.website||p.info?.websites?.[0]?.url||null;
+ t.pool=p.pairAddress||t.pool;t.dex=p.dexId||t.dex;const dexKey=String(p.dexId||'').toLowerCase().replace(/[^a-z0-9]/g,'');const launchpadMap=[['pumpfun','pumpfun','Pump.fun'],['pumpswap','pumpfun','Pump.fun'],['raydiumlaunchlab','raydium_launchlab','Raydium LaunchLab'],['meteoradbc','meteora_dbc','Meteora DBC'],['letsbonk','letsbonk','LetsBonk'],['moonshot','moonshot','Moonshot'],['boop','boop','Boop.fun'],['moonit','moonit','Moonit'],['wavebreak','orca_wavebreak','Orca Wavebreak'],['heaven','heaven','Heaven'],['virtuals','virtuals','Virtuals'],['bags','bags','Bags'],['believe','believe','Believe'],['juppad','juppad','Juppad'],['jupiterstudio','jupiter_studio','Jupiter Studio'],['tokenmill','token_mill','Token Mill']];const launchpadMatch=launchpadMap.find(([needle])=>dexKey.includes(needle));if(launchpadMatch){t.launchpadKey=launchpadMatch[1];t.launchpad=launchpadMatch[2]}t.url=p.url||t.url;
+ const created=numeric(p.pairCreatedAt);if(created!==null)t.pairCreatedAt=created;
+ t.liquiditySnapshots=t.liquiditySnapshots||[];if(liq!==null&&liq>0){const last=t.liquiditySnapshots[t.liquiditySnapshots.length-1];if(!last||Date.now()-last.time>=15000)t.liquiditySnapshots.push({time:Date.now(),value:liq});t.liquiditySnapshots=t.liquiditySnapshots.filter(x=>Date.now()-x.time<3600000).slice(-24)}
+ t.dexChecked=true;t.dexUpdatedAt=Date.now();t.dexRetryAt=0;t.sources.add('DexScreener');return true;
+}
+function scheduleDexBatch(){
+ state.dexBatchQueue=state.dexBatchQueue||new Map();
+ if(state.dexBatchTimer||state.dexBatchRunning||!state.dexBatchQueue.size)return;
+ const wait=Math.max(120,state.dexNextRequestAt-Date.now());
+ state.dexBatchTimer=setTimeout(()=>{state.dexBatchTimer=null;flushDexBatch()},wait);
+}
+function enrichDex(t,options={}){
+ state.dexBatchQueue=state.dexBatchQueue||new Map();
+ if(!t?.mint)return Promise.resolve(null);
+ const ttl=state.selected===t.mint||state.watch.has(t.mint)?12000:45000;
+ if(!options.force&&t.dexUpdatedAt&&Date.now()-t.dexUpdatedAt<ttl)return Promise.resolve(t);
+ if(state.dexBusy.has(t.mint))return state.dexBatchQueue.get(t.mint)?.promise||Promise.resolve(t);
+ let resolve;const promise=new Promise(r=>resolve=r);
+ state.dexBusy.add(t.mint);state.dexBatchQueue.set(t.mint,{token:t,resolve,promise,queuedAt:Date.now()});
+ scheduleDexBatch();return promise;
+}
+async function flushDexBatch(){
+ if(state.dexBatchRunning||!state.dexBatchQueue.size)return;
+ const now=Date.now();if(now<state.dexNextRequestAt){scheduleDexBatch();return}
+ state.dexBatchRunning=true;
+ const batch=[...state.dexBatchQueue.entries()].slice(0,30);
+ for(const [mint] of batch)state.dexBatchQueue.delete(mint);
+ const started=performance.now();
+ try{
+  const mints=batch.map(([mint])=>mint);
+  const url=ENDPOINTS.dex+'/tokens/v1/solana/'+mints.map(encodeURIComponent).join(',');
+  const response=await fetch(url,{signal:AbortSignal.timeout(8500),headers:{accept:'application/json'}});
+  if(!response.ok)throw Error('DexScreener batch '+response.status);
+  const pairs=await response.json();if(!Array.isArray(pairs))throw Error('Unexpected DexScreener batch response');
+  let updated=0;
+  for(const [mint,item] of batch){const pair=dexPairForMint(pairs,mint);if(pair&&applyDexPair(item.token,pair))updated++;else{item.token.dexRetryAt=Date.now()+20000;item.token.dexChecked=false}state.dexBusy.delete(mint);item.resolve(pair?item.token:null)}
+  state.dexBatchStats.requests++;state.dexBatchStats.tokens+=batch.length;state.dexBatchStats.lastMs=Math.round(performance.now()-started);
+  setSource('dexStatus','DexScreener · batched '+updated+'/'+batch.length+' tokens · '+state.dexBatchStats.lastMs+'ms','good');
+  if(updated)render();
+ }catch(error){
+  for(const [mint,item] of batch){item.token.dexRetryAt=Date.now()+20000;state.dexBusy.delete(mint);item.resolve(null)}
+  setSource('dexStatus','DexScreener · batch retry scheduled','wait');
+ }finally{
+  state.dexBatchRunning=false;state.dexNextRequestAt=Date.now()+1000;
+  if(state.dexBatchQueue.size)scheduleDexBatch();
+ }
+}
+
+/* Race public metadata gateways instead of serially waiting on each timeout. */
+async function loadMetadata(t){
+ if(!t?.uri||t.metadataLoaded||t.metadataBusy||Date.now()<(t.metadataRetryAt||0))return;
+ t.metadataBusy=true;
+ try{
+  const urls=imageCandidates(t.uri);const candidates=urls.length?urls:[fastAssetUrl(t.uri)].filter(Boolean);
+  if(!candidates.length)throw Error('Unsupported metadata URI');
+  const j=await Promise.any(candidates.map(async url=>{const r=await fetch(url,{signal:AbortSignal.timeout(4500)});if(!r.ok)throw Error('Metadata HTTP '+r.status);return r.json()}));
+  t.name=t.name||j.name;t.symbol=t.symbol||j.symbol;t.description=j.description||j.descriptionText||t.description||'';
+  const file=j.properties?.files?.find(x=>String(x.type||'').startsWith('image/'))?.uri;
+  t.image=t.image||imageValue(j.image)||imageValue(j.imageUrl)||imageValue(j.logo)||imageValue(file)||imageValue(j.animation_url)||null;
+  t.metadataLoaded=true;t.metadataRetryAt=0;t.theme=narrative(t);
+  const observed=state.narrativeEvents?.find(x=>x.mint===t.mint);if(observed)observed.name=t.theme.name;
+  render();
+ }catch(e){t.metadataLoaded=false;t.metadataRetryAt=Date.now()+20000;t.metadataError=String(e.message||e)}
+ finally{t.metadataBusy=false}
+}
+
+setInterval(()=>{const now=Date.now(),tokens=[...state.tokens.values()].filter(t=>!state.dexBusy.has(t.mint)&&(!t.dexUpdatedAt||now-t.dexUpdatedAt>=((state.selected===t.mint||state.watch.has(t.mint))?12000:45000)));tokens.sort((a,b)=>((b.mint===state.selected?1:0)+(state.watch.has(b.mint)?1:0))-((a.mint===state.selected?1:0)+(state.watch.has(a.mint)?1:0))||tokenSortCompare(a,b));tokens.slice(0,30).forEach(t=>enrichDex(t))},10000);
+
+/* Coalesce profile fallback lookups into one batch; keep profile artwork even before a pool appears. */
+async function pollDexProfilesFallback(){
+ if(Date.now()-(state.lastDexProfilePoll||0)<60000)return;
+ state.lastDexProfilePoll=Date.now();
+ try{
+  const response=await fetch(ENDPOINTS.dex+'/token-profiles/latest/v1',{signal:AbortSignal.timeout(7000)});
+  if(!response.ok)throw Error('DexScreener profiles '+response.status);
+  const profiles=await response.json();
+  const candidates=(Array.isArray(profiles)?profiles:[]).filter(p=>p?.chainId==='solana'&&p.tokenAddress).slice(0,12);
+  const pending=[];
+  for(const p of candidates){
+   let t=state.tokens.get(p.tokenAddress);
+   if(t){if(!t.image&&p.icon)t.image=p.icon;if(!t.description&&p.description)t.description=p.description}
+   else t=mergeToken({mint:p.tokenAddress,name:'Token profile pending pair lookup',symbol:'—',image:p.icon||p.header||null,description:p.description||'',source:'DexScreener profile',sources:['DexScreener profile']});
+   if(t&&!t.dexUpdatedAt&&Date.now()>=(t.dexRetryAt||0))pending.push({mint:p.tokenAddress,promise:enrichDex(t)});
+  }
+  const results=await Promise.all(pending.map(x=>x.promise));
+  for(let i=0;i<pending.length;i++)if(!results[i]?.pool){const mint=pending[i].mint;if(state.tokens.get(mint)?.source==='DexScreener profile')state.tokens.delete(mint)}
+  if(candidates.length)render();
+ }catch(e){setSource('dexStatus','DexScreener profile fallback · unavailable','wait')}
+}
++state.tokens.get(mint).symbol:'',state.tokens.get(mint)?.name||''].filter(Boolean).join(' OR '));xSearch.target='_blank';xSearch.rel='noopener';xSearch.className='pf-x-search-link';xSearch.textContent='OPEN X SEARCH ↗';brief.querySelector('.pf-social-brief')?.append(xSearch);const aiRefresh=document.createElement('button');aiRefresh.type='button';aiRefresh.id='coinAiRefresh';aiRefresh.textContent='REFRESH AI';aiRefresh.className='pf-ai-refresh';brief.querySelector('.pf-ai-brief')?.append(aiRefresh);aiRefresh.addEventListener('click',()=>runCoinAI(mint,true));main.append(chart);const zoom=document.createElement('div');zoom.className='chart-zoom-tools';zoom.innerHTML='<span>CHART ZOOM</span><button type="button" data-chart-zoom="out" aria-label="Zoom out">−</button><button type="button" data-chart-zoom="in" aria-label="Zoom in">+</button><button type="button" data-chart-zoom="fit">FIT</button><button type="button" data-chart-zoom="reset">RESET</button>';chart.querySelector('.chart-heading')?.after(zoom);side.append(trade);market.append(main,side);const groups=[['Trades',flow],['Holders',holder],['About',narrative,source],['Intel',creator,callouts,risk,rug,exit]];groups.forEach((g,index)=>{const b=document.createElement('button');b.type='button';b.textContent=g[0];b.className=index===0?'active':'';b.dataset.pfTab=g[0];tabs.append(b);const panel=document.createElement('div');panel.className='pf-tab-panel'+(index===0?' active':'');panel.dataset.pfPanel=g[0];g.slice(1).filter(Boolean).forEach(node=>panel.append(node));panels.append(panel)});tabs.addEventListener('click',e=>{const b=e.target.closest('[data-pf-tab]');if(!b)return;tabs.querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b));panels.querySelectorAll('.pf-tab-panel').forEach(x=>x.classList.toggle('active',x.dataset.pfPanel===b.dataset.pfTab))});lower.append(tabs,panels);page.append(head,market,lower);content.replaceChildren(page);renderCoinBrief(state.tokens.get(mint))}$('#tokenDrawer').querySelector('.mobile-detail-cta')?.remove();$('#cmdExitPrefill')?.addEventListener('click',restoreTradeCard);$('#coinXScan')?.addEventListener('click',()=>{if(workerBase()){scanXIntel(mint)}else{const social=$('#coinSocialBrief');if(social)social.textContent='No X API Worker connected. Open the public X search link below; automatic tweet retrieval requires an X API connection.';const box=$('#xIntelResult');if(box)box.innerHTML='<a target="_blank" rel="noopener" href="https://x.com/search?q='+encodeURIComponent(mint)+'">SEARCH THIS MINT ON X ↗</a>'}});runCoinAI(mint);const social=$('#coinSocialBrief');if(social)social.textContent=workerBase()?'X search is separate and manual. Scanning posts uses your configured X API credentials and may incur provider charges.':'Free mode: live token/market/on-chain synthesis is active. Open the public X search for this mint; automated tweet retrieval is not a free public API.'};$('#closeDrawer').addEventListener('click',restoreTradeCard);$('#drawerBackdrop').addEventListener('click',restoreTradeCard);
 $('#walletConnectBtn').addEventListener('click',connectPhantom);$('#walletDisconnectBtn').addEventListener('click',disconnectPhantom);$('#saveJupKey').addEventListener('click',()=>{const k=$('#jupApiKey').value.trim();if(!k){$('#jupKeyStatus').textContent='Paste a Jupiter API key first.';return}state.jupApiKey=k;sessionStorage.setItem('ss_jup_api_key',k);$('#jupKeyStatus').textContent='Saved for this browser session.';toast('Jupiter key saved for this session')});
 $('#jupApiKey').value=state.jupApiKey;$('#jupKeyStatus').textContent=state.jupApiKey?'Session key loaded.':'Required only for Jupiter route.';$('#tradeRoute').addEventListener('change',()=>{state.tradeQuote=null;syncTradeRoute();$('#executeSwapBtn').disabled=!state.walletAddress||!state.selected});$('#tradeAmount').addEventListener('input',()=>{state.tradeQuote=null;syncTradeRoute()});$('#tradeSlippage').addEventListener('input',()=>{state.tradeQuote=null;syncTradeRoute()});$('#tradePriorityFee').addEventListener('input',()=>{state.tradeQuote=null;syncTradeRoute()});syncTradeRoute();
 $$('[data-trade-side]').forEach(x=>x.addEventListener('click',()=>setTradeSide(x.dataset.tradeSide)));
