@@ -4,7 +4,7 @@ self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(c
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',event=>{
  if(event.request.method!=='GET'||new URL(event.request.url).origin!==location.origin)return;
- const request=event.request,url=new URL(request.url),staticAsset=/\\.(?:css|js|svg|webmanifest|png|jpe?g|webp|woff2?)(?:$)/i.test(url.pathname);
+ const request=event.request,url=new URL(request.url),staticAsset=/\.(?:css|js|svg|webmanifest|png|jpe?g|webp|woff2?)(?:$)/i.test(url.pathname);
  if(staticAsset){
   const cachePromise=caches.open(CACHE);
   const updatePromise=cachePromise.then(cache=>fetch(request).then(response=>{if(response.ok)cache.put(request,response.clone());return response}).catch(()=>null));
