@@ -105,7 +105,7 @@ export default {
   if (request.method === "OPTIONS") return new Response(null,{status:originAllowed?204:403,headers:cors});
   const url = new URL(request.url);
   if (!originAllowed) return json({error:"Origin not allowed"},403,cors);
-  if (url.pathname === "/" && request.method === "GET") return json({ok:true,service:"POKOBOT Intelligence",status:"online",health:"/health",endpoints:["/api/coin-brief","/api/history/observe","/api/history/trade","/api/history/compare","/api/history/import","/api/paper/status","/api/paper/control","/api/paper/model","/api/paper/learn","/api/intel/overview","/api/x-intel","/api/pump-callouts"]},200,{...cors,"Cache-Control":"no-store"});
+  if (url.pathname === "/" && request.method === "GET") return json({ok:true,service:"POKOBOT Intelligence",version:"1.8.0",status:"online",health:"/health",endpoints:["/api/coin-brief","/api/history/observe","/api/history/trade","/api/history/compare","/api/history/import","/api/paper/status","/api/paper/control","/api/paper/model","/api/paper/learn","/api/intel/overview","/api/x-intel","/api/pump-callouts"]},200,{...cors,"Cache-Control":"no-store"});
   if((url.pathname.startsWith("/api/history/")&&url.pathname!=="/api/history/import"||url.pathname.startsWith("/api/paper/")||url.pathname.startsWith("/api/intel/"))&&env.HISTORY_RATE_LIMITER){
     const ip=request.headers.get("CF-Connecting-IP")||"unknown";
     const limited=await env.HISTORY_RATE_LIMITER.limit({key:ip+":"+url.pathname});
@@ -131,7 +131,7 @@ export default {
     }catch(e){return json({ok:false,error:"Specialist intelligence unavailable: "+String(e.message||e).slice(0,160)},503,cors)}
   }
 
-  if (url.pathname === "/health") return json({ok:true,service:"POKOBOT Intelligence",xConfigured:!!env.X_BEARER_TOKEN,aiConfigured:!!env.AI,historyConfigured:!!env.DB,openAIConfigured:!!env.OPENAI_API_KEY,pumpCalloutsConfigured:!!env.PUMP_API_KEY,jupiterConfigured:!!env.JUPITER_API_KEY,paperLearningConfigured:!!env.DB,specialistWorkers:6,intelOverviewConfigured:!!env.DB},200,cors);
+  if (url.pathname === "/health") return json({ok:true,service:"POKOBOT Intelligence",version:"1.8.0",xConfigured:!!env.X_BEARER_TOKEN,aiConfigured:!!env.AI,historyConfigured:!!env.DB,openAIConfigured:!!env.OPENAI_API_KEY,pumpCalloutsConfigured:!!env.PUMP_API_KEY,jupiterConfigured:!!env.JUPITER_API_KEY,paperLearningConfigured:!!env.DB,specialistWorkers:6,intelOverviewConfigured:!!env.DB},200,cors);
 
 
   if ((url.pathname === "/api/paper/status" || url.pathname === "/api/paper/control") && !env.DB) return json({ok:false,configured:false,error:"Cloudflare D1 is not configured"},503,cors);
