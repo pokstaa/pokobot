@@ -2,7 +2,7 @@ name: POKOBOT live provider verification
 on:
   workflow_dispatch:
   workflow_run:
-    workflows: ["pages build and deployment"]
+    workflows: ["Deploy POKOBOT to GitHub Pages"]
     types: [completed]
     branches: [main]
   schedule:
