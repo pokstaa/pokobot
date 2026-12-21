@@ -1,0 +1,38 @@
+/* POKOBOT historical intelligence client. Stores bounded, timestamped observations; never fabricates backfill. */
+(()=>{'use strict';
+ const state=window.POKOBOT_STATE;if(!state||window.__POKOBOT_HISTORY__)return;window.__POKOBOT_HISTORY__=true;
+ const $=s=>document.querySelector(s),now=()=>Date.now(),pendingKey='pokobot_history_pending_v1',sentKey='pokobot_history_sent_v1';
+ const valid=s=>/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(String(s||'')),num=v=>v==null||v===''||!Number.isFinite(Number(v))?null:Number(v);
+ const base=()=>{try{const u=new URL(localStorage.getItem('ss_v3_worker')||'');return u.protocol==='https:'?u.origin:''}catch{return''}};
+ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const money=v=>{if(v==null||!Number.isFinite(Number(v)))return'—';const n=Number(v);return n>=1e9?'$'+(n/1e9).toFixed(2)+'B':n>=1e6?'$'+(n/1e6).toFixed(2)+'M':n>=1e3?'$'+(n/1e3).toFixed(1)+'K':'$'+n.toFixed(0)};
+ let cursor=0,lastSnapshot=0,lastTradeFlush=0,activeMint=null,loading=false;
+ const sent=new Set(JSON.parse(localStorage.getItem(sentKey)||'[]'));
+ const readQueue=()=>{try{return JSON.parse(localStorage.getItem(pendingKey)||'[]')}catch{return[]}};
+ const writeQueue=rows=>localStorage.setItem(pendingKey,JSON.stringify(rows.slice(-800)));
+ function enqueue(path,payload){const q=readQueue();q.push({path,payload});writeQueue(q)}
+ async function flush(){const api=base();if(!api)return;let q=readQueue();if(!q.length)return;const batch=q.splice(0,12);writeQueue(q);
+  for(let i=0;i<batch.length;i++){try{const r=await fetch(api+batch[i].path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(batch[i].payload),signal:AbortSignal.timeout(9000)}),j=await r.json();if(!r.ok||!j.ok)throw Error(j.error||'Archive rejected event');if(batch[i].payload.signature){sent.add(batch[i].payload.signature);while(sent.size>2000)sent.delete(sent.values().next().value)}}
+   catch(e){q.unshift(...batch.slice(i));writeQueue(q);return}}
+  localStorage.setItem(sentKey,JSON.stringify([...sent].slice(-2000)));
+ }
+ function archiveSnapshots(){if(!base())return;const all=[...state.tokens.values()].filter(t=>valid(t.mint));all.sort((a,b)=>(b.mint===state.selected?1e6:0)+(state.watch?.has(b.mint)?5e5:0)-(a.mint===state.selected?1e6:0)-(state.watch?.has(a.mint)?5e5:0));if(!all.length)return;
+  const count=Math.min(24,all.length);for(let i=0;i<count;i++){const t=all[(cursor+i)%all.length];enqueue('/api/history/observe',{mint:t.mint,name:String(t.name||'').slice(0,90),symbol:String(t.symbol||'').slice(0,18),launchpad:String(t.launchpad||t.source||'').slice(0,60),narrative:String(t.theme?.name||'UNCLASSIFIED').slice(0,80),observedAt:now(),ageSeconds:num(t.pairCreatedAt)?Math.max(0,Math.floor((now()-Number(t.pairCreatedAt))/1000)):null,market:{price:num(t.price),fdv:num(t.fdv),liquidity:num(t.liquidity),volume1h:num(t.volume1h),volume24:num(t.volume24),priceChange1h:num(t.priceChange1h),buys1h:num(t.buys1h),sells1h:num(t.sells1h)},dataSources:[...(t.sources||[]),t.source||''].filter(Boolean).slice(0,8)})}cursor=(cursor+count)%all.length;
+ }
+ function archiveTrades(){if(!base())return;for(const x of (state.trades||[]).filter(x=>x.signature&&valid(x.mint)&&x.wallet&&!sent.has(x.signature)).slice(-25))enqueue('/api/history/trade',{signature:String(x.signature).slice(0,120),mint:x.mint,wallet:String(x.wallet).slice(0,64),type:x.type==='buy'?'BUY':'SELL',observedAt:num(x.time)||now(),tokenAmount:num(x.tokenAmount),solAmount:num(x.solAmount),source:String(x.source||'observed trade stream').slice(0,80)})}
+ function panelHtml(data){const a=data.archive||{},c=data.cohort||{},peers=c.similarTokens||[],wallets=data.wallets||[];
+  const peerHtml=peers.length?peers.slice(0,5).map(p=>'<div class="buyer-row"><span><b>'+esc(p.name||p.symbol||p.mint.slice(0,8))+'</b><small>'+esc(p.symbol||'')+' · '+esc(p.narrative||'')+' · '+Number(p.sampleCount||0)+' samples · outcome '+esc(p.outcome||'UNKNOWN')+'</small></span><b>'+money(p.peakFdv??p.peak_fdv)+'</b></div>').join(''):'<div class="quiet">No comparable archived launches yet. The cohort grows as tokens are observed.</div>';
+  const walletHtml=wallets.length?wallets.slice(0,5).map(w=>'<div class="buyer-row"><span><b>'+esc(w.wallet.slice(0,6)+'…'+w.wallet.slice(-5))+'</b><small>'+Number(w.launches||0)+' observed launches · '+Number(w.tradeEvents||0)+' archived trades</small></span><b>'+Number(w.buys||0)+' buys / '+Number(w.sells||0)+' sells</b></div>').join(''):'<div class="quiet">No archived wallet trade observations for this token.</div>';
+  return '<div class="panel-heading"><div><div class="overline">HISTORICAL INTELLIGENCE</div><h3>Launch history & comparable tokens</h3></div><span class="subtle">D1 ARCHIVE</span></div><div class="detail-grid"><div class="detail-metric"><span>ARCHIVED SAMPLES</span><b>'+Number(a.sampleCount||0)+'</b></div><div class="detail-metric"><span>FIRST OBSERVED</span><b>'+(a.firstSeenAt?new Date(a.firstSeenAt).toLocaleDateString():'—')+'</b></div><div class="detail-metric"><span>PEAK OBSERVED FDV</span><b>'+money(a.peakFdv)+'</b></div><div class="detail-metric"><span>SIMILAR LAUNCHES</span><b>'+Number(c.count||0)+'</b></div></div><p class="tool-note">'+esc(c.methodology||'Archive starts when connected; it is not a complete chain-wide history.')+'</p><div class="tool-divider"></div><b>COMPARABLE LAUNCHES · '+esc(c.narrative||'UNCLASSIFIED')+'</b>'+peerHtml+'<div class="tool-divider"></div><b>ARCHIVED EARLY BUYERS</b>'+walletHtml+'<small class="tool-note">Wallet counts reflect events captured by this scanner, not complete lifetime trading history or profitability.</small>';
+ }
+ async function loadCompare(mint){const api=base();if(!api||!valid(mint)||loading&&activeMint===mint)return;loading=true;activeMint=mint;const p=$('#historicalIntelPanel');if(p)p.innerHTML='<div class="overline">HISTORICAL INTELLIGENCE</div><p class="tool-note">Querying the shared launch archive…</p>';
+  try{const t=state.tokens.get(mint),u=api+'/api/history/compare?mint='+encodeURIComponent(mint)+'&narrative='+encodeURIComponent(t?.theme?.name||'UNCLASSIFIED'),r=await fetch(u,{signal:AbortSignal.timeout(10000)}),j=await r.json();if(!r.ok||!j.ok)throw Error(j.error||'Archive unavailable');if(state.selected===mint&&$('#historicalIntelPanel'))$('#historicalIntelPanel').innerHTML=panelHtml(j)}
+  catch(e){if(state.selected===mint&&$('#historicalIntelPanel'))$('#historicalIntelPanel').innerHTML='<div class="overline">HISTORICAL INTELLIGENCE · UNKNOWN</div><p class="tool-note">'+esc(e.message||'Archive unavailable')+'. Apply the D1 migration and configure the Worker DB binding.</p>'}
+  finally{loading=false}
+ }
+ function attach(){const c=$('#drawerContent'),g=c?.querySelector('.detail-grid');if(!c||!g||!state.selected)return;let p=$('#historicalIntelPanel');if(!p){p=document.createElement('section');p.id='historicalIntelPanel';p.className='detail-section';p.setAttribute('aria-live','polite');g.insertAdjacentElement('afterend',p)}if(activeMint!==state.selected)loadCompare(state.selected)}
+ const observer=new MutationObserver(()=>{if(state.selected)attach()});observer.observe(document.body,{childList:true,subtree:true});
+ function tick(){if(!base())return;if(Date.now()-lastSnapshot>=300000){lastSnapshot=Date.now();archiveSnapshots()}if(Date.now()-lastTradeFlush>=60000){lastTradeFlush=Date.now();archiveTrades()}if(state.selected)attach();flush()}
+ window.POKOBOT_HISTORY={refresh:()=>state.selected&&loadCompare(state.selected),status:()=>({configured:!!base(),queued:readQueue().length,observedWalletEvents:sent.size})};
+ setInterval(tick,15000);setTimeout(tick,5000);
+})();
