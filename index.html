@@ -31,6 +31,7 @@
  <div class="side-label side-gap">INTELLIGENCE</div>
  <a class="side-link" href="#wallet-cluster"><span>⌘</span> Wallet radar</a>
  <a class="side-link" href="#creator-research"><span>◎</span> Creator research</a>
+ <a class="side-link" href="#personal-workspace"><span>▣</span> My POKOBOT desk</a>
  <a class="side-link" href="#exit-reality"><span>⌁</span> Exit simulator</a>
  <a class="side-link" href="#rugcheck-panel"><span>⛨</span> Risk scanner</a>
  <div class="sidebar-bottom"><div class="side-label">DATA SOURCES</div>
@@ -81,6 +82,30 @@
  <article class="intel-panel tool-card" id="exit-reality"><div class="panel-heading"><div><div class="overline">EXIT REALITY</div><h3>Stress-test your exit</h3></div><span class="subtle">READ ONLY</span></div><p class="tool-copy">Estimate position size against indexed liquidity and test thinner-pool scenarios. Not an AMM quote.</p><input id="exitMint" placeholder="Token mint"><input id="exitSize" type="number" min="1" step="1" placeholder="Hypothetical position · USD"><button class="action-btn" id="runExitCheck">RUN EXIT TEST</button><div id="exitResult" class="tool-results">No check run.</div><div class="tool-divider"></div><label class="tool-label" for="scenarioPick">Scenario lab</label><select id="scenarioPick"><option value="organic">Balanced activity</option><option value="wash">Thin pool / extreme turnover</option><option value="whale">Concentrated holder / shallow exit</option><option value="selloff">Sudden sell pressure</option><option value="unknown">Missing / stale data</option></select><button class="outline-btn" id="runScenario">RUN SIMULATION</button><div id="scenarioResult" class="tool-results">Synthetic inputs only.</div></article>
  <article class="intel-panel tool-card" id="rugcheck-panel"><div class="panel-heading"><div><div class="overline">EXTERNAL RISK REPORT</div><h3>RugCheck lookup</h3></div><span class="subtle">ON DEMAND</span></div><p class="tool-copy">Request an independent report for a token mint. A provider score is not a guarantee.</p><input id="rugMint" placeholder="Token mint"><button class="outline-btn" id="runRugCheck">FETCH REPORT</button><div id="rugResult" class="tool-results">No report requested.</div></article>
  </div></section>
+ 
+ <section class="tool-deck personal-workspace" id="personal-workspace">
+  <div class="section-head"><div><div class="overline">PERSONAL / ENCRYPTED LOCAL VAULT</div><h2>My POKOBOT desk</h2><p>Your private research notebook. Notes are encrypted in this browser and are not uploaded to the Worker.</p></div><span class="network-tag">LOCAL-FIRST</span></div>
+  <article class="intel-panel personal-vault-card">
+   <div class="personal-vault-head"><div><div class="overline">PRIVATE RESEARCH MEMORY</div><h3>Research vault</h3></div><span id="vaultState" class="subtle">LOCKED</span></div>
+   <div id="vaultGate" class="vault-gate">
+    <p id="vaultPrompt" class="tool-copy">Create a strong passphrase to encrypt your personal notes, token theses, risk observations and investigation history on this device.</p>
+    <input id="vaultPassphrase" type="password" autocomplete="current-password" placeholder="Vault passphrase · 12+ characters">
+    <button class="action-btn" id="vaultUnlock">CREATE PRIVATE VAULT</button>
+    <p class="tool-note">Encryption uses PBKDF2 + AES-GCM. Your passphrase is never saved. If you lose it, this browser cannot recover the vault.</p>
+   </div>
+   <div id="vaultDesk" hidden>
+    <div class="vault-form-grid">
+     <input id="vaultTitle" maxlength="100" placeholder="Research title / token name">
+     <input id="vaultMint" maxlength="64" placeholder="Token mint (optional)">
+     <select id="vaultType"><option value="thesis">Investment thesis</option><option value="risk">Risk investigation</option><option value="wallet">Wallet observation</option><option value="narrative">Narrative research</option><option value="general">General research</option></select>
+     <textarea id="vaultBody" rows="4" maxlength="12000" placeholder="Evidence observed, source links, wallet behaviour, catalysts, invalidation points and what would change your mind…"></textarea>
+    </div>
+    <div class="vault-actions"><button class="action-btn" id="vaultSave">SAVE ENCRYPTED NOTE</button><button class="outline-btn" id="vaultSaveCurrent">SAVE SELECTED TOKEN</button><button class="outline-btn" id="vaultExport">EXPORT ENCRYPTED BACKUP</button><button class="text-btn" id="vaultLock">LOCK VAULT</button></div>
+    <div id="vaultNotes" class="tool-results"><div class="quiet">No saved research yet.</div></div>
+   </div>
+  </article>
+ </section>
+
  <footer class="terminal-footer">POKOBOT · On-chain evidence, not certainty. Verify every mint, quote, route and transaction before signing.</footer>
 </main>
 <aside class="trade-sidebar">
@@ -121,4 +146,5 @@
  <script src="./pokobot-wallet-intelligence.js?v=1" defer></script>
  <script src="./pokobot-historical-intelligence.js?v=1" defer></script>
  <script src="./pokobot-pumpfun-experience.js?v=2" defer></script>
+<script src="./pokobot-personal-workspace.js?v=1" defer></script>
 </body></html>
