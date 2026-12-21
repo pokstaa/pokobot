@@ -8,7 +8,12 @@ let response=await worker.fetch(request('/health'),{ALLOWED_ORIGINS:origin});
 let body=await response.json();
 assert.equal(response.status,200);
 assert.equal(body.pumpCalloutsConfigured,false,'Health must disclose an unconfigured Pump.fun key');
+assert.equal(body.jupiterConfigured,false,'Health must disclose when no server-side Jupiter key is configured');
 
+response=await worker.fetch(request('/api/swap/order?inputMint='+mint+'&outputMint='+mint+'&amount=1000000&taker='+mint),{ALLOWED_ORIGINS:origin});
+assert.equal(response.status,400,'Swap proxy must reject identical input and output mints');
+response=await worker.fetch(request('/api/swap/execute'),{ALLOWED_ORIGINS:origin});
+assert.equal(response.status,400,'Swap execution must reject missing signed transaction data');
 response=await worker.fetch(request('/api/pump-callouts?mint='+mint),{ALLOWED_ORIGINS:origin});
 assert.equal(response.status,503,'Callout route must fail closed without a server secret');
 body=await response.json();
@@ -59,4 +64,4 @@ try{
  assert.equal(body.posts[0].url,'https://x.com/projectdev/status/1234567890123456789');
 }finally{globalThis.fetch=originalFetch}
 
-console.log('Worker smoke test passed: Pump.fun key stays server-side, mint validation, upstream proxy and origin allowlist work.');
+console.log('Worker smoke test passed: Pump.fun and Jupiter secrets stay server-side, swap validation and origin allowlist work.');
