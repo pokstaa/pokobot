@@ -1,4 +1,8 @@
-# Deploy SOL SCOUT ELITE X Intel from a phone
+# Paid X / AI intelligence — paused
+
+> **PAUSED — do not follow this setup for the current release.** SOL SCOUT ELITE is being kept free and does not need a Cloudflare Worker, X API access, or OpenAI API key. The app no longer calls this Worker. Deploying it and using paid provider APIs is optional future work only; leave it undeployed unless you explicitly choose to revisit it.
+
+## Archived setup notes (not needed)
 
 This Worker is separate from GitHub Pages because the public app must never contain provider secrets.
 
