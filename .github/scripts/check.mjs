@@ -196,4 +196,7 @@ assert.ok(!/sendTransaction|signTransaction|privateKey/i.test(appScript), 'Resea
 assert.ok(appScript.includes("const box=document.querySelector('.tablewrap')"), 'Auto-scroll must target the New Pairs feed only');
 assert.ok(html.includes('id="dockPairs"') && html.includes('id="dockTools"') && html.includes('id="dockAppearance"'), 'Fixed bottom app navigation is required');
 assert.ok(html.includes("overflow:hidden!important"), 'The app shell must not scroll as a document');
-assert.ok(html.includes('class=\"hero-signal\"') && !html.includes('Anime-inspired Inu'), 'Patch 1 professional hero must replace anime mascots');\nassert.ok(html.includes('LIVE MARKET CHART') && html.includes('async function loadTokenChart'), 'Patch 1 must retain the live token chart');\nassert.ok(html.includes('data-feed-filter=\"fresh\"') && html.includes('data-feed-filter=\"liquid\"'), 'Patch 1 feed filters must remain available');\nconsole.log('SOL SCOUT ELITE Patch 1 checks passed: JavaScript, live chart, mobile feed, risk hooks and professional no-mascot skin.');
+assert.ok(html.includes('class="hero-signal"') && !html.includes('Anime-inspired Inu'), 'Patch 1 professional hero must replace anime mascots');
+assert.ok(html.includes('LIVE MARKET CHART') && html.includes('async function loadTokenChart'), 'Patch 1 must retain the live token chart');
+assert.ok(html.includes('data-feed-filter="fresh"') && html.includes('data-feed-filter="liquid"'), 'Patch 1 feed filters must remain available');
+console.log('SOL SCOUT ELITE Patch 1 checks passed: JavaScript, live chart, mobile feed, risk hooks and professional no-mascot skin.');
