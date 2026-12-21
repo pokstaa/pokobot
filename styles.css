@@ -755,3 +755,5 @@ body,.terminal-app{background:#101010;color:#f4f4f4}
 }
 @media(max-width:390px){.board-cards{grid-template-columns:minmax(0,1fr)}.terminal-search{display:none}.coin-brief-facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){.token-card{transition:none}}
+
+.pf-x-search-link{justify-self:end;color:#a8ed83;font:9px var(--mono);text-decoration:none;white-space:nowrap}.pf-x-search-link:hover{text-decoration:underline}
