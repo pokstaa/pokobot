@@ -114,7 +114,7 @@ for (const feature of [
   'function xSearchUrl(t)',
   'token-avatar',
   'function tokenAvatar(t,index=99)',
-  'function loadTokenMetadata(mint)',
+  'function loadTokenMetadata(mint,priority=false)',
   'metadataQueue',
 
 
