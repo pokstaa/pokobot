@@ -99,7 +99,7 @@ await check('PublicNode free HTTP + WebSocket RPC', async () => {
 await check('POKOBOT v42 terminal, independent coin monitor and modular assets', async () => {
   const { response, body: html } = await waitForText(BASE, body =>
     body.includes('Coins') && body.includes('QUICK TRADE') &&
-    body.includes('styles.css?v=48') && body.includes('app.js?v=62') && body.includes('sol-scout-core.js?v=2') && body.includes('sol-scout-forensics.js?v=2') && body.includes('pokobot-coin-monitor.js?v=1') && body.includes('pokobot-wallet-forensics.js?v=3') && body.includes('pokobot-native-chart.js?v=2') && body.includes('pokobot-wallet-intelligence.js?v=1') && body.includes('pokobot-historical-intelligence.js?v=1') && body.includes('pumpfun-experience.css?v=2') && body.includes('pokobot-pumpfun-experience.js?v=2') && !body.includes('lightweight-charts@') &&
+    body.includes('styles.css?v=48') && body.includes('app.js?v=63') && body.includes('sol-scout-core.js?v=2') && body.includes('sol-scout-forensics.js?v=2') && body.includes('pokobot-coin-monitor.js?v=1') && body.includes('pokobot-wallet-forensics.js?v=3') && body.includes('pokobot-native-chart.js?v=2') && body.includes('pokobot-wallet-intelligence.js?v=1') && body.includes('pokobot-historical-intelligence.js?v=1') && body.includes('pumpfun-experience.css?v=2') && body.includes('pokobot-pumpfun-experience.js?v=2') && !body.includes('lightweight-charts@') &&
     body.includes('pokobot-free-trades.js?v=42') && body.includes('pokobot-ecosystem.js?v=38'),
     'current POKOBOT HTML and versioned assets');
   assert.equal(response.status, 200, 'Pages must return HTTP 200');
@@ -109,7 +109,7 @@ await check('POKOBOT v42 terminal, independent coin monitor and modular assets',
     request(BASE + 'styles.css?v=48'),
     request(BASE + 'pumpfun-experience.css?v=2'),
     waitForText(BASE + 'pokobot-pumpfun-experience.js?v=2', body => body.includes('COPY CA') && body.includes('holderPanel') && body.includes('Comments'), 'Pump.fun experience asset'),
-    request(BASE + 'app.js?v=62'),
+    request(BASE + 'app.js?v=63'),
     waitForText(BASE + 'sol-scout-core.js?v=2', body => body.includes('entityFingerprints') && body.includes('registerModule'), 'shared intelligence core asset'),
     waitForText(BASE + 'sol-scout-forensics.js?v=2', body => body.includes('CROSS_LAUNCH_COHORT') && body.includes('LIQUIDITY_DRAIN'), 'launch forensics asset'),
     waitForText(BASE + 'pokobot-free-trades.js?v=42', body => body.includes('logsSubscribe') && body.includes('getSignaturesForAddress') && body.includes('isSwapInstruction'), 'free trade stream asset'),
@@ -151,7 +151,7 @@ await check('POKOBOT v42 terminal, independent coin monitor and modular assets',
   assert.ok(wallet.includes('MAX_SIGNATURES=150') && wallet.includes('function rpcBatch') && walletIntel.includes('function analyse') && app.includes('window.POKOBOT_WALLET_INTEL?.observe(x)'),'Wallet evidence ledger and profile intelligence are deployed');
   assert.ok(historyClient.includes('/api/history/observe') && historyClient.includes('/api/history/trade') && historyClient.includes('/api/history/compare') && historyClient.includes('RESEARCH BASELINE'),'Historical token archive, wallet event ingestion and research cohort UI are deployed');
    assert.ok(app.includes('chart-unit-label\">SOL / TOKEN · CONFIRMED SWAPS') && app.includes('if(state.selected===mint){pushLiveChartTick(d,type);if(d.signature)loadObservedNetworkFee(mint,d.signature)}') && nativeChart.includes('function aggregate') && nativeChart.includes('SOL/token') && !html.includes('lightweight-charts@'), 'First-party on-chain chart is deployed without a chart-data API');
-  assert.ok(html.includes('app.js?v=62')&&html.includes('pumpfun-experience.css?v=2')&&app.includes('function renderLiveAgent(t)')&&app.includes('DIAMOND-HANDS SCORE')&&app.includes('RUG-RISK INDEX')&&app.includes('loadObservedNetworkFee')&&app.includes('coinAgentLive'),'Unified live coin agent, diamond score, rug risk and confirmed transaction fee panel are deployed');
+  assert.ok(html.includes('app.js?v=63')&&html.includes('pumpfun-experience.css?v=2')&&app.includes('function renderLiveAgent(t)')&&app.includes('DIAMOND-HANDS SCORE')&&app.includes('RUG-RISK INDEX')&&app.includes('loadObservedNetworkFee')&&app.includes('coinAgentLive'),'Unified live coin agent, diamond score, rug risk and confirmed transaction fee panel are deployed');
   assert.ok(html.includes('id="feedSort"') && ['newest','radar','liquidity','volume','momentum','risk'].every(x => html.includes('value="' + x + '"')), 'Profile-aware sortable feed controls are not deployed');
   assert.ok(html.includes('walletConnectBtn') && html.includes('executeSwapBtn') && html.includes('tradeRoute') && app.includes('api/trade-local') && app.includes('swap/v2/order') && app.includes('swap/v2/execute') && app.includes('api/trade-local') && app.includes('assertWalletSigner'), 'Pump.fun curve and Jupiter manual Phantom swap paths are deployed');
   for (const feature of ['wss://pumpportal.fun/api/data','new_pools?include=base_token,quote_token,dex','pollGeckoNewPoolsFallback','dexRetryAt','/networks/solana/new_pools','/networks/solana/tokens/multi/','getTokenLargestAccounts','4%+ account concentration detected']) {
