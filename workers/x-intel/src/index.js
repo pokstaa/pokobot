@@ -10,11 +10,17 @@ export default {
   if (request.method === "OPTIONS") return new Response(null,{status:originAllowed?204:403,headers:cors});
   const url = new URL(request.url);
   if (!originAllowed) return json({error:"Origin not allowed"},403,cors);
+  if(url.pathname.startsWith("/api/history/")&&url.pathname!=="/api/history/import"&&env.HISTORY_RATE_LIMITER){
+    const ip=request.headers.get("CF-Connecting-IP")||"unknown";
+    const limited=await env.HISTORY_RATE_LIMITER.limit({key:ip+":"+url.pathname});
+    if(!limited.success)return json({ok:false,error:"Historical API rate limit reached; retry shortly"},429,{...cors,"Retry-After":"60"});
+  }
   if (url.pathname === "/health") return json({ok:true,service:"POKOBOT Intelligence",xConfigured:!!env.X_BEARER_TOKEN,aiConfigured:!!env.AI,historyConfigured:!!env.DB,openAIConfigured:!!env.OPENAI_API_KEY,pumpCalloutsConfigured:!!env.PUMP_API_KEY,jupiterConfigured:!!env.JUPITER_API_KEY},200,cors);
   if (url.pathname === "/api/history/import" && request.method === "POST") {
     if(!env.DB)return json({ok:false,configured:false,error:"Historical D1 database binding is not configured"},503,cors);
     if(!env.HISTORY_IMPORT_TOKEN||request.headers.get("Authorization")!=="Bearer "+env.HISTORY_IMPORT_TOKEN)return json({ok:false,error:"Valid dataset import credential required"},401,cors);
-    let p;try{p=await request.json()}catch{return json({error:"Valid JSON required"},400,cors)}
+    const declaredSize=Number(request.headers.get("Content-Length")||0);if(declaredSize>1000000)return json({error:"Import batch exceeds 1 MB"},413,cors);
+    let p;try{const raw=await request.text();if(raw.length>1000000)return json({error:"Import batch exceeds 1 MB"},413,cors);p=JSON.parse(raw)}catch{return json({error:"Valid JSON required"},400,cors)}
     if(!Array.isArray(p?.records)||p.records.length<1||p.records.length>25)return json({error:"Submit between 1 and 25 research examples per batch"},400,cors);
     const numericKeys=["time_since_launch_sec","liquidity_usd","market_cap_usd","top10_holder_pct","dev_remaining_pct","rat_position_pct","bundler_pct_holders","insider_pct_holders","smart_money_pct","rug_probability","net_flow_usd","flipper_ratio","insider_holding_ratio","crew_cohesion","smart_earliness","max_return_1h","max_return_6h","max_return_24h","max_return_3d","runner_peak_x","mdd_from_peak"];
     const safeNum=v=>v==null||v===""||!Number.isFinite(Number(v))?null:Number(v);
