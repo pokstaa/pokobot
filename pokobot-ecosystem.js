@@ -1,0 +1,44 @@
+/* POKOBOT cross-launchpad discovery: Raydium LaunchLab + Meteora DBC.
+ * Uses confirmed Solana program logs and public RPC only. Best-effort shared infrastructure.
+ * Candidate mints are inferred from confirmed transaction token-balance deltas and validated
+ * with getTokenSupply; this does not claim a parsed launch event or guaranteed complete feed.
+ */
+(()=>{'use strict';
+const PROGRAMS=[
+ {key:'raydium_launchlab',label:'Raydium LaunchLab',id:'LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj'},
+ {key:'meteora_dbc',label:'Meteora DBC',id:'dbcij3LWUppWqq96dh6gJWwBifmcGfLSB5D4DuSMaqN'}
+];
+const RPCS=[
+ {ws:'wss://solana-rpc.publicnode.com',http:'https://solana-rpc.publicnode.com',name:'PublicNode'},
+ {ws:'wss://api.mainnet.solana.com',http:'https://api.mainnet.solana.com',name:'Solana public RPC'}
+];
+const QUOTES=new Set(['So11111111111111111111111111111111111111112','EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v','Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB']);
+let ws=null,provider=0,stopped=false,retry=null,req=10,subToProgram=new Map(),queue=[],busy=false,seen=new Set(),counts={raydium_launchlab:0,meteora_dbc:0},lastError='';
+const status=(message,kind='wait')=>{const el=document.querySelector('#ecosystemStatus');if(el){el.textContent='Launchpad radar · '+message;el.dataset.state=kind}};
+const rpc=()=>RPCS[provider].http;
+const send=(method,params,id=++req)=>{if(ws?.readyState===1)ws.send(JSON.stringify({jsonrpc:'2.0',id,method,params}));return id};
+function stop(){stopped=true;if(retry)clearTimeout(retry);retry=null;if(ws){const old=ws;ws=null;try{old.close()}catch{}}subToProgram.clear();queue=[];busy=false}
+function connect(){if(stopped)return;try{const socket=new WebSocket(RPCS[provider].ws);ws=socket;subToProgram.clear();status('connecting · '+RPCS[provider].name);
+socket.onopen=()=>{if(ws!==socket||stopped)return;PROGRAMS.forEach((p,i)=>send('logsSubscribe',[{mentions:[p.id]},{commitment:'confirmed'}],100+i));status('watching Raydium LaunchLab + Meteora DBC','good')};
+socket.onmessage=e=>{if(ws!==socket||stopped)return;let m;try{m=JSON.parse(e.data)}catch{return}
+if(Number.isInteger(m.id)&&m.result!=null){const p=PROGRAMS[m.id-100];if(p&&Number.isInteger(m.result))subToProgram.set(m.result,p);return}
+if(m.error){lastError=String(m.error.message||'RPC subscription error');status('RPC rejected a launchpad subscription','bad');failover(socket);return}
+if(m.method!=='logsNotification')return;const p=subToProgram.get(m.params?.subscription);const v=m.params?.result?.value;if(!p||!v?.signature||v.err)return;
+if(seen.has(v.signature))return;seen.add(v.signature);if(seen.size>1800)seen.delete(seen.values().next().value);
+if(queue.length>=100)queue.shift();queue.push({signature:v.signature,program:p,logs:v.logs||[]});drain();
+};
+socket.onerror=()=>{if(ws===socket&&!stopped)failover(socket)};socket.onclose=()=>{if(ws===socket&&!stopped)failover(socket)};
+}catch(e){lastError=String(e.message||e);scheduleRetry()}}
+function failover(socket){if(ws!==socket||stopped)return;try{socket.close()}catch{}ws=null;subToProgram.clear();scheduleRetry()}
+function scheduleRetry(){if(retry||stopped)return;status('temporarily unavailable · retrying','bad');retry=setTimeout(()=>{retry=null;provider=(provider+1)%RPCS.length;connect()},4500)}
+const amount=row=>{const x=row?.uiTokenAmount;if(!x)return 0;const raw=x.amount,dec=Number(x.decimals)||0;try{return raw!=null?Number(BigInt(raw))/10**dec:Number(x.uiAmountString||x.uiAmount)||0}catch{return 0}};
+function candidateMint(tx){const pre=tx?.meta?.preTokenBalances||[],post=tx?.meta?.postTokenBalances||[],totals=new Map();
+for(const row of pre){if(!row.mint||QUOTES.has(row.mint))continue;const x=totals.get(row.mint)||{pre:0,post:0};x.pre+=amount(row);totals.set(row.mint,x)}
+for(const row of post){if(!row.mint||QUOTES.has(row.mint))continue;const x=totals.get(row.mint)||{pre:0,post:0};x.post+=amount(row);totals.set(row.mint,x)}
+return [...totals.entries()].map(([mint,x])=>({mint,delta:Math.abs(x.post-x.pre)})).filter(x=>x.delta>0).sort((a,b)=>b.delta-a.delta)[0]?.mint||null}
+async function getTx(signature){const body={jsonrpc:'2.0',id:1,method:'getTransaction',params:[signature,{encoding:'jsonParsed',commitment:'confirmed',maxSupportedTransactionVersion:0}]};const r=await fetch(rpc(),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(9000)});if(!r.ok)throw Error('RPC '+r.status);const j=await r.json();if(j.error)throw Error(j.error.message||'getTransaction failed');return j.result}
+async function validateMint(mint){const body={jsonrpc:'2.0',id:1,method:'getTokenSupply',params:[mint,{commitment:'confirmed'}]};const r=await fetch(rpc(),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(7000)});if(!r.ok)return false;const j=await r.json();return !j.error&&j.result?.value?.amount!=null}
+async function drain(){if(busy||stopped||!queue.length)return;busy=true;const item=queue.shift();try{let tx=await getTx(item.signature);if(!tx){await new Promise(r=>setTimeout(r,300));tx=await getTx(item.signature)}const mint=candidateMint(tx);if(mint&&await validateMint(mint)){const p=item.program;const now=Date.now();const raw={mint,name:'Indexing token…',symbol:'—',launchpad:p.label,launchpadKey:p.key,launchpadSignal:'Confirmed transaction invoked '+p.label+' program; mint inferred from token-balance deltas',source:p.label,sources:[p.label,'Solana confirmed program logs'],signature:item.signature,firstSeenAt:now,launchObservedAt:now};const t=typeof mergeToken==='function'?mergeToken(raw):null;if(t){t.launchpad=p.label;t.launchpadKey=p.key;t.launchpadSignal=raw.launchpadSignal;counts[p.key]++;if(typeof loadMetadata==='function')loadMetadata(t);if(typeof enrichDex==='function')enrichDex(t,{force:true});if(typeof render==='function')render();status('observing '+counts.raydium_launchlab+' LaunchLab · '+counts.meteora_dbc+' Meteora DBC candidates','good')}}}catch(e){lastError=String(e.message||e).slice(0,80);status('public RPC limited · '+lastError,'bad')}finally{busy=false;if(queue.length)setTimeout(drain,700)}}
+connect();window.addEventListener('beforeunload',stop);
+window.POKOBOT_ECOSYSTEM_STREAM={stop,get status(){return{connected:ws?.readyState===1,provider:RPCS[provider].name,subscriptions:subToProgram.size,queued:queue.length,counts:{...counts},lastError}}};
+})();
