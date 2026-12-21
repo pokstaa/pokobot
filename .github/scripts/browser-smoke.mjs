@@ -71,17 +71,15 @@ try {
   assert.ok(await page.locator('#tokenRows .narrative-pop a').first().getAttribute('href').then(h=>h.includes('x.com/search')),'Narrative preview should expose a real X search link');
   await narrativeButton.click();
   assert.ok(await page.locator('#refreshPairs').isVisible(), 'Manual live refresh control should be visible');
-  assert.ok((await page.locator('#pairRefreshStatus').innerText()).includes('25 seconds'), 'Fast automatic refresh interval should be disclosed');
+  assert.ok((await page.locator('#pairRefreshStatus').innerText()).includes('12 seconds'), 'Faster automatic refresh interval should be disclosed');
   await page.locator('#refreshPairs').click();
   await page.waitForFunction(()=>document.querySelector('#pairRefreshStatus')?.innerText.includes('Updated'));
 
   await page.locator('#tokenRows [data-open-mint]').first().click();
   await page.waitForSelector('#detail:not(.hidden)');
-  await page.locator('#xWorkerUrl').fill('https://x-intel.test');
-  await page.locator('#saveXWorker').click();
-  await page.locator('#runXIntel').click();
-  await page.waitForFunction(()=>document.querySelector('#xIntelResult')?.innerText.includes('Test Researcher') && document.querySelector('#xIntelResult')?.innerText.includes('AI agent tooling'));
-  assert.ok((await page.locator('#xIntelResult').innerText()).includes('SOL SCOUT TEST TOKEN has shipped'),'X post text should render from Worker response');
+  assert.ok((await page.locator('#coinIntelDesk').innerText()).includes('SOCIAL CHECK · FREE'),'Token detail should keep the no-cost social search');
+  assert.equal(await page.locator('#xWorkerUrl').count(),0,'Paid X Worker setup must stay out of the free app');
+  assert.equal(await page.locator('#runXIntel').count(),0,'Paid X AI scan controls must stay paused');
   await page.locator('#exitMint').fill('So11111111111111111111111111111111111111112');
   await page.locator('#exitSize').fill('20');
   await page.locator('#runExitCheck').click();
