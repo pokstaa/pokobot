@@ -3,6 +3,11 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "scripts": { "test:browser": "node .github/scripts/browser-smoke.mjs" },
-  "devDependencies": { "playwright": "^1.58.0" }
+  "scripts": {
+    "test:browser": "node .github/scripts/browser-smoke.mjs",
+    "test:worker": "node .github/scripts/worker-smoke.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.58.0"
+  }
 }
