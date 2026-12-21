@@ -664,6 +664,23 @@ button{border-radius:5px;background:#151515;border-color:#333}button.primary{bac
 @media(max-width:760px){.wrap{padding:0 10px 100px}.top{margin:0 -10px;padding:11px 12px}.hero{grid-template-columns:1fr;margin:10px 0;padding:14px;gap:12px}.hero-signal{border-left:0;border-top:1px solid #252525;padding:10px 0 0}.hero h2{font-size:26px}.hero .chips span{font-size:8px}.metrics{grid-template-columns:repeat(3,minmax(0,1fr));margin:8px 0 12px}.metric{padding:9px 8px;min-height:66px}.metric small{font-size:8px;line-height:1.3}.metric strong{font-size:19px}.panel{padding:10px}.layout>section>.panel:first-child{padding:11px}.toolbar{gap:5px}.toolbar input{flex-basis:100%}.toolbar select{max-width:none}.pump-feed-grid{grid-template-columns:1fr;max-height:none}.pump-coin-card{padding:10px}.app-dock{width:calc(100% - 24px);justify-content:space-around;bottom:max(8px,env(safe-area-inset-bottom))}.app-dock button{min-width:0;flex:1;padding:8px 4px;font-size:12px}.app-dock button span{display:block;margin:2px 0 0;font-size:9px}.chartframe{height:300px}}
 @media(min-width:761px) and (max-width:1049px){.metrics{grid-template-columns:repeat(3,minmax(0,1fr))}.hero{grid-template-columns:1fr 300px}}
 /* End POKOBOT terminal redesign v2 */
+/* MOBILE FEED VIEWPORT: keep launch cards inside the fixed app shell and scroll the feed itself */
+@media(max-width:760px){
+ .layout>section>.panel:first-child>.pump-feed-grid{
+  display:grid;
+  flex:1 1 0;
+  min-height:160px;
+  max-height:none;
+  overflow-y:auto!important;
+  overflow-x:hidden;
+  align-content:start;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+  scrollbar-width:thin;
+ }
+ .layout>section>.panel:first-child{min-height:0}
+}
+
 </style>
 <link rel="preconnect" href="https://api.dexscreener.com" crossorigin>
 <link rel="preconnect" href="https://api.geckoterminal.com" crossorigin>
