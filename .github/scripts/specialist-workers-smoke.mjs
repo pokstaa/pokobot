@@ -30,5 +30,5 @@ assert.equal(result.coverage.tokenRows,3);
 assert.equal(result.coverage.chartSnapshotRows,5);
 assert.equal(result.dataQuality.tokenRows,3,'Data-quality sentinel audits the shared token set');
 assert.ok(result.dataQuality.metricCompletenessPct>0,'Data-quality sentinel reports observed field completeness');
-assert.match(result.architecture,/without keeping one million processes alive or multiplying provider requests/);
+assert.match(result.architecture,/without keeping one million processes alive, without duplicate provider polling, or multiplying provider requests/);
 console.log('Specialist worker smoke test passed: ten agents, two replicas, shared seven-day snapshot, crypto, chart, new-pair, wallet, narrative and risk checks.');
