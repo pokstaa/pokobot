@@ -7,7 +7,7 @@
 <link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="manifest" href="./manifest.webmanifest">
 
 <link rel="preconnect" href="https://dweb.link" crossorigin><link rel="preconnect" href="https://arweave.net" crossorigin><link rel="preconnect" href="https://ipfs.io" crossorigin>
-<link rel="stylesheet" href="./styles.css?v=41">
+<link rel="stylesheet" href="./styles.css?v=41"><link rel="stylesheet" href="./pumpfun-experience.css?v=1">
 
 </head>
 <body>
@@ -64,8 +64,8 @@
    <div class="launch-meta"><span id="feedCount">Waiting for feed…</span><span id="lastUpdated">—</span></div>
   </div>
   <div class="token-board" id="tokenList" aria-live="polite">
-   <section class="board-column"><header class="board-column-head"><div><span class="board-live"></span><b>New Tokens</b></div><span class="board-count" id="newCount">0</span></header><div class="board-cards" id="newTokenCards"><div class="board-empty">Waiting for observed launches…</div></div></section>
-   <section class="board-column"><header class="board-column-head"><div><span class="board-live migration"></span><b>About to Migrate</b></div><span class="board-count" id="migrationCount">0</span></header><div class="board-cards" id="migrationTokenCards"><div class="board-empty">Migration progress is shown only when the feed supplies a verifiable progress signal.</div></div></section>
+   <section class="board-column"><header class="board-column-head"><div><span class="board-live"></span><b>New Pairs</b></div><span class="board-count" id="newCount">0</span></header><div class="board-cards" id="newTokenCards"><div class="board-empty">Waiting for observed launches…</div></div></section>
+   <section class="board-column"><header class="board-column-head"><div><span class="board-live migration"></span><b>Final Stretch</b></div><span class="board-count" id="migrationCount">0</span></header><div class="board-cards" id="migrationTokenCards"><div class="board-empty">Migration progress is shown only when the feed supplies a verifiable progress signal.</div></div></section>
    <section class="board-column"><header class="board-column-head"><div><span class="board-live migrated"></span><b>Migrated</b></div><span class="board-count" id="migratedCount">0</span></header><div class="board-cards" id="migratedTokenCards"><div class="board-empty">Waiting for confirmed migration events…</div></div></section>
   </div>
   <div class="feed-footer"><span>Migration status is event-confirmed; unknown progress is never estimated.</span><button class="text-btn" id="loadMoreBtn">LOAD MORE</button></div>
@@ -120,4 +120,5 @@
 <script src="./pokobot-wallet-forensics.js?v=3" defer></script>
  <script src="./pokobot-wallet-intelligence.js?v=1" defer></script>
  <script src="./pokobot-historical-intelligence.js?v=1" defer></script>
+ <script src="./pokobot-pumpfun-experience.js?v=1" defer></script>
 </body></html>
