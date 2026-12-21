@@ -154,7 +154,7 @@ An optional importer seeds the archive from the MIT-licensed [Solana Memecoin Da
 
 ### Verification
 - Added static checks for the personal workspace entry point, encryption primitives, cache registration and script syntax.
-- Browser-level vault create/unlock/save/reload tests are the next release gate; do not treat this release as fully verified until the updated quality workflow passes.
+- The browser smoke test now covers vault creation, encrypted save, lock, wrong-passphrase rejection, successful unlock and encrypted-at-rest checks. The current quality workflow must pass before this release is described as fully verified.
 
 ## Release 1.5.1 — Performance and efficiency
 
