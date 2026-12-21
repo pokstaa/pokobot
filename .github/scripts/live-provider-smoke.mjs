@@ -56,10 +56,10 @@ await check('GitHub Pages v15 trading terminal and modular assets', async () => 
   assert.equal(response.status, 200, 'Pages must return HTTP 200');
   const html = await response.text();
   assert.ok(html.includes('Explore tokens') && html.includes('QUICK TRADE'), 'Deployed HTML is not the new SOL SCOUT ELITE v15 trading terminal');
-  assert.ok(html.includes('styles.css?v=14') && html.includes('app.js?v=14'), 'Deployed HTML does not reference both v15 assets');
+  assert.ok(html.includes('styles.css?v=15') && html.includes('app.js?v=15'), 'Deployed HTML does not reference both v15 assets');
   const [styleResponse, appResponse] = await Promise.all([
-    request(BASE + 'styles.css?v=14'),
-    request(BASE + 'app.js?v=14')
+    request(BASE + 'styles.css?v=15'),
+    request(BASE + 'app.js?v=15')
   ]);
   assert.equal(styleResponse.status, 200, 'v15 stylesheet must return HTTP 200');
   assert.equal(appResponse.status, 200, 'v15 application script must return HTTP 200');
