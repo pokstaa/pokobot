@@ -234,8 +234,8 @@ These changes reduce browser CPU/DOM work and unnecessary concurrent metadata re
 
 - Added six independent analysis passes: market radar, wallet radar, narrative radar, risk sentinel, market-radar replica and risk-audit replica.
 - The six passes share one bounded D1 snapshot covering the rolling seven-day observation window. The replicas independently cross-check the primary market and risk results; they do not make duplicate upstream market-data requests.
-- `GET /api/intel/overview` reads at most 500 recent token rows and 3,000 wallet-event rows, caches the assembled result in the Worker isolate for 45 seconds, and returns coverage and consensus metadata.
-- The dashboard refreshes at most once per 60 seconds, with visibility-aware refresh on return to the page. Specialist passes use deterministic rules; no Workers AI inference is required.
+- `GET /api/intel/overview` reads at most 500 recent token rows and 3,000 wallet-event rows, caches the assembled result in the Worker isolate for four minutes, and returns coverage and consensus metadata.
+- The dashboard refreshes at most once every five minutes, with visibility-aware refresh on return to the page. Specialist passes use deterministic rules; no Workers AI inference is required.
 - The $10 paper-trading lab is now collapsed by default under Optional Tools. It remains separate from the main Pump.fun-style workspace and can be ignored entirely.
 - Data coverage is limited to observations POKOBOT has actually stored. It is not a claim of complete Solana-chain coverage, and wallet identities are not inferred from addresses.
 
