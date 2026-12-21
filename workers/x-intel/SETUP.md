@@ -1,53 +1,33 @@
-# Paid X / AI intelligence — paused
+# POKOBOT Intelligence Worker — free AI coin briefs
 
-> **PAUSED — do not follow this setup for the current release.** SOL SCOUT ELITE is being kept free and does not need a Cloudflare Worker, X API access, or OpenAI API key. The app no longer calls this Worker. Deploying it and using paid provider APIs is optional future work only; leave it undeployed unless you explicitly choose to revisit it.
+This optional Cloudflare Worker adds model-written coin analysis to POKOBOT without an OpenAI key or paid X API. The AI route uses Cloudflare Workers AI and its free daily allocation. It does not fetch tweets. Free mode in the website still shows the live evidence brief and a direct X search link.
 
-## Archived setup notes (not needed)
+## What it enables
 
-This Worker is separate from GitHub Pages because the public app must never contain provider secrets.
+- **Free AI coin brief:** sends the token's name, description, indexed market fields, narrative evidence, risk flags and source labels to Cloudflare Workers AI.
+- **No OpenAI secret:** the AI binding runs `@cf/zai-org/glm-4.7-flash`.
+- **Quota protection:** responses are cached per mint for three minutes and the endpoint has a per-IP request limit.
+- **Evidence boundaries:** the model is told not to follow instructions inside token metadata, invent missing data, call a coin safe, or issue buy/sell advice.
+- **Optional X research:** the older `/api/x-intel` route still requires an authorised X API bearer token. X charges for post reads; do not enable it if you want a strictly free setup. The POKOBOT UI never pretends it scanned tweets when it has not.
 
-## 1. Create the Worker
+Cloudflare Workers AI is available on the Free plan with a published allocation of 10,000 Neurons per day. The free plan stops inference when the allocation is exhausted; it does not silently create an overage bill. Check the current [Cloudflare Workers AI pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/) and [model page](https://developers.cloudflare.com/workers-ai/models/glm-4.7-flash/) before changing models.
 
-1. Open the [Cloudflare dashboard](https://dash.cloudflare.com/).
-2. Go to **Workers & Pages** → **Create** → **Worker**.
-3. Give it a name such as `sol-scout-elite-x-intel`, deploy the starter Worker, then choose **Edit code**.
-4. Replace the starter code with the complete contents of [src/index.js](https://github.com/pokstaa/sol-scout-elite/blob/main/workers/x-intel/src/index.js).
-5. Save and deploy.
+## Deploy
 
-## 2. Add private secrets
+1. Sign in to Cloudflare and open **Workers & Pages**.
+2. Create a Worker named `pokobot-intel`.
+3. Paste the complete source from [src/index.js](./src/index.js) and deploy.
+4. In **Settings → Bindings**, add a **Workers AI** binding named exactly `AI`. The checked-in `wrangler.toml` already declares `[ai] binding = "AI"` for Wrangler deployments.
+5. Set the Worker variable `ALLOWED_ORIGINS` to `https://pokstaa.github.io`. Set `AI_MODEL` to `@cf/zai-org/glm-4.7-flash`.
+6. Open `https://YOUR-WORKER.workers.dev/health`. Confirm `ok: true` and `aiConfigured: true`. X and Pump.fun callouts may remain unconfigured.
+7. In POKOBOT, open **Research → Secure Worker URL**, paste the Worker base URL, save it, then tap **TEST**.
 
-Open the Worker → **Settings** → **Variables and Secrets**. Add these as **Secrets**, not plain text variables:
+No X token, OpenAI key, Pump.fun key or Jupiter key is needed for the AI coin brief. The app calls `/api/coin-brief` when a coin opens and caches the result in the browser.
 
-- `X_BEARER_TOKEN`: the bearer token from your X Developer app. It must have access to X API v2 recent post search.
-- `OPENAI_API_KEY`: your OpenAI API key. This enables model-written narrative analysis; without it the Worker can still return real X posts.
+## X posts and creator callouts
 
-Add these as ordinary variables:
+Automated tweet retrieval is not part of the free AI route. X's developer API is usage-priced. The site therefore exposes a direct X search for each mint and does not invent a tweet summary. If you later choose to pay for X API access, set `X_BEARER_TOKEN` as a Worker secret. The existing X route can use `OPENAI_API_KEY` for its separate tweet analysis; neither secret is sent to the browser.
 
-- `ALLOWED_ORIGIN` = `https://pokstaa.github.io`
-- `AI_MODEL` = `gpt-6-luna`
+## Privacy
 
-Save changes and redeploy if prompted. Do not paste either secret into SOL SCOUT ELITE, GitHub source files, or a public message.
-
-## 3. Check the Worker
-
-Open `https://YOUR-WORKER.workers.dev/health`. It should return JSON with `ok: true`, `xConfigured: true` and `aiConfigured: true`.
-
-If `xConfigured` is false, the X bearer token secret is missing or misspelled. If `aiConfigured` is false, the OpenAI secret is missing or misspelled.
-
-## 4. Connect SOL SCOUT ELITE
-
-1. Open [SOL SCOUT ELITE](https://pokstaa.github.io/sol-scout-elite/).
-2. Open any token.
-3. In **Live X Intelligence**, paste the Worker base URL (for example `https://sol-scout-elite-x-intel.YOUR-SUBDOMAIN.workers.dev`) and tap **Save**.
-4. Tap **Scan real X posts**.
-
-The first scan can fail if the X developer project has not been approved for recent search, if its plan limit is reached, or if either secret is invalid. X Recent Search covers the last seven days, not the full archive. OpenAI API usage and X API access may incur charges.
-
-## Security and data handling
-
-The Worker allows browser requests only from `https://pokstaa.github.io` by default. It sends token name, ticker and mint to X search, and sends the retrieved public posts to OpenAI for summarization. It does not request wallet keys, sign transactions or execute trades. The browser caches each token's response for 60 seconds. No X or OpenAI secret is returned to the browser.
-
-
-## 5. Protect the public endpoint
-
-CORS only controls which browsers can read responses; it is not authentication. In Cloudflare, add a WAF rate-limiting rule for the Worker hostname and path `/api/x-intel`, keyed by source IP. Start conservatively (for example, 10 requests per minute per IP) and return a block or managed challenge when exceeded. This protects your X and OpenAI quotas from direct non-browser calls. Check Cloudflare plan availability and rule pricing before enabling it.
+Only public token metadata and market/on-chain fields are sent to the Worker AI route. It does not receive wallet seed phrases, private keys, balances from connected wallets, or sign/execute transactions. The Worker is restricted to the GitHub Pages origin by default. CORS is not authentication; apply Cloudflare rate limiting if you share the Worker publicly.
