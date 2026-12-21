@@ -112,7 +112,7 @@ $('#enableMetered').checked=state.metered;$('#pumpApiKey').value=state.pumpKey;$
 /* Terminal feed presentation + Phantom/Jupiter v2 trading */
 state.walletProvider=null;state.walletAddress='';state.jupApiKey=sessionStorage.getItem('ss_jup_api_key')||'';state.tradeSide='buy';state.tradeQuote=null;state.tradeBusy=false;
 const SOL_MINT='So11111111111111111111111111111111111111112';
-function cardHTML(t,index=0){const flags=riskFlags(t),theme=t.theme||narrative(t),saved=state.watch.has(t.mint),price=t.price==null?"—":"$"+fmt(t.price,8),change=t.priceChange1h==null?"—":fmt(t.priceChange1h,1)+"%",changeClass=t.priceChange1h==null?"":t.priceChange1h<0?"bad":"good",tx=(Number(t.buys1h)||0)+(Number(t.sells1h)||0),progress=Number(t.migrationProgress??t.bondingCurveProgress),hasProgress=Number.isFinite(progress)&&progress>=0;const avatar=tokenAvatar(t,index<8);return "<article class=\"token-card\" role=\"button\" tabindex=\"0\" data-mint=\""+esc(t.mint)+"\"><div class=\"token-card-top\"><div class=\"token-main\">"+avatar+"<div class=\"token-title\"><b>"+esc(t.name||"Unknown token")+"</b><small>"+esc(t.symbol||"—")+" · "+esc(age(tokenSortTime(t)))+"</small></div></div><div class=\"token-cap\"><small>MCAP / FDV</small><b>"+usd(t.fdv)+"</b></div></div><div class=\"token-card-stats\"><div><small>PRICE</small><b>"+price+"</b></div><div><small>LIQUIDITY</small><b class=\""+(t.liquidity==null?"":t.liquidity<10000?"bad":"good")+"\">"+usd(t.liquidity)+"</b></div><div><small>VOL 24H</small><b>"+usd(t.volume24)+"</b></div></div><div class=\"token-card-foot\"><span class=\"tag "+(flags.some(f=>f[0]==="HIGH")?"bad":flags.length?"warn":"lime")+"\">"+(flags.some(f=>f[0]==="HIGH")?"RISK FLAG":flags.length?flags.length+" REVIEW":esc(theme.name))+"</span><span class=\"token-activity\">"+(tx?tx+" TX / 1H":esc(t.source||"Observed"))+"</span><button class=\"star-btn "+(saved?"saved":"")+"\" data-watch=\""+esc(t.mint)+"\" aria-label=\""+(saved?"Remove from":"Add to")+" watchlist\">"+(saved?"★":"☆")+"</button></div>"+(hasProgress?"<div class=\"migration-progress\"><span>Migration signal</span><b>"+fmt(progress,0)+"%</b><i><em style=\"width:"+Math.min(100,progress)+"%\"></em></i></div>":"")+"</article>"};
+function cardHTML(t,index=0){const flags=riskFlags(t),theme=t.theme||narrative(t),saved=state.watch.has(t.mint),price=t.price==null?"—":"$"+fmt(t.price,8),change=t.priceChange1h==null?"—":fmt(t.priceChange1h,1)+"%",changeClass=t.priceChange1h==null?"":t.priceChange1h<0?"bad":"good",freshness=t.dexUpdatedAt?Math.max(0,Math.floor((Date.now()-t.dexUpdatedAt)/1000))+'s':'—',tx=(Number(t.buys1h)||0)+(Number(t.sells1h)||0),progress=Number(t.migrationProgress??t.bondingCurveProgress),hasProgress=Number.isFinite(progress)&&progress>=0;const avatar=tokenAvatar(t,index<8);return "<article class=\"token-card\" role=\"button\" tabindex=\"0\" data-mint=\""+esc(t.mint)+"\"><div class=\"token-card-top\"><div class=\"token-main\">"+avatar+"<div class=\"token-title\"><b>"+esc(t.name||"Unknown token")+"</b><small>"+esc(t.symbol||"—")+" · "+esc(age(tokenSortTime(t)))+"</small></div></div><div class=\"token-cap\"><small>MCAP / FDV</small><b>"+usd(t.fdv)+"</b></div></div><div class=\"token-card-stats\"><div><small>PRICE</small><b>"+price+"</b></div><div><small>LIQUIDITY</small><b class=\""+(t.liquidity==null?"":t.liquidity<10000?"bad":"good")+"\">"+usd(t.liquidity)+"</b></div><div><small>VOL 24H</small><b>"+usd(t.volume24)+"</b></div></div><div class=\"token-card-foot\"><span class=\"tag "+(flags.some(f=>f[0]==="HIGH")?"bad":flags.length?"warn":"lime")+"\">"+(flags.some(f=>f[0]==="HIGH")?"RISK FLAG":flags.length?flags.length+" REVIEW":esc(theme.name))+"</span><span class=\"token-activity\">"+(tx?tx+" TX / 1H":esc(t.source||"Observed"))+"</span><button class=\"star-btn "+(saved?"saved":"")+"\" data-watch=\""+esc(t.mint)+"\" aria-label=\""+(saved?"Remove from":"Add to")+" watchlist\">"+(saved?"★":"☆")+"</button></div>"+(hasProgress?"<div class=\"migration-progress\"><span>Migration signal</span><b>"+fmt(progress,0)+"%</b><i><em style=\"width:"+Math.min(100,progress)+"%\"></em></i></div>":"")+"</article>"};
 function formatRaw(raw,decimals,max=6){try{const n=BigInt(raw),d=10n**BigInt(decimals),whole=n/d,frac=(n%d).toString().padStart(decimals,'0').slice(0,max).replace(/0+$/,'');return whole.toLocaleString('en-US')+(frac?'.'+frac:'')}catch{return'—'}}
 function toRaw(value,decimals){const s=String(value).trim();if(!/^\d+(\.\d*)?$/.test(s))throw Error('Enter a valid positive amount');const [w,f='']=s.split('.');if(f.length>decimals)throw Error('Too many decimal places');return(BigInt(w)*10n**BigInt(decimals)+BigInt((f+'0'.repeat(decimals)).slice(0,decimals)||'0')).toString()}
 function b64FromBytes(bytes){let out='';for(let i=0;i<bytes.length;i+=0x8000)out+=String.fromCharCode(...bytes.subarray(i,i+0x8000));return btoa(out)}
@@ -254,3 +254,66 @@ async function loadChart(t,range=state.chartRange||'1m'){
  catch(e){if(requestId===state.chartRequestId&&status)status.textContent='Historical '+spec.label+' chart unavailable: '+e.message+'. Try another interval or retry later.'}
 }
 setInterval(()=>{for(const t of [...state.tokens.values()].filter(x=>x.uri&&!x.metadataLoaded&&!x.metadataBusy&&Date.now()>=(x.metadataRetryAt||0)).slice(0,5))loadMetadata(t);if(!state.selected||!document.body.classList.contains('drawer-open')||state.chartRange!=='1s')return;const s=$('#chartStatus'),c=state.liveChartCandle;if(c&&s)s.textContent='LIVE · 1-SECOND TRADE CANDLES · SOL/token · last event '+Math.max(0,Math.floor(Date.now()-c.time*1000))+'ms ago.'},1000);
+
+
+/* v27 fast market-data pipeline: DexScreener batched token lookups (up to 30 mints/request). */
+state.dexBatchQueue=state.dexBatchQueue||new Map();
+state.dexBatchTimer=state.dexBatchTimer||null;
+state.dexBatchRunning=state.dexBatchRunning||false;
+state.dexNextRequestAt=state.dexNextRequestAt||0;
+state.dexBatchStats=state.dexBatchStats||{requests:0,tokens:0,lastMs:0};
+function dexPairForMint(pairs,mint){return(pairs||[]).filter(p=>p?.chainId==='solana'&&(p.baseToken?.address===mint||p.quoteToken?.address===mint)).sort((a,b)=>(Number(b.liquidity?.usd)||0)-(Number(a.liquidity?.usd)||0))[0]||null}
+function applyDexPair(t,p){
+ if(!t||!p)return false;
+ const tokenMeta=[p.baseToken,p.quoteToken].find(x=>x?.address===t.mint);
+ if(tokenMeta){if(tokenMeta.name)t.name=tokenMeta.name;if(tokenMeta.symbol)t.symbol=tokenMeta.symbol}
+ const numeric=(v)=>v==null||v===''||!Number.isFinite(Number(v))?null:Number(v);
+ const price=numeric(p.priceUsd),fdv=numeric(p.fdv)??numeric(p.marketCap),liq=numeric(p.liquidity?.usd),v24=numeric(p.volume?.h24),v1=numeric(p.volume?.h1),buys=numeric(p.txns?.h1?.buys),sells=numeric(p.txns?.h1?.sells),change=numeric(p.priceChange?.h1);
+ if(price!==null)t.price=price;if(fdv!==null)t.fdv=fdv;if(liq!==null)t.liquidity=liq;if(v24!==null)t.volume24=v24;if(v1!==null)t.volume1h=v1;if(buys!==null)t.buys1h=buys;if(sells!==null)t.sells1h=sells;if(change!==null)t.priceChange1h=change;
+ const image=imageValue(p.info?.imageUrl)||imageValue(p.info?.header);if(image)t.image=image;
+ t.twitter=t.twitter||p.info?.socials?.find(x=>x.type==='twitter')?.url||null;t.website=t.website||p.info?.websites?.[0]?.url||null;
+ t.pool=p.pairAddress||t.pool;t.dex=p.dexId||t.dex;t.url=p.url||t.url;
+ const created=numeric(p.pairCreatedAt);if(created!==null)t.pairCreatedAt=created;
+ t.liquiditySnapshots=t.liquiditySnapshots||[];if(liq!==null&&liq>0){const last=t.liquiditySnapshots[t.liquiditySnapshots.length-1];if(!last||Date.now()-last.time>=15000)t.liquiditySnapshots.push({time:Date.now(),value:liq});t.liquiditySnapshots=t.liquiditySnapshots.filter(x=>Date.now()-x.time<3600000).slice(-24)}
+ t.dexChecked=true;t.dexUpdatedAt=Date.now();t.dexRetryAt=0;t.sources.add('DexScreener');return true;
+}
+function scheduleDexBatch(){
+ if(state.dexBatchTimer||state.dexBatchRunning||!state.dexBatchQueue.size)return;
+ const wait=Math.max(120,state.dexNextRequestAt-Date.now());
+ state.dexBatchTimer=setTimeout(()=>{state.dexBatchTimer=null;flushDexBatch()},wait);
+}
+function enrichDex(t,options={}){
+ if(!t?.mint)return Promise.resolve(null);
+ const ttl=state.selected===t.mint||state.watch.has(t.mint)?12000:45000;
+ if(!options.force&&t.dexUpdatedAt&&Date.now()-t.dexUpdatedAt<ttl)return Promise.resolve(t);
+ if(state.dexBusy.has(t.mint))return state.dexBatchQueue.get(t.mint)?.promise||Promise.resolve(t);
+ let resolve;const promise=new Promise(r=>resolve=r);
+ state.dexBusy.add(t.mint);state.dexBatchQueue.set(t.mint,{token:t,resolve,promise,queuedAt:Date.now()});
+ scheduleDexBatch();return promise;
+}
+async function flushDexBatch(){
+ if(state.dexBatchRunning||!state.dexBatchQueue.size)return;
+ const now=Date.now();if(now<state.dexNextRequestAt){scheduleDexBatch();return}
+ state.dexBatchRunning=true;
+ const batch=[...state.dexBatchQueue.entries()].slice(0,30);
+ for(const [mint] of batch)state.dexBatchQueue.delete(mint);
+ const started=performance.now();
+ try{
+  const mints=batch.map(([mint])=>mint);
+  const url=ENDPOINTS.dex+'/tokens/v1/solana/'+mints.map(encodeURIComponent).join(',');
+  const response=await fetch(url,{signal:AbortSignal.timeout(8500),headers:{accept:'application/json'}});
+  if(!response.ok)throw Error('DexScreener batch '+response.status);
+  const pairs=await response.json();if(!Array.isArray(pairs))throw Error('Unexpected DexScreener batch response');
+  let updated=0;
+  for(const [mint,item] of batch){const pair=dexPairForMint(pairs,mint);if(pair&&applyDexPair(item.token,pair))updated++;else{item.token.dexRetryAt=Date.now()+20000;item.token.dexChecked=false}state.dexBusy.delete(mint);item.resolve(pair?item.token:null)}
+  state.dexBatchStats.requests++;state.dexBatchStats.tokens+=batch.length;state.dexBatchStats.lastMs=Math.round(performance.now()-started);
+  setSource('dexStatus','DexScreener · batched '+updated+'/'+batch.length+' tokens · '+state.dexBatchStats.lastMs+'ms','good');
+  if(updated)render();
+ }catch(error){
+  for(const [mint,item] of batch){item.token.dexRetryAt=Date.now()+20000;state.dexBusy.delete(mint);item.resolve(null)}
+  setSource('dexStatus','DexScreener · batch retry scheduled','wait');
+ }finally{
+  state.dexBatchRunning=false;state.dexNextRequestAt=Date.now()+1000;
+  if(state.dexBatchQueue.size)scheduleDexBatch();
+ }
+}
