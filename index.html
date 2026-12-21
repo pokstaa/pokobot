@@ -930,7 +930,7 @@ async function loadTokenChart(mint,timeframe='minute',aggregate=1){
   if(!pair?.pairAddress){const r=await fetch('https://api.dexscreener.com/token-pairs/v1/solana/'+encodeURIComponent(mint),{cache:'no-store'});if(!r.ok)throw Error('Pair lookup HTTP '+r.status);const pairs=await r.json();pair=(Array.isArray(pairs)?pairs:[]).filter(p=>p.pairAddress).sort((a,b)=>Number(b.liquidity?.usd||0)-Number(a.liquidity?.usd||0))[0]||null}
   if(requestId!==scoutChartRequest||state.activeMint!==mint)return;
   if(!pair?.pairAddress&&timeframe!=='second')throw Error('No indexed pool found yet');
-  $('dexLink').href=pair.url||'https://dexscreener.com/solana/'+encodeURIComponent(pair.pairAddress);
+  if(pair?.pairAddress)$('dexLink').href=pair.url||'https://dexscreener.com/solana/'+encodeURIComponent(pair.pairAddress);
   let candles;
   if(timeframe==='second'){candles=buildLiveTradeCandles(mint,aggregate);if(!candles.length){const msg='Waiting for live token trades. Sub-second candles need an active PumpPortal token-trade stream; no synthetic candles are generated.';host.innerHTML=chartControlMarkup(timeframe,aggregate)+'<div class="chartempty">'+esc(msg)+'</div>';status.textContent='LIVE TAPE · waiting for trades';return}}
   else{const cacheKey=pair.pairAddress+'|'+timeframe+'|'+aggregate;const url='https://api.geckoterminal.com/api/v2/networks/solana/pools/'+encodeURIComponent(pair.pairAddress)+'/ohlcv/'+timeframe+'?aggregate='+aggregate+'&limit=240&currency=usd&token='+encodeURIComponent(mint);try{candles=await fetchGeckoCandles(url,cacheKey)}catch(error){if(requestId!==scoutChartRequest)return;renderDexChartFallback(host,mint,pair,error.message,timeframe,aggregate);status.textContent=(pair.dexId||'DEX')+' · candle feed unavailable';return}}
