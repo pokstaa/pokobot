@@ -1,13 +1,28 @@
 export default {
  async fetch(request, env, ctx) {
   const origin = request.headers.get("Origin") || "";
-  const allowed = env.ALLOWED_ORIGIN || "https://pokstaa.github.io";
-  const cors = {"Access-Control-Allow-Origin": allowed, "Access-Control-Allow-Methods":"GET, OPTIONS", "Access-Control-Allow-Headers":"Content-Type", "Vary":"Origin"};
-  if (request.method === "OPTIONS") return new Response(null,{status:204,headers:cors});
+  const allowedOrigins = (env.ALLOWED_ORIGINS || env.ALLOWED_ORIGIN || "https://pokstaa.github.io").split(",").map(x=>x.trim()).filter(Boolean);
+  const originAllowed = !origin || allowedOrigins.includes(origin);
+  const cors = {"Access-Control-Allow-Origin": origin && originAllowed ? origin : (allowedOrigins[0] || "*"), "Access-Control-Allow-Methods":"GET, OPTIONS", "Access-Control-Allow-Headers":"Content-Type", "Vary":"Origin"};
+  if (request.method === "OPTIONS") return new Response(null,{status:originAllowed?204:403,headers:cors});
   const url = new URL(request.url);
-  if (url.pathname === "/health") return json({ok:true,service:"SOL SCOUT ELITE X Intel",xConfigured:!!env.X_BEARER_TOKEN,aiConfigured:!!env.OPENAI_API_KEY},200,cors);
+  if (!originAllowed) return json({error:"Origin not allowed"},403,cors);
+  if (url.pathname === "/health") return json({ok:true,service:"SOL SCOUT ELITE Intel",xConfigured:!!env.X_BEARER_TOKEN,aiConfigured:!!env.OPENAI_API_KEY,pumpCalloutsConfigured:!!env.PUMP_API_KEY},200,cors);
+  if (url.pathname === "/api/pump-callouts" && request.method === "GET") {
+    if (!env.PUMP_API_KEY) return json({ok:false,configured:false,error:"Pump.fun API key is not configured server-side"},503,cors);
+    const mint=(url.searchParams.get("mint")||"").trim();
+    if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(mint)) return json({error:"A valid Solana mint is required"},400,cors);
+    const upstreamUrl="https://api.pump.fun/v1/callout/coin/"+encodeURIComponent(mint);
+    try {
+      const upstream=await fetch(upstreamUrl,{headers:{Authorization:"Bearer "+env.PUMP_API_KEY,Accept:"application/json"}});
+      const body=await upstream.json().catch(()=>({}));
+      if (!upstream.ok) return json({ok:false,configured:true,error:upstream.status===401?"Pump.fun rejected the server key":upstream.status===403?"Pump.fun key lacks the required content.read scope or access":"Pump.fun callout request failed",upstreamStatus:upstream.status},upstream.status,cors);
+      return json({ok:true,configured:true,mint,data:body,source:"Pump.fun Developer API",scannedAt:new Date().toISOString()},200,{...cors,"Cache-Control":"public, max-age=20"});
+    } catch(e) {
+      return json({ok:false,configured:true,error:"Pump.fun API could not be reached: "+String(e.message||e).slice(0,160)},502,cors);
+    }
+  }
   if (url.pathname !== "/api/x-intel" || request.method !== "GET") return json({error:"Not found"},404,cors);
-  if (origin && origin !== allowed) return json({error:"Origin not allowed"},403,cors);
   if (!env.X_BEARER_TOKEN) return json({error:"Worker secret X_BEARER_TOKEN is not configured"},503,cors);
   const mint=(url.searchParams.get("mint")||"").trim();
   const name=(url.searchParams.get("name")||"").trim().slice(0,90);
