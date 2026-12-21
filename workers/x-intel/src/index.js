@@ -147,7 +147,7 @@ export default {
       return json({ok:false,error:"Specialist intelligence unavailable: "+String(e.message||e).slice(0,160)},503,cors);
     }
   }
-  if (url.pathname === "/health") return json({ok:true,service:"POKOBOT Intelligence",version:"1.9.3",xConfigured:!!env.X_BEARER_TOKEN,aiConfigured:!!env.AI,historyConfigured:!!env.DB,openAIConfigured:!!env.OPENAI_API_KEY,pumpCalloutsConfigured:!!env.PUMP_API_KEY,jupiterConfigured:!!env.JUPITER_API_KEY,paperLearningConfigured:!!env.DB,specialistWorkers:10,intelOverviewConfigured:!!env.DB},200,cors);
+  if (url.pathname === "/health") return json({ok:true,service:"POKOBOT Intelligence",version:"1.9.3",xConfigured:!!env.X_BEARER_TOKEN,aiConfigured:!!env.AI,historyConfigured:!!env.DB,openAIConfigured:!!env.OPENAI_API_KEY,pumpCalloutsConfigured:!!env.PUMP_API_KEY,jupiterConfigured:!!env.JUPITER_API_KEY,paperLearningConfigured:!!env.DB,specialistWorkers:10,logicalAgentCapacity:1000000,agentMeshMode:"lazy-virtual",intelOverviewConfigured:!!env.DB},200,cors);
 
 
   if ((url.pathname === "/api/paper/status" || url.pathname === "/api/paper/control") && !env.DB) return json({ok:false,configured:false,error:"Cloudflare D1 is not configured"},503,cors);
