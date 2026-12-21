@@ -39,7 +39,7 @@
   if(socket){const old=socket;socket=null;try{old.close()}catch{}}
  }
  function start(mint,pool=null,attempt=0){
-  if(mint&&activeMint===mint&&activePool===(pool||null)&&socket?.readyState===1)return;
+  if(mint&&activeMint===mint&&activePool===(pool||null)&&socket?.readyState<=1)return;
   stop();if(!mint||!window.WebSocket)return;
   stopped=false;activeMint=mint;activePool=pool||null;activeAddresses=[...new Set([activePool,mint].filter(Boolean))];providerIndex=attempt%RPCS.length;seen.clear();dropped=0;backfillComplete=false;backfilled=0;
   status('Connecting free confirmed trade tape · '+RPCS[providerIndex].name+'…');
