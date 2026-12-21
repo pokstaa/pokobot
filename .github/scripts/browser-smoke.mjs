@@ -114,13 +114,10 @@ try {
   await page.waitForFunction(()=>document.querySelector('#blackboxRows')?.innerText.includes('Baseline Token price'));
   assert.ok((await page.locator('#bbStatus').innerText()).includes('Updated 1 records'),'Black box should sample the token market data');
   await page.locator('#dockPairs').click();
-  const narrativeButton=page.locator('#tokenRows .narrative-trigger').first();
-  assert.equal(await page.locator('#tokenRows .narrative-trigger a').count(),0,'X link must not be nested inside a button');
-  await narrativeButton.click();
-  await page.waitForFunction(()=>document.querySelector('#tokenRows .narrative-peek')?.classList.contains('is-open'));
-  assert.equal(await narrativeButton.getAttribute('aria-expanded'),'true','Narrative preview should expose expanded state');
-  assert.ok(await page.locator('#tokenRows .narrative-pop a').first().getAttribute('href').then(h=>h.includes('x.com/search')),'Narrative preview should expose a real X search link');
-  await narrativeButton.click();
+  const xSearchLink=page.locator('#tokenRows .x-fast').first();
+  assert.ok(await xSearchLink.count()>=1,'Launch cards should expose a direct X narrative search link');
+  assert.ok(await xSearchLink.getAttribute('href').then(h=>h.includes('x.com/search')),'X narrative search should open a real X search URL');
+  assert.ok(await page.locator('#walletProviderSelect option').count()>=1,'Wallet provider selector should be available for external wallets');
   assert.ok(await page.locator('#refreshPairs').isVisible(), 'Manual live refresh control should be visible');
   assert.ok((await page.locator('#pairRefreshStatus').innerText()).includes('12 seconds'), 'Faster automatic refresh interval should be disclosed');
   await page.locator('#refreshPairs').click();
