@@ -51,14 +51,24 @@ async function json(url, options) {
   return body;
 }
 
-await check('GitHub Pages live deployment', async () => {
+await check('GitHub Pages v2 deployment and modular assets', async () => {
   const response = await request(BASE, { headers: { Accept: 'text/html' } });
   assert.equal(response.status, 200, 'Pages must return HTTP 200');
   const html = await response.text();
-  assert.ok(html.includes('POKO.BOT') || html.includes('SOL SCOUT'), 'Deployed HTML does not look like SOL SCOUT ELITE');
-  assert.ok(html.includes('LIVE MARKET CHART'), 'Deployed HTML is missing the market chart module');
-  assert.ok(html.includes('Buyer & ownership tracker'), 'Deployed HTML is missing buyer tracking');
-  return { status: response.status, bytes: html.length, chartModule: true, buyerTracker: true };
+  assert.ok(html.includes('See the signal.'), 'Deployed HTML is not the new SOL SCOUT ELITE v2 interface');
+  assert.ok(html.includes('styles.css?v=2') && html.includes('app.js?v=2'), 'Deployed HTML does not reference both v2 assets');
+  const [styleResponse, appResponse] = await Promise.all([
+    request(BASE + 'styles.css?v=2'),
+    request(BASE + 'app.js?v=2')
+  ]);
+  assert.equal(styleResponse.status, 200, 'v2 stylesheet must return HTTP 200');
+  assert.equal(appResponse.status, 200, 'v2 application script must return HTTP 200');
+  const [style, app] = await Promise.all([styleResponse.text(), appResponse.text()]);
+  assert.ok(style.includes('@media(max-width:520px)') && style.includes('.mobile-nav'), 'Responsive mobile layout is missing');
+  for (const feature of ['wss://pumpportal.fun/api/data','/networks/solana/new_pools','token-pairs/v1/solana/','getTokenLargestAccounts','ohlcv/minute','4% concentration threshold crossed','async function loadChart']) {
+    assert.ok(app.includes(feature), 'Deployed v2 application is missing: ' + feature);
+  }
+  return { status: response.status, htmlBytes: html.length, cssBytes: style.length, appBytes: app.length, mobileLayout: true, liveDiscovery: true, chartModule: true, concentrationCheck: true };
 });
 
 await check('DexScreener live Solana token profiles', async () => {
