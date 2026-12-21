@@ -108,8 +108,8 @@ async function runDiscoveryCron(env){
   if(!profileResponse.ok)throw Error("DexScreener latest token profiles HTTP "+profileResponse.status);
   const profiles=await profileResponse.json();
   if(!Array.isArray(profiles))throw Error("DexScreener token profiles response did not contain an array");
-  const profileByMint=new Map();
-  for(const profile of profiles){const mint=String(profile?.tokenAddress||"").trim();if(profile?.chainId==="solana"&&/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(mint)&&!profileByMint.has(mint))profileByMint.set(mint,profile)}
+  const profileByMint=new Map(),excludedMints=new Set(["So11111111111111111111111111111111111111112","EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v","Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB"]);
+  for(const profile of profiles){const mint=String(profile?.tokenAddress||"").trim();if(profile?.chainId==="solana"&&!excludedMints.has(mint)&&/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(mint)&&!profileByMint.has(mint))profileByMint.set(mint,profile)}
   const mints=[...profileByMint.keys()].slice(0,20);
   let pairs=[];
   if(mints.length){
