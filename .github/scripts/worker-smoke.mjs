@@ -33,4 +33,26 @@ try{
 
 response=await worker.fetch(new Request('https://worker.test/api/pump-callouts?mint='+mint,{headers:{Origin:'https://attacker.example'}}),{ALLOWED_ORIGINS:origin,PUMP_API_KEY:'pf_live_test'});
 assert.equal(response.status,403,'Unknown origins must be blocked');
+
+const xMint=mint;
+let xRequestUrl='';
+globalThis.fetch=async(url,options={})=>{
+ const u=String(url);
+ if(u.startsWith('https://api.x.com/2/tweets/search/recent')){
+  xRequestUrl=u;
+  return new Response(JSON.stringify({data:[{id:'1234567890123456789',text:'Our public beta is live',created_at:'2026-12-20T10:00:00.000Z',author_id:'u1',public_metrics:{like_count:12,retweet_count:3,reply_count:2}}],includes:{users:[{id:'u1',name:'Project Dev',username:'projectdev',verified:false,public_metrics:{followers_count:1200}}]}}),{status:200,headers:{'content-type':'application/json'}});
+ }
+ if(u==='https://api.openai.com/v1/responses')return new Response(JSON.stringify({output:[{content:[{type:'output_text',text:JSON.stringify({narrative:'Developer beta',idea:'A public beta product for token holders.',summary:'The account announces a beta. Independent discussion is limited.',momentum:'unclear',grade:'HOT',gradeReason:'A recent project update exists, but independent corroboration is limited.',risks:['Only one project-account post in the sample.'],evidence:['Original linked-account post retrieved.']})}]}]}),{status:200,headers:{'content-type':'application/json'}});
+ throw new Error('Unexpected upstream '+u);
+};
+try{
+ response=await worker.fetch(request('/api/x-intel?mint='+xMint+'&name=Example&symbol=EXM&handle=projectdev'),{ALLOWED_ORIGINS:origin,X_BEARER_TOKEN:'x_test',OPENAI_API_KEY:'oa_test'});
+ body=await response.json();
+ assert.equal(response.status,200,'X intelligence endpoint should return public posts');
+ assert.ok(decodeURIComponent(xRequestUrl).includes('from:projectdev'),'X search must include the metadata-linked project account');
+ assert.equal(body.projectPosts.length,1,'Posts from the linked account must be separated');
+ assert.equal(body.ai.grade,'HOT','AI heat grade should be returned');
+ assert.equal(body.posts[0].url,'https://x.com/projectdev/status/1234567890123456789');
+}finally{globalThis.fetch=originalFetch}
+
 console.log('Worker smoke test passed: Pump.fun key stays server-side, mint validation, upstream proxy and origin allowlist work.');
