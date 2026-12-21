@@ -118,7 +118,8 @@
    </div>
   </article>
   <details class="intel-panel personal-patch-notes" open>
-   <summary><span class="overline">RELEASE NOTES / CHANGELOG</span> <strong>POKOBOT PERSONAL · v1.6.1</strong></summary>
+   <summary><span class="overline">RELEASE NOTES / CHANGELOG</span> <strong>POKOBOT PERSONAL · v1.6.2</strong></summary>
+   <div class="patch-note-entry"><b>v1.6.2 — Lower CPU load & safer pause behaviour</b><ul><li>Candidate scoring runs every five seconds across a bounded 200-token sample; position risk checks and live portfolio marks continue every two seconds.</li><li>Pausing blocks new entries but continues managing existing paper positions. Reloaded open positions are also monitored while the page remains open.</li></ul></div>
    <div class="patch-note-entry"><b>v1.6.1 — Bounded intelligence workloads</b><ul><li>Wallet-cluster analysis is bounded to 1,200 recent events, the 20 most active mints and 30 wallets per mint.</li><li>Pair generation is capped at 8,700 candidate pairs per cycle, with fingerprinted writes to avoid unchanged profile updates.</li></ul></div>
    <div class="patch-note-entry"><b>v1.6.0 — Autonomous intelligence & $10 paper trader</b><ul><li>Added an independent evidence-gated paper trading engine with a virtual $10 bankroll, live equity, cash, realised/unrealised P/L, win rate, open positions and trade tape.</li><li>Strategy scores liquidity depth, 1h volume, buy/sell pressure, price momentum, pool age, narrative classification and observed liquidity deterioration.</li><li>Hard limits: $1.50 per position, three concurrent positions, 12% stop, 22% take-profit, trailing protection, 60-minute time stop and 15% daily drawdown stop.</li><li>Bot decisions and portfolio marks update every two seconds using the market data already in memory. It makes no extra RPC, AI or paid-provider requests.</li><li>Real-money execution remains locked; no wallet or signing key is used.</li></ul></div>
    <div class="patch-note-entry"><b>v1.5.1 — Performance & efficiency</b><ul><li>Live feed rendering is coalesced to reduce repeated full-board DOM rebuilds during launch bursts.</li><li>Metadata gateway fallback cancels losing requests and only tries the next pair when the first pair fails.</li><li>Background token indexing and risk analysis now run on a more bounded cadence.</li><li>Idle trade-status UI polling reduced from once per second to once every five seconds.</li><li>Service-worker cache and asset versions refreshed.</li></ul></div>
@@ -168,5 +169,5 @@
  <script src="./pokobot-historical-intelligence.js?v=1" defer></script>
  <script src="./pokobot-pumpfun-experience.js?v=2" defer></script>
 <script src="./pokobot-personal-workspace.js?v=1" defer></script>
-<script src="./pokobot-autonomous-paper-bot.js?v=1" defer></script>
+<script src="./pokobot-autonomous-paper-bot.js?v=2" defer></script>
 </body></html>
