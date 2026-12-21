@@ -51,26 +51,27 @@ async function json(url, options) {
   return body;
 }
 
-await check('GitHub Pages v21 trading terminal and modular assets', async () => {
+await check('GitHub Pages v26 trading terminal and modular assets', async () => {
   const response = await request(BASE, { headers: { Accept: 'text/html' } });
   assert.equal(response.status, 200, 'Pages must return HTTP 200');
   const html = await response.text();
-  assert.ok(html.includes('Explore tokens') && html.includes('QUICK TRADE'), 'Deployed HTML is not the new SOL SCOUT ELITE v21 trading terminal');
-  assert.ok(html.includes('styles.css?v=21') && html.includes('app.js?v=21'), 'Deployed HTML does not reference both v21 assets');
+  assert.ok(html.includes('Explore tokens') && html.includes('QUICK TRADE'), 'Deployed HTML is not the new SOL SCOUT ELITE v26 trading terminal');
+  assert.ok(html.includes('styles.css?v=26') && html.includes('app.js?v=26'), 'Deployed HTML does not reference both v26 assets');
   assert.ok(html.includes('New Tokens') && html.includes('About to Migrate') && html.includes('Migrated') && html.includes('newTokenCards') && html.includes('migrationTokenCards') && html.includes('migratedTokenCards'), 'Three-lane trenches board is not deployed');
   const [styleResponse, appResponse] = await Promise.all([
-    request(BASE + 'styles.css?v=21'),
-    request(BASE + 'app.js?v=21')
+    request(BASE + 'styles.css?v=26'),
+    request(BASE + 'app.js?v=26')
   ]);
-  assert.equal(styleResponse.status, 200, 'v21 stylesheet must return HTTP 200');
-  assert.equal(appResponse.status, 200, 'v21 application script must return HTTP 200');
+  assert.equal(styleResponse.status, 200, 'v26 stylesheet must return HTTP 200');
+  assert.equal(appResponse.status, 200, 'v26 application script must return HTTP 200');
   const [style, app] = await Promise.all([styleResponse.text(), appResponse.text()]);
   assert.ok(style.includes('@media(max-width:520px)') && style.includes('.mobile-nav'), 'Responsive mobile layout is missing');
-  assert.ok(html.includes('wallet-cluster') && html.includes('creator-research') && html.includes('exit-reality') && html.includes('rugcheck-panel'), 'Full v21 intelligence desk is deployed');
+  assert.ok(html.includes('wallet-cluster') && html.includes('creator-research') && html.includes('exit-reality') && html.includes('rugcheck-panel'), 'Full v26 intelligence desk is deployed');
   assert.ok(app.includes('if(state.selected===mint)pushLiveChartTick(d)') && app.includes('state.liveChartSeries.update(candle)') && app.includes('},1000);') && html.includes('lightweight-charts@5.0.8'), 'One-second selected-token trade chart is deployed');
+  assert.ok(html.includes('id="feedSort"') && ['newest','radar','liquidity','volume','momentum','risk'].every(x => html.includes('value="' + x + '"')), 'Profile-aware sortable feed controls are not deployed');
   assert.ok(html.includes('walletConnectBtn') && html.includes('executeSwapBtn') && html.includes('tradeRoute') && app.includes('api/trade-local') && app.includes('swap/v2/order') && app.includes('swap/v2/execute') && app.includes('api/trade-local') && app.includes('assertWalletSigner'), 'Pump.fun curve and Jupiter manual Phantom swap paths are deployed');
   for (const feature of ['wss://pumpportal.fun/api/data','new_pools?include=base_token,quote_token,dex','pollDexProfilesFallback','dexRetryAt','/networks/solana/new_pools','token-pairs/v1/solana/','getTokenLargestAccounts','ohlcv/minute','4%+ account concentration detected','async function loadChart']) {
-    assert.ok(app.includes(feature), 'Deployed v21 application is missing: ' + feature);
+    assert.ok(app.includes(feature), 'Deployed v26 application is missing: ' + feature);
   }
   return { status: response.status, htmlBytes: html.length, cssBytes: style.length, appBytes: app.length, mobileLayout: true, liveDiscovery: true, chartModule: true, concentrationCheck: true };
 });
