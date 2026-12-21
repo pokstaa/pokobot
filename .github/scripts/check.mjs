@@ -203,7 +203,7 @@ for(const walletFeature of ['https://api.jup.ag/swap/v2/','pokoSwapFetch(\'order
 assert.ok(appScript.includes("const box=document.querySelector('.tablewrap')"), 'Auto-scroll must target the New Pairs feed only');
 assert.ok(html.includes('id="dockPairs"') && html.includes('id="dockTools"') && html.includes('id="dockAppearance"'), 'Fixed bottom app navigation is required');
 assert.ok(html.includes("overflow:hidden!important"), 'The app shell must not scroll as a document');
-assert.ok(html.includes('POKO / SOL SCOUT') && html.includes('art-moon') && html.includes('POKO<br>SOL SCOUT'), 'Poko / SOL SCOUT brand must be used consistently');
+assert.ok(html.includes('POKO / SOL SCOUT') && html.includes('art-moon') && html.includes('POKO<br>BOT'), 'Poko / SOL SCOUT brand must be used consistently');
 assert.ok(html.includes('.hero{display:grid!important;}'), 'The hero must not be hidden by an older app-shell override');
 assert.ok(html.includes('.wrap{display:flex!important;flex-direction:column') && html.includes('.layout{display:flex!important;flex:1 1 auto'), 'The app shell must allocate a real scrollable feed area without an empty desktop column');
 assert.ok(html.includes('.layout>section>.panel:first-child>.tablewrap{flex:1 1 0!important;height:auto!important;min-height:120px!important}'), 'The New Pairs table must retain a usable minimum viewport');
