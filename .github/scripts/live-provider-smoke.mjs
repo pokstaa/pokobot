@@ -99,7 +99,7 @@ await check('PublicNode free HTTP + WebSocket RPC', async () => {
 await check('POKOBOT v42 terminal, independent coin monitor and modular assets', async () => {
   const { response, body: html } = await waitForText(BASE, body =>
     body.includes('Coins') && body.includes('QUICK TRADE') &&
-    body.includes('styles.css?v=39') && body.includes('app.js?v=49') && body.includes('sol-scout-core.js?v=2') && body.includes('sol-scout-forensics.js?v=2') && body.includes('pokobot-coin-monitor.js?v=1') && body.includes('pokobot-wallet-forensics.js?v=1') &&
+    body.includes('styles.css?v=39') && body.includes('app.js?v=49') && body.includes('sol-scout-core.js?v=2') && body.includes('sol-scout-forensics.js?v=2') && body.includes('pokobot-coin-monitor.js?v=1') && body.includes('pokobot-wallet-forensics.js?v=2') &&
     body.includes('pokobot-free-trades.js?v=41') && body.includes('pokobot-ecosystem.js?v=38'),
     'current POKOBOT HTML and versioned assets');
   assert.equal(response.status, 200, 'Pages must return HTTP 200');
@@ -113,7 +113,7 @@ await check('POKOBOT v42 terminal, independent coin monitor and modular assets',
     waitForText(BASE + 'pokobot-free-trades.js?v=41', body => body.includes('logsSubscribe') && body.includes('getSignaturesForAddress') && body.includes('isSwapInstruction'), 'free trade stream asset'),
     waitForText(BASE + 'pokobot-coin-monitor.js?v=1', body => body.includes('const MAX_COINS=8') && body.includes('logsSubscribe') && body.includes('monitoredMints'), 'independent coin monitor asset'),
     waitForText(BASE + 'pokobot-ecosystem.js?v=38', body => body.includes('logsSubscribe') && body.includes('getTokenSupply') && body.includes('FfYek5vEz23cMkWsdJwG2oa6EphsvXSHrGpdALN4g6W1'), 'cross-launchpad discovery asset'),
-    waitForText(BASE + 'pokobot-wallet-forensics.js?v=1', body => body.includes('getTokenAccountsByOwner') && body.includes('maxSupportedTransactionVersion:1'), 'personal wallet forensics asset')
+    waitForText(BASE + 'pokobot-wallet-forensics.js?v=2', body => body.includes('getTokenAccountsByOwner') && body.includes('maxSupportedTransactionVersion:1') && body.includes('latest 100 signatures') && body.includes('classifyTransaction'), 'personal wallet forensics asset')
   ]);
   const coreResponse = coreReady.response, forensicResponse = forensicReady.response, freeStreamResponse = freeReady.response, monitorResponse = monitorReady.response, ecosystemResponse = ecosystemReady.response, walletResponse = walletReady.response;
   assert.equal(styleResponse.status, 200, 'v37 stylesheet must return HTTP 200');
