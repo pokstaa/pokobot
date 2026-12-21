@@ -414,7 +414,7 @@ export default {
     let payload;try{payload=await request.json()}catch{return json({error:"Valid JSON request body required"},400,cors)}
     const mint=String(payload?.mint||"").trim();
     if(!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(mint))return json({error:"A valid Solana mint is required"},400,cors);
-    const now=Date.now();
+    const now=Date.now(),num=v=>v==null||v===""||!Number.isFinite(Number(v))?null:Number(v);
     // Serve cached evidence before rate accounting: cache hits consume no model inference budget.
     const cached=coinBriefCache.get(mint);if(cached&&now-cached.time<180000)return json({...cached.body,cached:true},200,{...cors,"Cache-Control":"private, max-age=30"});
     const ip=request.headers.get("CF-Connecting-IP")||"unknown",window=(aiRateWindows.get(ip)||[]).filter(t=>now-t<60000);
