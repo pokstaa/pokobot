@@ -4,7 +4,7 @@ assert.ok(html.includes('SOL SCOUT ELITE')&&html.includes('tokenList')&&html.inc
 for(const id of ['wallet-cluster','creator-research','exit-reality','rugcheck-panel','narrativePulse'])assert.ok(html.includes(id),'Missing intelligence desk panel: '+id);
 assert.ok(html.includes('styles.css?v=3')&&html.includes('app.js?v=3'),'v3 modular assets linked');
 new vm.Script(app,{filename:'app.js'});new vm.Script(sw,{filename:'sw.js'});
-for(const feature of ['subscribeNewToken','subscribeMigration','subscribeTokenTrade','subscribeAccountTrade','new_pools','token-pairs/v1/solana','getTokenLargestAccounts','getTokenSupply','ohlcv/minute','4% THRESHOLD','runCallouts','scanFundingLinks','runExitCheck','runScenario','scanXIntel','runRugToken','renderNarrativePulse'])assert.ok(app.includes(feature)||html.includes(feature),'Missing capability: '+feature);
+for(const feature of ['subscribeNewToken','subscribeMigration','subscribeTokenTrade','subscribeAccountTrade','unsubscribeTokenTrade','new_pools','token-pairs/v1/solana','getTokenLargestAccounts','getTokenAccountsByOwner','getTokenSupply','ohlcv/minute','4% THRESHOLD','runCallouts','scanFundingLinks','runExitCheck','runScenario','scanXIntel','runRugToken','renderNarrativePulse'])assert.ok(app.includes(feature)||html.includes(feature),'Missing capability: '+feature);
 assert.ok(css.includes('@media(max-width:520px)')&&css.includes('.mobile-nav')&&css.includes('.tool-grid'),'Responsive mobile intelligence desk required');
 assert.match(sw,/sol-scout-elite-v3/,'Service worker cache version bumped');
 console.log('SOL SCOUT ELITE v3 syntax, structure, mobile and safety checks passed.');

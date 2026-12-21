@@ -65,7 +65,8 @@ await check('GitHub Pages v2 deployment and modular assets', async () => {
   assert.equal(appResponse.status, 200, 'v2 application script must return HTTP 200');
   const [style, app] = await Promise.all([styleResponse.text(), appResponse.text()]);
   assert.ok(style.includes('@media(max-width:520px)') && style.includes('.mobile-nav'), 'Responsive mobile layout is missing');
-  for (const feature of ['wss://pumpportal.fun/api/data','/networks/solana/new_pools','token-pairs/v1/solana/','getTokenLargestAccounts','ohlcv/minute','4% concentration threshold crossed','async function loadChart']) {
+  assert.ok(html.includes('wallet-cluster') && html.includes('creator-research') && html.includes('exit-reality') && html.includes('rugcheck-panel'), 'Full v3 intelligence desk is deployed');
+  for (const feature of ['wss://pumpportal.fun/api/data','/networks/solana/new_pools','token-pairs/v1/solana/','getTokenLargestAccounts','ohlcv/minute','4%+ account concentration detected','async function loadChart']) {
     assert.ok(app.includes(feature), 'Deployed v2 application is missing: ' + feature);
   }
   return { status: response.status, htmlBytes: html.length, cssBytes: style.length, appBytes: app.length, mobileLayout: true, liveDiscovery: true, chartModule: true, concentrationCheck: true };
