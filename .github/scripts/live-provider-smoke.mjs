@@ -85,6 +85,15 @@ await check('DexScreener live Solana token profiles', async () => {
   return { profiles: body.length, solanaProfiles: solana.length, exampleMint: solana[0].tokenAddress };
 });
 
+await check('DexScreener batch token enrichment (up to 30 mints)', async () => {
+  const mints = [WSOL, 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v'];
+  const body = await json('https://api.dexscreener.com/tokens/v1/solana/' + mints.join(','));
+  assert.ok(Array.isArray(body), 'Batch token endpoint must return a pair array');
+  const found = body.filter(pair => mints.includes(pair.baseToken?.address) || mints.includes(pair.quoteToken?.address));
+  assert.ok(found.length > 0, 'Batch endpoint returned no matching Solana token pairs');
+  assert.ok(found.some(pair => pair.priceUsd != null || pair.liquidity?.usd != null), 'Batch response lacks usable market statistics');
+  return { requestedMints: mints.length, returnedPairs: body.length, matchingPairs: found.length };
+});
 await check('DexScreener live pair enrichment', async () => {
   const body = await json('https://api.dexscreener.com/token-pairs/v1/solana/' + WSOL);
   assert.ok(Array.isArray(body) && body.length > 0, 'No indexed SOL/WSOL pairs returned');
