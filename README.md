@@ -7,9 +7,11 @@ Open the GitHub Pages URL after Pages is enabled with **GitHub Actions** as the 
 
 ## Included
 - Live PumpPortal `subscribeNewToken` and `subscribeMigration` streams for Pump.fun launches/migrations.
-- GeckoTerminal Solana `new_pools` polling (about every 25 seconds, with a manual refresh) to discover indexed pools across supported Solana DEXs, with base-token metadata, pool address, liquidity, FDV/market cap and volume where provided.
+- GeckoTerminal Solana `new_pools` polling (about every 12 seconds, with a manual refresh) to discover indexed pools across supported Solana DEXs, with base-token metadata, pool address, liquidity, FDV/market cap and volume where provided.
 - On-demand RugCheck summary report for a token mint; third-party risk signals can be incomplete.
 - DexScreener token-pair enrichment for observed mints: market cap/FDV, liquidity, volume, transactions and pool link.
+
+- Launch-image recovery: metadata fetch failures retry up to three times; token images accept common metadata image fields and GeckoTerminal/DexScreener image fallbacks. Broken remote image URLs fall back to a ticker initial instead of leaving a broken-image icon. New launches and selected tokens receive priority enrichment; only the first six visible token avatars load eagerly to reduce mobile network contention.
 - Session launch radar, migration view, watchlist, CSV export and local browser persistence.
 - Volume & fee lens: tracked 1h volume plus modelled Pump.fun pool-fee estimates split into creator, protocol and LP shares where the venue and fee tier can be identified.
 - Flow heuristics for high turnover against liquidity, repeat-trade patterns, buy/sell imbalance and low reported buyer/seller counts where provider data includes them.
