@@ -8,7 +8,7 @@ A mobile-first Solana research terminal. The token dossier is the command centre
 - DexScreener: pair enrichment, price, liquidity, FDV, volume and transaction counts.
 - Solana JSON-RPC: mint authority, freeze authority, supply and up to 20 largest token accounts. 4%+ token-account concentration is highlighted. These are token accounts, not beneficial-owner identities.
 - RugCheck: optional on-demand report; browser CORS or provider rate limits may prevent a response.
-- Optional private Cloudflare Worker: X Recent Search and official Pump.fun callout intelligence. X_BEARER_TOKEN, OPENAI_API_KEY and PUMP_API_KEY must remain Worker secrets. Without a configured Worker, automated X/callout data is unavailable; manual research links remain available.
+- Optional private Cloudflare Worker: X search (full archive where plan access permits, otherwise recent seven days) and official Pump.fun callout intelligence. X_BEARER_TOKEN, OPENAI_API_KEY and PUMP_API_KEY must remain Worker secrets. Without a configured Worker, automated X/callout data is unavailable; manual research links remain available.
 
 ## Intelligence methodology
 - Narrative tags use keywords in token name, symbol and observed metadata. Session acceleration counts launches observed in this browser over rolling five-minute windows; it is not a market-wide social-attention measure.
@@ -20,7 +20,7 @@ A mobile-first Solana research terminal. The token dossier is the command centre
 - Unknown or unavailable data is never treated as a pass. Volume can include bots, wash trading or self-trading.
 
 ## Privacy and safety
-Tracked wallet addresses and manual labels are stored in this browser's local storage. The optional PumpPortal key is held in session storage and sent only to PumpPortal's WebSocket endpoint. Never enter a seed phrase or private key. No automatic buying or selling is exposed by this release.
+Tracked wallet addresses and manual labels are stored in this browser's local storage. The optional PumpPortal key is held in session storage and sent only to PumpPortal's WebSocket endpoint. Never enter a seed phrase or private key. Manual swaps are available through Phantom and Jupiter Swap API v2. Each swap requires a fresh Jupiter order, an explicit in-app confirmation and Phantom signing. The site never receives a seed phrase or private key. The Jupiter API key is held in session storage. Do not trade unless you understand the transaction, price impact, fees and slippage.
 
 ## Run and test
 Serve this directory over HTTP(S), not file://. Run `node .github/scripts/check.mjs`, `npm run test:worker`, and `npm run test:browser`.
