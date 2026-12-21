@@ -2,6 +2,46 @@
 
 POKOBOT is a mobile-first Solana market-intelligence terminal. The token dossier is the command centre; global tools support wallet monitoring, narrative analysis and risk research.
 
+## Release 1.4.0 — consolidated wallet intelligence overhaul
+
+### Transaction evidence ledger
+- Expanded connected-wallet history from 100 to up to 150 recent confirmed signatures, paginated in bounded pages.
+- Added small JSON-RPC batches for transaction retrieval where public RPC supports batch requests. The scanner falls back to individual requests when batching is unavailable and rotates between configured public endpoints on transport failures.
+- The ledger now retains every successfully parsed transaction in the returned sample, including transactions with no token-balance delta. This avoids silently dropping SOL-only activity and instruction-only evidence.
+- Added instruction-level evidence extraction for parsed transfer, mint, burn, liquidity/deposit/withdraw and DEX swap/buy/sell activity.
+- Added explicit unresolved classes for SOL transfers, fees, rent and token movements when the transaction does not support a reliable interpretation.
+- Added an earliest-returned-sample direct SOL sender lead, with a Solscan link. It is not described as the wallet's definitive creator or original funder.
+- Added local before/after snapshot comparison for SOL and token balance changes. This is a balance delta, not cost basis or realised PnL.
+
+### Persistent wallet profiles and cohort intelligence
+- Added a separate first-party wallet intelligence engine that stores observed trade events locally for up to 14 days, capped at 3,500 events.
+- Added deduplicated wallet profiles with observed buys/sells, distinct token participation, SOL flow totals, last-seen time and sample-size confidence.
+- Added cross-launch overlap: wallets observed buying this token and other tokens during the current 10-minute observation window.
+- Added repeated co-buy evidence for wallet pairs observed buying two or more launches within two-minute windows.
+- Added observed buy-flow share and narrative crossover signals where token narrative metadata is available.
+- Added these tools directly inside the existing token buyer tab. The Pump.fun-style coin page, black compact visual language, chart position and tab structure remain intact.
+- Profile labels describe observed behaviour only. They are not profitability ratings, identity assertions, insider labels or proof of common control.
+
+### Chart and token-page polish
+- Corrected the chart unit label to SOL per token, matching the native on-chain candle engine's actual price basis.
+- Added compact zoom-in, zoom-out, fit and reset controls to the existing chart toolbar.
+- Kept the first-party canvas renderer, confirmed swap-derived candles, volume bars, timeframe aggregation, pointer pan, crosshair and browser-local candle history.
+- No synthetic candles, guessed USD conversion, paid OHLC endpoint or external chart-renderer dependency was added.
+
+### Reliability, privacy and limitations
+- All wallet scanning remains read-only and uses public Solana RPC. No signing permission, private key or seed phrase is requested or stored.
+- Wallet profile and scan snapshots are browser-local. They do not sync across devices and are not a server-side global reputation graph.
+- Public RPC endpoints are shared and rate-limited. Batching is best-effort; the scanner reports partial samples rather than concealing failures.
+- Recent signatures are not archival transaction history. Direct-funder evidence is limited to the earliest transaction returned in this sample.
+- A transaction classification is an evidence label, not perfect semantic decoding. Routed swaps, Token-2022 behaviour, account rent, transfers, and liquidity instructions can still require manual inspection.
+- No realised/unrealised PnL or wallet win rate is claimed because a defensible calculation requires complete swap decoding, historical price/cost-basis reconstruction and treatment of transfers, fees, LP activity and token migrations.
+- X post ingestion and official Pump.fun callout counts still require authorised provider credentials; no access controls or provider limits are bypassed.
+
+### Verification
+- Added deterministic tests for transaction ownership deltas, failed transactions, transfer/funder evidence, swap candidates, unresolved SOL movements and snapshot comparisons.
+- Added deterministic tests for persistent wallet event deduplication, profile sampling, cross-launch overlap and repeated co-buy evidence.
+- Added static and browser checks for the new token-tab panel, updated chart unit and cached assets.
+
 ## Live sources
 - PumpPortal WebSocket: free Pump.fun new-token and migration events.
 - Cross-launchpad discovery: a second free shared-public-RPC WebSocket watches Raydium LaunchLab, Meteora DBC, Boop.fun and Moonit. It only accepts allowlisted launch/graduation instructions (LaunchLab `initialize_v2` / `initialize_with_token_2022`, Meteora DBC pool initialisation and migration methods, Boop `graduate`, Moonit `migrateFunds`). LetsBonk is identified through its LaunchLab platform-config account. Candidate mints are inferred from confirmed per-token-account balance deltas and checked with `getTokenSupply`; they are not decoded from a complete provider IDL, so the feed remains best-effort and may miss or misidentify edge cases. Migration events are placed in the migrated lane. GeckoTerminal supplies indexed pool and token market data where available.

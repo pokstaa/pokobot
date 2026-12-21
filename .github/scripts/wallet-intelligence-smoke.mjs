@@ -1,0 +1,8 @@
+import {readFileSync} from 'node:fs';import vm from 'node:vm';import assert from 'node:assert/strict';
+const source=readFileSync('pokobot-wallet-intelligence.js','utf8'),store={value:null,getItem(){return this.value},setItem(k,v){this.value=v}},window={},document={getElementById(){return null}},context={window,document,localStorage:store,Date,Map,Set,Number,String,Math,JSON,Array};vm.runInNewContext(source,context);
+const api=window.POKOBOT_WALLET_INTEL,now=Date.now();assert.ok(api);const event=(wallet,mint,type,time,signature)=>({wallet,mint,type,time,solAmount:.1,tokenAmount:100,signature});
+for(const x of [event('WalletA','Mint1','buy',now-60000,'a1'),event('WalletB','Mint1','buy',now-50000,'b1'),event('WalletA','Mint2','buy',now-30000,'a2'),event('WalletB','Mint2','buy',now-20000,'b2'),event('WalletA','Mint3','sell',now-10000,'a3')])assert.equal(api.observe(x),true);
+assert.equal(api.observe(event('WalletA','Mint1','buy',now-60000,'a1')),false,'signature duplicates are ignored');
+const p=api.profile('WalletA',now);assert.equal(p.observations,3);assert.equal(p.distinctTokens,3);assert.equal(p.label,'EARLY OBSERVATION');
+const a=api.analyse('Mint1',{tokens:new Map([['Mint1',{theme:{name:'AI'}}],['Mint2',{theme:{name:'AI'}}]])},now);assert.equal(a.uniqueBuyers,2);assert.equal(a.crossLaunchWallets,2);assert.equal(a.pairs.length,1);assert.equal(a.pairs[0].tokens.length,2);assert.ok(a.caveat.includes('not proof'));assert.ok(store.value.includes('WalletA'));assert.equal(api.status.storage,'browser-local');
+console.log('Wallet intelligence tests passed: local persistence, deduplication, profile sampling, cross-launch overlap and repeated co-buy evidence.');

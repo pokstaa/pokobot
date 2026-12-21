@@ -18,6 +18,8 @@ jobs:
         run: node .github/scripts/check.mjs
       - name: Test personal wallet forensic accounting parser
         run: npm run test:wallet
+      - name: Test persistent wallet profiles and cross-launch clustering
+        run: npm run test:wallet-intel
       - name: Test native on-chain chart engine
         run: npm run test:chart
       - name: Syntax-check real-provider verification
