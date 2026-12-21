@@ -384,3 +384,6 @@ body{background:#080909}
 .statusbar-right{margin-left:auto;color:#b0bbb4}
 @media(max-width:1050px){.reference-nav{gap:12px}.reference-nav a{font-size:10px}}
 @media(max-width:760px){.reference-nav{display:none}.reference-statusbar{height:27px;padding:0 10px;gap:12px;font-size:8px}.statusbar-right{display:none}.terminal-body{padding-bottom:76px}}
+
+/* Keep the complete quick-trade panel accessible after the board on phones. */
+@media(max-width:680px){.trade-sidebar{display:block!important;position:relative;width:100%;max-width:none;margin:14px 0 0;padding:0}.trade-card{margin-bottom:10px}.terminal-body{padding-bottom:76px}}
