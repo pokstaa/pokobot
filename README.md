@@ -262,3 +262,12 @@ These changes reduce browser CPU/DOM work and unnecessary concurrent metadata re
 
 - Added a tenth data-quality sentinel to audit freshness, invalid values and metric completeness across the shared snapshot.
 - Market and risk replica outputs are separately visible in the workspace; all ten specialist roles are shown in the dashboard.
+
+## Browser worker architecture and live chart intelligence
+
+- The main specialist dashboard runs ten dedicated browser Web Workers: market, wallet, narrative, risk, crypto, chart, new-pair, market replica, risk replica and data-quality sentinel.
+- The ten agents receive one compact in-memory snapshot from the existing app state and analyse it in parallel every 15 seconds while the tab is visible. They pause while the tab is hidden.
+- The dashboard workers make no HTTP requests, no Cloudflare calls, no AI calls and no additional market-feed subscriptions. Their inputs are the existing PumpPortal discovery state, the existing selected-token confirmed public-RPC trade stream, and local chart history.
+- Each token chart now publishes confirmed-swap OHLCV and buy/sell counts to a local chart analyst. It derives trend, momentum, return volatility, drawdown, observed buy flow and relative volume. It displays waiting/unknown when there is not enough observed data; it never fabricates prices or candles.
+- Browser Web Workers use the user's device CPU and memory. This reduces server/API usage but does not guarantee a 100× speedup; actual latency depends on device, browser and available live data.
+- The five-minute Cloudflare scheduled trigger for the optional server paper trader has been removed to avoid idle background invocations. Optional paper-trading endpoints remain separate from the core intelligence dashboard.
