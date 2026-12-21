@@ -55,6 +55,7 @@ try {
   await page.waitForSelector('h1');
   assert.equal(await page.locator('.brand-product h1').innerText(),'SOL SCOUT');
   assert.ok(await page.locator('.brand-owner').innerText()==='POKO','Header brand should read POKO / SOL SCOUT');
+  assert.ok(await page.locator('.hero').isVisible(),'Hero should be visible, not hidden by a legacy CSS override');
   const desktopShell=await page.locator('.layout').evaluate(el=>({width:el.getBoundingClientRect().width,section:el.querySelector(':scope > section')?.getBoundingClientRect().width,table:el.querySelector('.tablewrap')?.getBoundingClientRect().height}));
   assert.ok(desktopShell.width-desktopShell.section<4,'Desktop feed must use the full layout width: '+JSON.stringify(desktopShell));
   assert.ok(desktopShell.table>120,'Desktop feed must have a visible table viewport: '+JSON.stringify(desktopShell));
