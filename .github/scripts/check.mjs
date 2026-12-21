@@ -20,7 +20,7 @@ assert.ok(html.includes("new URL('/api/x-intel',intelBase)") && html.includes('r
 assert.ok(xWorker.includes('riskLevel') && xWorker.includes('riskReason'), 'X Intel must return a separate risk assessment');
 assert.ok(xWorker.includes('search/all') && xWorker.includes('last 7 days (full archive access unavailable)'), 'X Intel must prefer full archive search and label recent-only fallback');
 assert.ok(xWorker.includes('announcementPostId'), 'X Intel must identify the original announcement when evidence supports it');
-assert.ok(sw.includes('sol-scout-elite-v53'), 'Service worker cache version must be refreshed with app changes');
+assert.ok(sw.includes('sol-scout-elite-v54'), 'Service worker cache version must be refreshed with app changes');
 assert.ok(sw.includes('self.skipWaiting()'), 'Updated service worker should activate without waiting for all tabs to close');
 assert.ok(/caches\.delete\(/.test(sw), 'Old service worker caches should be cleaned up');
 for (const feature of [
@@ -88,6 +88,10 @@ for (const feature of [
   'id="refreshPairs"',
   'setInterval(()=>pollSolanaPools(false),12000)',
   'async function pollSolanaPools(force=false)',
+  'async function pollDexProfilePairs(force=false)',
+  'api.dexscreener.com/token-profiles/latest/v1',
+  'api.dexscreener.com/token-pairs/v1/solana/',
+  'DexScreener backup added',
   'Buyer & ownership tracker',
   'function renderBuyerTracker(mint)',
   'async function refreshHolderOwners(mint,force=false)',
