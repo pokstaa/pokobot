@@ -47,6 +47,7 @@
     if(fingerprints.get(t.mint)!==signature){fingerprints.set(t.mint,signature);await core.putEntity('forensic',t.mint,result,[{source:'POKOBOT first-party observed data',verified:false}]);}
     if(Date.now()-(snapshotAt.get(t.mint)||0)>=60000){snapshotAt.set(t.mint,Date.now());await core.snapshot('forensic:'+t.mint,result,[{source:'POKOBOT first-party observed data',verified:false}]);}
     for(const alert of result.alerts){const key=t.mint+':'+alert.code,last=emitted.get(key)||0;if(Date.now()-last>120000){emitted.set(key,Date.now());core.emit('forensic:alert',{mint:t.mint,...alert,coverage:result.coverage})}}
+    if(st.selected===t.mint)render(t,st);
     return result;
    }));
    return {tokens:results.length,alerts:results.reduce((sum,x)=>sum+x.alerts.length,0)};
