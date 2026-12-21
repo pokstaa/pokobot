@@ -141,7 +141,6 @@ try {
   await page.locator('#runXIntel').click();
   await page.waitForFunction(()=>document.querySelector('#xIntelStatus')?.innerText.includes('Deep research complete'));
   assert.ok((await page.locator('#xIntelResult').innerText()).includes('DEEP RESEARCH · ATTENTION'),'X research should render its evidence-led attention and risk brief');
-  await page.locator('#dockTools').click();
   await page.locator('#exitMint').fill('So11111111111111111111111111111111111111112');
   await page.locator('#exitSize').fill('20');
   await page.locator('#runExitCheck').click();
