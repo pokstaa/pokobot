@@ -1,0 +1,63 @@
+name: Deploy POKOBOT Intelligence Worker
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pokobot-intelligence-worker-deploy
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Validate and enable the real D1 binding
+        env:
+          HISTORY_DATABASE_ID: ${{ vars.HISTORY_DATABASE_ID }}
+        run: |
+          python - <<'PY'
+          import os
+          import re
+          from pathlib import Path
+
+          database_id = os.environ.get("HISTORY_DATABASE_ID", "").strip()
+          if not re.fullmatch(r"[0-9a-fA-F-]{36}", database_id):
+              raise SystemExit("Set the repository variable HISTORY_DATABASE_ID to the D1 database UUID.")
+          path = Path("workers/x-intel/wrangler.toml")
+          config = path.read_text()
+          replacements = {
+              "# [[d1_databases]]": "[[d1_databases]]",
+              '# binding = "DB"': 'binding = "DB"',
+              '# database_name = "pokobot-history"': 'database_name = "pokobot-history"',
+              '# database_id = "PASTE_REAL_DATABASE_ID_HERE"': f'database_id = "{database_id}"',
+              '# migrations_dir = "migrations"': 'migrations_dir = "migrations"',
+          }
+          for old, new in replacements.items():
+              if old not in config:
+                  raise SystemExit("Expected D1 binding template is missing from wrangler.toml: " + old)
+              config = config.replace(old, new, 1)
+          path.write_text(config)
+          print("Validated D1 database binding configuration.")
+          PY
+      - name: Apply D1 migrations
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "4"
+          workingDirectory: workers/x-intel
+          command: d1 migrations apply pokobot-history --remote
+      - name: Deploy Worker and configure its private import secret
+        uses: cloudflare/wrangler-action@v4
+        env:
+          HISTORY_IMPORT_TOKEN: ${{ secrets.HISTORY_IMPORT_TOKEN }}
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "4"
+          workingDirectory: workers/x-intel
+          command: deploy
+          secrets: |
+            HISTORY_IMPORT_TOKEN
