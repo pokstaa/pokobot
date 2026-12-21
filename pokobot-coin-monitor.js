@@ -64,7 +64,8 @@
   t.pool=pool||t.pool||null;
   const next=new Set(addresses);
   for(const old of [...t.addresses])if(!next.has(old)){for(const [id,ref] of subToTrack)if(ref.mint===mint&&ref.address===old){send('logsUnsubscribe',[id]);subToTrack.delete(id)}t.addresses.delete(old);t.subscribed.delete(old)}
-  for(const address of next)if(!t.addresses.has(address)){t.addresses.add(address);if(socket?.readyState===1)subscribe(t,address)}
+  const added=[];for(const address of next)if(!t.addresses.has(address)){t.addresses.add(address);added.push(address);if(socket?.readyState===1)subscribe(t,address)}
+  if(added.length&&(t.backfillComplete||t.backfillQueued)){t.backfillComplete=false;for(const address of added)backfillJobs.push({mint,address});runBackfills()}
   return t;
  }
  function subscribe(t,address){
