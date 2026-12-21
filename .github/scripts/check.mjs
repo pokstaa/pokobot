@@ -20,7 +20,7 @@ assert.ok(html.includes("new URL('/api/x-intel',intelBase)") && html.includes('r
 assert.ok(xWorker.includes('riskLevel') && xWorker.includes('riskReason'), 'X Intel must return a separate risk assessment');
 assert.ok(xWorker.includes('search/all') && xWorker.includes('last 7 days (full archive access unavailable)'), 'X Intel must prefer full archive search and label recent-only fallback');
 assert.ok(xWorker.includes('announcementPostId'), 'X Intel must identify the original announcement when evidence supports it');
-assert.ok(sw.includes('sol-scout-elite-v57'), 'Service worker cache version must be refreshed with app changes');
+assert.ok(sw.includes('sol-scout-elite-v58'), 'Service worker cache version must be refreshed with app changes');
 assert.ok(sw.includes('self.skipWaiting()'), 'Updated service worker should activate without waiting for all tabs to close');
 assert.ok(/caches\.delete\(/.test(sw), 'Old service worker caches should be cleaned up');
 for (const feature of [
@@ -199,5 +199,8 @@ assert.ok(html.includes("overflow:hidden!important"), 'The app shell must not sc
 assert.ok(html.includes('SOL SCOUT anime-inspired intelligence interface') && html.includes('SHADOW') && html.includes('art-moon'), 'Patch 1 anime-inspired abstract hero artwork must be present');
 assert.ok(html.includes('LIVE MARKET CHART') && html.includes('async function loadTokenChart'), 'Patch 1 must retain the live token chart');
 assert.ok(html.includes('data-feed-filter="fresh"') && html.includes('data-feed-filter="liquid"'), 'Patch 1 feed filters must remain available');
-assert.ok(html.includes('12 SEC POLL') && html.includes('60 SEC POLL') && html.includes('subscribeNewToken'), 'Live PumpPortal, GeckoTerminal and DexScreener update paths must remain present');
+assert.ok(html.includes('12s POLL · CHECKING') && html.includes('60s POLL · CHECKING') && html.includes('subscribeNewToken'), 'Live discovery source indicators and feed paths must remain present');
+assert.ok(html.includes('heroIntelState') && html.includes('heroPumpState') && html.includes('heroGeckoState') && html.includes('heroDexState'), 'Hero must report actual feed health rather than static live claims');
+assert.ok(html.includes("setHeroSource('pump','EVENT RECEIVED','event')") && html.includes("setHeroSource('gecko','UNAVAILABLE','error')") && html.includes("setHeroSource('dex','UNAVAILABLE','error')"), 'Feed health must reflect actual provider events and failures');
+assert.ok(html.includes("$('liveDot').classList.remove('on');setHeroSource('pump','OPEN · WAITING','waiting')"), 'PumpPortal socket open must not imply event delivery');
 console.log('SOL SCOUT ELITE Patch 1 checks passed: JavaScript, anime-inspired hero, live discovery, chart, mobile feed and safety hooks.');
