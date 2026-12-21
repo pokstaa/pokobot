@@ -88,7 +88,7 @@ try {
   await page.waitForFunction(()=>document.querySelector('#quickBuyStatus')?.innerText.includes('SWAP CONFIRMED'));
   await page.locator('#dockPairs').click();
   await page.waitForFunction(()=>document.querySelector('#tokenRows')?.innerText.includes('SOL SCOUT TEST TOKEN'));
-  await page.waitForFunction(()=>document.querySelector('#tokenRows')?.innerText.includes('$SST') && document.querySelector('#tokenRows')?.innerText.includes('raydium'));
+  await page.waitForFunction(()=>document.querySelector('#tokenRows')?.innerText.includes('$SST') && document.querySelector('#tokenRows')?.innerText.includes('Pump.fun bonding curve'));
   await page.waitForFunction(()=>document.querySelector('#tokenRows img.token-avatar')?.getAttribute('src')==='https://images.test/sol-scout.png');
   assert.ok(await page.locator('#tokenRows .token-avatar').count()>=1,'Launch row should prioritize actual token artwork');
   assert.ok(await page.locator('#tokenRows .x-fast').count()>=1,'Launch rows should expose a one-tap X narrative search');
