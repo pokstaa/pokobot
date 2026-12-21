@@ -117,8 +117,8 @@ async function runDiscoveryCron(env,runType="scheduled"){
  const startedAt=Date.now(),source="DexScreener latest Solana profiles + rotating D1 archive + batched pair enrichment",runSource="DexScreener latest Solana profiles + rotating D1 archive + batched pair enrichment ["+runType+"]";let dataSource=source;
  const num=v=>v==null||v===""||!Number.isFinite(Number(v))?null:Number(v);
  try{
-  const recentRun=await env.DB.prepare("SELECT started_at FROM server_discovery_runs WHERE source=? ORDER BY id DESC LIMIT 1").bind(runSource).first();
-  if(recentRun&&startedAt-Number(recentRun.started_at)<60000)return{status:"SKIPPED_DUPLICATE",source:runSource,reason:"A discovery run of this type already started within the last 60 seconds; provider request coalesced."};
+  const recentRun=await env.DB.prepare("SELECT started_at,source FROM server_discovery_runs ORDER BY id DESC LIMIT 1").first();
+  if(recentRun&&startedAt-Number(recentRun.started_at)<45000)return{status:"SKIPPED_DUPLICATE",source:runSource,reason:"A shared discovery refresh started within the last 45 seconds; scheduled and live-client refreshes are coalesced.",lastSource:recentRun.source};
   const profileByMint=new Map(),fallbackPairs=new Map(),excludedMints=new Set(["So11111111111111111111111111111111111111112","EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v","Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB"]);
   const profileResponse=await fetchRespectingRetryAfter("https://api.dexscreener.com/token-profiles/latest/v1",{headers:{Accept:"application/json"},signal:AbortSignal.timeout(10000)});
   if(profileResponse.status===429){
@@ -234,10 +234,14 @@ export default {
   if (url.pathname === "/api/discovery/latest" && request.method === "GET") {
     if(!env.DB)return json({ok:false,error:"D1 discovery archive unavailable"},503,cors);
     try{
+      const lastRun=await env.DB.prepare("SELECT started_at,status FROM server_discovery_runs ORDER BY id DESC LIMIT 1").first();
+      const refreshAge=lastRun?Date.now()-Number(lastRun.started_at):Infinity;
+      const refreshing=refreshAge>50000;
+      if(refreshing)ctx.waitUntil(runDiscoveryCron(env,"live-client").catch(()=>{}));
       const limit=Math.min(100,Math.max(1,Number(url.searchParams.get("limit"))||50)),since=Date.now()-7*86400000;
       const result=await env.DB.prepare("SELECT t.mint,t.name,t.symbol,t.launchpad,t.first_seen_at,t.last_seen_at,t.sample_count,t.latest_price,t.latest_fdv,t.latest_liquidity,t.latest_volume1h,t.latest_volume24,t.latest_price_change1h,t.latest_buys1h,t.latest_sells1h,s.observed_at AS snapshot_at,s.age_seconds FROM history_tokens t LEFT JOIN history_snapshots s ON s.id=(SELECT id FROM history_snapshots WHERE mint=t.mint ORDER BY observed_at DESC LIMIT 1) WHERE t.last_seen_at>=? ORDER BY t.last_seen_at DESC LIMIT ?").bind(since,limit).all();
       const tokens=(result.results||[]).map(row=>({mint:row.mint,name:row.name||null,symbol:row.symbol||null,launchpad:row.launchpad||null,firstSeenAt:Number(row.first_seen_at)||null,lastSeenAt:Number(row.last_seen_at)||null,sampleCount:Number(row.sample_count)||0,price:row.latest_price==null?null:Number(row.latest_price),fdv:row.latest_fdv==null?null:Number(row.latest_fdv),liquidity:row.latest_liquidity==null?null:Number(row.latest_liquidity),volume1h:row.latest_volume1h==null?null:Number(row.latest_volume1h),volume24:row.latest_volume24==null?null:Number(row.latest_volume24),priceChange1h:row.latest_price_change1h==null?null:Number(row.latest_price_change1h),buys1h:row.latest_buys1h==null?null:Number(row.latest_buys1h),sells1h:row.latest_sells1h==null?null:Number(row.latest_sells1h),pairCreatedAt:row.age_seconds==null||row.snapshot_at==null?null:Number(row.snapshot_at)-Number(row.age_seconds)*1000}));
-      return json({ok:true,source:"Cloudflare D1 scheduled discovery archive",window:"rolling-7d",count:tokens.length,tokens},200,{...cors,"Cache-Control":"public, max-age=30"});
+      return json({ok:true,source:"Cloudflare D1 live discovery archive",window:"rolling-7d",count:tokens.length,tokens,refreshing,lastRunAt:lastRun?.started_at||null,lastRunStatus:lastRun?.status||"WAITING"},200,{...cors,"Cache-Control":"no-store"});
     }catch(error){return json({ok:false,error:"Discovery archive query failed: "+String(error?.message||error).slice(0,140)},503,cors)}
   }
   if (url.pathname === "/api/admin/discovery/tick" && request.method === "POST") {if(!env.HISTORY_IMPORT_TOKEN||request.headers.get("Authorization")!=="Bearer "+env.HISTORY_IMPORT_TOKEN)return json({ok:false,error:"Valid private discovery credential required"},401,cors);const discovery=await runDiscoveryCron(env,"operator");return json({ok:discovery.status==="SUCCESS",discovery},discovery.status==="SUCCESS"?200:502,{...cors,"Cache-Control":"no-store"})}
