@@ -143,3 +143,28 @@ The launch list uses the actual token image as its primary visual, sourced from 
 The per-token **X Intel** action calls a private Cloudflare Worker. It searches X API v2 recent posts for the exact mint, project name and ticker, returns real post text, post URLs, timestamps, engagement counts and expanded public author metrics, then optionally sends that evidence to the OpenAI Responses API for a concise narrative/momentum/risk summary. The client caches results for 60 seconds and spaces scans by 2.5 seconds. Recent Search covers only the last seven days; it is not a full historical archive. The model must not treat follower counts or verified badges as proof of authenticity, and the sample is not a buy/sell recommendation.
 
 The Worker source and Wrangler config are in `workers/x-intel`. Deploy it and set `X_BEARER_TOKEN` and `OPENAI_API_KEY` as Cloudflare Worker secrets; optionally set `AI_MODEL`. Then save the Worker HTTPS URL in a token's Live X Intelligence panel. Never paste provider keys into the public app or commit them to GitHub. X developer access and OpenAI API usage can incur charges.
+
+## Secure Pump.fun callout intelligence
+
+The token command centre can query Pump.fun's official read-only callout API through the Cloudflare Worker. The API key is accepted only as the Worker secret `PUMP_API_KEY`; it is never entered into the browser, committed to Git, or returned to the frontend. The Worker exposes `GET /api/pump-callouts?mint=<SOLANA_MINT>` and proxies `GET https://api.pump.fun/v1/callout/coin/{coin}`. It allows the Vercel production origin and GitHub Pages origin configured in `wrangler.toml`.
+
+### One-time setup
+
+1. Apply for a Pump.fun Developer API key at https://developers.pump.fun/ (Pump.fun currently documents a USD $10/month organisation subscription). Request the `content.read` scope. The API is read-only.
+2. Install Wrangler and authenticate to the Cloudflare account that will host the Worker.
+3. From the repository root, deploy the Worker:
+   ```sh
+   npx wrangler deploy --config workers/x-intel/wrangler.toml
+   ```
+4. Add the key as a Cloudflare secret (the command prompts securely; do not paste it into source code):
+   ```sh
+   npx wrangler secret put PUMP_API_KEY --config workers/x-intel/wrangler.toml
+   ```
+5. Open the Worker URL ending in `.workers.dev`, then in SOL SCOUT ELITE → Source health & diagnostics save that HTTPS Worker URL under **Pump.fun backend URL**.
+6. Open a token and use **Scan Pump.fun callouts**. If no callouts are returned, that means the API returned no rows for that mint; it does not prove no one has promoted the token.
+
+The Worker health endpoint reports whether the key is configured without revealing it. The browser callout panel labels unknown/null tail and reward data as unknown, and displays reported peak multiple and reward attribution as historical snapshots—not as caller win-rate guarantees. The Worker API key must never be configured as a public frontend variable.
+
+### Worker checks
+
+`npm run test:worker` verifies origin restrictions, mint validation, missing-secret behaviour and server-side bearer authentication using mocked upstream responses. It does not verify a real Pump.fun subscription or a live Cloudflare deployment.
