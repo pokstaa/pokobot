@@ -83,8 +83,13 @@
   const feePayer=(typeof keys[0]==='string'?keys[0]:keys[0]?.pubkey)===best.owner;
   const fee=feePayer?(Number(tx.meta.fee)||0)/1e9:0;
   const solDelta=(postLamports-preLamports)/1e9;
+  const wsolMint='So11111111111111111111111111111111111111112';
+  const wsolDelta=[...post,...pre].filter(row=>row.mint===wsolMint&&row.owner===best.owner).reduce((sum,row)=>sum,0);
+  const wsolPre=pre.filter(row=>row.mint===wsolMint&&row.owner===best.owner).reduce((sum,row)=>sum+uiAmount(row),0);
+  const wsolPost=post.filter(row=>row.mint===wsolMint&&row.owner===best.owner).reduce((sum,row)=>sum+uiAmount(row),0);
+  const wrappedDelta=wsolPost-wsolPre;
   const type=best.delta>0?'buy':'sell';
-  const solAmount=type==='buy'?Math.max(0,-solDelta-fee):Math.max(0,solDelta+fee);
+  const solAmount=type==='buy'?Math.max(0,wrappedDelta<0?-wrappedDelta:-solDelta-fee):Math.max(0,wrappedDelta>0?wrappedDelta:solDelta+fee);
   if(!(solAmount>0))return null;
   return {mint,traderPublicKey:best.owner,tokenAmount:Math.abs(best.delta),solAmount,txType:type,signature,source:'PublicNode confirmed RPC'};
  }
