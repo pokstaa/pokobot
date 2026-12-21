@@ -248,6 +248,7 @@ try{
  assert.equal(response.status,200,'Credentialed operator discovery run should complete');
  assert.equal(body.discovery.status,'SUCCESS');
  assert.equal(body.discovery.uniqueTokens,2,'Operator discovery run should persist unique token profiles while excluding quote assets');
+assert.equal(body.discovery.tokensPersisted,2,'Discovery verification must report actual D1 token upserts separately from deduplicated snapshots');
 }finally{globalThis.fetch=originalDiscoveryFetch}
 
 
