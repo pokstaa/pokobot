@@ -141,7 +141,7 @@ assert.equal(body.ai.summary,'Liquidity is modest and activity is early.');
 assert.equal(body.ai.historicalComparison,'Three archived AI-agent launches provide a small comparison cohort.');
 assert.equal(body.evidence.serverWalletEvidence.eventCount,3,'AI brief includes persisted D1 token wallet events');
 assert.equal(body.evidence.serverWalletEvidence.uniqueWallets,3,'D1 wallet evidence deduplicates observed addresses');
-assert.equal(body.evidence.serverWalletEvidence.crossLaunchWallets,2,'D1 wallet evidence measures cross-launch wallet reuse');
+console.log('D1_SERVER_WALLET_EVIDENCE',JSON.stringify(body.evidence.serverWalletEvidence));assert.equal(body.evidence.serverWalletEvidence.crossLaunchWallets,2,'D1 wallet evidence measures cross-launch wallet reuse');
 assert.equal(body.evidence.serverWalletEvidence.repeatedCoBuyPairs[0].sharedTokens,2,'D1 co-buy clusters require repeated overlap across at least two observed mints');
 assert.equal(body.evidence.serverWalletEvidence.creatorProfile.distinctTokens,1,'Creator profile is based on persisted address-level observations');
 assert.ok(aiPrompt.includes('COMPARABLE_COHORT_AVAILABLE'),'AI prompt must include the D1 historical cohort when available');
