@@ -23,8 +23,8 @@ jobs:
           from pathlib import Path
 
           database_id = os.environ.get("HISTORY_DATABASE_ID", "").strip()
-          if not re.fullmatch(r"[0-9a-fA-F-]{36}", database_id):
-              raise SystemExit("Set the repository variable HISTORY_DATABASE_ID to the D1 database UUID.")
+          if not (re.fullmatch(r"[0-9a-fA-F]{32}", database_id) or re.fullmatch(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}", database_id)):
+              raise SystemExit("HISTORY_DATABASE_ID must be the D1 database ID copied from the pokobot-history database details (32 hex characters or standard UUID). Do not use the Cloudflare Account ID.")
           path = Path("workers/x-intel/wrangler.toml")
           config = path.read_text()
           replacements = {
