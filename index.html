@@ -523,7 +523,7 @@ async function loadTokenChart(mint,timeframe='minute',aggregate=1){
   if(!pair?.pairAddress)throw Error('No indexed pool found yet');
   $('dexLink').href=pair.url||'https://dexscreener.com/solana/'+encodeURIComponent(pair.pairAddress);
   const cacheKey=pair.pairAddress+'|'+timeframe+'|'+aggregate;
-  const url='https://api.geckoterminal.com/api/v2/networks/solana/pools/'+encodeURIComponent(pair.pairAddress)+'/ohlcv/'+timeframe+'?aggregate='+aggregate+'&limit=120&currency=usd&token=base';
+  const url='https://api.geckoterminal.com/api/v2/networks/solana/pools/'+encodeURIComponent(pair.pairAddress)+'/ohlcv/'+timeframe+'?aggregate='+aggregate+'&limit=120&currency=usd&token='+encodeURIComponent(mint);
   let candles;
   try{candles=await fetchGeckoCandles(url,cacheKey)}catch(error){if(requestId!==scoutChartRequest)return;renderDexChartFallback(host,mint,pair,error.message,timeframe,aggregate);status.textContent=(pair.dexId||'DEX')+' · candle feed unavailable';return}
   if(requestId!==scoutChartRequest||state.activeMint!==mint)return;
@@ -537,7 +537,7 @@ async function loadTokenChart(mint,timeframe='minute',aggregate=1){
   if(window.ResizeObserver){scoutChartObserver=new ResizeObserver(entries=>{const w=Math.floor(entries[0]?.contentRect?.width||0);if(w>0&&scoutChart)scoutChart.applyOptions({width:w})});scoutChartObserver.observe(canvas)}
   const updated=new Date().toLocaleTimeString();
   status.textContent=(pair.dexId||'DEX')+' · '+candles.length+' candles · '+updated;
-  host.insertAdjacentHTML('beforeend','<div class="chart-foot"><span>GeckoTerminal public OHLCV · refresh ~60s · '+esc(pair.baseToken?.symbol||state.tokens.get(mint)?.symbol||'token')+'</span><a target="_blank" rel="noopener" href="https://www.tradingview.com/">Charting by TradingView</a><a target="_blank" rel="noopener" href="'+(pair.url||'https://dexscreener.com/solana/'+encodeURIComponent(pair.pairAddress))+'">Open pair ↗</a></div>');
+  host.insertAdjacentHTML('beforeend','<div class="chart-foot"><span>GeckoTerminal public OHLCV · refresh ~60s · '+esc(state.tokens.get(mint)?.symbol||pair.baseToken?.symbol||'token')+'</span><a target="_blank" rel="noopener" href="https://www.tradingview.com/">Charting by TradingView</a><a target="_blank" rel="noopener" href="'+(pair.url||'https://dexscreener.com/solana/'+encodeURIComponent(pair.pairAddress))+'">Open pair ↗</a></div>');
  }catch(error){if(requestId!==scoutChartRequest)return;const pairUrl='https://dexscreener.com/solana/'+encodeURIComponent(mint);host.innerHTML='<div class="chartempty">'+esc(error.message)+' · <a target="_blank" rel="noopener" href="'+pairUrl+'">Open DexScreener ↗</a></div>';status.textContent='No chart data'}
 }
 function renderBuyerTracker(mint){
