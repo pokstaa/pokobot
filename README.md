@@ -167,3 +167,35 @@ An optional importer seeds the archive from the MIT-licensed [Solana Memecoin Da
 
 ### Usage impact
 These changes reduce browser CPU/DOM work and unnecessary concurrent metadata requests. They do not increase provider quotas, bypass rate limits, or guarantee a specific speed multiplier. Market discovery and chain subscriptions remain dependent on public provider latency and availability.
+
+## Release 1.6.0 — POKOBOT autonomous intelligence and $10 paper trader
+
+### Multi-signal strategy engine
+- Adds a local, explainable candidate score using observed USD price freshness, indexed liquidity, 1h volume, buy/sell pressure, 1h price change, pool age, narrative classification and liquidity deterioration.
+- Entry requires a complete evidence set, a fresh price, minimum $15,000 indexed liquidity, $1,000 1h volume, at least ten observed 1h transactions and a score of 70/100 or higher.
+- Unknown or stale inputs block entry; they are not converted into zero-risk values.
+- The strategy is deterministic and explainable, not a claim of predictive certainty or a guarantee of profit. It does not call an LLM on every token.
+
+### Autonomous $10 paper portfolio
+- Starts with $10 virtual capital and runs independent simulated entries/exits while the browser tab is open.
+- Maximum $1.50 per position, three simultaneous positions, and $4.50 maximum gross exposure.
+- 12% hard stop, 22% take-profit, 10% trailing giveback after a 15% gain, 60-minute maximum hold, 30-minute per-mint cooldown and 15% daily drawdown halt.
+- Simulated cost model assumes 0.5% per side, based on PumpPortal Local's published fee; priority fees, price impact and live execution failure are excluded.
+- Shows live paper equity, available cash, realised/unrealised P&L, win rate, positions, decisions and a timestamped trade tape.
+- Pausing stops new entries while open simulated positions continue to be monitored. Reloading starts paused; no background service continues to run after the tab closes.
+
+### Free-tier and performance controls
+- Paper decisions reuse the existing in-memory market feed; the paper engine makes no extra RPC, WebSocket, AI inference, swap quote or paid-provider requests.
+- Wallet cohort graph now examines a bounded recent sample (up to 1,200 events), top 20 active mints and top 30 wallets per mint, with fingerprinted writes. This caps pair generation at 8,700 candidate pairs per cycle instead of unbounded growth with the full observed trade tape.
+- Added browser smoke coverage for evidence-gated entry, independent simulated take-profit, P&L accounting and pause behaviour.
+
+### Real-money execution status
+- Live autonomous execution is intentionally disabled in this release. No wallet signing key, seed phrase or transaction submission path is added to the paper engine.
+- Enabling live trading requires a separate dedicated wallet, server-side signing isolation, explicit user opt-in, spend/fee caps, slippage and liquidity guards, transaction simulation, kill switch and independent end-to-end tests. A $10 limit must include fees and rent, not just token notional.
+- Paper results are hypothetical and do not establish live profitability.
+
+### Source references
+- PumpPortal Local trade fee: https://www.pumpportal.fun/fees/
+- PumpPortal local transaction API: https://www.pumpportal.fun/local-trading-api/trading-api/
+- Jupiter Swap API V2: https://developers.jup.ag/docs/swap/index
+- Cloudflare Workers AI free allocation and overage: https://developers.cloudflare.com/workers-ai/platform/pricing/
