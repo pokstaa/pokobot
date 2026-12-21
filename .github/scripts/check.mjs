@@ -20,7 +20,7 @@ assert.ok(html.includes("new URL('/api/x-intel',intelBase)") && html.includes('r
 assert.ok(xWorker.includes('riskLevel') && xWorker.includes('riskReason'), 'X Intel must return a separate risk assessment');
 assert.ok(xWorker.includes('search/all') && xWorker.includes('last 7 days (full archive access unavailable)'), 'X Intel must prefer full archive search and label recent-only fallback');
 assert.ok(xWorker.includes('announcementPostId'), 'X Intel must identify the original announcement when evidence supports it');
-assert.ok(sw.includes('sol-scout-poko-v63'), 'Service worker cache version must be refreshed with app changes');
+assert.ok(sw.includes('sol-scout-poko-v64'), 'Service worker cache version must be refreshed with app changes');
 assert.ok(sw.includes('self.skipWaiting()'), 'Updated service worker should activate without waiting for all tabs to close');
 assert.ok(/caches\.delete\(/.test(sw), 'Old service worker caches should be cleaned up');
 for (const feature of [
@@ -196,6 +196,7 @@ assert.ok(appScript.includes('window.__pokoRiskSnapshot={mint,risk,warn,unknown,
 assert.ok(appScript.includes('Jupiter fee ') && appScript.includes('Not Jupiter verified'), 'Quick-buy review must show fee and identity status');
 assert.ok(!/privateKey|secretKey|seed phrase.*input/i.test(appScript), 'Never collect wallet secrets or seed phrases');
 assert.ok(html.includes('window.phantom?.solana') && html.includes('window.solanaWeb3'), 'Phantom and Solana transaction library integration must be present');
+assert.ok(html.includes("$('cmdQuickBuy').onclick=()=>{$('quickBuyMint').value=mint") && html.includes('Self-custody only · Phantom approval required'), 'Token quick-buy shortcut and accurate wallet footer must be wired');
 for(const walletFeature of ['api.jup.ag/swap/v2/order','api.jup.ag/swap/v2/execute','function pokoTransfer','function pokoQuoteBuy','function pokoApproveBuy','function pokoHoldProfile','id="wallet-desk"','id="transferRecipient"','id="quickBuyMint"','id="holdProfile"']) assert.ok(html.includes(walletFeature),'Missing Poko Bot wallet feature: '+walletFeature);
 
 assert.ok(appScript.includes("const box=document.querySelector('.tablewrap')"), 'Auto-scroll must target the New Pairs feed only');
