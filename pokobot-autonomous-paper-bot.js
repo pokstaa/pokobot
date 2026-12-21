@@ -44,8 +44,8 @@ function close(p,price,why){const gross=p.quantity*price,fee=gross*FEE_SIDE,proc
 function tick(){const now=Date.now();dayRoll();cycle++;
  for(const p of [...data.positions]){const m=mark(p);if(!m)continue;const price=m.price;p.lastPrice=price;p.peakPrice=Math.max(p.peakPrice||p.entryPrice,price);const change=(price/p.entryPrice-1)*100;let reason=null;if(change<=STOP)reason='Hard stop '+pct(change);else if(change>=TAKE)reason='Take-profit '+pct(change);else if(p.peakPrice>=p.entryPrice*(1+TRAIL_ARM/100)&&price<=p.peakPrice*(1-TRAIL_GIVEBACK/100))reason='Trailing protection from '+pct((p.peakPrice/p.entryPrice-1)*100);else if(now-p.openedAt>=MAX_AGE)reason='Maximum holding time';if(reason)close(p,price,reason)}
  const eq=equity();data.peakEquity=Math.max(data.peakEquity||START,eq);const dailyLoss=(data.dayStartEquity-eq)/Math.max(.01,data.dayStartEquity);
- if(active&&dailyLoss<DAILY_STOP&&data.positions.length<MAX_OPEN&&data.cash>=STAKE*(1+FEE_SIDE)){
-  const state=window.POKOBOT_STATE,rows=state?.tokens?[...state.tokens.values()].slice(0,300):[],ranked=rows.map(t=>evaluate(t,now)).sort((a,b)=>b.score-a.score);
+ if(active&&now-lastScan>=5000&&dailyLoss<DAILY_STOP&&data.positions.length<MAX_OPEN&&data.cash>=STAKE*(1+FEE_SIDE)){lastScan=now;
+  const state=window.POKOBOT_STATE,rows=state?.tokens?[...state.tokens.values()].slice(0,200):[],ranked=rows.map(t=>evaluate(t,now)).sort((a,b)=>b.score-a.score);
   const chosen=ranked.find(x=>x.eligible&&!data.positions.some(p=>p.mint===x.mint)&&(data.cooldowns[x.mint]||0)<now);
   if(chosen){const token=state.tokens.get(chosen.mint);if(token&&open(token,chosen))lastDecision='Independent paper entry: '+chosen.name+' · '+chosen.score+'/100'}
   else{const top=ranked[0];lastDecision=top?(top.name+': '+(top.blockers[0]||('Score '+top.score+'/100 below 70'))):'Waiting for token market data'}
@@ -54,17 +54,17 @@ function tick(){const now=Date.now();dayRoll();cycle++;
 }
 function render(){const root=$('paperBotPanel');if(!root)return;const eq=equity(),up=unrealized(),wins=data.trades.filter(x=>x.type==='PAPER SELL'&&x.pnl>0).length,closed=data.trades.filter(x=>x.type==='PAPER SELL').length,winRate=closed?wins/closed*100:0;
  const set=(id,value)=>{const e=$(id);if(e)e.textContent=value};
- set('paperBotMode',active?'AUTONOMOUS PAPER MODE':'PAPER BOT PAUSED');set('paperEquity',money(eq));set('paperCash',money(data.cash));set('paperRealized',money(data.realized));set('paperUnrealized',money(up));set('paperWinRate',closed?winRate.toFixed(0)+'%':'—');set('paperTradeCount',String(closed));set('paperOpenCount',String(data.positions.length)+' / '+MAX_OPEN);set('paperLastDecision',lastDecision);set('paperHeartbeat','UPDATED '+new Date().toLocaleTimeString());
+ set('paperBotMode',active?'AUTONOMOUS PAPER MODE':data.positions.length?'PAUSED · MANAGING POSITIONS':'PAPER BOT PAUSED');set('paperEquity',money(eq));set('paperCash',money(data.cash));set('paperRealized',money(data.realized));set('paperUnrealized',money(up));set('paperWinRate',closed?winRate.toFixed(0)+'%':'—');set('paperTradeCount',String(closed));set('paperOpenCount',String(data.positions.length)+' / '+MAX_OPEN);set('paperLastDecision',lastDecision);set('paperHeartbeat','UPDATED '+new Date().toLocaleTimeString());
  const pos=$('paperPositions');if(pos){pos.replaceChildren();if(!data.positions.length)pos.append(node('div','No open paper positions. The bot will only enter when required market evidence is present.','quiet'));for(const p of data.positions){const m=mark(p),price=m?.price||p.lastPrice||p.entryPrice,pnl=(p.quantity*price-p.cost),el=node('div','', 'paper-position');el.append(node('b',p.name),node('span',money(p.cost)+' deployed · '+pct((price/p.entryPrice-1)*100)+' · net '+money(pnl),'paper-pnl'));pos.append(el)}}
  const tape=$('paperTradeTape');if(tape){tape.replaceChildren();if(!data.trades.length)tape.append(node('div','No simulated trades yet.','quiet'));for(const tr of data.trades.slice(0,8)){const row=node('div','','paper-trade-row');row.append(node('span',tr.type+' · '+tr.name),node('b',(tr.pnl==null?'':money(tr.pnl)+' · ')+new Date(tr.time).toLocaleTimeString()));row.title=tr.detail;tape.append(row)}}
- const button=$('paperBotToggle');if(button)button.textContent=active?'PAUSE NEW ENTRIES':'START $10 PAPER BOT';set('paperBotStartMode',active?'RUNNING · NO REAL FUNDS':'SIMULATION ONLY · $10 VIRTUAL CAPITAL');
+ const button=$('paperBotToggle');if(button)button.textContent=active?'PAUSE NEW ENTRIES':'START $10 PAPER BOT';set('paperBotStartMode',active?'RUNNING · NO REAL FUNDS':data.positions.length?'PAUSED · OPEN PAPER POSITIONS STILL MONITORED':'SIMULATION ONLY · $10 VIRTUAL CAPITAL');
 }
 function node(tag,text,cls){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e}
 function start(){active=true;lastDecision='Bot started. Waiting for qualifying live evidence.';tick();if(!timer)timer=setInterval(tick,2000);render()}
 function pause(){active=false;lastDecision='Paused: no new entries. Existing paper positions remain monitored while this page is open.';render()}
 function reset(){if(!confirm('Reset the $10 paper account and erase its simulated trade history?'))return;active=false;data=fresh();lastDecision='Paper account reset to $10.00.';save();render()}
 function candidates(){const s=window.POKOBOT_STATE,now=Date.now();return s?.tokens?[...s.tokens.values()].slice(0,300).map(t=>evaluate(t,now)).sort((a,b)=>b.score-a.score):[]}
-function init(){if(!$('paperBotPanel'))return;$('paperBotToggle')?.addEventListener('click',()=>active?pause():start());$('paperBotReset')?.addEventListener('click',reset);if(!timer)timer=setInterval(()=>{if(active)tick();else render()},2000);render()}
+function init(){if(!$('paperBotPanel'))return;$('paperBotToggle')?.addEventListener('click',()=>active?pause():start());$('paperBotReset')?.addEventListener('click',reset);if(!timer)timer=setInterval(()=>{if(active||data.positions.length)tick();else render()},2000);render()}
 window.POKOBOT_PAPER_BOT=Object.freeze({evaluate,tick,start,pause,reset,candidates,snapshot:()=>JSON.parse(JSON.stringify(data)),isActive:()=>active});
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
