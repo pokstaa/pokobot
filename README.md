@@ -1,9 +1,11 @@
-# SOL SCOUT ELITE — On-chain Intelligence Terminal
+# POKOBOT — Solana Intelligence Terminal
 
-A mobile-first Solana research terminal. The token dossier is the command centre; global tools support wallet monitoring, narrative analysis and risk research.
+POKOBOT is a mobile-first Solana market-intelligence terminal. The token dossier is the command centre; global tools support wallet monitoring, narrative analysis and risk research.
 
 ## Live sources
-- PumpPortal WebSocket: free new-token and migration events. Token/account trade streams are optional, require a PumpPortal API key and linked wallet, and are metered at the provider's published rate. Disabled by default.
+- PumpPortal WebSocket: free new-token and migration events.
+- Free selected-token trade tape: direct Solana `logsSubscribe` over PublicNode's shared public WebSocket, with confirmed transaction retrieval and token/SOL balance-delta parsing for Pump.fun and PumpSwap. No API key, paid plan or Worker required. Public RPC is shared/rate-limited and may delay/drop events; this is not an archival or guaranteed feed.
+- Optional PumpPortal token/account trade streams: require an API key and funded linked wallet; metered at the provider's published rate. Disabled by default.
 - GeckoTerminal: indexed Solana pool discovery and OHLCV candles.
 - DexScreener: pair enrichment, price, liquidity, FDV, volume and transaction counts.
 - Solana JSON-RPC: mint authority, freeze authority, supply and up to 20 largest token accounts. 4%+ token-account concentration is highlighted. These are token accounts, not beneficial-owner identities.
@@ -30,6 +32,6 @@ Serve this directory over HTTP(S), not file://. Run `node .github/scripts/check.
 ## Consolidated chart and image behaviour
 
 - Token logos use IPFS/Arweave HTTPS gateways, asynchronous decoding, high fetch priority for the first eight visible feed cards, and lazy loading for later cards. External gateway response time is not guaranteed.
-- Token detail charts use TradingView Lightweight Charts. GeckoTerminal provides indexed one-minute USD history; when the explicitly enabled PumpPortal metered token-trade subscription is active, actual trade events update one-second OHLC candles in SOL per token. The chart does not fabricate ticks or poll a static endpoint every second.
+- Token detail charts use TradingView Lightweight Charts. GeckoTerminal provides indexed one-minute USD history; when the explicitly enabled PumpPortal metered token-trade subscription is active, actual trade events update one-second OHLC candles in SOL per token. The chart does not fabricate ticks or poll a static endpoint every second. The free selected-token stream uses confirmed on-chain transaction balance deltas from Pump.fun and PumpSwap via shared public RPC; it is best-effort and can be rate-limited. It is not a provider-decoded execution feed.
 - The metered trade stream is opt-in and requires the user's PumpPortal API key and funded linked wallet. It is not enabled by default. Without it, the chart remains on historical indexed candles.
 - The chart smoke test injects a simulated trade event to verify the UI wiring; live-provider checks verify public REST data, not a real authenticated trade stream or a signed wallet transaction.
