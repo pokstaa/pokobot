@@ -919,7 +919,7 @@ html,body{background:#000!important;color:#f3f3f3}
  .pf-market-side{position:static!important;grid-row:2}
  .pf-coin-tabs{position:sticky;top:42px;z-index:12}
  .pf-coin-tabs button{padding:12px 14px!important}
- .pf-intel-tabs{position:sticky;top:84px;z-index:10}
+ .pf-intel-tabs{position:static;top:auto;z-index:auto}
  .pf-tab-panel{padding:0 11px 14px!important}
  .pf-intel-tabs{margin:0 -11px 10px;padding:0 7px}
 }
