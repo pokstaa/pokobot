@@ -964,3 +964,12 @@ html,body{background:#000!important;color:#f3f3f3}
 .paper-position b,.paper-trade-row span{color:#d4e1d8;overflow-wrap:anywhere}.paper-pnl,.paper-trade-row b{color:#9ce7b5;text-align:right;font:10px var(--mono)}
 .paper-rules{margin-top:14px;padding:12px;border:1px solid #29372f}.paper-rules summary{cursor:pointer;color:#c8d7cd;font-size:11px}.paper-rules ul{padding-left:18px;color:#9cac9f;font-size:11px;line-height:1.7}
 @media(max-width:620px){.paper-bot-card{padding:13px!important}.paper-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.paper-columns{grid-template-columns:1fr}.paper-bot-actions>*{flex:1 1 100%}.paper-metrics b{font-size:15px}}
+
+/* Cloudflare rolling-week learning model */
+.paper-cloud-model{display:grid;grid-template-columns:minmax(0,1fr) 2fr;gap:12px;margin:14px 0;padding:12px;border:1px solid #294b39;background:#09120d}
+.paper-cloud-model>div:first-child b{display:block;margin:6px 0;color:#a8e8bd;font:11px var(--mono)}
+.paper-cloud-model small{display:block;color:#81958a;font:9px var(--mono)}
+.paper-cloud-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.paper-cloud-stats span{color:#82958a;font:9px var(--mono);text-transform:uppercase}
+.paper-cloud-stats b{display:block;color:#d9e9df;font:14px var(--mono);margin-top:6px}
+@media(max-width:620px){.paper-cloud-model{grid-template-columns:1fr}.paper-cloud-stats{grid-template-columns:repeat(3,minmax(0,1fr))}.paper-cloud-stats b{font-size:12px}}
