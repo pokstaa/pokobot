@@ -136,3 +136,22 @@ The browser archives a bounded rotating set of up to 24 prioritised tokens every
 ### Historical research seed dataset
 
 An optional importer seeds the archive from the MIT-licensed [Solana Memecoin Dataset](https://github.com/ian05012/solana-memecoin-dataset): 44,460 early-stage token detection snapshots collected over 2026-06-10 to 2026-06-30, with forward outcome labels and separate pre-detection feature columns. POKOBOT matches current market cap/liquidity/age against those research examples and sends matched retrospective cohort statistics to the AI. It does not ingest the 9.5M raw wallet trades into D1. The source is a short, selected post-graduation/trending sample with explicit survivorship and single-regime limitations; it is not representative of all launches and its outcomes are not predictions. Run the `Import POKOBOT historical research dataset` GitHub Actions workflow after configuring the `HISTORY_IMPORT_TOKEN` secret, `POKOBOT_WORKER_URL` variable and migration `0002_research_examples.sql`. Split the 44,460-row import into two quota-safe runs (`start_row=0`, then `start_row=25000` after the daily D1 reset); a local Python CLI is also available.
+
+## Release 1.5.0 — POKOBOT Personal Intelligence Desk
+
+### Personal encrypted research vault
+- Added a dedicated personal workspace inside the terminal for private token theses, risk investigations, wallet observations, narrative research and general notes.
+- Notes are encrypted in the browser with PBKDF2-HMAC-SHA-256 key derivation (310,000 iterations) and AES-256-GCM authenticated encryption.
+- The passphrase and derived key are held only in memory while the vault is unlocked; the key is discarded when the vault is locked or the page is closed.
+- Saved research is stored as ciphertext in this browser's local storage. It is not uploaded to the Cloudflare Worker, shared across visitors or synchronised across devices.
+- Added selected-token snapshot capture, encrypted JSON backup export and per-note deletion.
+- The vault is device-local, not account authentication or website access control. Anyone with access to an unlocked browser session can view it; use a strong unique passphrase and lock the vault when finished. Losing the passphrase means the encrypted notes cannot be recovered.
+
+### Usage and privacy
+- The personal vault performs no network requests and uses no AI tokens, provider API calls, RPC requests or paid services.
+- It does not change existing market-data polling or optional metered provider streams.
+- The Worker remains a shared service endpoint; personal notes are never sent to it by this feature.
+
+### Verification
+- Added static checks for the personal workspace entry point, encryption primitives, cache registration and script syntax.
+- Browser-level vault create/unlock/save/reload tests are the next release gate; do not treat this release as fully verified until the updated quality workflow passes.
