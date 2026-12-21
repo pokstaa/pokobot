@@ -65,4 +65,4 @@ jobs:
           node -e "const s=require('/tmp/pokobot-paper-status.json');if(!s.ok||!s.server||s.schedule!=='every 5 minutes'||s.model.window!=='rolling-7d')throw Error('Server paper status or D1 migration verification failed');console.log('Server paper portfolio, seven-day model and recent market archive verified')"
 
           curl --fail --silent --show-error --retry 4 --retry-delay 2 -H "Origin: https://sol-scout-elite.vercel.app" "$BASE/api/intel/overview" -o /tmp/pokobot-specialists.json
-          node -e "const x=require('/tmp/pokobot-specialists.json');if(!x.ok||x.window!=='rolling-7d'||x.workers?.length!==9)throw Error('Six-worker overview failed live verification');console.log('Nine specialist agents and rolling seven-day coverage verified')"
+          node -e "const x=require('/tmp/pokobot-specialists.json');if(!x.ok||x.window!=='rolling-7d'||x.workers?.length!==10)throw Error('Ten-agent overview failed live verification');console.log('Ten specialist agents and rolling seven-day coverage verified')"
