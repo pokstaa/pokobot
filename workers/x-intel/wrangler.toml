@@ -12,7 +12,7 @@ binding = "AI"
 [[d1_databases]]
 binding = "DB"
 database_name = "pokobot-history"
-database_id = "d3db9bcacbd45a55b9edb1206c0ff1c2"
+database_id = "e5f60ab7-b635-4888-87c9-4597991b6670"
 migrations_dir = "migrations"
 
 [[ratelimits]]
