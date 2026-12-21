@@ -23,5 +23,3 @@ namespace_id = "2026122101"
 limit = 120
 period = 60
 
-[triggers]
-crons = ["*/5 * * * *"]
