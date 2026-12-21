@@ -18,6 +18,8 @@ Open the GitHub Pages URL after Pages is enabled with **GitHub Actions** as the 
 - Basic narrative tagging with 5-minute acceleration/cooling compared with the prior 5-minute window, plus session-based launch heat.
 - Source-provided launch-wallet display and one-tap tracking from token details; the launch wallet is a lead for investigation, not automatically verified beneficial-owner identity.
 - Optional PumpPortal API-key support for metered token/account trade subscriptions; tracked wallet subscriptions are opt-in.
+- **Poko Bot Wallet Desk:** direct Phantom connection, SOL balance, explicit SOL transfers, and Jupiter Swap API v2 quick-buy quote/sign/execute flow. Transactions are prepared by the app but signed by Phantom; no seed phrase/private key is collected or stored. Tracked addresses and holding-alert preferences are browser-local. iPhone connection requires opening the site inside Phantom's in-app browser.
+- **Holding alert profiles:** Diamond Hands (thesis-led), Swing (thesis protection), and Momentum (fast invalidation). These change the user's monitoring focus only; they never auto-buy or auto-sell.
 - Opt-in trade parsing and same-token co-buy clustering from subscribed PumpPortal wallet/token trade streams; this is a coordination hint, not proof of common ownership.
 - Funding Link Lab: on-demand comparison of up to 10 recent successful transactions per tracked wallet, looking for repeated direct SOL transfer sources. It does not trace intermediary hops, exchange withdrawals, token transfers or complete histories.
 - Browser-local wallet activity profiles persist observed buy/sell counts and token diversity between sessions; session panels also flag wallets trading across multiple tagged narratives and launch wallets associated with multiple launches. These are activity/relationship clues, not PnL, win-rate or proof of common ownership.
@@ -38,10 +40,10 @@ Open the GitHub Pages URL after Pages is enabled with **GitHub Actions** as the 
 - PumpPortal says new-token and migration streams are free. Token/account trade streams require an API key and are metered; read https://pumpportal.fun/fees/ before enabling them.
 - DexScreener data may be missing for brand-new tokens until a pool is indexed. Market cap/FDV and liquidity are provider-derived and can be null.
 - The holder check lists up to 20 largest token accounts, not beneficial owners. LP, escrow and program accounts may be included. The default public Solana RPC currently documents this method as disabled; configure a compatible custom RPC endpoint in the app for holder scans.
-- This is research software, not a trading bot or investment advice. No wallet connection, private key, signing, or trade execution is included.
+- This is a self-custody trading interface and research tool, not a guarantee against losses. Every transfer and swap requires explicit Phantom approval. The app never requests a seed phrase or private key. Jupiter quotes and third-party risk data can be stale or incomplete.
 
 ## Security
-Never paste a wallet seed phrase or private key. The optional PumpPortal API key is held only in the page's in-memory input and is not written to local storage or sent to this repository. Use a dedicated low-balance wallet if you choose to use metered PumpPortal streams.
+Never paste a wallet seed phrase or private key. The repository and GitHub Pages website are currently public; wallet activity, tracked addresses and holding profiles remain in browser-local storage and are not synced to a server. The public code and site are not behind a private login. A true private deployment requires an authenticated host/access layer and a private repository. The optional PumpPortal API key is held only in the page's in-memory input and is not written to local storage or sent to this repository. Use a dedicated low-balance wallet if you choose to use metered PumpPortal streams.
 
 ## Remaining production work
 1. Add a hosted backend for reliable always-on monitoring, persistent wallet reputation and cross-device sync.
