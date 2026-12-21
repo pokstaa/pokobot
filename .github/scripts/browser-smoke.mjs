@@ -49,8 +49,8 @@ try {
       if(u.includes('dexscreener.com')) return new Response('[]',{status:200,headers:{'content-type':'application/json'}});
       if(u.includes('api.jup.ag/swap/v2/order')) return new Response(JSON.stringify({transaction:'AQID',requestId:'TESTORDER',lastValidBlockHeight:'100',inAmount:'50000000',outAmount:'250000000',priceImpactPct:'0.8',router:'metis',routePlan:[{swapInfo:{label:'Raydium'}}]}),{status:200,headers:{'content-type':'application/json'}});
       if(u.includes('api.jup.ag/swap/v2/execute')) return new Response(JSON.stringify({status:'Success',signature:'TESTSWAPSIG'}),{status:200,headers:{'content-type':'application/json'}});
-      if(u.includes('api.jup.ag/tokens/v2/search')) return new Response(JSON.stringify([{id:'So11111111111111111111111111111111111111112',name:'SOL SCOUT TEST TOKEN',symbol:'SST',isVerified:false,organicScore:72,organicScoreLabel:'high',audit:{mintAuthorityDisabled:true,freezeAuthorityDisabled:true,topHoldersPercentage:12.5},holderCount:1000,liquidity:50000,mcap:100000}]),{status:200,headers:{'content-type':'application/json'}});
-      if(u.includes('api.mainnet-beta.solana.com')) {const body=options.body?JSON.parse(options.body):{};let result='ok';if(body.method==='getTokenSupply')result={value:{amount:'1000000000',decimals:6,uiAmount:1000,uiAmountString:'1000'}};if(body.method==='getTokenLargestAccounts')result={value:[{address:'TokenAccount111111111111111111111111111111',amount:'100000000',uiAmount:100}]};if(body.method==='getMultipleAccounts')result={value:[{data:{parsed:{info:{owner:'11111111111111111111111111111111'}}}}]};return new Response(JSON.stringify({jsonrpc:'2.0',id:1,result}),{status:200,headers:{'content-type':'application/json'}})}
+      if(u.includes('api.jup.ag/tokens/v2/search')) {const mint=new URL(u).searchParams.get('query');return new Response(JSON.stringify([{id:mint,name:'SOL SCOUT TEST TOKEN',symbol:'SST',decimals:6,isVerified:false,organicScore:72,organicScoreLabel:'high',audit:{mintAuthorityDisabled:true,freezeAuthorityDisabled:true,topHoldersPercentage:12.5},holderCount:1000,liquidity:50000,mcap:100000}]),{status:200,headers:{'content-type':'application/json'}})}
+      if(u.includes('api.mainnet-beta.solana.com')) {const body=options.body?JSON.parse(options.body):{};let result='ok';if(body.method==='getAccountInfo')result={value:{owner:'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA',data:[btoa('\\0'.repeat(82)),'base64']}};if(body.method==='getTokenSupply')result={value:{amount:'1000000000',decimals:6,uiAmount:1000,uiAmountString:'1000'}};if(body.method==='getTokenLargestAccounts')result={value:[{address:'TokenAccount111111111111111111111111111111',amount:'100000000',uiAmount:100}]};if(body.method==='getMultipleAccounts')result={value:[{data:{parsed:{info:{owner:'11111111111111111111111111111111'}}}}]};return new Response(JSON.stringify({jsonrpc:'2.0',id:1,result}),{status:200,headers:{'content-type':'application/json'}})}
       return new Response('{}',{status:200,headers:{'content-type':'application/json'}});
     };
   });
@@ -77,6 +77,8 @@ try {
   await page.locator('#quickBuyMint').fill('22222222222222222222222222222222');
   await page.locator('#quickBuyQuote').click();
   await page.waitForFunction(()=>document.querySelector('#quickBuyApprove')?.disabled===false);
+  assert.ok((await page.locator('#riskGateResult').innerText()).includes('High-risk flags found'),'Quick buy must run the exact-mint risk gate before quote review');
+  assert.ok((await page.locator('#quickBuyReview').innerText()).includes('Jupiter fee'),'Quick-buy review should include Jupiter fee information');
   await page.locator('#quickBuyApprove').click();
   await page.waitForFunction(()=>document.querySelector('#quickBuyStatus')?.innerText.includes('SWAP CONFIRMED'));
   await page.locator('#dockPairs').click();
