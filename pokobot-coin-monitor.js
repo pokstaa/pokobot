@@ -93,7 +93,7 @@
  }
  async function drain(){
   if(draining||!queue.length||stopped)return;draining=true;
-  try{while(queue.length&&!stopped){const item=queue.shift(),t=tracks.get(item.mint);if(!t)continue;try{const tx=await getTransaction(item.signature),event=parseTrade(tx,item.mint,item.logs,item.signature);if(event&&typeof recordTrade==='function'){recordTrade(event,event.txType);t.trades++;if(item.source==='history')t.backfilled++;if(event.txType==='buy')t.buys++;else t.sells++;setCard(item.mint,'LIVE · '+t.trades+' TRADES','good');if(state.selected===item.mint)status('LIVE · '+t.trades+' confirmed trades · '+RPCS[providerIndex].name,'good')}}catch(e){getSeen(t).delete(item.signature);t.lastError=String(e.message||e);setCard(item.mint,'RPC LIMITED','wait')}if(item.source==='live')await delay(90)}}
+  try{while(queue.length&&!stopped){const item=queue.shift(),t=tracks.get(item.mint);if(!t)continue;try{const tx=await getTransaction(item.signature),event=parseTrade(tx,item.mint,item.logs?.length?item.logs:tx?.meta?.logMessages||[],item.signature);if(event&&typeof recordTrade==='function'){recordTrade(event,event.txType);t.trades++;if(item.source==='history')t.backfilled++;if(event.txType==='buy')t.buys++;else t.sells++;setCard(item.mint,'LIVE · '+t.trades+' TRADES','good');if(state.selected===item.mint)status('LIVE · '+t.trades+' confirmed trades · '+RPCS[providerIndex].name,'good')}}catch(e){getSeen(t).delete(item.signature);t.lastError=String(e.message||e);setCard(item.mint,'RPC LIMITED','wait')}if(item.source==='live')await delay(90)}}
   finally{draining=false;updateSummary();if(queue.length)drain()}
  }
  function queueBackfill(t){
