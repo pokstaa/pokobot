@@ -104,6 +104,12 @@
     <div id="vaultNotes" class="tool-results"><div class="quiet">No saved research yet.</div></div>
    </div>
   </article>
+  <details class="intel-panel personal-patch-notes" open>
+   <summary><span class="overline">RELEASE NOTES / CHANGELOG</span> <strong>POKOBOT PERSONAL · v1.5.1</strong></summary>
+   <div class="patch-note-entry"><b>v1.5.1 — Performance & efficiency</b><ul><li>Live feed rendering is coalesced to reduce repeated full-board DOM rebuilds during launch bursts.</li><li>Metadata gateway fallback cancels losing requests and only tries the next pair when the first pair fails.</li><li>Background token indexing and risk analysis now run on a more bounded cadence.</li><li>Idle trade-status UI polling reduced from once per second to once every five seconds.</li><li>Service-worker cache and asset versions refreshed.</li></ul></div>
+   <div class="patch-note-entry"><b>v1.5.0 — Personal intelligence desk</b><ul><li>Encrypted local research vault for token theses, risk notes, wallet observations and narrative research.</li><li>Selected-token snapshot capture, lock/unlock, encrypted backup export and note deletion.</li><li>Vault data stays in this browser; it is not synced to the Worker or another device.</li></ul></div>
+   <p class="tool-note">Privacy note: the vault protects saved notes at rest on this device. It does not restrict access to the hosted website. Whole-site private login/access protection remains a separate deployment task.</p>
+  </details>
  </section>
 
  <footer class="terminal-footer">POKOBOT · On-chain evidence, not certainty. Verify every mint, quote, route and transaction before signing.</footer>
