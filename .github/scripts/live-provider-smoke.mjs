@@ -99,7 +99,7 @@ await check('PublicNode free HTTP + WebSocket RPC', async () => {
 await check('POKOBOT v42 terminal, independent coin monitor and modular assets', async () => {
   const { response, body: html } = await waitForText(BASE, body =>
     body.includes('Coins') && body.includes('QUICK TRADE') &&
-    body.includes('styles.css?v=39') && body.includes('app.js?v=46') && body.includes('sol-scout-core.js?v=2') && body.includes('sol-scout-forensics.js?v=2') && body.includes('pokobot-coin-monitor.js?v=1') && body.includes('pokobot-wallet-forensics.js?v=1') &&
+    body.includes('styles.css?v=39') && body.includes('app.js?v=47') && body.includes('sol-scout-core.js?v=2') && body.includes('sol-scout-forensics.js?v=2') && body.includes('pokobot-coin-monitor.js?v=1') && body.includes('pokobot-wallet-forensics.js?v=1') &&
     body.includes('pokobot-free-trades.js?v=41') && body.includes('pokobot-ecosystem.js?v=38'),
     'current POKOBOT HTML and versioned assets');
   assert.equal(response.status, 200, 'Pages must return HTTP 200');
@@ -107,7 +107,7 @@ await check('POKOBOT v42 terminal, independent coin monitor and modular assets',
   assert.ok(html.includes('New Tokens') && html.includes('About to Migrate') && html.includes('Migrated') && html.includes('newTokenCards') && html.includes('migrationTokenCards') && html.includes('migratedTokenCards'), 'Three-lane trenches board is not deployed');
   const [styleResponse, appResponse, coreReady, forensicReady, freeReady, monitorReady, ecosystemReady, walletReady] = await Promise.all([
     request(BASE + 'styles.css?v=39'),
-    request(BASE + 'app.js?v=46'),
+    request(BASE + 'app.js?v=47'),
     waitForText(BASE + 'sol-scout-core.js?v=2', body => body.includes('entityFingerprints') && body.includes('registerModule'), 'shared intelligence core asset'),
     waitForText(BASE + 'sol-scout-forensics.js?v=2', body => body.includes('CROSS_LAUNCH_COHORT') && body.includes('LIQUIDITY_DRAIN'), 'launch forensics asset'),
     waitForText(BASE + 'pokobot-free-trades.js?v=41', body => body.includes('logsSubscribe') && body.includes('getSignaturesForAddress') && body.includes('isSwapInstruction'), 'free trade stream asset'),
