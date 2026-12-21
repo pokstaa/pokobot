@@ -12,6 +12,7 @@ concurrency:
 jobs:
   validate:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -49,6 +50,9 @@ jobs:
       - name: Install browser test dependencies
         run: npm install
       - name: Install Chromium
-        run: npx playwright install --with-deps chromium
+        run: |
+          echo "Playwright version: $(npx playwright --version)"
+          timeout --signal=TERM --kill-after=30s 10m npx playwright install --with-deps chromium
+          npx playwright install --list
       - name: Run browser smoke test with simulated public-data feeds
         run: npm run test:browser
