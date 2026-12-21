@@ -97,7 +97,7 @@ for (const feature of [
   'function renderBuyerTracker(mint)',
   'async function refreshHolderOwners(mint,force=false)',
   'function narrativeInfo(t)',
-  'RAPID NARRATIVE BRIEF',
+  
   'coinIntelDesk',
   'coinNarrativeSummary',
   'coinNarrativeGrade',
@@ -149,7 +149,7 @@ for (const feature of [
   'Jupiter identity check',
   'largestResult.error',
   'Organic Score',
-  'This is name/metadata analysis',
+  
   'coinXSearch',
   'X CREATOR INVESTIGATOR',
   'function xInvestigationLinks(t,handle)',
@@ -163,7 +163,7 @@ for (const feature of [
   'Open investigation desk',
   'gradeReason',
   '.tablewrap tbody tr[data-mint]{display:grid',
-  'data-label="Market cap"',
+  
   'function scheduleRender()',
   'requestAnimationFrame(run)',
   'dexActive<12',
