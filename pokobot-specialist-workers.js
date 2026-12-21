@@ -20,8 +20,9 @@ function render(data){
  set('specialistRiskLead',String(risk.critical??0)+' critical · '+String(risk.scanned??0)+' tokens checked');
  set('specialistConsensus','Replica agreement · market '+String(consensus.marketOverlap??0)+' leaders overlap · risk '+String(consensus.riskOverlap??0)+' shared flags · '+String(consensus.riskDisagreements??0)+' risk disagreements');
  set('specialistCoverage',String(data.coverage?.tokenRows??0)+' tokens / '+String(data.coverage?.walletEventRows??0)+' wallet events · 7d observed archive only');
- set('specialistWorkerStatus',data.cache==='HIT'?'LIVE · CACHED':'LIVE · UPDATED');
- set('specialistWorkerUpdated','Updated '+new Date(data.updatedAt||Date.now()).toLocaleTimeString()+' · '+(data.workers?.length||0)+' specialist passes');
+ set('specialistWorkerStatus',data.cache==='HIT'?'CONNECTED · CACHED':'CONNECTED · UPDATED');
+ const analyzed=new Date(data.updatedAt||Date.now()).toLocaleTimeString(),observed=data.sourceUpdatedAt?new Date(data.sourceUpdatedAt).toLocaleTimeString():'No observations yet';
+ set('specialistWorkerUpdated','Analysis '+analyzed+' · source data through '+observed+' · '+(data.workers?.length||0)+' passes');
 }
 async function refresh(force=false){
  if(inFlight||document.visibilityState==='hidden'||(!force&&Date.now()-lastFetch<60000))return;
