@@ -1,4 +1,4 @@
-/* POKOBOT Optional Local Paper Trader v1.9.2
+/* POKOBOT Cloudflare Paper Trader v1.9.3
  * Deterministic, evidence-gated simulation. No wallet, keys, swaps, or network calls.
  */
 (()=>{'use strict';
