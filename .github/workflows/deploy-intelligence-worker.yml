@@ -1,6 +1,11 @@
 name: Deploy POKOBOT Intelligence Worker
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'workers/x-intel/**'
+      - '.github/workflows/deploy-intelligence-worker.yml'
 permissions:
   contents: read
 concurrency:
