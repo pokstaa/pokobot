@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import {runSpecialistWorkers} from '../../workers/x-intel/src/agents/coordinator.js';
 const now=Date.now();
 const tokens=[
- {mint:'MintAlpha11111111111111111111111111111111',name:'Alpha',narrative:'AI Agents',last_seen_at:now-60000,latest_liquidity:85000,latest_volume1h:45000,latest_price_change1h:12,latest_buys1h:90,latest_sells1h:25},
- {mint:'MintBeta111111111111111111111111111111111',name:'Beta',narrative:'AI Agents',last_seen_at:now-120000,latest_liquidity:5000,latest_volume1h:40000,latest_price_change1h:-18,latest_buys1h:10,latest_sells1h:40},
- {mint:'MintGamma1111111111111111111111111111111',name:'Gamma',narrative:'UNCLASSIFIED',last_seen_at:now-300000,latest_liquidity:30000,latest_volume1h:9000,latest_price_change1h:3,latest_buys1h:20,latest_sells1h:10}
+ {mint:'MintAlpha11111111111111111111111111111111',name:'Alpha',narrative:'AI Agents',first_seen_at:now-3600000,last_seen_at:now-60000,latest_liquidity:85000,latest_volume1h:45000,latest_price_change1h:12,latest_buys1h:90,latest_sells1h:25},
+ {mint:'MintBeta111111111111111111111111111111111',name:'Beta',narrative:'AI Agents',first_seen_at:now-7200000,last_seen_at:now-120000,latest_liquidity:5000,latest_volume1h:40000,latest_price_change1h:-18,latest_buys1h:10,latest_sells1h:40},
+ {mint:'MintGamma1111111111111111111111111111111',name:'Gamma',narrative:'UNCLASSIFIED',first_seen_at:now-300000,last_seen_at:now-300000,latest_liquidity:30000,latest_volume1h:9000,latest_price_change1h:3,latest_buys1h:20,latest_sells1h:10}
 ];
 const events=[
  {wallet:'WalletA111111111111111111111111111111111',mint:tokens[0].mint,trade_type:'buy',observed_at:now-30000,sol_amount:1},
@@ -12,15 +12,21 @@ const events=[
  {wallet:'WalletA111111111111111111111111111111111',mint:tokens[2].mint,trade_type:'buy',observed_at:now-10000,sol_amount:.5},
  {wallet:'WalletB111111111111111111111111111111111',mint:tokens[1].mint,trade_type:'sell',observed_at:now-5000,sol_amount:.2}
 ];
-const result=runSpecialistWorkers(tokens,events,now);
+const snapshots=[{mint:tokens[0].mint,observed_at:now-60000,price:0.00001},{mint:tokens[0].mint,observed_at:now-30000,price:0.000012},{mint:tokens[0].mint,observed_at:now,price:0.000011},{mint:tokens[1].mint,observed_at:now-60000,price:0.00002},{mint:tokens[1].mint,observed_at:now,price:0.00001}];
+const result=runSpecialistWorkers(tokens,events,snapshots,now);
 assert.equal(result.ok,true);
-assert.equal(result.workers.length,6,'Six independent specialist passes are executed');
+assert.equal(result.workers.length,9,'Nine independent specialist roles are executed');
 assert.equal(result.market.scanned,3);
 assert.equal(result.wallets.uniqueWallets,2);
 assert.equal(result.wallets.repeatBuyers,1,'Repeated cross-token buyer is surfaced');
 assert.equal(result.narratives.trackedNarratives,1,'Unclassified tokens are not invented into narratives');
 assert.ok(result.risk.flaggedCount>=1,'Risk worker flags low liquidity and downside momentum');
 assert.ok(result.replicas.market.leaders.length>0&&result.replicas.risk.leaders.length>0,'Duplicate market and risk replicas independently score the same snapshot');
+assert.equal(result.crypto.scanned,3,'Crypto intelligence ranks observed token fundamentals');
+assert.equal(result.charts.tokensAnalysed,2,'Chart intelligence analyses timestamped snapshots');
+assert.equal(result.charts.leaders.find(x=>x.mint===tokens[0].mint).trend,'UP','Chart trend is derived from observed price snapshots');
+assert.equal(result.newPairs.newWithin24h,3,'New-pair agent ranks first-observed launches');
 assert.equal(result.coverage.tokenRows,3);
+assert.equal(result.coverage.chartSnapshotRows,5);
 assert.match(result.architecture,/without duplicating external API calls/);
-console.log('Specialist worker smoke test passed: six agents, two replicas, shared seven-day snapshot, wallet clusters, narrative and risk checks.');
+console.log('Specialist worker smoke test passed: nine agents, two replicas, shared seven-day snapshot, crypto, chart, new-pair, wallet, narrative and risk checks.');
