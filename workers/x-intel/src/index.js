@@ -421,6 +421,7 @@ export default {
     if(window.length>=20)return json({ok:false,error:"AI brief rate limit reached. Try again shortly."},429,{...cors,"Retry-After":"60"});
     window.push(now);aiRateWindows.set(ip,window);
     const safeText=(v,max=180)=>String(v??"").replace(/[\u0000-\u001f]/g," ").replace(/\s+/g," ").trim().slice(0,max);
+    const num=v=>v==null||v===""||!Number.isFinite(Number(v))?null:Number(v);
     const source=payload.market&&typeof payload.market==="object"?payload.market:{};
     const numericKeys=["price","fdv","liquidity","volume1h","volume24","priceChange1h","buys1h","sells1h","supply"];
     const market={};for(const key of numericKeys){const value=source[key];market[key]=value==null||value===""?null:Number.isFinite(Number(value))?Number(value):null}
