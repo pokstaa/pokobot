@@ -250,9 +250,9 @@ These changes reduce browser CPU/DOM work and unnecessary concurrent metadata re
 - Market source limitation: DexScreener latest profiles plus the local rolling seven-day archive are a partial discovery universe, not a complete feed of all Solana launches. Existing browser PumpPortal discovery remains separate.
 - Live trading remains disabled. The per-installation ID is a partition key, not authentication; the site and API still require a protected domain/gateway before personal-only access or real-money execution.
 
-## Release 1.9.0 — Nine specialist intelligence agents
+## Release 1.9.0 — Ten specialist browser agents
 
-- Dedicated crypto intelligence evaluates observed liquidity, volume, momentum, trade flow, turnover/liquidity and FDV/liquidity divergence, with missing fields preserved as unknown.
+- Dedicated crypto intelligence evaluates live observed liquidity, volume, momentum, trade flow, turnover/liquidity and FDV/liquidity divergence, with missing fields preserved as unknown.
 - Chart intelligence evaluates timestamped D1 price snapshots for trend, return dispersion and drawdown. It does not fabricate candles or imply complete intraday coverage.
 - New-pair intelligence ranks recent first-observed tokens using first-seen age, launchpad, liquidity, volume and trade flow. First-seen time is not represented as verified chain creation time.
 - The coordinator now runs nine independent roles: market, wallet, narrative, risk, two independent scoring replicas, crypto, chart and new-pair intelligence.
@@ -266,7 +266,7 @@ These changes reduce browser CPU/DOM work and unnecessary concurrent metadata re
 ## Browser worker architecture and live chart intelligence
 
 - The main specialist dashboard runs ten dedicated browser Web Workers: market, wallet, narrative, risk, crypto, chart, new-pair, market replica, risk replica and data-quality sentinel.
-- The ten agents receive one compact in-memory snapshot from the existing app state and analyse it in parallel every 15 seconds while the tab is visible. They pause while the tab is hidden.
+- The ten agents receive one compact in-memory snapshot from the existing app state and analyse it in parallel every 15 seconds while the tab is visible. They pause while the tab is hidden. Token metrics come from the current observed session; wallet events are a recent browser-session sample; chart analysis uses locally retained confirmed-swap candles.
 - The dashboard workers make no HTTP requests, no Cloudflare calls, no AI calls and no additional market-feed subscriptions. Their inputs are the existing PumpPortal discovery state, the existing selected-token confirmed public-RPC trade stream, and local chart history.
 - Each token chart now publishes confirmed-swap OHLCV and buy/sell counts to a local chart analyst. It derives trend, momentum, return volatility, drawdown, observed buy flow and relative volume. It displays waiting/unknown when there is not enough observed data; it never fabricates prices or candles.
 - Browser Web Workers use the user's device CPU and memory. This reduces server/API usage but does not guarantee a 100× speedup; actual latency depends on device, browser and available live data.
