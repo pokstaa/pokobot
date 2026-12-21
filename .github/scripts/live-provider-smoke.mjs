@@ -1,0 +1,139 @@
+import assert from 'node:assert/strict';
+
+const BASE = 'https://pokstaa.github.io/sol-scout-elite/';
+const WSOL = 'So11111111111111111111111111111111111111112';
+const results = [];
+const timeoutMs = 15000;
+
+async function request(url, options = {}, attempts = 3) {
+  let lastError;
+  for (let attempt = 1; attempt <= attempts; attempt++) {
+    try {
+      const response = await fetch(url, {
+        ...options,
+        signal: AbortSignal.timeout(timeoutMs),
+        headers: { 'User-Agent': 'SOL-SCOUT-ELITE-live-verification/1.0', ...(options.headers || {}) }
+      });
+      if ((response.status === 429 || response.status >= 500) && attempt < attempts) {
+        await new Promise(resolve => setTimeout(resolve, attempt * 1500));
+        continue;
+      }
+      return response;
+    } catch (error) {
+      lastError = error;
+      if (attempt < attempts) await new Promise(resolve => setTimeout(resolve, attempt * 1000));
+    }
+  }
+  throw lastError || new Error('Request failed');
+}
+
+async function check(name, fn, required = true) {
+  const started = Date.now();
+  try {
+    const detail = await fn();
+    results.push({ name, status: 'PASS', ms: Date.now() - started, detail });
+    console.log('PASS', name, JSON.stringify(detail));
+    return detail;
+  } catch (error) {
+    const entry = { name, status: required ? 'FAIL' : 'WARN', ms: Date.now() - started, error: String(error.message || error) };
+    results.push(entry);
+    console.log(entry.status, name, entry.error);
+    if (required) process.exitCode = 1;
+    return null;
+  }
+}
+
+async function json(url, options) {
+  const response = await request(url, options);
+  const body = await response.json().catch(() => null);
+  assert.ok(response.ok, 'HTTP ' + response.status + ' from ' + url);
+  assert.ok(body && typeof body === 'object', 'Expected JSON response from ' + url);
+  return body;
+}
+
+await check('GitHub Pages live deployment', async () => {
+  const response = await request(BASE, { headers: { Accept: 'text/html' } });
+  assert.equal(response.status, 200, 'Pages must return HTTP 200');
+  const html = await response.text();
+  assert.ok(html.includes('POKO.BOT') || html.includes('SOL SCOUT'), 'Deployed HTML does not look like SOL SCOUT ELITE');
+  assert.ok(html.includes('LIVE MARKET CHART'), 'Deployed HTML is missing the market chart module');
+  assert.ok(html.includes('Buyer & ownership tracker'), 'Deployed HTML is missing buyer tracking');
+  return { status: response.status, bytes: html.length, chartModule: true, buyerTracker: true };
+});
+
+await check('DexScreener live Solana token profiles', async () => {
+  const body = await json('https://api.dexscreener.com/token-profiles/latest/v1');
+  assert.ok(Array.isArray(body), 'Expected token profile array');
+  const solana = body.filter(item => item.chainId === 'solana' && typeof item.tokenAddress === 'string');
+  assert.ok(solana.length > 0, 'No Solana token profiles returned');
+  return { profiles: body.length, solanaProfiles: solana.length, exampleMint: solana[0].tokenAddress };
+});
+
+await check('DexScreener live pair enrichment', async () => {
+  const body = await json('https://api.dexscreener.com/token-pairs/v1/solana/' + WSOL);
+  assert.ok(Array.isArray(body) && body.length > 0, 'No indexed SOL/WSOL pairs returned');
+  const best = [...body].sort((a, b) => Number(b.liquidity?.usd || 0) - Number(a.liquidity?.usd || 0))[0];
+  assert.ok(best.pairAddress, 'Pair response lacks pairAddress');
+  assert.ok(best.baseToken?.address || best.quoteToken?.address, 'Pair response lacks token identities');
+  return { pairs: body.length, selectedPair: best.pairAddress, liquidityUsd: best.liquidity?.usd ?? null, dex: best.dexId ?? null };
+});
+
+let geckoPool = null;
+await check('GeckoTerminal live Solana pool discovery', async () => {
+  const body = await json('https://api.geckoterminal.com/api/v2/networks/solana/new_pools?include=base_token,quote_token,dex&page=1', {
+    headers: { Accept: 'application/json;version=20230203' }
+  });
+  assert.ok(Array.isArray(body.data) && body.data.length > 0, 'No Solana pools returned');
+  const pool = body.data.find(item => item.attributes?.address) || body.data[0];
+  geckoPool = pool.attributes?.address || String(pool.id || '').replace(/^solana_/, '');
+  assert.ok(geckoPool, 'Pool response lacks an address');
+  return { pools: body.data.length, selectedPool: geckoPool, poolName: pool.attributes?.name ?? null };
+});
+
+await check('GeckoTerminal OHLCV chart data', async () => {
+  const pools = await json('https://api.geckoterminal.com/api/v2/networks/solana/tokens/' + WSOL + '/pools?include=base_token,quote_token,dex&page=1', {
+    headers: { Accept: 'application/json;version=20230203' }
+  });
+  assert.ok(Array.isArray(pools.data) && pools.data.length > 0, 'No indexed WSOL pools available for chart test');
+  const selected = pools.data.find(item => item.attributes?.address) || pools.data[0];
+  const address = selected.attributes?.address || String(selected.id || '').replace(/^solana_/, '');
+  assert.ok(address, 'WSOL pool address missing');
+  const url = 'https://api.geckoterminal.com/api/v2/networks/solana/pools/' + encodeURIComponent(address) + '/ohlcv/minute?aggregate=1&limit=5&currency=usd&token=' + encodeURIComponent(WSOL);
+  const candles = await json(url, { headers: { Accept: 'application/json;version=20230203' } });
+  const rows = candles.data?.attributes?.ohlcv_list;
+  assert.ok(Array.isArray(rows) && rows.length > 0, 'OHLCV endpoint returned no candles');
+  assert.ok(rows[0].length >= 6, 'OHLCV row is incomplete');
+  return { pool: address, candles: rows.length, latestTimestamp: rows[0][0] };
+});
+
+await check('Solana mainnet RPC health and blockhash', async () => {
+  const endpoint = 'https://api.mainnet-beta.solana.com';
+  const health = await json(endpoint, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'getHealth' })
+  });
+  assert.equal(health.result, 'ok', 'RPC getHealth did not return ok');
+  const blockhash = await json(endpoint, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'getLatestBlockhash', params: [{ commitment: 'confirmed' }] })
+  });
+  assert.ok(blockhash.result?.value?.blockhash, 'RPC did not return a recent blockhash');
+  return { health: health.result, blockhashAvailable: true, contextSlot: blockhash.result.context?.slot ?? null };
+});
+
+await check('RugCheck live token report endpoint', async () => {
+  const response = await request('https://api.rugcheck.xyz/v1/tokens/' + WSOL + '/report/summary', {
+    headers: { Accept: 'application/json' }
+  });
+  if (response.status === 429 || response.status >= 500) throw new Error('RugCheck temporarily unavailable: HTTP ' + response.status);
+  assert.ok(response.ok, 'RugCheck HTTP ' + response.status);
+  const body = await response.json();
+  assert.ok(body && typeof body === 'object', 'RugCheck returned no report object');
+  return { status: response.status, fields: Object.keys(body).slice(0, 12) };
+}, false);
+
+console.log('\nSOL SCOUT ELITE live-provider verification summary');
+console.log(JSON.stringify(results, null, 2));
+if (process.exitCode) {
+  console.error('\nOne or more required live checks failed. This is provider/deployment evidence, not a simulated UI test.');
+}
