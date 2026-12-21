@@ -113,7 +113,7 @@ for (const feature of [
   'function pairSummary(t)',
   'function xSearchUrl(t)',
   'token-avatar',
-  'function tokenAvatar(t)',
+  'function tokenAvatar(t,index=99)',
   'function loadTokenMetadata(mint)',
   'metadataQueue',
 
