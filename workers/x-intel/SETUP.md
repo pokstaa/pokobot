@@ -19,31 +19,28 @@ The historical archive uses a separate Cloudflare D1 database. The browser sends
 
 ### Create and bind the database
 
-From this directory, run:
+### Phone-friendly activation through GitHub Actions
 
-```sh
-npx wrangler d1 create pokobot-history
-```
+1. In the Cloudflare dashboard, open **Workers & Pages → D1 SQL Database → Create database**. Name it exactly `pokobot-history`.
+2. Copy the database UUID. In GitHub, open **Settings → Secrets and variables → Actions**.
+3. Add repository **variables**:
+   - `HISTORY_DATABASE_ID`: the D1 database UUID.
+   - `POKOBOT_WORKER_URL`: the deployed Worker base URL, added after the first deployment (for example, `https://pokobot-intel.YOUR-SUBDOMAIN.workers.dev`).
+4. Add repository **secrets**:
+   - `CLOUDFLARE_API_TOKEN`: a scoped Cloudflare API token with Workers Scripts Edit and D1 Edit access for this account.
+   - `CLOUDFLARE_ACCOUNT_ID`: your Cloudflare account ID.
+   - `HISTORY_IMPORT_TOKEN`: a long random secret used only by the protected dataset importer.
+5. Open **Actions → Deploy POKOBOT Intelligence Worker → Run workflow**. The workflow enables the D1 binding in its temporary deployment config, applies both migrations, deploys the Worker and installs the private import secret. No terminal is needed.
+6. Copy the Worker URL shown in Cloudflare's Worker overview into the `POKOBOT_WORKER_URL` repository variable.
+7. Check the Worker's `/health` endpoint. It must report both `aiConfigured: true` and `historyConfigured: true`.
 
-Copy the returned database ID into `wrangler.toml` and enable this binding:
+Create the Cloudflare API token from **My Profile → API Tokens → Create Token → Custom**. Scope it to the one account used by this Worker; do not use the Global API Key. Cloudflare's CI guidance uses an API token and account ID stored as GitHub secrets. See [Cloudflare's GitHub Actions deployment guide](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/) and [Workers permissions](https://developers.cloudflare.com/workers/authorization/).
 
-```toml
-[[d1_databases]]
-binding = "DB"
-database_name = "pokobot-history"
-database_id = "PASTE_REAL_DATABASE_ID_HERE"
-migrations_dir = "migrations"
-```
+### Manual Wrangler alternative
 
-Apply the checked-in schema and deploy:
+If you prefer a terminal, create the D1 database with `npx wrangler d1 create pokobot-history`, add the returned UUID to the `[[d1_databases]]` binding in `wrangler.toml`, then run `npx wrangler d1 migrations apply pokobot-history --remote`, set `HISTORY_IMPORT_TOKEN` with `npx wrangler secret put HISTORY_IMPORT_TOKEN`, and deploy with `npx wrangler deploy`.
 
-```sh
-npx wrangler d1 migrations apply pokobot-history --remote
-npx wrangler secret put HISTORY_IMPORT_TOKEN
-npx wrangler deploy
-```
-
-Check `/health`; the required result is `historyConfigured: true`. If using the Cloudflare dashboard, create a D1 database named `pokobot-history`, apply both `migrations/0001_historical_intelligence.sql` and `migrations/0002_research_examples.sql` in order in the D1 console, then bind it to the Worker with variable name `DB`.
+The D1 schema includes both `migrations/0001_historical_intelligence.sql` and `migrations/0002_research_examples.sql`; the deployment workflow applies them in order.
 
 ### What is archived
 
