@@ -479,7 +479,6 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-chart-zoom
 state.chartRange=state.chartRange||'1m';
 state.chartRequestId=state.chartRequestId||0;
 state.chartCache=state.chartCache||new Map();
-const CHART_RANGES={'1m':{timeframe:'minute',aggregate:1,label:'1-minute'},'5m':{timeframe:'minute',aggregate:5,label:'5-minute'},'15m':{timeframe:'minute',aggregate:15,label:'15-minute'},'1h':{timeframe:'hour',aggregate:1,label:'1-hour'},'4h':{timeframe:'hour',aggregate:4,label:'4-hour'},'1d':{timeframe:'day',aggregate:1,label:'daily'}};
 function setChartRange(range){if(range!=='1s'&&!CHART_RANGES[range])return;state.chartRange=range;document.querySelectorAll('[data-chart-range]').forEach(b=>{const active=b.dataset.chartRange===range;b.classList.toggle('active',active);b.setAttribute('aria-pressed',active?'true':'false')});const t=state.tokens.get(state.selected);if(t)loadChart(t,range)}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-chart-range]');if(b){e.preventDefault();setChartRange(b.dataset.chartRange)}});
 function pushLiveChartTick(d){
