@@ -10,6 +10,39 @@ assert.equal(response.status,200);
 assert.equal(body.pumpCalloutsConfigured,false,'Health must disclose an unconfigured Pump.fun key');
 assert.equal(body.jupiterConfigured,false,'Health must disclose when no server-side Jupiter key is configured');
 assert.equal(body.aiConfigured,false,'Health must disclose when the free Workers AI binding is not configured');
+assert.equal(body.historyConfigured,false,'Health must disclose when D1 history is not configured');
+response=await worker.fetch(request('/api/history/compare?mint='+mint),{ALLOWED_ORIGINS:origin});
+assert.equal(response.status,503,'Historical compare must fail closed when D1 is not configured');
+response=await worker.fetch(new Request('https://worker.test/api/history/observe',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify({mint:'bad'})}),{ALLOWED_ORIGINS:origin,DB:{prepare(){throw Error('must not be called')}}});
+assert.equal(response.status,400,'Historical ingestion must reject invalid mint addresses before database access');
+
+const historySql=[];
+const mockDb={
+ prepare(sql){return{bind(...args){return{
+  run:async()=>({success:true,meta:{changes:1}}),
+  first:async()=>({sample_count:4,first_seen_at:1700000000000,peak_fdv:125000,outcome:'UNKNOWN'}),
+  all:async()=>({results:sql.includes('FROM history_wallet_events')?[]:[
+   {mint:'11111111111111111111111111111111',name:'Historical peer A',symbol:'PEERA',narrative:'AI AGENTS',sample_count:6,peak_fdv:250000,outcome:'UNKNOWN'},
+   {mint:'22222222222222222222222222222222',name:'Historical peer B',symbol:'PEERB',narrative:'AI AGENTS',sample_count:5,peak_fdv:175000,outcome:'UNKNOWN'},
+   {mint:'33333333333333333333333333333333',name:'Historical peer C',symbol:'PEERC',narrative:'AI AGENTS',sample_count:4,peak_fdv:90000,outcome:'UNKNOWN'}
+  ]})};
+ }}},
+ async batch(statements){historySql.push(...statements.map(x=>x.sql));return statements.map(()=>({success:true}))}
+};
+const historyEnv={ALLOWED_ORIGINS:origin,DB:mockDb};
+response=await worker.fetch(new Request('https://worker.test/api/history/observe',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify({mint,name:'Test Coin',narrative:'AI AGENTS',market:{fdv:10000,liquidity:5000}})}),historyEnv);
+body=await response.json();
+assert.equal(response.status,200,'Historical market observations should persist to D1');
+assert.equal(body.ok,true);
+assert.equal(historySql.length,3,'A market observation must upsert identity, insert a deduplicated snapshot and update sample statistics');
+response=await worker.fetch(new Request('https://worker.test/api/history/trade',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify({mint,wallet:mint,signature:'5'.repeat(64),type:'BUY',observedAt:1700000000000})}),historyEnv);
+assert.equal(response.status,200,'Confirmed wallet trade observations should persist to D1');
+response=await worker.fetch(request('/api/history/compare?mint='+mint+'&narrative=AI%20AGENTS'),historyEnv);
+body=await response.json();
+assert.equal(response.status,200,'Historical comparison should query the persistent archive');
+assert.equal(body.cohort.count,3,'Historical comparisons should return archived same-narrative peers');
+assert.equal(body.archive.sampleCount,4,'Historical comparison should expose current-token sample count');
+
 
 response=await worker.fetch(request('/api/swap/order?inputMint='+mint+'&outputMint='+mint+'&amount=1000000&taker='+mint),{ALLOWED_ORIGINS:origin});
 assert.equal(response.status,400,'Swap proxy must reject identical input and output mints');
