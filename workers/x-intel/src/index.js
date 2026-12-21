@@ -20,6 +20,20 @@ export default {
     if(!payload||typeof payload.signedTransaction!=="string"||payload.signedTransaction.length<20||payload.signedTransaction.length>180000||typeof payload.requestId!=="string"||payload.requestId.length<4||payload.requestId.length>160)return json({error:"A valid signed transaction and Jupiter request ID are required"},400,cors);
     try{const headers={"Content-Type":"application/json",Accept:"application/json"};if(env.JUPITER_API_KEY)headers["x-api-key"]=env.JUPITER_API_KEY;const upstream=await fetch("https://api.jup.ag/swap/v2/execute",{method:"POST",headers,body:JSON.stringify({signedTransaction:payload.signedTransaction,requestId:payload.requestId,lastValidBlockHeight:payload.lastValidBlockHeight})});const body=await upstream.json().catch(()=>({}));return json(body,upstream.status,{...cors,"Cache-Control":"no-store"});}catch(e){return json({error:"Jupiter execution service unavailable: "+String(e.message||e).slice(0,160)},502,cors)}
   }
+  if (url.pathname === "/api/pump-profile" && request.method === "GET") {
+    if (!env.PUMP_API_KEY) return json({ok:false,configured:false,error:"Pump.fun Developer API key is not configured server-side"},503,cors);
+    const wallet=(url.searchParams.get("wallet")||"").trim();
+    if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(wallet)) return json({error:"A valid Solana wallet address is required"},400,cors);
+    try {
+      const upstream=await fetch("https://api.pump.fun/v1/users/"+encodeURIComponent(wallet),{headers:{Authorization:"Bearer "+env.PUMP_API_KEY,Accept:"application/json"}});
+      const body=await upstream.json().catch(()=>({}));
+      if(!upstream.ok)return json({ok:false,configured:true,error:upstream.status===401?"Pump.fun rejected the server key":upstream.status===403?"Pump.fun key lacks profiles.read scope":"Pump.fun profile lookup failed",upstreamStatus:upstream.status},upstream.status,cors);
+      const profile=body.data||body.user||body;
+      return json({ok:true,configured:true,wallet,profile,source:"Pump.fun Developer API",scannedAt:new Date().toISOString()},200,{...cors,"Cache-Control":"public, max-age=60"});
+    } catch(e) {
+      return json({ok:false,configured:true,error:"Pump.fun profile lookup unavailable: "+String(e.message||e).slice(0,160)},502,cors);
+    }
+  }
   if (url.pathname === "/api/pump-callouts" && request.method === "GET") {
     if (!env.PUMP_API_KEY) return json({ok:false,configured:false,error:"Pump.fun API key is not configured server-side"},503,cors);
     const mint=(url.searchParams.get("mint")||"").trim();
