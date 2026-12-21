@@ -79,7 +79,7 @@
   if(amount==null)return Number(row?.uiTokenAmount?.uiAmountString||row?.uiTokenAmount?.uiAmount)||0;
   try{return Number(BigInt(amount))/Math.pow(10,decimals)}catch{return 0}
  };
- function isSwapInstruction(logs){return (logs||[]).some(line=>/Program log: Instruction:\\s*(?:buy|sell|swap)[a-z0-9_]*/i.test(line))}
+ function isSwapInstruction(logs){return (logs||[]).some(line=>/Program log: Instruction:\s*(?:buy|sell|swap)[a-z0-9_]*/i.test(line))}
  function parseTrade(tx,mint,logs,signature){
   if(!tx?.meta||tx.meta.err)return null;
   if(!logs.some(line=>PROGRAMS.some(id=>line.includes('Program '+id+' invoke')))||!isSwapInstruction(logs))return null;
