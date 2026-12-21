@@ -1,4 +1,4 @@
-/* POKOBOT browser agent coordinator.
+/* POKOBOT browser agent coordinator v1.9.1.
  * Ten persistent Web Workers analyse one in-memory snapshot in parallel.
  * No fetch/XHR/WebSocket/AI/server requests. Existing PumpPortal + selected-token
  * confirmed RPC streams remain the only live inputs.
