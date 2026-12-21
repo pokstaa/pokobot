@@ -191,7 +191,10 @@ for (const feature of [
   '.buyer-grid{grid-template-columns:1fr}',
   '.layout>section,.layout>aside{min-width:0}',
 ]) assert.ok(html.includes(feature), 'Missing expected feature: ' + feature);
-assert.ok(!/sendTransaction|signTransaction|privateKey/i.test(appScript), 'Research app must not add wallet signing or trade execution');
+assert.ok(appScript.includes('pokoProvider.signAndSendTransaction') && appScript.includes('pokoProvider.signTransaction'), 'Wallet actions must use explicit Phantom transaction approval, never local private keys');
+assert.ok(!/privateKey|secretKey|seed phrase.*input/i.test(appScript), 'Never collect wallet secrets or seed phrases');
+assert.ok(html.includes('window.phantom?.solana') && html.includes('window.solanaWeb3'), 'Phantom and Solana transaction library integration must be present');
+for(const walletFeature of ['api.jup.ag/swap/v2/order','api.jup.ag/swap/v2/execute','function pokoTransfer','function pokoQuoteBuy','function pokoApproveBuy','function pokoHoldProfile','id="wallet-desk"','id="transferRecipient"','id="quickBuyMint"','id="holdProfile"']) assert.ok(html.includes(walletFeature),'Missing Poko Bot wallet feature: '+walletFeature);
 
 assert.ok(appScript.includes("const box=document.querySelector('.tablewrap')"), 'Auto-scroll must target the New Pairs feed only');
 assert.ok(html.includes('id="dockPairs"') && html.includes('id="dockTools"') && html.includes('id="dockAppearance"'), 'Fixed bottom app navigation is required');
