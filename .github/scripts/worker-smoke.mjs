@@ -12,7 +12,7 @@ assert.equal(body.jupiterConfigured,false,'Health must disclose when no server-s
 
 response=await worker.fetch(request('/api/swap/order?inputMint='+mint+'&outputMint='+mint+'&amount=1000000&taker='+mint),{ALLOWED_ORIGINS:origin});
 assert.equal(response.status,400,'Swap proxy must reject identical input and output mints');
-response=await worker.fetch(request('/api/swap/execute'),{ALLOWED_ORIGINS:origin});
+response=await worker.fetch(new Request('https://worker.test/api/swap/execute',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:'{}'}),{ALLOWED_ORIGINS:origin});
 assert.equal(response.status,400,'Swap execution must reject missing signed transaction data');
 response=await worker.fetch(request('/api/pump-callouts?mint='+mint),{ALLOWED_ORIGINS:origin});
 assert.equal(response.status,503,'Callout route must fail closed without a server secret');
