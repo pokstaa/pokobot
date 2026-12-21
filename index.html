@@ -729,6 +729,45 @@ button{border-radius:5px;background:#151515;border-color:#333}button.primary{bac
 @media(max-width:760px){#tokenWorkspace{grid-template-columns:minmax(0,1fr);gap:10px}#tokenWorkspace>.chartbox{grid-column:1;grid-row:1;min-height:330px}#tokenWorkspace>.wallet-desk{grid-column:1;grid-row:2;position:static}#tokenWorkspace>.buyer-tracker{grid-column:1;grid-row:3}#tokenWorkspace>.panel:not(.wallet-desk){grid-column:1}#tokenWorkspace .wallet-actions-grid{grid-template-columns:1fr}}
 
 
+
+/* iPhone landscape coin terminal: compact Pump.fun-style split workspace */
+@media screen and (orientation:landscape) and (max-height:560px) and (max-width:1100px){
+  .wrap{padding:0 10px 12px;max-width:none}
+  .top{position:relative;margin:0 -10px;padding:7px 12px;min-height:38px}
+  .brand-product h1{font-size:14px}.brand-product .sub{font-size:8px}
+  body:has(#detail:not(.hidden)) .hero,
+  body:has(#detail:not(.hidden)) .metrics,
+  body:has(#detail:not(.hidden)) .layout>section>.panel:first-child,
+  body:has(#detail:not(.hidden)) #scoutToolkit,
+  body:has(#detail:not(.hidden)) .app-dock{display:none!important}
+  #detail:not(.hidden){display:block!important;margin:0;padding:8px;border:0!important;border-radius:0;background:#050505!important;max-height:calc(100dvh - 48px);overflow:auto;overscroll-behavior:contain}
+  #detail .tokenhead{position:sticky;top:0;z-index:20;background:#080808;padding:5px 0 8px;margin:0 0 7px}
+  #tokenWorkspace{grid-template-columns:minmax(0,1fr) minmax(270px,32vw);gap:8px;margin:0}
+  #tokenWorkspace>.chartbox{grid-column:1;grid-row:1;min-height:0;height:300px;padding:8px}
+  #tokenWorkspace>.wallet-desk{grid-column:2;grid-row:1;position:relative;top:auto;max-height:300px;overflow:auto;padding:9px}
+  #tokenWorkspace>.chartbox .charthead{font-size:10px;margin-bottom:5px}
+  #tokenWorkspace #tokenChart{min-height:0}
+  #tokenWorkspace #chartCanvas{height:245px!important;min-height:220px}
+  #tokenWorkspace .chart-canvas{height:245px!important}
+  #tokenWorkspace .chartframe{height:245px!important}
+  #tokenWorkspace .chart-controls{gap:3px;padding:4px 0;overflow-x:auto}
+  #tokenWorkspace .chart-controls button{min-width:32px;padding:4px 6px;font-size:10px}
+  #tokenWorkspace .chart-source-tag{font-size:8px}
+  #tokenWorkspace>.wallet-desk .wallet-action{padding:7px}
+  #tokenWorkspace>.wallet-desk .wallet-action label{margin:4px 0 2px;font-size:9px}
+  #tokenWorkspace>.wallet-desk .wallet-action input,
+  #tokenWorkspace>.wallet-desk .wallet-action select{padding:6px;font-size:11px}
+  #tokenWorkspace>.wallet-desk .wallet-action button{padding:7px;font-size:10px}
+  #tokenWorkspace>.buyer-tracker,#tokenWorkspace>.panel:not(.wallet-desk){grid-column:1/-1;grid-row:auto}
+  #detail>.token-command{display:none!important}
+}
+@media screen and (orientation:landscape) and (max-height:560px) and (max-width:760px){
+  #tokenWorkspace{grid-template-columns:minmax(0,1fr) minmax(245px,38vw)}
+  #tokenWorkspace>.chartbox{grid-column:1;grid-row:1}
+  #tokenWorkspace>.wallet-desk{grid-column:2;grid-row:1}
+  #tokenWorkspace>.buyer-tracker,#tokenWorkspace>.panel:not(.wallet-desk){grid-column:1/-1}
+}
+
 </style>
 <link rel="preconnect" href="https://api.dexscreener.com" crossorigin>
 <link rel="preconnect" href="https://api.geckoterminal.com" crossorigin>
