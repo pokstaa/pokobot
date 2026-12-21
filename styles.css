@@ -101,3 +101,7 @@ body{background:#080a0d;color:var(--text);font-family:var(--sans)}
 
 /* v5: keep the dossier above the sticky terminal header on desktop and mobile */
 .drawer-backdrop{z-index:90}.token-drawer{z-index:91}
+
+/* v11: hidden drawer/backdrop must never block the underlying terminal */
+.drawer-backdrop,.token-drawer{pointer-events:none}.drawer-open .drawer-backdrop,.drawer-open .token-drawer{pointer-events:auto}
+@media(max-width:520px){html{scroll-padding-bottom:100px}body{padding-bottom:calc(88px + env(safe-area-inset-bottom))}.trade-settings{scroll-margin-bottom:110px}}
