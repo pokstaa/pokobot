@@ -296,14 +296,15 @@ assert.equal(body.tokens[0].pairCreatedAt,1699999700000,'Pair age is reconstruct
 
 
 const retryMint='55555555555555555555555555555555',retryDb={prepare(sql){const statement={bind(){return this},first:async()=>null,all:async()=>({results:[]}),run:async()=>({meta:{changes:1}})};return statement},batch:async statements=>statements.map(()=>({meta:{changes:1}}))};
-let retryProfileAttempts=0,retryPairAttempts=0;const retryOriginalFetch=globalThis.fetch;
-globalThis.fetch=async url=>{const u=String(url);if(u.includes('/token-profiles/latest/v1')){retryProfileAttempts++;if(retryProfileAttempts===1)return new Response('rate limited',{status:429,headers:{'Retry-After':'0'}});return new Response(JSON.stringify([{chainId:'solana',tokenAddress:retryMint}]),{status:200})}if(u.includes('/tokens/v1/solana/')){retryPairAttempts++;return new Response(JSON.stringify([{chainId:'solana',dexId:'pumpfun',pairAddress:'RetryPool111111111111111111111111111111',baseToken:{address:retryMint,name:'Retry Alpha',symbol:'RETRY'},priceUsd:'0.00001',fdv:100000,liquidity:{usd:40000},volume:{h1:5000,h24:10000},txns:{h1:{buys:8,sells:2}},priceChange:{h1:4},pairCreatedAt:Date.now()-60000}]),{status:200})}throw Error('Unexpected Retry-After test upstream '+u)};
+let retryProfileAttempts=0,retryPairAttempts=0,retrySignals=[];const retryOriginalFetch=globalThis.fetch;
+globalThis.fetch=async (url,init)=>{const u=String(url);if(u.includes('/token-profiles/latest/v1')){retryProfileAttempts++;retrySignals.push(init?.signal);if(retryProfileAttempts===1)return new Response('rate limited',{status:429,headers:{'Retry-After':'0'}});return new Response(JSON.stringify([{chainId:'solana',tokenAddress:retryMint}]),{status:200})}if(u.includes('/tokens/v1/solana/')){retryPairAttempts++;return new Response(JSON.stringify([{chainId:'solana',dexId:'pumpfun',pairAddress:'RetryPool111111111111111111111111111111',baseToken:{address:retryMint,name:'Retry Alpha',symbol:'RETRY'},priceUsd:'0.00001',fdv:100000,liquidity:{usd:40000},volume:{h1:5000,h24:10000},txns:{h1:{buys:8,sells:2}},priceChange:{h1:4},pairCreatedAt:Date.now()-60000}]),{status:200})}throw Error('Unexpected Retry-After test upstream '+u)};
 try{
  response=await worker.fetch(new Request('https://worker.test/api/admin/discovery/tick',{method:'POST',headers:{Origin:origin,Authorization:'Bearer test-discovery-secret'}}),{ALLOWED_ORIGINS:origin,HISTORY_IMPORT_TOKEN:'test-discovery-secret',DB:retryDb});
  body=await response.json();
  assert.equal(response.status,200,'Discovery retries once after the provider Retry-After cooldown');
  assert.equal(body.discovery.status,'SUCCESS','Retry-After response recovers into a successful D1 discovery run');
  assert.equal(retryProfileAttempts,2,'Retry-After causes exactly one bounded retry, not a retry loop');
+ assert.notEqual(retrySignals[0],retrySignals[1],'Retry attempt receives a fresh timeout signal after the Retry-After wait');
  assert.equal(retryPairAttempts,1,'Successful profile retry performs one batched pair lookup');
 }finally{globalThis.fetch=retryOriginalFetch}
 
