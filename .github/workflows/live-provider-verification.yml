@@ -1,8 +1,8 @@
-name: SOL SCOUT ELITE live provider verification
+name: POKOBOT live provider verification
 on:
   workflow_dispatch:
   workflow_run:
-    workflows: ["Deploy SOL SCOUT ELITE to GitHub Pages"]
+    workflows: ["Deploy POKOBOT to GitHub Pages"]
     types: [completed]
     branches: [main]
   schedule:
