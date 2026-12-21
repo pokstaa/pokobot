@@ -66,6 +66,7 @@ await check('GitHub Pages v13 trading terminal and modular assets', async () => 
   const [style, app] = await Promise.all([styleResponse.text(), appResponse.text()]);
   assert.ok(style.includes('@media(max-width:520px)') && style.includes('.mobile-nav'), 'Responsive mobile layout is missing');
   assert.ok(html.includes('wallet-cluster') && html.includes('creator-research') && html.includes('exit-reality') && html.includes('rugcheck-panel'), 'Full v13 intelligence desk is deployed');
+  assert.ok(app.includes('pushLiveChartTick') && app.includes('renderLiveTradeChart') && app.includes('},1000);'), 'One-second live trade-tick chart renderer is deployed');
   assert.ok(html.includes('walletConnectBtn') && html.includes('executeSwapBtn') && html.includes('tradeRoute') && app.includes('api/trade-local') && app.includes('swap/v2/order') && app.includes('swap/v2/execute') && app.includes('api/trade-local') && app.includes('assertWalletSigner'), 'Pump.fun curve and Jupiter manual Phantom swap paths are deployed');
   for (const feature of ['wss://pumpportal.fun/api/data','/networks/solana/new_pools','token-pairs/v1/solana/','getTokenLargestAccounts','ohlcv/minute','4%+ account concentration detected','async function loadChart']) {
     assert.ok(app.includes(feature), 'Deployed v13 application is missing: ' + feature);
