@@ -4,10 +4,11 @@
 (()=>{'use strict';
 const ENDPOINT='https://pokobot-intel.calebpoko12.workers.dev/api/intel/overview';
 const $=id=>document.getElementById(id);
-let timer=null,inFlight=false,lastFetch=0;
+let timer=null,inFlight=false,lastFetch=0,latestData=null;
 const set=(id,value)=>{const el=$(id);if(el)el.textContent=value};
 const short=(v,max=30)=>String(v||'—').slice(0,max);
 function render(data){
+ latestData=data;
  const market=data.market||{},wallets=data.wallets||{},narratives=data.narratives||{},risk=data.risk||{},crypto=data.crypto||{},charts=data.charts||{},pairs=data.newPairs||{},replicas=data.replicas||{},quality=data.dataQuality||{},consensus=data.consensus||{};
  const marketLead=market.leaders?.[0],walletLead=wallets.leaders?.[0],narrativeLead=narratives.leaders?.[0],cryptoLead=crypto.leaders?.[0],chartLead=charts.leaders?.[0],pairLead=pairs.leaders?.[0];
  set('specialistMarketCount',String(market.scanned??0)+' scanned');
@@ -39,14 +40,30 @@ function render(data){
  const analyzed=new Date(data.updatedAt||Date.now()).toLocaleTimeString(),observed=data.sourceUpdatedAt?new Date(data.sourceUpdatedAt).toLocaleTimeString():'No observations yet';
  set('specialistWorkerUpdated','Analysis '+analyzed+' · source data through '+observed+' · '+(data.workers?.length||0)+' independent agents');
 }
+function renderSelectedTokenIntel(){
+ const mint=window.POKOBOT_STATE?.selected,host=$('priceChart');if(!mint||!host)return;
+ const crypto=latestData?.crypto?.insights?.find(x=>x.mint===mint),chart=latestData?.charts?.insights?.find(x=>x.mint===mint),pair=latestData?.newPairs?.insights?.find(x=>x.mint===mint);
+ let panel=$('selectedTokenAgentIntel');if(!panel){panel=document.createElement('section');panel.id='selectedTokenAgentIntel';panel.className='selected-agent-intel';host.insertAdjacentElement('afterend',panel)}
+ if(panel.dataset.mint===mint&&panel.dataset.updated===String(latestData?.updatedAt||''))return;
+ panel.dataset.mint=mint;panel.dataset.updated=String(latestData?.updatedAt||'');panel.replaceChildren();
+ const heading=document.createElement('div');heading.className='selected-agent-heading';heading.textContent='POKOBOT AGENT ANALYSIS';panel.append(heading);
+ const grid=document.createElement('div');grid.className='selected-agent-grid';panel.append(grid);
+ const add=(label,value,detail)=>{const card=document.createElement('article'),name=document.createElement('small'),main=document.createElement('b'),sub=document.createElement('span');name.textContent=label;main.textContent=value;sub.textContent=detail;card.append(name,main,sub);grid.append(card)};
+ const pct=v=>v==null?'UNKNOWN':(v>0?'+':'')+Number(v).toFixed(2)+'%';
+ add('CRYPTO SCORE',crypto?String(Math.round(crypto.score))+'/100':'NO STORED DATA',crypto?(crypto.flags?.length?crypto.flags.join(' · '):'No current rule flags'):'Metrics not observed in the seven-day archive');
+ add('CHART TREND',chart?.trend||'UNKNOWN',chart?pct(chart.changePct)+' net · '+(chart.volatilityPct==null?'volatility unknown':Number(chart.volatilityPct).toFixed(2)+'% dispersion')+' · '+chart.dataPoints+' price points':'No stored price snapshots for this token');
+ add('PEAK DRAWDOWN',chart?pct(chart.drawdownPct):'UNKNOWN',chart?'Latest vs observed peak · last point '+(chart.lastObservedAt?new Date(chart.lastObservedAt).toLocaleString():'time unknown'):'Drawdown unavailable');
+ add('NEW-PAIR STAGE',pair?.stage||'UNKNOWN',pair?(pair.ageMinutes==null?'First-seen age unknown':pair.ageMinutes+' min since first observed')+' · '+(pair.launchpad||'launchpad unknown'):'No first-seen record in the archive');
+ const note=document.createElement('p');note.textContent='Based on POKOBOT stored observations, not a live order book. Missing data is shown as unknown.';panel.append(note);
+}
 async function refresh(force=false){
  if(inFlight||document.visibilityState==='hidden'||(!force&&Date.now()-lastFetch<300000))return;
  inFlight=true;lastFetch=Date.now();set('specialistWorkerStatus','SYNCING');
  try{const r=await fetch(ENDPOINT,{headers:{Accept:'application/json'},signal:AbortSignal.timeout(8000)});const data=await r.json();if(!r.ok||!data.ok)throw Error(data.error||'Worker endpoint unavailable');render(data)}
  catch(e){set('specialistWorkerStatus','WORKER OFFLINE');set('specialistWorkerUpdated',String(e.message||'Could not refresh').slice(0,100))}
- finally{inFlight=false}
+ finally{inFlight=false;renderSelectedTokenIntel()}
 }
-function init(){if(!$('specialistWorkersPanel'))return;refresh(true);if(!timer)timer=setInterval(()=>refresh(false),300000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refresh(false)});}
+function init(){if(!$('specialistWorkersPanel'))return;const drawer=$('drawerContent');if(drawer&&typeof MutationObserver!=='undefined')new MutationObserver(()=>renderSelectedTokenIntel()).observe(drawer,{childList:true,subtree:true});refresh(true);if(!timer)timer=setInterval(()=>refresh(false),300000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refresh(false)});}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
-window.POKOBOT_SPECIALIST_WORKERS=Object.freeze({refresh:()=>refresh(true)});
+window.POKOBOT_SPECIALIST_WORKERS=Object.freeze({refresh:()=>refresh(true),renderSelectedTokenIntel});
 })();
