@@ -161,6 +161,10 @@ try {
   await page.waitForFunction(()=>window.__chartCandles?.length===2);
   await page.waitForFunction(()=>document.querySelector('#buyerRows')?.innerText.includes('2.5000%'));
   await page.waitForFunction(()=>document.querySelector('#holderOwnerRows')?.innerText.includes('10.00%'));
+  assert.ok(await page.locator('#holderOwnerRows .holder-card').count()>=1,'Top holders must render as visual Pump.fun-style cards');
+  assert.ok(await page.locator('#holderOwnerRows .holder-avatar').count()>=1,'Every visible holder card must have an avatar image');
+  assert.ok(await page.locator('#holderOwnerRows .holder-avatar').first().getAttribute('src').then(src=>src.startsWith('data:image/svg+xml')),'Wallets without Pump.fun profile photos must get a generated identicon avatar');
+  assert.ok((await page.locator('#holderOwnerRows').innerText()).includes('at ≥4%'),'Holder leaderboard must show the 4% concentration threshold');
   await page.locator('#buyerLabelAddress').fill('11111111111111111111111111111111');
   await page.locator('#buyerLabelName').fill('Alpha Whale');
   await page.locator('#saveBuyerLabel').click();
