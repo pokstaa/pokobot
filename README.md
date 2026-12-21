@@ -1,4 +1,4 @@
-# SOL SCOUT ELITE
+# Poko | SOL SCOUT
 
 A mobile-first, browser-based Solana launch intelligence dashboard.
 
@@ -97,7 +97,7 @@ All monitoring is browser-local and depends on public provider availability. It 
 ## Local data and mobile workflow
 - Token details include one-tap actions to run the pre-buy risk gate, check 4%+ holder accounts, and open X searches for the token/mint.
 - Browser-local JSON is loaded defensively: malformed or unexpected saved values fall back to empty defaults instead of preventing the dashboard from starting.
-- **Reset local data** clears all SOL SCOUT ELITE `ss_` browser storage, including tracked wallets, activity profiles, watchlists, holder snapshots and funding scan results. This reset affects only the current browser/device; it does not delete on-chain data or any repository content.
+- **Reset local data** clears all Poko / SOL SCOUT `ss_` browser storage, including tracked wallets, activity profiles, watchlists, holder snapshots and funding scan results. This reset affects only the current browser/device; it does not delete on-chain data or any repository content.
 - The service worker cache is versioned so new releases replace older cached app files when deployment is available.
 
 
