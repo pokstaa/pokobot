@@ -105,7 +105,7 @@ function trainPaperModel(rows){
 let recentDiscoveryCache=null;
 async function runDiscoveryCron(env,runType="scheduled"){
  if(!env.DB)return{status:"SKIPPED",reason:"D1 unavailable"};
- const startedAt=Date.now(),source="DexScreener latest Solana token profiles + batched pair enrichment",runSource="DexScreener latest Solana token profiles + batched pair enrichment ["+runType+"]";
+ const startedAt=Date.now(),source="DexScreener latest Solana profiles + rotating D1 archive + batched pair enrichment",runSource="DexScreener latest Solana profiles + rotating D1 archive + batched pair enrichment ["+runType+"]";
  const num=v=>v==null||v===""||!Number.isFinite(Number(v))?null:Number(v);
  try{
   const recentRun=await env.DB.prepare("SELECT started_at FROM server_discovery_runs WHERE source=? ORDER BY id DESC LIMIT 1").bind(runSource).first();
@@ -116,7 +116,10 @@ async function runDiscoveryCron(env,runType="scheduled"){
   if(!Array.isArray(profiles))throw Error("DexScreener token profiles response did not contain an array");
   const profileByMint=new Map(),excludedMints=new Set(["So11111111111111111111111111111111111111112","EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v","Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB"]);
   for(const profile of profiles){const mint=String(profile?.tokenAddress||"").trim();if(profile?.chainId==="solana"&&!excludedMints.has(mint)&&/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(mint)&&!profileByMint.has(mint))profileByMint.set(mint,profile)}
-  const mints=[...profileByMint.keys()].slice(0,20);
+  const profileMints=[...profileByMint.keys()].slice(0,20);
+  const archiveResult=await env.DB.prepare("SELECT mint FROM history_tokens WHERE last_seen_at>=? ORDER BY last_seen_at ASC LIMIT 10").bind(startedAt-7*86400000).all();
+  const archiveMints=[...new Set((archiveResult.results||[]).map(row=>String(row.mint||"").trim()).filter(mint=>/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(mint)&&!excludedMints.has(mint)))];
+  const mints=[...profileMints,...archiveMints.filter(mint=>!profileByMint.has(mint))].slice(0,30),mintSet=new Set(mints);
   let pairs=[];
   if(mints.length){
    const pairResponse=await fetch("https://api.dexscreener.com/tokens/v1/solana/"+mints.join(","),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(10000)});
@@ -124,13 +127,13 @@ async function runDiscoveryCron(env,runType="scheduled"){
    const pairBody=await pairResponse.json();if(!Array.isArray(pairBody))throw Error("DexScreener pair response did not contain an array");pairs=pairBody;
   }
   const bestPairs=new Map();
-  for(const pair of pairs){const mint=String(pair?.baseToken?.address||"");if(!profileByMint.has(mint))continue;const prior=bestPairs.get(mint);if(!prior||(Number(pair?.liquidity?.usd)||0)>(Number(prior?.liquidity?.usd)||0))bestPairs.set(mint,pair)}
+  for(const pair of pairs){const mint=String(pair?.baseToken?.address||"");if(!mintSet.has(mint))continue;const prior=bestPairs.get(mint);if(!prior||(Number(pair?.liquidity?.usd)||0)>(Number(prior?.liquidity?.usd)||0))bestPairs.set(mint,pair)}
   const launchpads=[["pumpfun","Pump.fun"],["pumpswap","Pump.fun"],["raydiumlaunchlab","Raydium LaunchLab"],["meteoradbc","Meteora DBC"],["letsbonk","LetsBonk"],["moonshot","Moonshot"],["moonit","Moonit"],["boop","Boop.fun"],["wavebreak","Orca Wavebreak"],["heaven","Heaven"],["virtuals","Virtuals"],["bags","Bags"],["believe","Believe"],["juppad","Juppad"],["jupiterstudio","Jupiter Studio"],["tokenmill","Token Mill"]];
   const tokens=mints.map(mint=>{
    const pair=bestPairs.get(mint)||{},profile=profileByMint.get(mint)||{},dexId=String(pair.dexId||"").toLowerCase(),dexKey=dexId.replace(/[^a-z0-9]/g,""),launchpad=launchpads.find(([key])=>dexKey.includes(key))?.[1]||dexId||"DexScreener";
    const created=Number(pair.pairCreatedAt);
    return{mint,name:String(pair.baseToken?.name||"Unresolved token").slice(0,90),symbol:String(pair.baseToken?.symbol||"—").slice(0,18),launchpad:String(launchpad).slice(0,60),price:num(pair.priceUsd),fdv:num(pair.fdv),liquidity:num(pair.liquidity?.usd),volume1h:num(pair.volume?.h1),volume24:num(pair.volume?.h24),buys:num(pair.txns?.h1?.buys),sells:num(pair.txns?.h1?.sells),change:num(pair.priceChange?.h1),ageSeconds:Number.isFinite(created)&&created>0?Math.max(0,Math.floor((startedAt-created)/1000)):null,pairCreatedAt:Number.isFinite(created)&&created>0?created:null,poolAddress:String(pair.pairAddress||"").slice(0,100),dexName:dexId||"DexScreener",profileIcon:typeof profile.icon==="string"?profile.icon.slice(0,500):null};
-  });
+  }).filter(token=>profileByMint.has(token.mint)||bestPairs.has(token.mint));
   const bucket=Math.floor(startedAt/300000),statements=[];
   for(const t of tokens){
    const metrics={price:t.price,fdv:t.fdv,liquidity:t.liquidity,volume1h:t.volume1h,volume24:t.volume24,priceChange1h:t.change,buys1h:t.buys,sells1h:t.sells};
@@ -143,7 +146,7 @@ async function runDiscoveryCron(env,runType="scheduled"){
   let tokensPersisted=0,snapshotsWritten=0;for(let i=0;i<tokens.length;i++){tokensPersisted+=Number(results?.[i*3]?.meta?.changes)||0;snapshotsWritten+=Number(results?.[i*3+1]?.meta?.changes)||0}
   await env.DB.prepare("INSERT INTO server_discovery_runs (started_at,completed_at,status,pools_seen,unique_tokens,snapshots_written,source,error) VALUES (?,?,?,?,?,?,?,?)").bind(startedAt,completedAt,"SUCCESS",pairs.length,tokens.length,snapshotsWritten,runSource,null).run();
   recentDiscoveryCache={at:completedAt,tokens};
-  return{status:"SUCCESS",poolsSeen:pairs.length,uniqueTokens:tokens.length,tokensPersisted,snapshotsWritten,source,coverage:"Latest 20 Solana token-profile results per five-minute run, enriched with one batched market-pair request; best-effort sample, not exhaustive Solana launch coverage."};
+  return{status:"SUCCESS",poolsSeen:pairs.length,uniqueTokens:tokens.length,tokensPersisted,snapshotsWritten,source,coverage:"Latest 20 Solana token profiles plus up to 10 oldest-recently-seen D1 tokens with active market pairs, enriched in one batched request per five-minute run; best-effort sample, not exhaustive Solana launch coverage."};
  }catch(error){
   recentDiscoveryCache=null;
   const message=String(error?.message||error).slice(0,180),completedAt=Date.now();
