@@ -111,6 +111,40 @@ export default {
   }
   if (url.pathname === "/health") return json({ok:true,service:"POKOBOT Intelligence",xConfigured:!!env.X_BEARER_TOKEN,aiConfigured:!!env.AI,historyConfigured:!!env.DB,openAIConfigured:!!env.OPENAI_API_KEY,pumpCalloutsConfigured:!!env.PUMP_API_KEY,jupiterConfigured:!!env.JUPITER_API_KEY,paperLearningConfigured:!!env.DB},200,cors);
 
+
+  if ((url.pathname === "/api/paper/status" || url.pathname === "/api/paper/control") && !env.DB) return json({ok:false,configured:false,error:"Cloudflare D1 is not configured"},503,cors);
+  if (url.pathname === "/api/paper/status" && request.method === "GET") {
+    const clientId=(url.searchParams.get("clientId")||"").trim();if(!/^[a-f0-9-]{36}$/i.test(clientId))return json({error:"A valid paper bot installation ID is required"},400,cors);
+    try{
+      const row=await env.DB.prepare("SELECT * FROM paper_portfolios WHERE client_id=?").bind(clientId).first();
+      const modelRow=await env.DB.prepare("SELECT model_version,weights_json,bias,sample_count,mean_return_pct,win_rate,updated_at FROM paper_model_state WHERE client_id=?").bind(clientId).first();
+      const since=Date.now()-7*86400000,market=await env.DB.prepare("SELECT COUNT(*) AS tracked_tokens,AVG(latest_price_change1h) AS mean_change,AVG(latest_liquidity) AS mean_liquidity,AVG(latest_volume1h) AS mean_volume FROM history_tokens WHERE last_seen_at>=?").bind(since).first();
+      const sampleCount=Number(modelRow?.sample_count)||0;let weights={};try{weights=JSON.parse(modelRow?.weights_json||"{}")}catch{}
+      const model={modelVersion:modelRow?.model_version||"paper-online-v1",window:"rolling-7d",sampleCount,weights,bias:Number(modelRow?.bias)||0,meanReturnPct:modelRow?.mean_return_pct==null?null:Number(modelRow.mean_return_pct),winRate:modelRow?.win_rate==null?null:Number(modelRow.win_rate),updatedAt:modelRow?.updated_at||null,status:sampleCount<15?"WARMING_UP":sampleCount<30?"CALIBRATING":"ADAPTIVE"};
+      const portfolio=row?{active:Number(row.active)===1,entriesEnabled:Number(row.entries_enabled)===1,cash:Number(row.cash)||0,realized:Number(row.realized)||0,positions:JSON.parse(row.positions_json||"[]"),trades:JSON.parse(row.trades_json||"[]"),cooldowns:JSON.parse(row.cooldowns_json||"{}"),dayKey:row.day_key,dayStartEquity:Number(row.day_start_equity)||10,peakEquity:Number(row.peak_equity)||10,lastScanAt:row.last_scan_at||null,lastDecision:row.last_decision||"Awaiting scheduled server scan.",updatedAt:row.updated_at||null}:{active:false,entriesEnabled:false,cash:10,realized:0,positions:[],trades:[],cooldowns:{},dayKey:new Date().toISOString().slice(0,10),dayStartEquity:10,peakEquity:10,lastScanAt:null,lastDecision:"Server paper bot has not been started.",updatedAt:null};
+      const equity=portfolio.cash+portfolio.positions.reduce((s,p)=>s+(Number(p.quantity)||0)*(Number(p.lastPrice)||Number(p.entryPrice)||0),0);
+      const recentMarketContext={window:"rolling-7d",trackedTokens:Number(market?.tracked_tokens)||0,mean1hPriceChangePct:market?.mean_change==null?null:Number(market.mean_change),meanLiquidityUsd:market?.mean_liquidity==null?null:Number(market.mean_liquidity),mean1hVolumeUsd:market?.mean_volume==null?null:Number(market.mean_volume),source:"D1 tokens observed by POKOBOT in the last seven days; not chain-wide coverage"};
+      return json({ok:true,server:true,schedule:"every 5 minutes",source:"DexScreener latest token profiles + recent D1 token archive",portfolio:{...portfolio,equity},model,recentMarketContext},200,{...cors,"Cache-Control":"private, max-age=15"});
+    }catch(e){return json({ok:false,error:"Paper status lookup failed: "+String(e.message||e).slice(0,140)},503,cors)}
+  }
+  if (url.pathname === "/api/paper/control" && request.method === "POST") {
+    let p;try{p=await request.json()}catch{return json({error:"Valid JSON required"},400,cors)}
+    const clientId=String(p?.clientId||"").trim(),action=String(p?.action||"");
+    if(!/^[a-f0-9-]{36}$/i.test(clientId)||!["start","pause","reset"].includes(action))return json({error:"Valid installation ID and start/pause/reset action required"},400,cors);
+    const now=Date.now(),day=new Date(now).toISOString().slice(0,10);
+    try{
+      if(action==="start"){
+        await env.DB.prepare("INSERT OR IGNORE INTO paper_portfolios (client_id,active,entries_enabled,cash,realized,positions_json,trades_json,cooldowns_json,day_key,day_start_equity,peak_equity,created_at,updated_at) VALUES (?,1,1,10,0,'[]','[]','{}',?,10,10,?,?)").bind(clientId,day,now,now).run();
+        await env.DB.prepare("UPDATE paper_portfolios SET active=1,entries_enabled=1,updated_at=? WHERE client_id=?").bind(now,clientId).run();
+      }else if(action==="pause"){
+        const row=await env.DB.prepare("SELECT positions_json FROM paper_portfolios WHERE client_id=?").bind(clientId).first();let hasPositions=false;try{hasPositions=JSON.parse(row?.positions_json||"[]").length>0}catch{}
+        await env.DB.prepare("UPDATE paper_portfolios SET active=?,entries_enabled=0,last_decision=?,updated_at=? WHERE client_id=?").bind(hasPositions?1:0,hasPositions?"New entries paused; server continues managing open positions.":"Paper bot paused.",now,clientId).run();
+      }else{
+        await env.DB.prepare("INSERT INTO paper_portfolios (client_id,active,entries_enabled,cash,realized,positions_json,trades_json,cooldowns_json,day_key,day_start_equity,peak_equity,last_scan_at,last_decision,created_at,updated_at) VALUES (?,0,0,10,0,'[]','[]','{}',?,10,10,NULL,'Paper account reset to $10.',?,?) ON CONFLICT(client_id) DO UPDATE SET active=0,entries_enabled=0,cash=10,realized=0,positions_json='[]',trades_json='[]',cooldowns_json='{}',day_key=excluded.day_key,day_start_equity=10,peak_equity=10,last_scan_at=NULL,last_decision='Paper account reset to $10.',updated_at=excluded.updated_at").bind(clientId,day,now,now).run();
+      }
+      return json({ok:true,action,server:true},200,{...cors,"Cache-Control":"no-store"});
+    }catch(e){return json({ok:false,error:"Paper control update failed: "+String(e.message||e).slice(0,140)},503,cors)}
+  }
   if ((url.pathname === "/api/paper/model" || url.pathname === "/api/paper/learn") && !env.DB) return json({ok:false,configured:false,error:"Cloudflare D1 is not configured"},503,cors);
   if (url.pathname === "/api/paper/model" && request.method === "GET") {
     const clientId=(url.searchParams.get("clientId")||"").trim();
@@ -352,7 +386,7 @@ export default {
  ,
  async scheduled(controller,env,ctx){
   if(!env.DB)return;
-  ctx.waitUntil(env.DB.prepare("DELETE FROM paper_learning_events WHERE closed_at < ?").bind(Date.now()-30*86400000).run());
+  ctx.waitUntil((async()=>{await runPaperCron(env);await env.DB.prepare("DELETE FROM paper_learning_events WHERE closed_at < ?").bind(Date.now()-30*86400000).run()})());
  }
 
 };
