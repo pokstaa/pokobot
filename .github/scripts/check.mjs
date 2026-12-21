@@ -2,7 +2,7 @@ import {readFileSync} from 'node:fs';import vm from 'node:vm';import assert from
 const html=readFileSync('index.html','utf8'),css=readFileSync('styles.css','utf8'),app=readFileSync('app.js','utf8'),sw=readFileSync('sw.js','utf8');
 assert.ok(html.includes('SOL SCOUT ELITE')&&html.includes('tokenList')&&html.includes('tokenDrawer'),'Terminal shell exists');
 for(const id of ['wallet-cluster','creator-research','exit-reality','rugcheck-panel','narrativePulse'])assert.ok(html.includes(id),'Missing intelligence desk panel: '+id);
-assert.ok(html.includes('styles.css?v=23')&&html.includes('app.js?v=23'),'v24 modular assets linked');
+assert.ok(html.includes('styles.css?v=24')&&html.includes('app.js?v=24'),'v24 modular assets linked');
 assert.ok(['New Tokens','About to Migrate','Migrated','newTokenCards','migrationTokenCards','migratedTokenCards'].every(x=>html.includes(x)),'Three-lane token board exists');
 assert.ok(app.includes('migrationProgress??t.bondingCurveProgress')&&app.includes('No verified migration-progress signals are available yet.'),'Migration watch never invents progress');
 assert.ok(app.includes('fastAssetUrl')&&app.includes('loading=')&&app.includes('decoding=')&&app.includes('fetchpriority=')&&app.includes('tokenAvatar(t,index<8)'),'Fast token-image pipeline prioritises the first eight feed images and lazy-loads the rest');assert.ok(app.includes('if(state.selected===mint)pushLiveChartTick(d)')&&app.includes('state.liveChartSeries.update(candle)')&&app.includes('},1000);')&&html.includes('lightweight-charts@5.0.8'),'One-second chart is wired directly to selected-token trade events');new vm.Script(app,{filename:'app.js'});new vm.Script(sw,{filename:'sw.js'});
