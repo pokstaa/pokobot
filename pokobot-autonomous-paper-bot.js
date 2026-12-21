@@ -64,7 +64,7 @@ function start(){active=true;lastDecision='Bot started. Waiting for qualifying l
 function pause(){active=false;lastDecision='Paused: no new entries. Existing paper positions remain monitored while this page is open.';render()}
 function reset(){if(!confirm('Reset the $10 paper account and erase its simulated trade history?'))return;active=false;data=fresh();lastDecision='Paper account reset to $10.00.';save();render()}
 function candidates(){const s=window.POKOBOT_STATE,now=Date.now();return s?.tokens?[...s.tokens.values()].slice(0,300).map(t=>evaluate(t,now)).sort((a,b)=>b.score-a.score):[]}
-function init(){if(!$('paperBotPanel'))return;$('paperBotToggle')?.addEventListener('click',()=>active?pause():start());$('paperBotReset')?.addEventListener('click',reset);if(!timer)timer=setInterval(()=>{render();if(Date.now()-lastScan>5000){lastScan=Date.now();if(active)tick() }},2000);render()}
+function init(){if(!$('paperBotPanel'))return;$('paperBotToggle')?.addEventListener('click',()=>active?pause():start());$('paperBotReset')?.addEventListener('click',reset);if(!timer)timer=setInterval(()=>{if(active)tick();else render()},2000);render()}
 window.POKOBOT_PAPER_BOT=Object.freeze({evaluate,tick,start,pause,reset,candidates,snapshot:()=>JSON.parse(JSON.stringify(data)),isActive:()=>active});
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
