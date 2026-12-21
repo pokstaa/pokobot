@@ -278,11 +278,13 @@ function applyDexPair(t,p){
  t.dexChecked=true;t.dexUpdatedAt=Date.now();t.dexRetryAt=0;t.sources.add('DexScreener');return true;
 }
 function scheduleDexBatch(){
+ state.dexBatchQueue=state.dexBatchQueue||new Map();
  if(state.dexBatchTimer||state.dexBatchRunning||!state.dexBatchQueue.size)return;
  const wait=Math.max(120,state.dexNextRequestAt-Date.now());
  state.dexBatchTimer=setTimeout(()=>{state.dexBatchTimer=null;flushDexBatch()},wait);
 }
 function enrichDex(t,options={}){
+ state.dexBatchQueue=state.dexBatchQueue||new Map();
  if(!t?.mint)return Promise.resolve(null);
  const ttl=state.selected===t.mint||state.watch.has(t.mint)?12000:45000;
  if(!options.force&&t.dexUpdatedAt&&Date.now()-t.dexUpdatedAt<ttl)return Promise.resolve(t);
@@ -317,3 +319,23 @@ async function flushDexBatch(){
   if(state.dexBatchQueue.size)scheduleDexBatch();
  }
 }
+
+/* Race public metadata gateways instead of serially waiting on each timeout. */
+async function loadMetadata(t){
+ if(!t?.uri||t.metadataLoaded||t.metadataBusy||Date.now()<(t.metadataRetryAt||0))return;
+ t.metadataBusy=true;
+ try{
+  const urls=imageCandidates(t.uri);const candidates=urls.length?urls:[fastAssetUrl(t.uri)].filter(Boolean);
+  if(!candidates.length)throw Error('Unsupported metadata URI');
+  const j=await Promise.any(candidates.map(async url=>{const r=await fetch(url,{signal:AbortSignal.timeout(4500)});if(!r.ok)throw Error('Metadata HTTP '+r.status);return r.json()}));
+  t.name=t.name||j.name;t.symbol=t.symbol||j.symbol;t.description=j.description||j.descriptionText||t.description||'';
+  const file=j.properties?.files?.find(x=>String(x.type||'').startsWith('image/'))?.uri;
+  t.image=t.image||imageValue(j.image)||imageValue(j.imageUrl)||imageValue(j.logo)||imageValue(file)||imageValue(j.animation_url)||null;
+  t.metadataLoaded=true;t.metadataRetryAt=0;t.theme=narrative(t);
+  const observed=state.narrativeEvents?.find(x=>x.mint===t.mint);if(observed)observed.name=t.theme.name;
+  render();
+ }catch(e){t.metadataLoaded=false;t.metadataRetryAt=Date.now()+20000;t.metadataError=String(e.message||e)}
+ finally{t.metadataBusy=false}
+}
+
+setInterval(()=>{const now=Date.now(),tokens=[...state.tokens.values()].filter(t=>!state.dexBusy.has(t.mint)&&(!t.dexUpdatedAt||now-t.dexUpdatedAt>=((state.selected===t.mint||state.watch.has(t.mint))?12000:45000)));tokens.sort((a,b)=>((b.mint===state.selected?1:0)+(state.watch.has(b.mint)?1:0))-((a.mint===state.selected?1:0)+(state.watch.has(a.mint)?1:0))||tokenSortCompare(a,b));tokens.slice(0,30).forEach(t=>enrichDex(t))},10000);
