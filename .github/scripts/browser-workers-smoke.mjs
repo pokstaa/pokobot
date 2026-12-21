@@ -16,6 +16,7 @@ class FakeWorker{constructor(url){this.url=url;spawned++}postMessage(data){this.
 const fakeWindow={POKOBOT_STATE:{tokens:new Map([['MintA',{mint:'MintA',name:'Alpha',symbol:'ALP',firstSeenAt:Date.now(),lastSeenAt:Date.now()}]]),trades:[],watch:new Set(),selected:null},POKOBOT_NATIVE_CHART:{getCandles(){return[]}}};
 const timers={setTimeout(){return 1},clearTimeout(){},setInterval(){return 2}};
 vm.runInNewContext(coordinator,{window:fakeWindow,document:fakeDocument,Worker:FakeWorker,Map,Set,Date,Math,Number,String,Array,Object,...timers});
+fakeWindow.POKOBOT_SPECIALIST_WORKERS.run();
 assert.equal(spawned,10,'Coordinator creates ten persistent independent browser workers');
 assert.equal(fakeWindow.POKOBOT_SPECIALIST_WORKERS.status.workers,10);
 assert.equal(fakeWindow.POKOBOT_SPECIALIST_WORKERS.status.completed,10,'All ten workers finish the same parallel snapshot');
