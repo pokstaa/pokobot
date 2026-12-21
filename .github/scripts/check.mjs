@@ -184,5 +184,5 @@ assert.ok(!/sendTransaction|signTransaction|privateKey/i.test(appScript), 'Resea
 
 assert.ok(appScript.includes("const box=document.querySelector('.tablewrap')"), 'Auto-scroll must target the New Pairs feed only');
 assert.ok(appScript.includes("id=\"dockPairs\"") && appScript.includes("id=\"dockTools\"") && appScript.includes("id=\"dockAppearance\""), 'Fixed bottom app navigation is required');
-assert.ok(appScript.includes("overflow:hidden!important"), 'The app shell must not scroll as a document');
+assert.ok(html.includes("overflow:hidden!important"), 'The app shell must not scroll as a document');
 console.log('SOL SCOUT ELITE checks passed: inline JavaScript parses and core discovery/safety hooks are present.');
