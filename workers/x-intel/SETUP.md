@@ -39,6 +39,7 @@ Apply the checked-in schema and deploy:
 
 ```sh
 npx wrangler d1 migrations apply pokobot-history --remote
+npx wrangler secret put HISTORY_IMPORT_TOKEN
 npx wrangler deploy
 ```
 
@@ -54,6 +55,26 @@ Check `/health`; the required result is `historyConfigured: true`. If using the 
 
 The browser archives up to 24 prioritised tokens every five minutes and batches a bounded number of wallet events. This is deliberately rate-limited. The archive starts collecting when the new Worker and D1 binding are live; it does not recover years of missing records. Existing GeckoTerminal candles remain a separate indexed historical price source.
 
+
+### Seed the AI with a public historical research dataset
+
+POKOBOT includes an importer for the MIT-licensed [Solana Memecoin Dataset](https://github.com/ian05012/solana-memecoin-dataset). It contains 44,460 token detection snapshots from 2026-06-10 through 2026-06-30, approximately 9.5 million wallet-level trades, 272,426 15-minute OHLCV candles and 11,817 wallet profiles. The importer intentionally seeds the compact token feature/label table rather than copying millions of raw trades into D1.
+
+The dataset separates roughly 80 detection-time features (holder concentration, liquidity, wallet/cluster behaviour, flow and momentum) from forward-looking outcome labels (1h/6h/24h/3d max return, reach-2x, drawdown). POKOBOT stores these in separate JSON columns and uses only pre-detection features to find comparable examples; forward-return labels are surfaced as retrospective cohort outcomes, never as current-token risk inputs.
+
+After setting the Worker secret above, use the same secret locally:
+
+```sh
+python -m pip install pandas pyarrow
+export POKOBOT_WORKER_URL="https://YOUR-WORKER.workers.dev"
+export HISTORY_IMPORT_TOKEN="the-same-secret-entered-in-wrangler"
+python workers/x-intel/scripts/import_research_dataset.py
+```
+
+The script downloads `tokens.parquet` from the public MIT repository if it is not present, sends idempotent batches of 20 records and can be safely rerun after an interruption. It requires the D1 migrations (including `0002_research_examples.sql`) and the `HISTORY_IMPORT_TOKEN` Worker secret. Do not publish that token or put it in browser code.
+
+**Research limitations:** the source describes a ~20-day June 2026 collection, centered on newly graduated/trending tokens rather than every launch. Its authors explicitly warn about survivorship/selection bias and one-market-regime coverage; some wallet tags and safety indicators are provider-derived. This is a useful retrospective baseline, not ground truth, not an unbiased sample of all Pump.fun launches, and not a model trained by OpenAI/Workers AI. A matching cohort is descriptive, not a probability of future returns.
+
 ### How AI uses the archive
 
 When D1 is connected, `/api/coin-brief` adds archived same-narrative launch examples to the model's evidence. The model must disclose small samples, avoid turning cohort outcomes into probabilities, and leave unknown outcomes unknown. Comparable cohorts require at least three archived peer launches before the AI can describe them as a usable cohort.
@@ -62,7 +83,7 @@ Wallet records are only trades captured by POKOBOT while the feed was running. T
 
 ### Limits and security
 
-- D1 free tier currently includes 5 million rows read/day, 100,000 rows written/day and 5 GB total account storage. Exceeding daily limits can pause queries until reset; monitor Cloudflare usage.
+- D1 free tier currently includes 5 million rows read/day, 100,000 rows written/day and 5 GB total account storage (with a 500 MB per-database limit on the Free plan). Exceeding daily limits can pause queries until reset; monitor Cloudflare usage.
 - Browser-origin CORS is not authentication. Add Cloudflare rate limiting to the Worker before broad public promotion.
 - Do not put private keys, seed phrases or wallet signing material in the archive.
 - Missing or stale fields remain unknown. No outcome is inferred from a single price drop or market-cap snapshot.
