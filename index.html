@@ -7,7 +7,7 @@
 <link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="manifest" href="./manifest.webmanifest">
 <script src="https://unpkg.com/lightweight-charts@5.0.8/dist/lightweight-charts.standalone.production.js" defer></script>
 <link rel="preconnect" href="https://dweb.link" crossorigin><link rel="preconnect" href="https://arweave.net" crossorigin><link rel="preconnect" href="https://ipfs.io" crossorigin>
-<link rel="stylesheet" href="./styles.css?v=29">
+<link rel="stylesheet" href="./styles.css?v=30">
 
 </head>
 <body>
@@ -35,6 +35,7 @@
  <a class="side-link" href="#rugcheck-panel"><span>⛨</span> Risk scanner</a>
  <div class="sidebar-bottom"><div class="side-label">DATA SOURCES</div>
   <div class="side-source" id="freeTradeStatus"><i></i> Free trade tape · ready</div>
+  <div class="side-source" id="ecosystemStatus"><i></i> Launchpad radar · connecting</div>
   <div class="side-source" id="pumpStatus"><i></i> PumpPortal · waiting</div>
   <div class="side-source" id="geckoStatus"><i></i> GeckoTerminal · checking</div>
   <div class="side-source" id="dexStatus"><i></i> DexScreener · on demand</div>
@@ -58,6 +59,7 @@
    <div class="launch-tabs" role="group" aria-label="Token feed filters">
     <button class="filter active" data-filter="all">All</button><button class="filter" data-filter="fresh">Fresh</button><button class="filter" data-filter="liquid">Liquid</button><button class="filter" data-filter="watch">Watchlist</button>
    </div>
+   <label class="feed-sort" for="launchpadFilter"><span>LAUNCHPAD</span><select id="launchpadFilter" aria-label="Filter by launchpad"><option value="all">All ecosystems</option><option value="pumpfun">Pump.fun</option><option value="raydium_launchlab">Raydium LaunchLab</option><option value="meteora_dbc">Meteora DBC</option><option value="letsbonk">LetsBonk</option><option value="moonshot">Moonshot</option><option value="boop">Boop.fun</option><option value="moonit">Moonit</option></select></label>
    <label class="feed-sort" for="feedSort"><span>SORT</span><select id="feedSort" aria-label="Sort token feed"><option value="newest">Newest</option><option value="radar">Radar fit</option><option value="liquidity">Liquidity</option><option value="volume">1h volume</option><option value="momentum">Momentum</option><option value="risk">Lowest risk</option></select></label>
    <div class="launch-meta"><span id="feedCount">Waiting for feed…</span><span id="lastUpdated">—</span></div>
   </div>
@@ -108,6 +110,7 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="reference-statusbar"><span><i></i> SOLANA MAINNET</span><span>PUBLIC FEEDS</span><span>UNKNOWN ≠ SAFE</span><span class="statusbar-right">POKOBOT</span></div>
 <nav class="mobile-nav" aria-label="Quick navigation"><a class="active" href="#tokenList">⌁<span>Explore</span></a><a href="#narrativeList">◈<span>Signals</span></a><a href="#intelTools">⌘<span>Intel</span></a><button id="mobileRefresh">↻<span>Refresh</span></button></nav>
-<script src="./app.js?v=29" defer></script>
+<script src="./app.js?v=30" defer></script>
 <script src="./pokobot-free-trades.js?v=29" defer></script>
+<script src="./pokobot-ecosystem.js?v=30" defer></script>
 </body></html>
