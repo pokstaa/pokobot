@@ -66,5 +66,5 @@ assert.ok(html.includes('sol-scout-forensics.js?v=2'),'forensics engine is loade
 assert.ok(app.includes('window.POKOBOT_STATE=state')&&app.includes('window.POKOBOT_FORENSICS.render(t,state)')&&app.includes('id="forensicBrief"'),'forensics engine is connected to the token dossier');
 assert.ok(html.includes('app.js?v=41'),'app asset version bumped');
 assert.ok(app.includes('SOL SCOUT CORE bridge')&&app.includes("registerModule('token-index'")&&app.includes("registerModule('wallet-memory'")&&app.includes("registerModule('narrative-memory'")&&app.includes("registerModule('risk-index'"),'first-party scanners publish to shared core');
-assert.ok(sw.includes('pokobot-v50')&&sw.includes('sol-scout-core.js?v=1'),'service worker precaches core');
+assert.ok(sw.includes('pokobot-v51')&&sw.includes('sol-scout-core.js?v=1'),'service worker precaches core');
 console.log('SOL SCOUT CORE + FORENSICS tests passed: event bus, adapters, concurrent modules, job queue, evidence-aware risk, liquidity drain, sell dominance, cross-launch wallet cohorts, repeaters and unknown-data handling.');
