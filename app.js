@@ -3,6 +3,8 @@ function storageGet(store,key,fallback=''){try{return store.getItem(key)??fallba
 function storageJSON(key,fallback,validate){try{const value=JSON.parse(storageGet(localStorage,key,'null'));return validate(value)?value:fallback}catch{return fallback}}
 const ENDPOINTS={pump:'wss://pumpportal.fun/api/data',gecko:'https://api.geckoterminal.com/api/v2',rpc:'https://api.mainnet-beta.solana.com',rug:'https://api.rugcheck.xyz/v1'};
 const state={tokens:new Map(),watch:new Set(storageJSON('ss_v2_watch',[],Array.isArray)),profile:storageGet(localStorage,'ss_v2_profile','diamond'),filter:'all',sort:storageGet(localStorage,'ss_v4_sort','newest'),query:'',visible:40,ws:null,geckoBusy:false,dexBusy:new Set(),selected:null,events:0,lastUpdate:0,launchpadFilter:storageGet(localStorage,'pokobot_launchpad','all')};
+// Expose read-only diagnostic state before asynchronous feed startup.
+window.POKOBOT_STATE=state;
 const profiles={diamond:'Prioritise liquidity durability, concentration and evidence quality. This changes monitoring emphasis only.',swing:'Prioritise pool age, liquidity depth, volatility and deterioration in trading activity.',momentum:'Prioritise fresh launches, acceleration, volume changes and fast shifts in buy / sell activity.'};
 const fmt=(n,d=2)=>n==null||!Number.isFinite(Number(n))?'—':Number(n).toLocaleString('en-US',{maximumFractionDigits:d});
 const usd=n=>n==null?'—':Number(n)>=1e6?'$'+(n/1e6).toFixed(2)+'m':Number(n)>=1e3?'$'+(n/1e3).toFixed(1)+'k':'$'+fmt(n,4);
