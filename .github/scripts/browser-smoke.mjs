@@ -170,6 +170,8 @@ try {
   await page.locator('#saveBuyerLabel').click();
   await page.waitForFunction(()=>document.querySelector('#buyerRows')?.innerText.includes('Alpha Whale') && document.querySelector('#holderOwnerRows')?.innerText.includes('Alpha Whale'));
   await page.locator('#closeDetail').click();
+  // Close the toolkit drawer opened for the Jupiter check before interacting with the feed.
+  if(await page.locator('#scoutToolkit.drawer-open').count()) await page.locator('#dockTools').click();
   await page.setViewportSize({width:390,height:844});
   await page.locator('#tokenRows .narrative-trigger').first().click();
   await page.waitForFunction(()=>document.querySelector('#tokenRows .narrative-peek')?.classList.contains('is-open'));
