@@ -24,7 +24,7 @@
   'HEAVENoP2qxoeuF8Dj2oT1GHEnu49U5mJYkdeC8BAX2o', // Heaven
   '5U3EU2ubXtK84QcRjWVmYt9RaDyA8gKxdUrPFXmZyaki' // Virtuals
 ];
- let socket=null,activeMint=null,providerIndex=0,requestId=1,subscriptionId=null,retryTimer=null,stopped=true,busy=false,queue=[],seen=new Set(),dropped=0;
+ let socket=null,activeMint=null,providerIndex=0,requestId=1,subscriptionId=null,retryTimer=null,stopped=true,busy=false,queue=[],seen=new Set(),dropped=0,backfillComplete=false,backfilled=0;
  const status=(message,kind='wait')=>{
   const el=document.querySelector('#freeStreamStatus');
   if(el)el.textContent=message;
