@@ -57,6 +57,8 @@ for (const feature of [
   'NARRATIVE CROSSOVER',
   'REPEAT LAUNCH WALLETS',
   'function loadLocalJSON',
+  'runPumpCallouts',
+  'pumpIntelEndpoint',
   'key.startsWith(\'ss_\')',
   'detailRiskGate',
   'detailSupplyCheck',
