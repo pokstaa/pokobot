@@ -55,6 +55,7 @@ jobs:
           workingDirectory: workers/x-intel
           command: d1 migrations apply pokobot-history --remote
       - name: Deploy Worker and configure its private import secret
+        uses: cloudflare/wrangler-action@v4
         env:
           HISTORY_IMPORT_TOKEN: ${{ secrets.HISTORY_IMPORT_TOKEN }}
         with:
