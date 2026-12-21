@@ -11,14 +11,16 @@ concurrency:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - name: Verify the five-minute discovery heartbeat
         run: |
           set -euo pipefail
           BASE="https://pokobot-intel.calebpoko12.workers.dev"
-          curl --fail --silent --show-error --retry 3 --retry-delay 2 "$BASE/health" -o /tmp/pokobot-health.json
-          node - <<'NODE'
+          for attempt in $(seq 1 24); do
+            rm -f /tmp/pokobot-health.json
+            if curl --fail --silent --show-error "$BASE/health" -o /tmp/pokobot-health.json; then
+              if node - <<'NODE'
           const fs = require('node:fs');
           const health = JSON.parse(fs.readFileSync('/tmp/pokobot-health.json', 'utf8'));
           const discovery = health.serverDiscovery || {};
@@ -26,11 +28,8 @@ jobs:
           if (!health.ok || !health.historyConfigured || !health.serverDiscoveryConfigured) {
             throw new Error('Worker or D1 discovery binding is unavailable');
           }
-          if (discovery.status !== 'SUCCESS') {
-            throw new Error('Latest server discovery status is ' + String(discovery.status));
-          }
-          if (!String(discovery.source || '').includes('[scheduled]')) {
-            throw new Error('Latest successful discovery record was not produced by the five-minute scheduled Worker');
+          if (discovery.status !== 'SUCCESS' || !String(discovery.source || '').includes('[scheduled]')) {
+            throw new Error('Waiting for a successful five-minute scheduled Worker discovery run; status=' + String(discovery.status) + ', source=' + String(discovery.source));
           }
           if (!Number.isFinite(ageMs) || ageMs < -60000 || ageMs > 20 * 60 * 1000) {
             throw new Error('Discovery heartbeat is stale or invalid; ageMs=' + ageMs);
@@ -38,7 +37,15 @@ jobs:
           if (!(Number(discovery.poolsSeen) > 0) || !(Number(discovery.uniqueTokens) > 0)) {
             throw new Error('Latest discovery run returned no pools or token profiles');
           }
-          console.log('Discovery heartbeat healthy: ' + Math.round(ageMs / 1000) + 's old; ' +
+          console.log('Scheduled discovery heartbeat healthy: ' + Math.round(ageMs / 1000) + 's old; ' +
             discovery.poolsSeen + ' pool pairs; ' + discovery.uniqueTokens +
             ' token profiles; ' + discovery.snapshotsWritten + ' snapshots.');
           NODE
+              then
+                exit 0
+              fi
+            fi
+            sleep 15
+          done
+          echo "No healthy scheduled discovery heartbeat appeared within six minutes."
+          exit 1
