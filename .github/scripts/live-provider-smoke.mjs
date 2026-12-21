@@ -99,14 +99,16 @@ await check('PublicNode free HTTP + WebSocket RPC', async () => {
 await check('POKOBOT v42 terminal, independent coin monitor and modular assets', async () => {
   const { response, body: html } = await waitForText(BASE, body =>
     body.includes('Coins') && body.includes('QUICK TRADE') &&
-    body.includes('styles.css?v=41') && body.includes('app.js?v=53') && body.includes('sol-scout-core.js?v=2') && body.includes('sol-scout-forensics.js?v=2') && body.includes('pokobot-coin-monitor.js?v=1') && body.includes('pokobot-wallet-forensics.js?v=3') && body.includes('pokobot-native-chart.js?v=1') && body.includes('pokobot-wallet-intelligence.js?v=1') && body.includes('pokobot-historical-intelligence.js?v=1') && !body.includes('lightweight-charts@') &&
+    body.includes('styles.css?v=41') && body.includes('app.js?v=53') && body.includes('sol-scout-core.js?v=2') && body.includes('sol-scout-forensics.js?v=2') && body.includes('pokobot-coin-monitor.js?v=1') && body.includes('pokobot-wallet-forensics.js?v=3') && body.includes('pokobot-native-chart.js?v=1') && body.includes('pokobot-wallet-intelligence.js?v=1') && body.includes('pokobot-historical-intelligence.js?v=1') && body.includes('pumpfun-experience.css?v=1') && body.includes('pokobot-pumpfun-experience.js?v=2') && !body.includes('lightweight-charts@') &&
     body.includes('pokobot-free-trades.js?v=42') && body.includes('pokobot-ecosystem.js?v=38'),
     'current POKOBOT HTML and versioned assets');
   assert.equal(response.status, 200, 'Pages must return HTTP 200');
   assert.ok(html.includes('MARKET DATA: COINGECKO'),'CoinGecko attribution is present in the deployed terminal');assert.ok(html.includes('POKOBOT'), 'Deployed product brand must be POKOBOT');
-  assert.ok(html.includes('New Tokens') && html.includes('About to Migrate') && html.includes('Migrated') && html.includes('newTokenCards') && html.includes('migrationTokenCards') && html.includes('migratedTokenCards'), 'Three-lane trenches board is not deployed');
-  const [styleResponse, appResponse, coreReady, forensicReady, freeReady, monitorReady, ecosystemReady, walletReady, chartReady, walletIntelReady, historyReady] = await Promise.all([
+  assert.ok(html.includes('New Pairs') && html.includes('Final Stretch') && html.includes('Migrated') && html.includes('newTokenCards') && html.includes('migrationTokenCards') && html.includes('migratedTokenCards'), 'Three-lane trenches board is not deployed');
+  const [styleResponse, pumpStyleResponse, pumpExperienceReady, appResponse, coreReady, forensicReady, freeReady, monitorReady, ecosystemReady, walletReady, chartReady, walletIntelReady, historyReady] = await Promise.all([
     request(BASE + 'styles.css?v=41'),
+    request(BASE + 'pumpfun-experience.css?v=1'),
+    waitForText(BASE + 'pokobot-pumpfun-experience.js?v=2', body => body.includes('COPY CA') && body.includes('holderPanel') && body.includes('Comments'), 'Pump.fun experience asset'),
     request(BASE + 'app.js?v=53'),
     waitForText(BASE + 'sol-scout-core.js?v=2', body => body.includes('entityFingerprints') && body.includes('registerModule'), 'shared intelligence core asset'),
     waitForText(BASE + 'sol-scout-forensics.js?v=2', body => body.includes('CROSS_LAUNCH_COHORT') && body.includes('LIQUIDITY_DRAIN'), 'launch forensics asset'),
@@ -120,6 +122,8 @@ await check('POKOBOT v42 terminal, independent coin monitor and modular assets',
   ]);
   const coreResponse = coreReady.response, forensicResponse = forensicReady.response, freeStreamResponse = freeReady.response, monitorResponse = monitorReady.response, ecosystemResponse = ecosystemReady.response, walletResponse = walletReady.response, chartResponse = chartReady.response, walletIntelResponse = walletIntelReady.response; const historyResponse = historyReady.response;
   assert.equal(styleResponse.status, 200, 'v37 stylesheet must return HTTP 200');
+  assert.equal(pumpStyleResponse.status, 200, 'Pump.fun experience stylesheet must return HTTP 200');
+  assert.equal(pumpExperienceReady.response.status, 200, 'Pump.fun experience script must return HTTP 200');
   assert.equal(appResponse.status, 200, 'v53 application script must return HTTP 200');
   assert.equal(coreResponse.status, 200, 'Shared intelligence core must return HTTP 200');
   assert.equal(forensicResponse.status, 200, 'Launch forensics engine must return HTTP 200');
@@ -130,7 +134,9 @@ await check('POKOBOT v42 terminal, independent coin monitor and modular assets',
   assert.equal(freeStreamResponse.status, 200, 'Free on-chain trade stream script must return HTTP 200');
   assert.equal(monitorResponse.status, 200, 'Independent multi-coin monitor script must return HTTP 200');
   assert.equal(ecosystemResponse.status, 200, 'Free cross-launchpad discovery script must return HTTP 200');
-  const [style, app] = await Promise.all([styleResponse.text(), appResponse.text()]);
+  const [style, pumpStyle, app] = await Promise.all([styleResponse.text(), pumpStyleResponse.text(), appResponse.text()]);
+  assert.ok(pumpStyle.includes('.pf-market-layout') && pumpStyle.includes('.board-column') && pumpStyle.includes('@media(max-width:760px)'), 'Pump.fun responsive market/coin styling is deployed');
+  assert.ok(pumpExperienceReady.body.includes('COPY CA') && pumpExperienceReady.body.includes('data-pf-tab=\"Comments\"'), 'Coin page contract copy and community tab are deployed');
   const freeStream = freeReady.body, monitor = monitorReady.body, ecosystem = ecosystemReady.body, core = coreReady.body, forensics = forensicReady.body, wallet = walletReady.body, nativeChart = chartReady.body, walletIntel = walletIntelReady.body; const historyClient = historyReady.body;
   assert.ok(style.includes('@media(max-width:520px)') && style.includes('.mobile-nav'), 'Responsive mobile layout is missing');
   assert.ok(html.includes('wallet-cluster') && html.includes('creator-research') && html.includes('exit-reality') && html.includes('rugcheck-panel'), 'Full v38 intelligence desk is deployed');
@@ -150,7 +156,7 @@ await check('POKOBOT v42 terminal, independent coin monitor and modular assets',
   for (const feature of ['wss://pumpportal.fun/api/data','new_pools?include=base_token,quote_token,dex','pollGeckoNewPoolsFallback','dexRetryAt','/networks/solana/new_pools','/networks/solana/tokens/multi/','getTokenLargestAccounts','4%+ account concentration detected']) {
     assert.ok(app.includes(feature), 'Deployed v38 application is missing: ' + feature);
   }
-  return { status: response.status, htmlBytes: html.length, cssBytes: style.length, appBytes: app.length, coreBytes: core.length, forensicsBytes: forensics.length, freeTradeScriptBytes: freeStream.length, mobileLayout: true, liveDiscovery: true, chartModule: true, concentrationCheck: true, automatedWatchtower: true, personalWalletForensics: true, historicalIntelligence: true };
+  return { status: response.status, htmlBytes: html.length, cssBytes: style.length + pumpStyle.length, appBytes: app.length, coreBytes: core.length, forensicsBytes: forensics.length, freeTradeScriptBytes: freeStream.length, mobileLayout: true, liveDiscovery: true, chartModule: true, concentrationCheck: true, automatedWatchtower: true, personalWalletForensics: true, historicalIntelligence: true };
 });
 
 await check('First-party native on-chain chart asset', async () => {
