@@ -5,7 +5,7 @@
  */
 (()=>{'use strict';
 const PROGRAMS=[
- {key:'raydium_launchlab',label:'Raydium LaunchLab',id:'LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj',launch:['initialize_v2','initialize_with_token_2022'],migrate:['migrate_to_amm','migrate_to_cpswap']},
+ {key:'raydium_launchlab',label:'Raydium LaunchLab',id:'LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj',launch:['initialize_v2','initialize_with_token_2022'],migrate:['migrate_to_amm','migrate_to_cpswap'],mintIndex:6},
  {key:'meteora_dbc',label:'Meteora DBC',id:'dbcij3LWUppWqq96dh6gJWwBifmcGfLSB5D4DuSMaqN',launch:['initialize_virtual_pool_with_spl_token','initialize_virtual_pool_with_token2022'],migrate:['migrate_meteora_damm','migration_damm_v2']},
  {key:'boop',label:'Boop.fun',id:'boop8hVGQGqehUK2iVEMEnMrL5RbjywRzHKBmBE7ry4',launch:['create_token','create_token_fallback'],migrate:['graduate'],mintIndex:2},
  {key:'moonit',label:'Moonit',id:'MoonCVVNZFSYkqNXP6bxHLPL6QQJiMagDL3qcqUQTrG',launch:['token_mint'],migrate:['migrateFunds'],mintIndex:3},
