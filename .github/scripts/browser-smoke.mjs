@@ -85,7 +85,7 @@ try {
 
   await page.locator('#tokenRows [data-open-mint]').first().click();
   await page.waitForSelector('#detail:not(.hidden)');
-  assert.ok((await page.locator('#coinIntelDesk').innerText()).includes('SOCIAL CHECK · FREE'),'Token detail should keep the no-cost social search');
+  assert.ok((await page.locator('#coinIntelDesk').innerText()).includes('COIN NARRATIVE') && (await page.locator('#coinIntelDesk').innerText()).includes('X CREATOR INVESTIGATOR'),'Token detail should show narrative and creator research panels');
   await page.locator('#pumpIntelEndpoint').fill('https://intel.test');
   await page.locator('#savePumpIntelEndpoint').click();
   await page.locator('#cmdCallouts').click();
