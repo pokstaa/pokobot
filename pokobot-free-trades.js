@@ -8,7 +8,19 @@
   {ws:'wss://solana-rpc.publicnode.com',http:'https://solana-rpc.publicnode.com',name:'PublicNode'},
   {ws:'wss://api.mainnet.solana.com',http:'https://api.mainnet.solana.com',name:'Solana public RPC'}
  ];
- const PROGRAMS=['6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P','pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA'];
+ const PROGRAMS=[
+  '6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P', // Pump.fun bonding curve
+  'pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA', // PumpSwap
+  'LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj', // Raydium LaunchLab
+  '675kPX9MHTjS2zt1qfr1NYHuzeLXfQM9H24wFSUt1Mp8', // Raydium AMM v4
+  'CPMMoo8L3F4NbTegBCKVNunggL7H1ZpdTHKxQB5qKP1C', // Raydium CPMM
+  'CAMMCzo5YL8w4VFF8KVHrK22GGUsp5VTaW7grrKgrWqK', // Raydium CLMM
+  'dbcij3LWUppWqq96dh6gJWwBifmcGfLSB5D4DuSMaqN', // Meteora DBC
+  'cpamdpZCGKUy5JxQXB4dcpGPiikHawvSWAd6mEn1sGG', // Meteora DAMM v2
+  'LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9YuVaPwxo', // Meteora DLMM
+  'boop8hVGQGqehUK2iVEMEnMrL5RbjywRzHKBmBE7ry4', // Boop.fun
+  'MoonCVVNZFSYkqNXP6bxHLPL6QQJiMagDL3qcqUQTrG' // Moonit
+];
  let socket=null,activeMint=null,providerIndex=0,requestId=1,subscriptionId=null,retryTimer=null,stopped=true,busy=false,queue=[],seen=new Set(),dropped=0;
  const status=(message,kind='wait')=>{
   const el=document.querySelector('#freeStreamStatus');
@@ -33,7 +45,7 @@
    ws.onmessage=e=>{
     if(socket!==ws||stopped)return;
     let msg;try{msg=JSON.parse(e.data)}catch{return}
-    if(msg.id===1&&Number.isInteger(msg.result)){subscriptionId=msg.result;status('FREE STREAM CONNECTED · Pump.fun + PumpSwap · confirmed transactions','good');return}
+    if(msg.id===1&&Number.isInteger(msg.result)){subscriptionId=msg.result;status('FREE STREAM CONNECTED · Pump.fun, Raydium, Meteora, Boop + Moonit · confirmed transactions','good');return}
     const v=msg.params?.result?.value;
     if(msg.method==='logsNotification'&&v?.signature&&!v.err){
      const sig=v.signature;if(seen.has(sig))return;seen.add(sig);
@@ -70,14 +82,15 @@
  function parseTrade(tx,mint,logs,signature){
   if(!tx?.meta||tx.meta.err)return null;
   if(!logs.some(line=>PROGRAMS.some(id=>line.includes('Program '+id+' invoke'))))return null;
+  const message=tx.transaction?.message||{},keys=message.accountKeys||[],signers=new Set(keys.filter(k=>typeof k==='object'&&k?.signer===true).map(k=>k.pubkey));
   const pre=tx.meta.preTokenBalances||[],post=tx.meta.postTokenBalances||[],owners=new Map();
-  for(const row of pre){if(row.mint!==mint||!row.owner)continue;const x=owners.get(row.owner)||{pre:0,post:0};x.pre+=uiAmount(row);owners.set(row.owner,x)}
-  for(const row of post){if(row.mint!==mint||!row.owner)continue;const x=owners.get(row.owner)||{pre:0,post:0};x.post+=uiAmount(row);owners.set(row.owner,x)}
+  for(const row of pre){if(row.mint!==mint||!row.owner||!signers.has(row.owner))continue;const x=owners.get(row.owner)||{pre:0,post:0};x.pre+=uiAmount(row);owners.set(row.owner,x)}
+  for(const row of post){if(row.mint!==mint||!row.owner||!signers.has(row.owner))continue;const x=owners.get(row.owner)||{pre:0,post:0};x.post+=uiAmount(row);owners.set(row.owner,x)}
   let best=null;
   for(const [owner,x] of owners){const delta=x.post-x.pre;if(!best||Math.abs(delta)>Math.abs(best.delta))best={owner,delta}}
   if(!best||!Number.isFinite(best.delta)||Math.abs(best.delta)<=0)return null;
-  const message=tx.transaction?.message||{},keys=message.accountKeys||[],ownerIndex=keys.findIndex(k=>(typeof k==='string'?k:k.pubkey)===best.owner);
-  if(ownerIndex<0)return null;
+  const ownerIndex=keys.findIndex(k=>(typeof k==='string'?k:k.pubkey)===best.owner);
+  if(ownerIndex<0||keys[ownerIndex]?.signer!==true)return null;
   const preLamports=Number(tx.meta.preBalances?.[ownerIndex]),postLamports=Number(tx.meta.postBalances?.[ownerIndex]);
   if(!Number.isFinite(preLamports)||!Number.isFinite(postLamports))return null;
   const feePayer=(typeof keys[0]==='string'?keys[0]:keys[0]?.pubkey)===best.owner;
