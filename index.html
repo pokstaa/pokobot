@@ -426,9 +426,9 @@ button,input,select,a{touch-action:manipulation}
 .art-sub{letter-spacing:.12em!important}
 html,body{width:100%;height:100%;min-height:0;overflow:hidden!important}
 body{margin:0;min-height:0}
-.wrap{display:grid!important;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr);align-content:stretch;gap:7px;width:100%;max-width:none!important;height:100dvh;max-height:100dvh;min-height:0;margin:0;padding:8px 12px calc(72px + env(safe-area-inset-bottom));overflow:hidden}
+ .wrap{display:flex!important;flex-direction:column;align-items:stretch;gap:7px;width:100%;max-width:none!important;height:100dvh;max-height:100dvh;min-height:0;margin:0;padding:8px 12px calc(72px + env(safe-area-inset-bottom));overflow:hidden}
 .top{min-width:0}
-.layout{display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr);min-width:0;min-height:0;width:100%;height:100%;overflow:hidden}
+.layout{display:flex!important;flex:1 1 auto;flex-direction:row;min-width:0;min-height:0;width:100%;height:auto;overflow:hidden}
 .layout>section{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden}
 .layout>section>.panel:first-child{display:flex;flex:1 1 auto;flex-direction:column;min-width:0;min-height:0;overflow:hidden}
 .layout>section>.panel:first-child>.tabs,.layout>section>.panel:first-child>.toolbar,.layout>section>.panel:first-child>.new-pairs-note,.layout>section>.panel:first-child>#pairRefreshStatus,.layout>section>.panel:first-child>#dexQueueStatus,.layout>section>.panel:first-child>.row,.layout>section>.panel:first-child>.feed-filters{flex:0 0 auto}
@@ -445,7 +445,7 @@ body{margin:0;min-height:0}
  .layout>section>.panel:first-child{padding:12px 14px}
 }
 @media(max-width:700px){
- .wrap{grid-template-rows:auto auto minmax(0,1fr)!important;gap:5px;padding:5px 7px calc(68px + env(safe-area-inset-bottom))}
+ .wrap{gap:5px;padding:5px 7px calc(68px + env(safe-area-inset-bottom))}
  .metrics{display:none!important}
  .hero{margin:4px 0 2px;min-height:0;padding:10px 11px!important}
  .hero-copy{min-width:0}
@@ -464,7 +464,7 @@ body{margin:0;min-height:0}
  .brand-product .sub{font-size:6px;letter-spacing:.04em}
  .status{max-width:48%;min-width:0}
  .status #connection{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
- .layout{min-height:0!important;height:100%!important}
+ .layout{min-height:0!important;height:auto!important;flex:1 1 auto!important}
  .layout>section>.panel:first-child{padding:7px!important;border-radius:11px}
  .layout>section>.panel:first-child>.tablewrap{overflow-y:auto!important;overflow-x:hidden!important}
  .layout>section>.panel:first-child>.tablewrap table{display:block;min-width:0;width:100%}
