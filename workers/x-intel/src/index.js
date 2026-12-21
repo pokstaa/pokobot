@@ -89,10 +89,12 @@ export default {
     let payload;try{payload=await request.json()}catch{return json({error:"Valid JSON request body required"},400,cors)}
     const mint=String(payload?.mint||"").trim();
     if(!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(mint))return json({error:"A valid Solana mint is required"},400,cors);
-    const ip=request.headers.get("CF-Connecting-IP")||"unknown",now=Date.now(),window=(aiRateWindows.get(ip)||[]).filter(t=>now-t<60000);
-    if(window.length>=20)return json({ok:false,error:"AI brief rate limit reached. Try again shortly."},429,cors);
-    window.push(now);aiRateWindows.set(ip,window);
+    const now=Date.now();
+    // Serve cached evidence before rate accounting: cache hits consume no model inference budget.
     const cached=coinBriefCache.get(mint);if(cached&&now-cached.time<180000)return json({...cached.body,cached:true},200,{...cors,"Cache-Control":"private, max-age=30"});
+    const ip=request.headers.get("CF-Connecting-IP")||"unknown",window=(aiRateWindows.get(ip)||[]).filter(t=>now-t<60000);
+    if(window.length>=20)return json({ok:false,error:"AI brief rate limit reached. Try again shortly."},429,{...cors,"Retry-After":"60"});
+    window.push(now);aiRateWindows.set(ip,window);
     const safeText=(v,max=180)=>String(v??"").replace(/[\u0000-\u001f]/g," ").replace(/\s+/g," ").trim().slice(0,max);
     const source=payload.market&&typeof payload.market==="object"?payload.market:{};
     const numericKeys=["price","fdv","liquidity","volume1h","volume24","priceChange1h","buys1h","sells1h","supply"];
