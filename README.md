@@ -215,3 +215,13 @@ These changes reduce browser CPU/DOM work and unnecessary concurrent metadata re
 - Candidate scoring is now limited to a five-second cadence and the first 200 current token records; position marks and exit-risk checks continue every two seconds.
 - Pausing blocks new entries while still monitoring existing paper positions. Persisted open paper positions are monitored after reload while the page remains open.
 - Paper bot module version advanced to v2 and service-worker cache to v75.
+
+## Release 1.7.0 — Cloudflare adaptive paper learning (Patch 2)
+
+- Each closed paper trade posts one bounded learning event to the Cloudflare Worker. A per-installation UUID keeps local paper-learning histories separate in D1; it is an identifier, not an authentication credential.
+- D1 retains the paper outcome records and model state. The model is retrained from only the most recent seven days (maximum 250 completed trades) using entry-time features and net simulated return labels.
+- Model status progresses through WARMING_UP (<15 outcomes), CALIBRATING (15–29) and ADAPTIVE (30+). The current strategy applies only a bounded score adjustment after 15 closed trades; existing evidence blockers, stop rules and exposure limits remain in force.
+- Cloudflare model status, seven-day count, observed win rate and mean return are shown in the dashboard.
+- One model fetch occurs on load; one learning write occurs per completed paper trade. No per-token Worker calls, per-token AI inference, or AI training loop is added.
+- D1 events are scoped to a rolling seven-day training query. A daily scheduled cleanup is configured for old retained events.
+- This is adaptive paper research, not proof of profitability or a live trading system. Real-money execution remains disabled.
