@@ -26,7 +26,7 @@ socket.onopen=()=>{if(ws!==socket||stopped)return;PROGRAMS.forEach((p,i)=>send('
 socket.onmessage=e=>{if(ws!==socket||stopped)return;let m;try{m=JSON.parse(e.data)}catch{return}
 if(Number.isInteger(m.id)&&m.result!=null){const p=PROGRAMS[m.id-100];if(p&&Number.isInteger(m.result))subToProgram.set(m.result,p);return}
 if(m.error){lastError=String(m.error.message||'RPC subscription error');status('RPC rejected a launchpad subscription','bad');failover(socket);return}
-if(m.method!=='logsNotification')return;const p=subToProgram.get(m.params?.subscription);const v=m.params?.result?.value;if(!p||!v?.signature||v.err)return;const launchSignal=(v.logs||[]).some(line=>/(?:Instruction:\\s*(?:initialize|create|launch|graduate|migrate)|initialize.*(?:pool|curve)|create.*(?:pool|launch|mint)|migrat|graduate)/i.test(line));if(!launchSignal)return;
+if(m.method!=='logsNotification')return;const p=subToProgram.get(m.params?.subscription);const v=m.params?.result?.value;if(!p||!v?.signature||v.err)return;const launchSignal=(v.logs||[]).some(line=>/(?:Instruction:\s*(?:initialize|create|launch|graduate|migrate)|initialize.*(?:pool|curve)|create.*(?:pool|launch|mint)|migrat|graduate)/i.test(line));if(!launchSignal)return;
 if(seen.has(v.signature))return;seen.add(v.signature);if(seen.size>1800)seen.delete(seen.values().next().value);
 if(queue.length>=100)queue.shift();queue.push({signature:v.signature,program:p,logs:v.logs||[]});drain();
 };
