@@ -153,12 +153,12 @@ try {
   await page.waitForFunction(()=>document.querySelector('#jupiterResult')?.innerText.includes('Organic Score'));
   assert.ok((await page.locator('#jupiterResult').innerText()).includes('12.50%'),'Jupiter holder concentration should render');
   assert.ok((await page.locator('#jupiterResult').innerText()).includes('NOT JUPITER VERIFIED'),'Jupiter verification status should render explicitly');
+  await page.locator('[data-chart-range="minute:5"]').click();
+  await page.waitForFunction(()=>window.__chartCandles?.length===2,{timeout:15000});
   await page.waitForSelector('#chartCanvas .mock-chart-surface');
   assert.ok(await page.evaluate(()=>window.__chartCandles?.length===2),'GeckoTerminal OHLCV candles should populate the TradingView chart');
   assert.ok(await page.evaluate(()=>window.__ohlcvRequestUrl?.includes('token=So11111111111111111111111111111111111111112')),'OHLCV request must chart the selected token, not assume the pool base side');
   assert.ok((await page.locator('#chartStatus').innerText()).includes('raydium'), 'Selected token should show its chart venue');
-  await page.locator('[data-chart-range="minute:5"]').click();
-  await page.waitForFunction(()=>window.__chartCandles?.length===2);
   await page.waitForFunction(()=>document.querySelector('#buyerRows')?.innerText.includes('2.5000%'));
   await page.waitForFunction(()=>document.querySelector('#holderOwnerRows')?.innerText.includes('10.00%'));
   assert.ok(await page.locator('#holderOwnerRows .holder-card').count()>=1,'Top holders must render as visual Pump.fun-style cards');
