@@ -117,8 +117,8 @@ async function runDiscoveryCron(env,runType="scheduled"){
   const profileByMint=new Map(),excludedMints=new Set(["So11111111111111111111111111111111111111112","EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v","Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB"]);
   for(const profile of profiles){const mint=String(profile?.tokenAddress||"").trim();if(profile?.chainId==="solana"&&!excludedMints.has(mint)&&/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(mint)&&!profileByMint.has(mint))profileByMint.set(mint,profile)}
   const profileMints=[...profileByMint.keys()].slice(0,20);
-  const archiveResult=await env.DB.prepare("SELECT mint FROM history_tokens WHERE last_seen_at>=? ORDER BY last_seen_at ASC LIMIT 10").bind(startedAt-7*86400000).all();
-  const archiveMints=[...new Set((archiveResult.results||[]).map(row=>String(row.mint||"").trim()).filter(mint=>/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(mint)&&!excludedMints.has(mint)))];
+  const archiveResult=await env.DB.prepare("SELECT mint FROM history_tokens WHERE last_seen_at>=? ORDER BY last_seen_at ASC LIMIT 30").bind(startedAt-7*86400000).all();
+  const archiveMints=[...new Set((archiveResult.results||[]).map(row=>String(row.mint||"").trim()).filter(mint=>/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(mint)&&!excludedMints.has(mint)&&!profileByMint.has(mint)))].slice(0,10);
   const mints=[...profileMints,...archiveMints.filter(mint=>!profileByMint.has(mint))].slice(0,30),mintSet=new Set(mints);
   let pairs=[];
   if(mints.length){
