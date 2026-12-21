@@ -15,3 +15,11 @@ binding = "AI"
 # database_name = "pokobot-history"
 # database_id = "PASTE_REAL_DATABASE_ID_HERE"
 # migrations_dir = "migrations"
+
+[[ratelimits]]
+name = "HISTORY_RATE_LIMITER"
+namespace_id = "2026122101"
+
+[ratelimits.simple]
+limit = 120
+period = 60
