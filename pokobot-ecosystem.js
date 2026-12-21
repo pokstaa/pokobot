@@ -30,7 +30,7 @@ const rpc=()=>RPCS[provider].http;
 const send=(method,params,id=++req)=>{if(ws?.readyState===1)ws.send(JSON.stringify({jsonrpc:'2.0',id,method,params}));return id};
 function stop(){stopped=true;if(retry)clearTimeout(retry);retry=null;if(ws){const old=ws;ws=null;try{old.close()}catch{}}subToProgram.clear();queue=[];busy=false}
 function connect(){if(stopped)return;try{const socket=new WebSocket(RPCS[provider].ws);ws=socket;subToProgram.clear();status('connecting · '+RPCS[provider].name);
-socket.onopen=()=>{if(ws!==socket||stopped)return;PROGRAMS.forEach((p,i)=>send('logsSubscribe',[{mentions:[p.id]},{commitment:'confirmed'}],100+i));status('watching Pump.fun, LaunchLab, Meteora, Boop, Moonit, Wavebreak, Heaven + Virtuals','good')};
+socket.onopen=()=>{if(ws!==socket||stopped)return;PROGRAMS.forEach((p,i)=>send('logsSubscribe',[{mentions:[p.id]},{commitment:'confirmed'}],100+i));status('watching Pump.fun, LaunchLab, Meteora partners, Boop, Moonshot, Wavebreak, Heaven + Virtuals','good');backfillRecent()};
 socket.onmessage=e=>{if(ws!==socket||stopped)return;let m;try{m=JSON.parse(e.data)}catch{return}
 if(Number.isInteger(m.id)&&m.result!=null){const p=PROGRAMS[m.id-100];if(p&&Number.isInteger(m.result))subToProgram.set(m.result,p);return}
 if(m.error){lastError=String(m.error.message||'RPC subscription error');status('RPC rejected a launchpad subscription','bad');failover(socket);return}
