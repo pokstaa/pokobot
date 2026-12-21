@@ -941,3 +941,12 @@ html,body{background:#000!important;color:#f3f3f3}
 .vault-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:12px}.vault-form-grid textarea{grid-column:1/-1;resize:vertical;min-height:110px}
 .vault-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.vault-note{padding:13px;margin-top:10px;border:1px solid #2a372f;background:#0b100d}.vault-note-head strong{font-size:13px}.vault-note-body{white-space:pre-wrap;overflow-wrap:anywhere;color:#c0ccc3;font-size:12px;line-height:1.55}.vault-note code{display:block;margin-top:8px;color:#9ce7b5;font-size:10px;overflow-wrap:anywhere}
 @media(max-width:620px){.vault-form-grid{grid-template-columns:1fr}.vault-form-grid textarea{grid-column:auto}.vault-actions>*{flex:1 1 45%}.personal-vault-card{padding:13px!important}}
+
+/* Personal release notes */
+.personal-patch-notes{margin-top:12px;padding:16px!important;border:1px solid #28372f!important;background:#0b100d!important}
+.personal-patch-notes summary{cursor:pointer;display:flex;align-items:center;gap:12px;flex-wrap:wrap;list-style:none}
+.personal-patch-notes summary::-webkit-details-marker{display:none}
+.personal-patch-notes summary strong{font:11px var(--mono);color:var(--lime);letter-spacing:.06em}
+.patch-note-entry{padding:14px 0;border-top:1px solid #26332b;margin-top:12px}
+.patch-note-entry b{font:11px var(--mono);color:#dce8df}
+.patch-note-entry ul{padding-left:18px;margin:8px 0;color:#aebbb2;font-size:12px;line-height:1.8}
