@@ -1,6 +1,17 @@
 const coinBriefCache = new Map();
 const aiRateWindows = new Map();
 
+const PAPER_FEATURE_KEYS=["liquidity","volume","buyPressure","momentum","poolAge","narrative","churnRisk"];
+const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+function trainPaperModel(rows){
+ const weights=Object.fromEntries(PAPER_FEATURE_KEYS.map(k=>[k,0]));let bias=0;
+ const samples=rows.map(r=>{let f={};try{f=JSON.parse(r.features_json||"{}")}catch{};return{features:Object.fromEntries(PAPER_FEATURE_KEYS.map(k=>[k,clamp(Number.isFinite(Number(f[k]))?Number(f[k]):0,-1,1)])),target:clamp(Number(r.return_pct)/50,-1,1),returnPct:Number(r.return_pct)||0}});
+ for(let epoch=0;epoch<5;epoch++)for(const sample of samples){let z=bias;for(const k of PAPER_FEATURE_KEYS)z+=weights[k]*sample.features[k];const pred=Math.tanh(z),err=sample.target-pred,grad=err*(1-pred*pred),lr=.035/Math.sqrt(1+epoch*.5);for(const k of PAPER_FEATURE_KEYS)weights[k]=clamp(weights[k]+lr*(grad*sample.features[k]-.012*weights[k]),-2,2);bias=clamp(bias+lr*grad*.35,-1,1)}
+ const count=samples.length,mean=count?samples.reduce((s,x)=>s+x.returnPct,0)/count:null,wins=count?samples.filter(x=>x.returnPct>0).length/count:null;
+ return{modelVersion:"paper-online-v1",window:"rolling-7d",sampleCount:count,weights,bias,meanReturnPct:mean,winRate:wins,updatedAt:Date.now(),status:count<15?"WARMING_UP":count<30?"CALIBRATING":"ADAPTIVE",note:count<15?"Collecting completed paper trades; adaptive weights are not applied yet.":count<30?"Early learning sample; use model adjustment cautiously.":"Recent-week adaptive ranking enabled; this remains a paper-only research model."};
+}
+
+
 export default {
  async fetch(request, env, ctx) {
   const origin = request.headers.get("Origin") || "";
@@ -11,12 +22,48 @@ export default {
   const url = new URL(request.url);
   if (!originAllowed) return json({error:"Origin not allowed"},403,cors);
   if (url.pathname === "/" && request.method === "GET") return json({ok:true,service:"POKOBOT Intelligence",status:"online",health:"/health",endpoints:["/api/coin-brief","/api/history/observe","/api/history/trade","/api/history/compare","/api/history/import","/api/x-intel","/api/pump-callouts"]},200,{...cors,"Cache-Control":"no-store"});
-  if(url.pathname.startsWith("/api/history/")&&url.pathname!=="/api/history/import"&&env.HISTORY_RATE_LIMITER){
+  if((url.pathname.startsWith("/api/history/")&&url.pathname!=="/api/history/import"||url.pathname.startsWith("/api/paper/"))&&env.HISTORY_RATE_LIMITER){
     const ip=request.headers.get("CF-Connecting-IP")||"unknown";
     const limited=await env.HISTORY_RATE_LIMITER.limit({key:ip+":"+url.pathname});
     if(!limited.success)return json({ok:false,error:"Historical API rate limit reached; retry shortly"},429,{...cors,"Retry-After":"60"});
   }
   if (url.pathname === "/health") return json({ok:true,service:"POKOBOT Intelligence",xConfigured:!!env.X_BEARER_TOKEN,aiConfigured:!!env.AI,historyConfigured:!!env.DB,openAIConfigured:!!env.OPENAI_API_KEY,pumpCalloutsConfigured:!!env.PUMP_API_KEY,jupiterConfigured:!!env.JUPITER_API_KEY},200,cors);
+
+  if ((url.pathname === "/api/paper/model" || url.pathname === "/api/paper/learn") && !env.DB) return json({ok:false,configured:false,error:"Cloudflare D1 is not configured"},503,cors);
+  if (url.pathname === "/api/paper/model" && request.method === "GET") {
+    const clientId=(url.searchParams.get("clientId")||"").trim();
+    if(!/^[a-f0-9-]{36}$/i.test(clientId))return json({error:"A valid paper bot installation ID is required"},400,cors);
+    try{
+      const state=await env.DB.prepare("SELECT model_version,weights_json,bias,sample_count,mean_return_pct,win_rate,updated_at FROM paper_model_state WHERE client_id=?").bind(clientId).first();
+      const since=Date.now()-7*86400000;
+      const recent=await env.DB.prepare("SELECT COUNT(*) AS n,AVG(return_pct) AS mean_return,AVG(CASE WHEN return_pct>0 THEN 1.0 ELSE 0.0 END) AS win_rate FROM paper_learning_events WHERE client_id=? AND closed_at>=?").bind(clientId,since).first();
+      const count=Number(recent?.n)||0;let weights=Object.fromEntries(PAPER_FEATURE_KEYS.map(k=>[k,0]));try{if(state?.weights_json)weights={...weights,...JSON.parse(state.weights_json)}}catch{}
+      const model={modelVersion:state?.model_version||"paper-online-v1",window:"rolling-7d",sampleCount:count,weights,bias:Number(state?.bias)||0,meanReturnPct:recent?.mean_return==null?null:Number(recent.mean_return),winRate:recent?.win_rate==null?null:Number(recent.win_rate),updatedAt:state?.updated_at||null,status:count<15?"WARMING_UP":count<30?"CALIBRATING":"ADAPTIVE",note:count<15?"Collecting completed paper trades; adaptive weights are not applied yet.":count<30?"Early learning sample; use model adjustment cautiously.":"Recent-week adaptive ranking enabled; this remains a paper-only research model."};
+      return json({ok:true,model},200,{...cors,"Cache-Control":"private, max-age=30"});
+    }catch(e){return json({ok:false,error:"Paper model lookup failed: "+String(e.message||e).slice(0,120)},503,cors)}
+  }
+  if (url.pathname === "/api/paper/learn" && request.method === "POST") {
+    const declared=Number(request.headers.get("Content-Length")||0);if(declared>16000)return json({error:"Paper learning event too large"},413,cors);
+    let p;try{const raw=await request.text();if(raw.length>16000)return json({error:"Paper learning event too large"},413,cors);p=JSON.parse(raw)}catch{return json({error:"Valid JSON required"},400,cors)}
+    const clientId=String(p?.clientId||"").trim(),eventId=String(p?.eventId||"").trim(),mint=String(p?.mint||"").trim();
+    const closedAt=Number(p?.closedAt),openedAt=Number(p?.openedAt),returnPct=Number(p?.returnPct),holdSeconds=Number(p?.holdSeconds);
+    if(!/^[a-f0-9-]{36}$/i.test(clientId)||eventId.length<16||eventId.length>180||!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(mint)||!Number.isFinite(closedAt)||closedAt<=0||closedAt>Date.now()+60000||!Number.isFinite(returnPct)||returnPct< -100||returnPct>500||!Number.isFinite(openedAt)||openedAt<=0||openedAt>closedAt||!Number.isFinite(holdSeconds)||holdSeconds<0||holdSeconds>86400)return json({error:"Invalid paper trade outcome fields"},400,cors);
+    const source=p.features&&typeof p.features==="object"?p.features:{},features={};
+    for(const key of PAPER_FEATURE_KEYS){const value=Number(source[key]);if(!Number.isFinite(value)||value< -1||value>1)return json({error:"Each model feature must be a finite number between -1 and 1"},400,cors);features[key]=value}
+    const reason=String(p.exitReason||"").replace(/[\u0000-\u001f]/g," ").slice(0,100),now=Date.now();
+    try{
+      const inserted=await env.DB.prepare("INSERT OR IGNORE INTO paper_learning_events (client_id,event_id,mint,opened_at,closed_at,return_pct,hold_seconds,exit_reason,features_json,strategy_version,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)").bind(clientId,eventId,mint,openedAt,closedAt,returnPct,holdSeconds,reason,JSON.stringify(features),"paper-v1",now).run();
+      if(!Number(inserted?.meta?.changes||0)){
+        const existing=await env.DB.prepare("SELECT weights_json,bias,sample_count,mean_return_pct,win_rate,updated_at,model_version FROM paper_model_state WHERE client_id=?").bind(clientId).first();
+        return json({ok:true,duplicate:true,model:existing?{modelVersion:existing.model_version,window:"rolling-7d",sampleCount:Number(existing.sample_count)||0,weights:JSON.parse(existing.weights_json||"{}"),bias:Number(existing.bias)||0,meanReturnPct:existing.mean_return_pct,winRate:existing.win_rate,updatedAt:existing.updated_at,status:Number(existing.sample_count)<15?"WARMING_UP":Number(existing.sample_count)<30?"CALIBRATING":"ADAPTIVE"}:null},200,cors)
+      }
+      const since=now-7*86400000;
+      const rows=await env.DB.prepare("SELECT features_json,return_pct FROM paper_learning_events WHERE client_id=? AND closed_at>=? ORDER BY closed_at ASC LIMIT 250").bind(clientId,since).all();
+      const model=trainPaperModel(rows.results||[]);
+      await env.DB.prepare("INSERT INTO paper_model_state (client_id,model_version,weights_json,bias,sample_count,mean_return_pct,win_rate,updated_at) VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(client_id) DO UPDATE SET model_version=excluded.model_version,weights_json=excluded.weights_json,bias=excluded.bias,sample_count=excluded.sample_count,mean_return_pct=excluded.mean_return_pct,win_rate=excluded.win_rate,updated_at=excluded.updated_at").bind(clientId,model.modelVersion,JSON.stringify(model.weights),model.bias,model.sampleCount,model.meanReturnPct,model.winRate,now).run();
+      return json({ok:true,duplicate:false,model},200,{...cors,"Cache-Control":"no-store"});
+    }catch(e){return json({ok:false,error:"Paper learning update failed: "+String(e.message||e).slice(0,150)},503,cors)}
+  }
   if (url.pathname === "/api/history/import" && request.method === "POST") {
     if(!env.DB)return json({ok:false,configured:false,error:"Historical D1 database binding is not configured"},503,cors);
     if(!env.HISTORY_IMPORT_TOKEN||request.headers.get("Authorization")!=="Bearer "+env.HISTORY_IMPORT_TOKEN)return json({ok:false,error:"Valid dataset import credential required"},401,cors);
