@@ -4,6 +4,7 @@ const coinBriefCache = new Map();
 const specialistCache = new Map();
 const specialistPending = new Map();
 const aiRateWindows = new Map();
+let liveDiscoveryRefreshPromise=null;
 
 function paperFeatureVector(t,now){
  const n=v=>v==null||v===""||!Number.isFinite(Number(v))?null:Number(v),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),liq=n(t.liquidity),vol=n(t.volume1h),buys=n(t.buys1h),sells=n(t.sells1h),change=n(t.priceChange1h),age=t.pairCreatedAt?Math.max(0,now-Number(t.pairCreatedAt)):null,theme=t.narrative&&t.narrative!=="UNCLASSIFIED";
@@ -251,7 +252,7 @@ export default {
       const lastRun=await env.DB.prepare("SELECT started_at,status FROM server_discovery_runs ORDER BY id DESC LIMIT 1").first();
       const refreshAge=lastRun?Date.now()-Number(lastRun.started_at):Infinity;
       const refreshing=refreshAge>50000;
-      if(refreshing)ctx.waitUntil(runDiscoveryCron(env,"live-client").catch(()=>{}));
+      if(refreshing&&!liveDiscoveryRefreshPromise){liveDiscoveryRefreshPromise=runDiscoveryCron(env,"live-client").catch(()=>{}).finally(()=>{liveDiscoveryRefreshPromise=null});ctx.waitUntil(liveDiscoveryRefreshPromise)}
       const limit=Math.min(100,Math.max(1,Number(url.searchParams.get("limit"))||50)),since=Date.now()-7*86400000;
       const result=await env.DB.prepare("SELECT t.mint,t.name,t.symbol,t.launchpad,t.first_seen_at,t.last_seen_at,t.sample_count,t.latest_price,t.latest_fdv,t.latest_liquidity,t.latest_volume1h,t.latest_volume24,t.latest_price_change1h,t.latest_buys1h,t.latest_sells1h,s.observed_at AS snapshot_at,s.age_seconds,s.source_json FROM history_tokens t LEFT JOIN history_snapshots s ON s.id=(SELECT id FROM history_snapshots WHERE mint=t.mint ORDER BY observed_at DESC LIMIT 1) WHERE t.last_seen_at>=? ORDER BY t.last_seen_at DESC LIMIT ?").bind(since,limit).all();
       const tokens=(result.results||[]).map(row=>{let sourceFields=[];try{sourceFields=JSON.parse(row.source_json||"[]")}catch{}return{mint:row.mint,name:row.name||null,symbol:row.symbol||null,launchpad:row.launchpad||null,firstSeenAt:Number(row.first_seen_at)||null,lastSeenAt:Number(row.last_seen_at)||null,sampleCount:Number(row.sample_count)||0,price:row.latest_price==null?null:Number(row.latest_price),fdv:row.latest_fdv==null?null:Number(row.latest_fdv),liquidity:row.latest_liquidity==null?null:Number(row.latest_liquidity),volume1h:row.latest_volume1h==null?null:Number(row.latest_volume1h),volume24:row.latest_volume24==null?null:Number(row.latest_volume24),priceChange1h:row.latest_price_change1h==null?null:Number(row.latest_price_change1h),buys1h:row.latest_buys1h==null?null:Number(row.latest_buys1h),sells1h:row.latest_sells1h==null?null:Number(row.latest_sells1h),pairCreatedAt:row.age_seconds==null||row.snapshot_at==null?null:Number(row.snapshot_at)-Number(row.age_seconds)*1000,poolAddress:sourceFields[1]||null,dataProvider:sourceFields[0]||null,dexName:sourceFields[2]||null}});
