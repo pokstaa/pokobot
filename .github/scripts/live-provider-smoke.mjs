@@ -56,11 +56,11 @@ await check('POKOBOT v30 terminal, free trade stream and modular assets', async 
   assert.equal(response.status, 200, 'Pages must return HTTP 200');
   const html = await response.text();
   assert.ok(html.includes('Market intelligence') && html.includes('QUICK TRADE'), 'Deployed HTML is not the POKOBOT v30 terminal');
-  assert.ok(html.includes('styles.css?v=29') && html.includes('app.js?v=29'), 'Deployed HTML does not reference both v30 assets');
+  assert.ok(html.includes('styles.css?v=30') && html.includes('app.js?v=30'), 'Deployed HTML does not reference both v30 assets');
   assert.ok(html.includes('New Tokens') && html.includes('About to Migrate') && html.includes('Migrated') && html.includes('newTokenCards') && html.includes('migrationTokenCards') && html.includes('migratedTokenCards'), 'Three-lane trenches board is not deployed');
   const [styleResponse, appResponse, freeStreamResponse, ecosystemResponse] = await Promise.all([
-    request(BASE + 'styles.css?v=29'),
-    request(BASE + 'app.js?v=29'),
+    request(BASE + 'styles.css?v=30'),
+    request(BASE + 'app.js?v=30'),
     request(BASE + 'pokobot-free-trades.js?v=29'),
     request(BASE + 'pokobot-ecosystem.js?v=30')
   ]);
@@ -74,6 +74,7 @@ await check('POKOBOT v30 terminal, free trade stream and modular assets', async 
   assert.ok(html.includes('POKOBOT') && html.includes('freeTradeStatus') && html.includes('pokobot-free-trades.js?v=29') && freeStream.includes('logsSubscribe') && freeStream.includes('getTransaction'), 'POKOBOT free selected-token trade tape is deployed');
   assert.ok(html.includes('launchpadFilter') && html.includes('ecosystemStatus') && html.includes('pokobot-ecosystem.js?v=30') && ecosystem.includes('logsSubscribe') && ecosystem.includes('getTokenSupply'), 'Free cross-launchpad discovery and source filter are deployed');
   for (const id of ['LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj','dbcij3LWUppWqq96dh6gJWwBifmcGfLSB5D4DuSMaqN','boop8hVGQGqehUK2iVEMEnMrL5RbjywRzHKBmBE7ry4','MoonCVVNZFSYkqNXP6bxHLPL6QQJiMagDL3qcqUQTrG','FfYek5vEz23cMkWsdG2oa6EphsvXSHrGpdALN4g6W1']) assert.ok(ecosystem.includes(id), 'Cross-launchpad program/config registry missing '+id);
+  for (const method of ['initialize_v2','initialize_with_token_2022','initialize_virtual_pool_with_spl_token','migrate_meteora_damm','graduate','migrateFunds']) assert.ok(ecosystem.includes(method), 'Cross-launchpad event method missing '+method);
   assert.ok(freeStream.includes('6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P') && freeStream.includes('pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA'), 'Free tape covers Pump.fun and PumpSwap program transactions');
   assert.ok(app.includes("'/tokens/v1/solana/'") && app.includes('function applyDexPair') && app.includes('function flushDexBatch'), 'Batched DexScreener market enrichment is missing');
   assert.ok(app.includes('if(state.selected===mint)pushLiveChartTick(d)') && app.includes('state.liveChartSeries.update(candle)') && app.includes('},1000);') && html.includes('lightweight-charts@5.0.8'), 'One-second selected-token trade chart is deployed');
