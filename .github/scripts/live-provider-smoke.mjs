@@ -99,15 +99,15 @@ await check('PublicNode free HTTP + WebSocket RPC', async () => {
 await check('POKOBOT v33 terminal, free trade stream and modular assets', async () => {
   const { response, body: html } = await waitForText(BASE, body =>
     body.includes('Market intelligence') && body.includes('QUICK TRADE') &&
-    body.includes('styles.css?v=33') && body.includes('app.js?v=33') &&
+    body.includes('styles.css?v=34') && body.includes('app.js?v=34') &&
     body.includes('pokobot-free-trades.js?v=40') && body.includes('pokobot-ecosystem.js?v=38'),
     'current POKOBOT HTML and versioned assets');
   assert.equal(response.status, 200, 'Pages must return HTTP 200');
   assert.ok(html.includes('POKOBOT'), 'Deployed product brand must be POKOBOT');
   assert.ok(html.includes('New Tokens') && html.includes('About to Migrate') && html.includes('Migrated') && html.includes('newTokenCards') && html.includes('migrationTokenCards') && html.includes('migratedTokenCards'), 'Three-lane trenches board is not deployed');
   const [styleResponse, appResponse, freeReady, ecosystemReady] = await Promise.all([
-    request(BASE + 'styles.css?v=33'),
-    request(BASE + 'app.js?v=33'),
+    request(BASE + 'styles.css?v=34'),
+    request(BASE + 'app.js?v=34'),
     waitForText(BASE + 'pokobot-free-trades.js?v=40', body => body.includes('logsSubscribe') && body.includes('getSignaturesForAddress') && body.includes('isSwapInstruction'), 'free trade stream asset'),
     waitForText(BASE + 'pokobot-ecosystem.js?v=37', body => body.includes('logsSubscribe') && body.includes('getTokenSupply') && body.includes('FfYek5vEz23cMkWsdJwG2oa6EphsvXSHrGpdALN4g6W1'), 'cross-launchpad discovery asset')
   ]);
