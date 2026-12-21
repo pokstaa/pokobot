@@ -199,3 +199,10 @@ These changes reduce browser CPU/DOM work and unnecessary concurrent metadata re
 - PumpPortal local transaction API: https://www.pumpportal.fun/local-trading-api/trading-api/
 - Jupiter Swap API V2: https://developers.jup.ag/docs/swap/index
 - Cloudflare Workers AI free allocation and overage: https://developers.cloudflare.com/workers-ai/platform/pricing/
+
+## Release 1.6.1 — Bounded intelligence workloads
+
+- Wallet graph analysis now reads only the latest 1,200 observed events, processes the 20 most active mints and caps each mint at its 30 most active wallets.
+- This limits pair generation to at most 8,700 candidate pairs per cycle, avoiding quadratic growth across the full trade tape.
+- Wallet profiles and repeated co-buy edges are fingerprinted so unchanged intelligence is not rewritten to IndexedDB.
+- App runtime asset version advanced to app.js v55 and service-worker cache v73.
