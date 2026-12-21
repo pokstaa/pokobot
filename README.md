@@ -270,7 +270,7 @@ These changes reduce browser CPU/DOM work and unnecessary concurrent metadata re
 - The dashboard workers make no HTTP requests, no Cloudflare calls, no AI calls and no additional market-feed subscriptions. Their inputs are the existing PumpPortal discovery state, the existing selected-token confirmed public-RPC trade stream, and local chart history.
 - Each token chart now publishes confirmed-swap OHLCV and buy/sell counts to a local chart analyst. It derives trend, momentum, return volatility, drawdown, observed buy flow and relative volume. It displays waiting/unknown when there is not enough observed data; it never fabricates prices or candles.
 - Browser Web Workers use the user's device CPU and memory. This reduces server/API usage but does not guarantee a 100× speedup; actual latency depends on device, browser and available live data.
-- The five-minute Cloudflare scheduled trigger for the optional server paper trader has been removed to avoid idle background invocations. Optional paper-trading endpoints remain separate from the core intelligence dashboard.
+- The optional server paper trader uses a five-minute Cloudflare Cron. Each tick first checks D1 for an active portfolio and returns immediately when none exists; market-provider calls and portfolio writes occur only while the user has explicitly started the paper bot.
 
 ## Release 1.9.1 — Faster local intelligence passes
 
@@ -279,8 +279,8 @@ These changes reduce browser CPU/DOM work and unnecessary concurrent metadata re
 - The selected-token chart analyst reports trend, momentum, return dispersion, peak drawdown, observed buy flow and volume expansion from confirmed swaps, without extra provider subscriptions or server calls.
 - Cloudflare remains available for D1 rolling-week history and on-demand research. The optional paper lab uses the Cloudflare five-minute schedule only when explicitly activated. Local specialist passes consume no D1 reads, Workers AI inference or server requests.
 
-## Release 1.9.2 — Optional local-first paper lab
+## Release 1.9.3 — Optional server paper lab
 
-- The optional $10 paper strategy now uses the live in-memory token feed while the lab is open. It runs locally and pauses new entries when the panel is collapsed.
-- Cloudflare receives only completed simulated-trade outcomes for rolling-seven-day model learning. The optional lab does not run background market scans or scheduled cron jobs.
+- The optional $10 paper strategy runs on the Cloudflare Worker after the user explicitly starts it. It checks the recent seven-day D1 archive and latest Solana token profiles on a five-minute schedule while the server portfolio is active.
+- Completed simulated-trade outcomes update the rolling-seven-day model. When no paper portfolio is active, the scheduled Worker returns before external market requests or portfolio processing.
 - No live wallet, signing key, real swap, or order execution is connected.
