@@ -116,6 +116,9 @@ for (const feature of [
   'function tokenAvatar(t,index=99)',
   'function loadTokenMetadata(mint,priority=false)',
   'metadataQueue',
+  'metadataRetryTimers',
+  'p.info?.imageUrl',
+  'uri:e.uri||e.metadataUri',
 
 
 
