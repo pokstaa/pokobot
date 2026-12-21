@@ -7,7 +7,7 @@ This Worker provides free Workers AI coin briefs, optional X research, trade pro
 1. Create a Worker named `pokobot-intel`.
 2. Deploy `src/index.js`.
 3. Add a Workers AI binding named exactly `AI`.
-4. Set `ALLOWED_ORIGINS` to the deployed site origin (for GitHub Pages: `https://pokstaa.github.io`).
+4. Set `ALLOWED_ORIGINS` to the deployed site origins, comma-separated: `https://pokstaa.github.io,https://sol-scout-elite.vercel.app`.
 5. Set `AI_MODEL` to `@cf/zai-org/glm-4.7-flash`.
 6. Confirm `/health` reports `aiConfigured: true`.
 
