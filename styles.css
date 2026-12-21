@@ -574,7 +574,7 @@ body{background:#080909}
 .pf-market-side .trade-side-tabs button.active{background:#25452c;color:#a9f19b}
 .pf-market-side #executeSwapBtn{background:#36a65a;color:#07180c;border:0;border-radius:5px;font-weight:800}
 .pf-coin-lower{margin-top:14px;border:1px solid #2c2c2c;border-radius:6px;background:#141414;overflow:hidden}
-.pf-coin-tabs{display:flex;align-items:center;gap:0;overflow-x:auto;border-bottom:1px solid #303030;background:#171717}
+.pf-coin-tabs{display:flex;align-items:center;gap:0;overflow-x:auto;border-bottom:1px solid #303030;background:#171717;scroll-margin-top:54px}
 .pf-coin-tabs button{flex:0 0 auto;padding:13px 18px;border:0;border-bottom:2px solid transparent;background:transparent;color:#aaa;font-size:12px;font-weight:650}
 .pf-coin-tabs button.active{color:#f4f4f4;border-bottom-color:#8fe38b}
 .pf-tab-panel{display:none;padding:0 16px 16px}
@@ -599,7 +599,7 @@ body{background:#080909}
  .pf-market-main .chart-wrap{height:310px}
  .pf-market-side{position:static;grid-row:2}
  .pf-market-side>.trade-card{padding:12px}
- .pf-coin-tabs{position:sticky;top:42px;z-index:12}
+ .pf-coin-tabs{position:sticky;top:54px;z-index:12}
  .pf-coin-tabs button{padding:12px 14px;font-size:11px}
  .pf-tab-panel{padding:0 12px 12px}
  .mobile-detail-cta{display:none!important}
