@@ -35,17 +35,19 @@ async function runPaperCron(env,clientId=null){
  const activeResult=await activeQuery.all(),portfolios=activeResult.results||[];
  if(!portfolios.length)return{skipped:"No active server paper portfolios"};
  const now=Date.now(),since=now-7*86400000;
- let profileRows=[];
- try{const r=await fetch("https://api.dexscreener.com/token-profiles/latest/v1",{headers:{Accept:"application/json"},signal:AbortSignal.timeout(8000)});if(r.ok){const body=await r.json();profileRows=Array.isArray(body)?body.filter(x=>x.chainId==="solana").map(x=>x.tokenAddress).filter(Boolean):[]}}catch{}
+ const discoveryCache=recentDiscoveryCache&&now-recentDiscoveryCache.at<60000?recentDiscoveryCache:null;
+ let profileRows=discoveryCache?discoveryCache.tokens.map(x=>x.mint):[];
+ if(!discoveryCache){try{const r=await fetch("https://api.dexscreener.com/token-profiles/latest/v1",{headers:{Accept:"application/json"},signal:AbortSignal.timeout(8000)});if(r.ok){const body=await r.json();profileRows=Array.isArray(body)?body.filter(x=>x.chainId==="solana").map(x=>x.tokenAddress).filter(Boolean):[]}}catch{}}
  const recent=await env.DB.prepare("SELECT mint,narrative,launchpad FROM history_tokens WHERE last_seen_at>=? ORDER BY last_seen_at DESC LIMIT 30").bind(since).all();const recentMap=new Map((recent.results||[]).map(x=>[x.mint,x]));
  const openMints=portfolios.flatMap(p=>{try{return JSON.parse(p.positions_json||"[]").map(x=>x.mint)}catch{return[]}});
  const mints=[...new Set([...openMints,...profileRows,...(recent.results||[]).map(x=>x.mint)])].filter(x=>/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(x)).slice(0,20);
  if(!mints.length)return{skipped:"No recent Solana token profiles or archived candidates"};
- let pairs=[];
- try{const r=await fetch("https://api.dexscreener.com/tokens/v1/solana/"+mints.join(","),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(10000)});if(r.ok){const body=await r.json();pairs=Array.isArray(body)?body:[]}}catch{}
  const byMint=new Map();
- for(const pair of pairs){const mint=pair?.baseToken?.address;if(!mints.includes(mint))continue;const prev=byMint.get(mint),liq=Number(pair?.liquidity?.usd)||0;if(!prev||liq>(Number(prev.liquidity)||0)){byMint.set(mint,{mint,name:String(pair.baseToken?.name||"").slice(0,90),symbol:String(pair.baseToken?.symbol||"").slice(0,18),price:Number(pair.priceUsd),fdv:Number(pair.fdv),liquidity:liq,volume1h:Number(pair.volume?.h1),volume24:Number(pair.volume?.h24),buys1h:Number(pair.txns?.h1?.buys),sells1h:Number(pair.txns?.h1?.sells),priceChange1h:Number(pair.priceChange?.h1),pairCreatedAt:Number(pair.pairCreatedAt)||null,launchpad:String(pair.dexId||"DEX Screener"),narrative:recentMap.get(mint)?.narrative||"UNCLASSIFIED",dexUpdatedAt:now,source:"DexScreener latest profiles + rolling 7d D1 archive"})}}
- const candidates=[...byMint.values()].filter(x=>Number.isFinite(x.price)&&x.price>0);
+ if(discoveryCache)for(const t of discoveryCache.tokens){if(!mints.includes(t.mint))continue;byMint.set(t.mint,{mint:t.mint,name:t.name,symbol:t.symbol,price:t.price,fdv:t.fdv,liquidity:t.liquidity,volume1h:t.volume1h,volume24:t.volume24,buys1h:t.buys,sells1h:t.sells,priceChange1h:t.change,pairCreatedAt:t.pairCreatedAt||null,launchpad:t.launchpad,narrative:recentMap.get(t.mint)?.narrative||"UNCLASSIFIED",dexUpdatedAt:now,source:"DexScreener latest profiles + rolling 7d D1 archive"})}
+ const missingMints=mints.filter(mint=>!byMint.has(mint));let pairs=[];
+ if(missingMints.length){try{const r=await fetch("https://api.dexscreener.com/tokens/v1/solana/"+missingMints.join(","),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(10000)});if(r.ok){const body=await r.json();pairs=Array.isArray(body)?body:[]}}catch{}}
+ for(const pair of pairs){const mint=pair?.baseToken?.address;if(!missingMints.includes(mint))continue;const prev=byMint.get(mint),liq=Number(pair?.liquidity?.usd)||0;if(!prev||liq>(Number(prev.liquidity)||0)){byMint.set(mint,{mint,name:String(pair.baseToken?.name||"").slice(0,90),symbol:String(pair.baseToken?.symbol||"").slice(0,18),price:Number(pair.priceUsd),fdv:Number(pair.fdv),liquidity:liq,volume1h:Number(pair.volume?.h1),volume24:Number(pair.volume?.h24),buys1h:Number(pair.txns?.h1?.buys),sells1h:Number(pair.txns?.h1?.sells),priceChange1h:Number(pair.priceChange?.h1),pairCreatedAt:Number(pair.pairCreatedAt)||null,launchpad:String(pair.dexId||"DEX Screener"),narrative:recentMap.get(mint)?.narrative||"UNCLASSIFIED",dexUpdatedAt:now,source:"DexScreener latest profiles + rolling 7d D1 archive"})}}
+ const candidates=[...byMint.values()].filter(x=>mints.includes(x.mint)&&Number.isFinite(x.price)&&x.price>0);
  if(candidates.length){
   const bucket=Math.floor(now/300000),statements=[];
   for(const t of candidates){const metrics={price:t.price,fdv:t.fdv,liquidity:t.liquidity,volume1h:t.volume1h,volume24:t.volume24,priceChange1h:t.priceChange1h,buys1h:t.buys1h,sells1h:t.sells1h};
@@ -99,6 +101,7 @@ function trainPaperModel(rows){
 
 
 
+let recentDiscoveryCache=null;
 async function runDiscoveryCron(env){
  if(!env.DB)return{status:"SKIPPED",reason:"D1 unavailable"};
  const startedAt=Date.now(),source="DexScreener latest Solana token profiles + batched pair enrichment";
@@ -136,8 +139,10 @@ async function runDiscoveryCron(env){
   statements.push(env.DB.prepare("INSERT INTO server_discovery_runs (started_at,completed_at,status,pools_seen,unique_tokens,snapshots_written,source,error) VALUES (?,?,?,?,?,?,?,?)").bind(startedAt,completedAt,"SUCCESS",pairs.length,tokens.length,tokens.length,source,null));
   const results=await env.DB.batch(statements);
   let snapshotsWritten=0;for(let i=0;i<tokens.length;i++)snapshotsWritten+=Number(results?.[i*3+1]?.meta?.changes)||0;
+  recentDiscoveryCache={at:completedAt,tokens};
   return{status:"SUCCESS",poolsSeen:pairs.length,uniqueTokens:tokens.length,snapshotsWritten,source,coverage:"Latest 20 Solana token-profile results per five-minute run, enriched with one batched market-pair request; best-effort sample, not exhaustive Solana launch coverage."};
  }catch(error){
+  recentDiscoveryCache=null;
   const message=String(error?.message||error).slice(0,180),completedAt=Date.now();
   try{await env.DB.prepare("INSERT INTO server_discovery_runs (started_at,completed_at,status,pools_seen,unique_tokens,snapshots_written,source,error) VALUES (?,?,?,?,?,?,?,?)").bind(startedAt,completedAt,"ERROR",0,0,0,source,message).run()}catch{}
   return{status:"ERROR",source,error:message};
