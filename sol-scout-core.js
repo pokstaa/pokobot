@@ -165,11 +165,11 @@
     while (activeJobs < MAX_CONCURRENCY && queue.length) {
       const job = queue.shift(); activeJobs++; job.status = 'running'; metrics.jobs++;
       const work = Promise.resolve().then(() => job.task({ jobId: job.id, emit, putEntity, getEntity, snapshot }));
-      const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error('Job timeout: ' + job.name)), 20000));
+      let timeoutId; const timeout = new Promise((_, reject) => { timeoutId = setTimeout(() => reject(new Error('Job timeout: ' + job.name)), 20000); });
       Promise.race([work, timeout]).then(result => {
         job.status = 'complete'; emit('job:complete', { id: job.id, name: job.name, result });
       }).catch(error => { job.status = 'failed'; reportError('job:' + job.name, error); emit('job:failed', { id: job.id, name: job.name, error: String(error.message || error) }); })
-        .finally(() => { activeJobs--; drain(); });
+        .finally(() => { if (timeoutId) clearTimeout(timeoutId); activeJobs--; drain(); });
     }
   }
   async function runModule(module) {
