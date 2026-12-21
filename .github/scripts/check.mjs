@@ -12,7 +12,7 @@ const sw = readFileSync('sw.js', 'utf8');
 const xWorker = readFileSync('workers/x-intel/src/index.js', 'utf8');
 for (const required of ['api.x.com/2/tweets/search/recent','api.openai.com/v1/responses','X_BEARER_TOKEN','OPENAI_API_KEY','public_metrics','searchWindow']) assert.ok(xWorker.includes(required), 'X Intel Worker missing: ' + required);
 new vm.Script(sw, { filename: 'sw.js' });
-assert.ok(sw.includes('sol-scout-elite-v31'), 'Service worker cache version must be refreshed with app changes');
+assert.ok(sw.includes('sol-scout-elite-v32'), 'Service worker cache version must be refreshed with app changes');
 assert.ok(sw.includes('self.skipWaiting()'), 'Updated service worker should activate without waiting for all tabs to close');
 assert.ok(/caches\.delete\(/.test(sw), 'Old service worker caches should be cleaned up');
 for (const feature of [
@@ -76,7 +76,7 @@ for (const feature of [
   'data-open-mint',
   'chartframe',
   'id="refreshPairs"',
-  'setInterval(()=>pollSolanaPools(false),25000)',
+  'setInterval(()=>pollSolanaPools(false),12000)',
   'async function pollSolanaPools(force=false)',
   'Buyer & ownership tracker',
   'function renderBuyerTracker(mint)',
@@ -135,6 +135,11 @@ for (const feature of [
   'Paid X / AI intelligence is paused',
   '.tablewrap tbody tr[data-mint]{display:grid',
   'data-label="Market cap"',
+  'function scheduleRender()',
+  'requestAnimationFrame(run)',
+  'dexActive<6',
+  'metadataActive<6',
+  'Promise.all(state.watch.slice(0,12).map(async mint=>',
   '.narrative-peek.is-open .narrative-pop',
   '.narrative-peek:hover .narrative-pop',
   'getMultipleAccounts',
