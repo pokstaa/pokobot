@@ -3,11 +3,23 @@ export default {
   const origin = request.headers.get("Origin") || "";
   const allowedOrigins = (env.ALLOWED_ORIGINS || env.ALLOWED_ORIGIN || "https://sol-scout-elite.vercel.app,https://pokstaa.github.io").split(",").map(x=>x.trim()).filter(Boolean);
   const originAllowed = !origin || allowedOrigins.includes(origin);
-  const cors = {"Access-Control-Allow-Origin": origin && originAllowed ? origin : (allowedOrigins[0] || "*"), "Access-Control-Allow-Methods":"GET, OPTIONS", "Access-Control-Allow-Headers":"Content-Type", "Vary":"Origin"};
+  const cors = {"Access-Control-Allow-Origin": origin && originAllowed ? origin : (allowedOrigins[0] || "*"), "Access-Control-Allow-Methods":"GET, POST, OPTIONS", "Access-Control-Allow-Headers":"Content-Type", "Vary":"Origin"};
   if (request.method === "OPTIONS") return new Response(null,{status:originAllowed?204:403,headers:cors});
   const url = new URL(request.url);
   if (!originAllowed) return json({error:"Origin not allowed"},403,cors);
-  if (url.pathname === "/health") return json({ok:true,service:"SOL SCOUT ELITE Intel",xConfigured:!!env.X_BEARER_TOKEN,aiConfigured:!!env.OPENAI_API_KEY,pumpCalloutsConfigured:!!env.PUMP_API_KEY},200,cors);
+  if (url.pathname === "/health") return json({ok:true,service:"POKO / SOL SCOUT Intel",xConfigured:!!env.X_BEARER_TOKEN,aiConfigured:!!env.OPENAI_API_KEY,pumpCalloutsConfigured:!!env.PUMP_API_KEY,jupiterConfigured:!!env.JUPITER_API_KEY},200,cors);
+  if (url.pathname === "/api/swap/order" && request.method === "GET") {
+    const inputMint=(url.searchParams.get("inputMint")||"").trim(),outputMint=(url.searchParams.get("outputMint")||"").trim(),amount=(url.searchParams.get("amount")||"").trim(),taker=(url.searchParams.get("taker")||"").trim();
+    const validAddress=value=>/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(value);
+    if(!validAddress(inputMint)||!validAddress(outputMint)||!validAddress(taker)||inputMint===outputMint||!/^[1-9][0-9]{0,19}$/.test(amount))return json({error:"Valid input mint, output mint, positive base-unit amount and taker wallet are required"},400,cors);
+    const upstreamUrl=new URL("https://api.jup.ag/swap/v2/order");url.searchParams.forEach((value,key)=>upstreamUrl.searchParams.set(key,value));
+    try{const headers={Accept:"application/json"};if(env.JUPITER_API_KEY)headers["x-api-key"]=env.JUPITER_API_KEY;const upstream=await fetch(upstreamUrl.toString(),{headers});const body=await upstream.json().catch(()=>({}));return json(body,upstream.status,{...cors,"Cache-Control":"no-store"});}catch(e){return json({error:"Jupiter order service unavailable: "+String(e.message||e).slice(0,160)},502,cors)}
+  }
+  if (url.pathname === "/api/swap/execute" && request.method === "POST") {
+    let payload;try{payload=await request.json()}catch{return json({error:"Valid JSON request body required"},400,cors)}
+    if(!payload||typeof payload.signedTransaction!=="string"||payload.signedTransaction.length<20||payload.signedTransaction.length>180000||typeof payload.requestId!=="string"||payload.requestId.length<4||payload.requestId.length>160)return json({error:"A valid signed transaction and Jupiter request ID are required"},400,cors);
+    try{const headers={"Content-Type":"application/json",Accept:"application/json"};if(env.JUPITER_API_KEY)headers["x-api-key"]=env.JUPITER_API_KEY;const upstream=await fetch("https://api.jup.ag/swap/v2/execute",{method:"POST",headers,body:JSON.stringify({signedTransaction:payload.signedTransaction,requestId:payload.requestId,lastValidBlockHeight:payload.lastValidBlockHeight})});const body=await upstream.json().catch(()=>({}));return json(body,upstream.status,{...cors,"Cache-Control":"no-store"});}catch(e){return json({error:"Jupiter execution service unavailable: "+String(e.message||e).slice(0,160)},502,cors)}
+  }
   if (url.pathname === "/api/pump-callouts" && request.method === "GET") {
     if (!env.PUMP_API_KEY) return json({ok:false,configured:false,error:"Pump.fun API key is not configured server-side"},503,cors);
     const mint=(url.searchParams.get("mint")||"").trim();
