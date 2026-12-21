@@ -123,19 +123,33 @@ async function runDiscoveryCron(env,runType="scheduled"){
   const profileResponse=await fetchRespectingRetryAfter("https://api.dexscreener.com/token-profiles/latest/v1",{headers:{Accept:"application/json"},signal:AbortSignal.timeout(10000)});
   if(profileResponse.status===429){
    const fallbackResponse=await fetch("https://api.geckoterminal.com/api/v2/networks/solana/new_pools?include=base_token,quote_token,dex&page=1",{headers:{Accept:"application/json;version=20230203"},signal:AbortSignal.timeout(10000)});
-   if(!fallbackResponse.ok)throw Error("DexScreener rate-limited and GeckoTerminal fallback HTTP "+fallbackResponse.status);
-   const fallbackPayload=await fallbackResponse.json(),included=new Map((fallbackPayload.included||[]).map(x=>[x.id,x]));
-   for(const pool of fallbackPayload.data||[]){
-    const a=pool.attributes||{},rel=pool.relationships||{},baseId=rel.base_token?.data?.id||"",token=included.get(baseId)?.attributes||{},mint=String(token.address||baseId.replace(/^solana_/,"")||a.base_token_address||"").trim();
-    if(!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(mint)||excludedMints.has(mint)||profileByMint.has(mint))continue;
-    const dexId=String(included.get(rel.dex?.data?.id)?.attributes?.name||rel.dex?.data?.id||"GeckoTerminal").toLowerCase().replace(/^solana_/,"");
-    profileByMint.set(mint,{tokenAddress:mint,chainId:"solana",icon:token.image_url||token.image||null});
-    fallbackPairs.set(mint,{baseToken:{address:mint,name:token.name||"Unresolved token",symbol:token.symbol||"—"},dexId,priceUsd:a.base_token_price_usd,fdv:a.fdv_usd,liquidity:{usd:a.reserve_in_usd},volume:a.volume_usd||{},txns:a.transactions||{},priceChange:a.price_change_percentage||{},pairCreatedAt:Date.parse(a.pool_created_at||""),pairAddress:a.address||pool.id||""});
+   if(fallbackResponse.ok){
+    const fallbackPayload=await fallbackResponse.json(),included=new Map((fallbackPayload.included||[]).map(x=>[x.id,x]));
+    for(const pool of fallbackPayload.data||[]){
+     const a=pool.attributes||{},rel=pool.relationships||{},baseId=rel.base_token?.data?.id||"",token=included.get(baseId)?.attributes||{},mint=String(token.address||baseId.replace(/^solana_/,"")||a.base_token_address||"").trim();
+     if(!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(mint)||excludedMints.has(mint)||profileByMint.has(mint))continue;
+     const dexId=String(included.get(rel.dex?.data?.id)?.attributes?.name||rel.dex?.data?.id||"GeckoTerminal").toLowerCase().replace(/^solana_/,"");
+     profileByMint.set(mint,{tokenAddress:mint,chainId:"solana",icon:token.image_url||token.image||null});
+     fallbackPairs.set(mint,{baseToken:{address:mint,name:token.name||"Unresolved token",symbol:token.symbol||"—"},dexId,priceUsd:a.base_token_price_usd,fdv:a.fdv_usd,liquidity:{usd:a.reserve_in_usd},volume:a.volume_usd||{},txns:a.transactions||{},priceChange:a.price_change_percentage||{},pairCreatedAt:Date.parse(a.pool_created_at||""),pairAddress:a.address||pool.id||""});
+    }
+    if(profileByMint.size)dataSource="GeckoTerminal new-pools fallback after DexScreener HTTP 429";
    }
-   if(!profileByMint.size)throw Error("DexScreener rate-limited and GeckoTerminal returned no usable Solana pools");
-   dataSource="GeckoTerminal new-pools fallback after DexScreener HTTP 429";
-  }else{
-   if(!profileResponse.ok){const retry=profileResponse.headers.get("Retry-After");throw Error("DexScreener latest token profiles HTTP "+profileResponse.status+(retry?" · Retry-After "+retry:""))}
+   if(!profileByMint.size){
+    const pumpUrl="https://frontend-api-v3.pump.fun/coins/search-unrestricted?sort=created_timestamp&order=DESC&offset=0&limit=50&includeNsfw=false";
+    const pumpResponse=await fetch(pumpUrl,{headers:{Accept:"application/json"},signal:AbortSignal.timeout(10000)});
+    if(!pumpResponse.ok)throw Error("DexScreener HTTP 429; GeckoTerminal HTTP "+fallbackResponse.status+"; Pump.fun latest-launch fallback HTTP "+pumpResponse.status);
+    const pumpBody=await pumpResponse.json(),coins=Array.isArray(pumpBody)?pumpBody:Array.isArray(pumpBody?.coins)?pumpBody.coins:Array.isArray(pumpBody?.data)?pumpBody.data:[];
+    for(const coin of coins){
+     const mint=String(coin?.mint||coin?.tokenAddress||"").trim();
+     if(!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(mint)||excludedMints.has(mint)||coin?.hidden===true||coin?.is_banned===true||coin?.nsfw===true||profileByMint.has(mint))continue;
+     profileByMint.set(mint,{tokenAddress:mint,chainId:"solana",icon:coin.image_uri||coin.image||null});
+     const created=Number(coin.created_timestamp),createdAt=Number.isFinite(created)&&created>0?(created<1e12?created*1000:created):null;
+     fallbackPairs.set(mint,{baseToken:{address:mint,name:coin.name||"Unresolved token",symbol:coin.symbol||"—"},dexId:String(coin.protocol||coin.program||"pumpfun").toLowerCase(),priceUsd:num(coin.price_usd),fdv:num(coin.fdv_usd??coin.usd_market_cap),liquidity:{usd:num(coin.canonical_pool_liquidity_usd)},volume:{h1:num(coin.volume_1h_usd),h24:num(coin.volume_24h_usd)},txns:{h1:{}},priceChange:{},pairCreatedAt:createdAt,pairAddress:String(coin.bonding_curve||coin.pool_address||"")});
+    }
+    if(!profileByMint.size)throw Error("DexScreener and GeckoTerminal were rate-limited; Pump.fun latest-launch fallback returned no usable tokens");
+    dataSource="Pump.fun latest-launch API fallback after DexScreener and GeckoTerminal throttling";
+   }
+  }else{   if(!profileResponse.ok){const retry=profileResponse.headers.get("Retry-After");throw Error("DexScreener latest token profiles HTTP "+profileResponse.status+(retry?" · Retry-After "+retry:""))}
    const profiles=await profileResponse.json();
    if(!Array.isArray(profiles))throw Error("DexScreener token profiles response did not contain an array");
    for(const profile of profiles){const mint=String(profile?.tokenAddress||"").trim();if(profile?.chainId==="solana"&&!excludedMints.has(mint)&&/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(mint)&&!profileByMint.has(mint))profileByMint.set(mint,profile)}
