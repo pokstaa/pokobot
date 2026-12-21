@@ -504,3 +504,6 @@ body{background:#080909}
   .trade-sidebar{width:auto;margin-left:0;margin-right:0;overflow:hidden}
   .trade-card{width:100%;margin-left:0;margin-right:0}
 }
+
+/* v23 chart timeframe controls */
+.chart-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}.chart-heading h3{margin:0}.chart-unit-label{font:8px var(--mono);color:var(--dim);letter-spacing:.06em}.chart-range-tabs{display:flex;gap:4px;overflow-x:auto;padding:10px 0 9px;scrollbar-width:none}.chart-range-tabs::-webkit-scrollbar{display:none}.chart-range-tabs button{flex:0 0 auto;min-width:34px;border:1px solid var(--line);border-radius:4px;background:#0c1214;color:var(--muted);padding:6px 8px;font:9px var(--mono)}.chart-range-tabs button.active{border-color:#536b36;background:#1a2416;color:var(--lime)}@media(max-width:520px){.chart-range-tabs{gap:5px}.chart-range-tabs button{padding:7px 10px}.chart-heading{align-items:flex-start;flex-direction:column;gap:4px}}
