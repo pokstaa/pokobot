@@ -18,7 +18,7 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Verify configured D1 binding matches repository variable
+      - name: Apply the validated repository D1 database ID
         env:
           HISTORY_DATABASE_ID: ${{ vars.HISTORY_DATABASE_ID }}
         run: |
@@ -27,13 +27,24 @@ jobs:
           import re
           from pathlib import Path
 
-          configured = re.search(r'^database_id\s*=\s*"([^"]+)"', Path("workers/x-intel/wrangler.toml").read_text(), re.M)
-          expected = os.environ.get("HISTORY_DATABASE_ID", "").strip()
-          if not expected:
-              raise SystemExit("Missing repository variable HISTORY_DATABASE_ID; set it to the pokobot-history D1 Database ID.")
-          if not configured or configured.group(1) != expected:
-              raise SystemExit("D1 binding mismatch: wrangler.toml must match repository variable HISTORY_DATABASE_ID. Refusing to deploy against the wrong database.")
-          print("D1 binding matches HISTORY_DATABASE_ID.")
+          database_id = os.environ.get("HISTORY_DATABASE_ID", "").strip()
+          pattern = r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+          if not re.fullmatch(pattern, database_id):
+              raise SystemExit("Missing or invalid repository variable HISTORY_DATABASE_ID; set it to the pokobot-history D1 Database UUID.")
+
+          path = Path("workers/x-intel/wrangler.toml")
+          config = path.read_text()
+          if 'database_name = "pokobot-history"' not in config or 'binding = "DB"' not in config:
+              raise SystemExit("Expected pokobot-history D1 binding is missing; refusing to deploy.")
+          config, replacements = re.subn(
+              r'(?m)^database_id\s*=\s*"[^"]+"\s*$',
+              f'database_id = "{database_id}"',
+              config
+          )
+          if replacements != 1:
+              raise SystemExit(f"Expected exactly one D1 database_id in wrangler.toml; found {replacements}.")
+          path.write_text(config)
+          print("Validated and applied repository D1 database ID to the pokobot-history binding.")
           PY
       - name: Apply D1 migrations
         uses: cloudflare/wrangler-action@v4
@@ -44,7 +55,6 @@ jobs:
           workingDirectory: workers/x-intel
           command: d1 migrations apply pokobot-history --remote
       - name: Deploy Worker and configure its private import secret
-        uses: cloudflare/wrangler-action@v4
         env:
           HISTORY_IMPORT_TOKEN: ${{ secrets.HISTORY_IMPORT_TOKEN }}
         with:
@@ -61,6 +71,5 @@ jobs:
           BASE="https://pokobot-intel.calebpoko12.workers.dev"
           curl --fail --silent --show-error --retry 8 --retry-delay 3 "$BASE/health" -o /tmp/pokobot-health.json
           node -e "const h=require('/tmp/pokobot-health.json');if(!h.ok||!h.aiConfigured||!h.historyConfigured||!h.paperLearningConfigured)throw Error('Worker health or D1 binding failed');console.log('Worker health and D1 binding verified')"
-          curl --fail --silent --show-error --retry 4 --retry-delay 2 -H "Origin: https://sol-scout-elite.vercel.app" "$BASE/api/paper/status?clientId=123e4567-e89b-42d3-a456-426614174000" -o /tmp/pokobot-paper-status.json
+          curl --fail --silent --show-error --retry 4 --retry-delay 2 -H "Origin: https://pokstaa.github.io" "$BASE/api/paper/status?clientId=123e4567-e89b-42d3-a456-426614174000" -o /tmp/pokobot-paper-status.json
           node -e "const s=require('/tmp/pokobot-paper-status.json');if(!s.ok||!s.server||s.schedule!=='every 5 minutes'||s.model.window!=='rolling-7d')throw Error('Server paper status or D1 migration verification failed');console.log('Paper endpoint, rolling seven-day model and five-minute server schedule verified')"
-
