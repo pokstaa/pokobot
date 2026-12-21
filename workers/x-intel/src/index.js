@@ -217,7 +217,7 @@ export default {
   if (url.pathname === "/api/intel/overview" && request.method === "GET") {
     if(!env.DB)return json({ok:false,configured:false,error:"Cloudflare D1 is not configured"},503,cors);
     const cacheKey="rolling-7d-specialist-overview",now=Date.now(),cached=specialistCache.get(cacheKey),age=cached?now-cached.cachedAt:Infinity;
-    if(cached&&age<240000)return json({...cached.payload,cache:"HIT",cachedAt:cached.cachedAt},200,{...cors,"Cache-Control":"public, max-age=240, stale-while-revalidate=900"});
+    if(cached&&age<60000)return json({...cached.payload,cache:"HIT",cachedAt:cached.cachedAt},200,{...cors,"Cache-Control":"public, max-age=60, stale-while-revalidate=300"});
     const refresh=()=>{
       const existing=specialistPending.get(cacheKey);if(existing)return existing;
       const job=(async()=>{
@@ -235,9 +235,9 @@ export default {
       })().finally(()=>specialistPending.delete(cacheKey));
       specialistPending.set(cacheKey,job);return job;
     };
-    if(cached&&age<900000){
+    if(cached&&age<300000){
       ctx.waitUntil(refresh().catch(()=>{}));
-      return json({...cached.payload,cache:"STALE",cachedAt:cached.cachedAt,refreshing:true},200,{...cors,"Cache-Control":"public, max-age=15, stale-while-revalidate=900"});
+      return json({...cached.payload,cache:"STALE",cachedAt:cached.cachedAt,refreshing:true},200,{...cors,"Cache-Control":"public, max-age=15, stale-while-revalidate=300"});
     }
     try{
       const pending=specialistPending.get(cacheKey),fresh=await(pending||refresh());
