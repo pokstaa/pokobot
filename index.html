@@ -117,7 +117,8 @@
    </div>
   </article>
   <details class="intel-panel personal-patch-notes" open>
-   <summary><span class="overline">RELEASE NOTES / CHANGELOG</span> <strong>POKOBOT PERSONAL · v1.6.0</strong></summary>
+   <summary><span class="overline">RELEASE NOTES / CHANGELOG</span> <strong>POKOBOT PERSONAL · v1.6.1</strong></summary>
+   <div class="patch-note-entry"><b>v1.6.1 — Bounded intelligence workloads</b><ul><li>Wallet-cluster analysis is bounded to 1,200 recent events, the 20 most active mints and 30 wallets per mint.</li><li>Pair generation is capped at 8,700 candidate pairs per cycle, with fingerprinted writes to avoid unchanged profile updates.</li></ul></div>
    <div class="patch-note-entry"><b>v1.6.0 — Autonomous intelligence & $10 paper trader</b><ul><li>Added an independent evidence-gated paper trading engine with a virtual $10 bankroll, live equity, cash, realised/unrealised P/L, win rate, open positions and trade tape.</li><li>Strategy scores liquidity depth, 1h volume, buy/sell pressure, price momentum, pool age, narrative classification and observed liquidity deterioration.</li><li>Hard limits: $1.50 per position, three concurrent positions, 12% stop, 22% take-profit, trailing protection, 60-minute time stop and 15% daily drawdown stop.</li><li>Bot decisions and portfolio marks update every two seconds using the market data already in memory. It makes no extra RPC, AI or paid-provider requests.</li><li>Real-money execution remains locked; no wallet or signing key is used.</li></ul></div>
    <div class="patch-note-entry"><b>v1.5.1 — Performance & efficiency</b><ul><li>Live feed rendering is coalesced to reduce repeated full-board DOM rebuilds during launch bursts.</li><li>Metadata gateway fallback cancels losing requests and only tries the next pair when the first pair fails.</li><li>Background token indexing and risk analysis now run on a more bounded cadence.</li><li>Idle trade-status UI polling reduced from once per second to once every five seconds.</li><li>Service-worker cache and asset versions refreshed.</li></ul></div>
    <div class="patch-note-entry"><b>v1.5.0 — Personal intelligence desk</b><ul><li>Encrypted local research vault for token theses, risk notes, wallet observations and narrative research.</li><li>Selected-token snapshot capture, lock/unlock, encrypted backup export and note deletion.</li><li>Vault data stays in this browser; it is not synced to the Worker or another device.</li></ul></div>
@@ -155,7 +156,7 @@
 <div class="reference-statusbar"><span><i></i> SOLANA MAINNET</span><a class="statusbar-attribution" href="https://www.coingecko.com/" target="_blank" rel="noopener noreferrer">MARKET DATA: COINGECKO</a><span>CHART: ON-CHAIN RPC</span><span>UNKNOWN ≠ SAFE</span><span id="coreRuntimeStatus">CORE STARTING</span><span class="statusbar-right">POKOBOT</span></div>
 <nav class="mobile-nav" aria-label="Quick navigation"><a class="active" href="#tokenList">⌁<span>Explore</span></a><a href="#narrativeList">◈<span>Signals</span></a><a href="#intelTools">⌘<span>Intel</span></a><button id="mobileRefresh">↻<span>Refresh</span></button></nav>
 <script src="./sol-scout-core.js?v=2" defer></script>
-<script src="./app.js?v=54" defer></script>
+<script src="./app.js?v=55" defer></script>
 <script src="./pokobot-native-chart.js?v=1" defer></script>
 <script src="./sol-scout-forensics.js?v=2" defer></script>
 <script src="./pokobot-free-trades.js?v=42" defer></script>
