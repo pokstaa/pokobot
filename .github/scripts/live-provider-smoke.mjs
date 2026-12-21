@@ -51,6 +51,39 @@ async function json(url, options) {
   return body;
 }
 
+await check('PublicNode free HTTP + WebSocket RPC', async () => {
+  const health = await json('https://solana-rpc.publicnode.com', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'getHealth' })
+  });
+  assert.equal(health.result, 'ok', 'PublicNode RPC health must return ok');
+  if (typeof WebSocket === 'undefined') throw new Error('Node runtime has no WebSocket client');
+  const subscription = await new Promise((resolve, reject) => {
+    const socket = new WebSocket('wss://solana-rpc.publicnode.com');
+    const timer = setTimeout(() => { socket.close(); reject(new Error('logsSubscribe acknowledgement timed out')); }, 9000);
+    socket.addEventListener('open', () => socket.send(JSON.stringify({
+      jsonrpc: '2.0', id: 77, method: 'logsSubscribe',
+      params: [{ mentions: ['6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P'] }, { commitment: 'confirmed' }]
+    })));
+    socket.addEventListener('message', event => {
+      let message; try { message = JSON.parse(event.data); } catch { return; }
+      if (message.id !== 77) return;
+      clearTimeout(timer);
+      if (Number.isInteger(message.result)) {
+        socket.send(JSON.stringify({ jsonrpc: '2.0', id: 78, method: 'logsUnsubscribe', params: [message.result] }));
+        socket.close();
+        resolve({ health: health.result, subscriptionId: message.result });
+      } else {
+        socket.close();
+        reject(new Error(message.error?.message || 'logsSubscribe rejected'));
+      }
+    });
+    socket.addEventListener('error', () => { clearTimeout(timer); socket.close(); reject(new Error('PublicNode WebSocket connection failed')); });
+  });
+  return subscription;
+}, false);
+
 await check('POKOBOT v30 terminal, free trade stream and modular assets', async () => {
   const response = await request(BASE, { headers: { Accept: 'text/html' } });
   assert.equal(response.status, 200, 'Pages must return HTTP 200');
