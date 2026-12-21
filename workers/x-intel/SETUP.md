@@ -22,9 +22,10 @@ The historical archive uses a separate Cloudflare D1 database. The browser sends
 ### Phone-friendly activation through GitHub Actions
 
 1. In the Cloudflare dashboard, open **Workers & Pages → D1 SQL Database → Create database**. Name it exactly `pokobot-history`.
-2. Copy the database UUID. In GitHub, open **Settings → Secrets and variables → Actions**.
+2. Open the `pokobot-history` database details and copy its **Database ID**. This is not the Cloudflare **Account ID** shown in account details. Keep these two IDs separate.
+3. In GitHub, open **Settings → Secrets and variables → Actions**.
 3. Add repository **variables**:
-   - `HISTORY_DATABASE_ID`: the D1 database UUID.
+   - `HISTORY_DATABASE_ID`: the D1 database ID copied from the `pokobot-history` database details (Cloudflare may display it as 32 hexadecimal characters). Do not enter the Account ID.
    - `POKOBOT_WORKER_URL`: the deployed Worker base URL, added after the first deployment (for example, `https://pokobot-intel.YOUR-SUBDOMAIN.workers.dev`).
 4. Add repository **secrets**:
    - `CLOUDFLARE_API_TOKEN`: a scoped Cloudflare API token with Workers Scripts Edit and D1 Edit access for this account.
