@@ -1,4 +1,6 @@
+import {runSpecialistWorkers} from "./agents/coordinator.js";
 const coinBriefCache = new Map();
+const specialistCache = new Map();
 const aiRateWindows = new Map();
 
 function paperFeatureVector(t,now){
@@ -103,13 +105,33 @@ export default {
   if (request.method === "OPTIONS") return new Response(null,{status:originAllowed?204:403,headers:cors});
   const url = new URL(request.url);
   if (!originAllowed) return json({error:"Origin not allowed"},403,cors);
-  if (url.pathname === "/" && request.method === "GET") return json({ok:true,service:"POKOBOT Intelligence",status:"online",health:"/health",endpoints:["/api/coin-brief","/api/history/observe","/api/history/trade","/api/history/compare","/api/history/import","/api/paper/status","/api/paper/control","/api/paper/model","/api/paper/learn","/api/x-intel","/api/pump-callouts"]},200,{...cors,"Cache-Control":"no-store"});
-  if((url.pathname.startsWith("/api/history/")&&url.pathname!=="/api/history/import"||url.pathname.startsWith("/api/paper/"))&&env.HISTORY_RATE_LIMITER){
+  if (url.pathname === "/" && request.method === "GET") return json({ok:true,service:"POKOBOT Intelligence",status:"online",health:"/health",endpoints:["/api/coin-brief","/api/history/observe","/api/history/trade","/api/history/compare","/api/history/import","/api/paper/status","/api/paper/control","/api/paper/model","/api/paper/learn","/api/intel/overview","/api/x-intel","/api/pump-callouts"]},200,{...cors,"Cache-Control":"no-store"});
+  if((url.pathname.startsWith("/api/history/")&&url.pathname!=="/api/history/import"||url.pathname.startsWith("/api/paper/")||url.pathname.startsWith("/api/intel/"))&&env.HISTORY_RATE_LIMITER){
     const ip=request.headers.get("CF-Connecting-IP")||"unknown";
     const limited=await env.HISTORY_RATE_LIMITER.limit({key:ip+":"+url.pathname});
     if(!limited.success)return json({ok:false,error:"Historical API rate limit reached; retry shortly"},429,{...cors,"Retry-After":"60"});
   }
-  if (url.pathname === "/health") return json({ok:true,service:"POKOBOT Intelligence",xConfigured:!!env.X_BEARER_TOKEN,aiConfigured:!!env.AI,historyConfigured:!!env.DB,openAIConfigured:!!env.OPENAI_API_KEY,pumpCalloutsConfigured:!!env.PUMP_API_KEY,jupiterConfigured:!!env.JUPITER_API_KEY,paperLearningConfigured:!!env.DB},200,cors);
+
+  if (url.pathname === "/api/intel/overview" && request.method === "GET") {
+    if(!env.DB)return json({ok:false,configured:false,error:"Cloudflare D1 is not configured"},503,cors);
+    const cacheKey="rolling-7d-specialist-overview";
+    const cached=specialistCache.get(cacheKey);
+    if(cached&&Date.now()-cached.cachedAt<45000)return json({...cached.payload,cache:"HIT",cachedAt:cached.cachedAt},200,{...cors,"Cache-Control":"public, max-age=30"});
+    try{
+      const now=Date.now(),since=now-7*86400000;
+      const [tokenResult,walletResult]=await Promise.all([
+        env.DB.prepare("SELECT mint,name,symbol,narrative,launchpad,last_seen_at,sample_count,latest_price,latest_fdv,latest_liquidity,latest_volume1h,latest_price_change1h,latest_buys1h,latest_sells1h FROM history_tokens WHERE last_seen_at>=? ORDER BY last_seen_at DESC LIMIT 500").bind(since).all(),
+        env.DB.prepare("SELECT wallet,mint,trade_type,observed_at,sol_amount,token_amount FROM history_wallet_events WHERE observed_at>=? ORDER BY observed_at DESC LIMIT 3000").bind(since).all()
+      ]);
+      const tokens=tokenResult.results||[],walletEvents=walletResult.results||[];
+      const payload=runSpecialistWorkers(tokens,walletEvents,now);
+      specialistCache.set(cacheKey,{cachedAt:now,payload});
+      if(specialistCache.size>4){const oldest=[...specialistCache.keys()][0];specialistCache.delete(oldest)}
+      return json({...payload,cache:"MISS",cachedAt:now},200,{...cors,"Cache-Control":"public, max-age=30"});
+    }catch(e){return json({ok:false,error:"Specialist intelligence unavailable: "+String(e.message||e).slice(0,160)},503,cors)}
+  }
+
+  if (url.pathname === "/health") return json({ok:true,service:"POKOBOT Intelligence",xConfigured:!!env.X_BEARER_TOKEN,aiConfigured:!!env.AI,historyConfigured:!!env.DB,openAIConfigured:!!env.OPENAI_API_KEY,pumpCalloutsConfigured:!!env.PUMP_API_KEY,jupiterConfigured:!!env.JUPITER_API_KEY,paperLearningConfigured:!!env.DB,specialistWorkers:6,intelOverviewConfigured:!!env.DB},200,cors);
 
 
   if ((url.pathname === "/api/paper/status" || url.pathname === "/api/paper/control") && !env.DB) return json({ok:false,configured:false,error:"Cloudflare D1 is not configured"},503,cors);
