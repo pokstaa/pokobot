@@ -114,26 +114,44 @@ async function fetchRespectingRetryAfter(url,init={},maxWaitMs=45000){
 }
 async function runDiscoveryCron(env,runType="scheduled"){
  if(!env.DB)return{status:"SKIPPED",reason:"D1 unavailable"};
- const startedAt=Date.now(),source="DexScreener latest Solana profiles + rotating D1 archive + batched pair enrichment",runSource="DexScreener latest Solana profiles + rotating D1 archive + batched pair enrichment ["+runType+"]";
+ const startedAt=Date.now(),source="DexScreener latest Solana profiles + rotating D1 archive + batched pair enrichment",runSource="DexScreener latest Solana profiles + rotating D1 archive + batched pair enrichment ["+runType+"]";let dataSource=source;
  const num=v=>v==null||v===""||!Number.isFinite(Number(v))?null:Number(v);
  try{
   const recentRun=await env.DB.prepare("SELECT started_at FROM server_discovery_runs WHERE source=? ORDER BY id DESC LIMIT 1").bind(runSource).first();
   if(recentRun&&startedAt-Number(recentRun.started_at)<60000)return{status:"SKIPPED_DUPLICATE",source:runSource,reason:"A discovery run of this type already started within the last 60 seconds; provider request coalesced."};
+  const profileByMint=new Map(),fallbackPairs=new Map(),excludedMints=new Set(["So11111111111111111111111111111111111111112","EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v","Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB"]);
   const profileResponse=await fetchRespectingRetryAfter("https://api.dexscreener.com/token-profiles/latest/v1",{headers:{Accept:"application/json"},signal:AbortSignal.timeout(10000)});
-  if(!profileResponse.ok){const retry=profileResponse.headers.get("Retry-After");throw Error("DexScreener latest token profiles HTTP "+profileResponse.status+(retry?" · Retry-After "+retry:""))}
-  const profiles=await profileResponse.json();
-  if(!Array.isArray(profiles))throw Error("DexScreener token profiles response did not contain an array");
-  const profileByMint=new Map(),excludedMints=new Set(["So11111111111111111111111111111111111111112","EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v","Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB"]);
-  for(const profile of profiles){const mint=String(profile?.tokenAddress||"").trim();if(profile?.chainId==="solana"&&!excludedMints.has(mint)&&/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(mint)&&!profileByMint.has(mint))profileByMint.set(mint,profile)}
+  if(profileResponse.status===429){
+   const fallbackResponse=await fetch("https://api.geckoterminal.com/api/v2/networks/solana/new_pools?include=base_token,quote_token,dex&page=1",{headers:{Accept:"application/json;version=20230203"},signal:AbortSignal.timeout(10000)});
+   if(!fallbackResponse.ok)throw Error("DexScreener rate-limited and GeckoTerminal fallback HTTP "+fallbackResponse.status);
+   const fallbackPayload=await fallbackResponse.json(),included=new Map((fallbackPayload.included||[]).map(x=>[x.id,x]));
+   for(const pool of fallbackPayload.data||[]){
+    const a=pool.attributes||{},rel=pool.relationships||{},baseId=rel.base_token?.data?.id||"",token=included.get(baseId)?.attributes||{},mint=String(token.address||baseId.replace(/^solana_/,"")||a.base_token_address||"").trim();
+    if(!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(mint)||excludedMints.has(mint)||profileByMint.has(mint))continue;
+    const dexId=String(included.get(rel.dex?.data?.id)?.attributes?.name||rel.dex?.data?.id||"GeckoTerminal").toLowerCase().replace(/^solana_/,"");
+    profileByMint.set(mint,{tokenAddress:mint,chainId:"solana",icon:token.image_url||token.image||null});
+    fallbackPairs.set(mint,{baseToken:{address:mint,name:token.name||"Unresolved token",symbol:token.symbol||"—"},dexId,priceUsd:a.base_token_price_usd,fdv:a.fdv_usd,liquidity:{usd:a.reserve_in_usd},volume:a.volume_usd||{},txns:a.transactions||{},priceChange:a.price_change_percentage||{},pairCreatedAt:Date.parse(a.pool_created_at||""),pairAddress:a.address||pool.id||""});
+   }
+   if(!profileByMint.size)throw Error("DexScreener rate-limited and GeckoTerminal returned no usable Solana pools");
+   dataSource="GeckoTerminal new-pools fallback after DexScreener HTTP 429";
+  }else{
+   if(!profileResponse.ok){const retry=profileResponse.headers.get("Retry-After");throw Error("DexScreener latest token profiles HTTP "+profileResponse.status+(retry?" · Retry-After "+retry:""))}
+   const profiles=await profileResponse.json();
+   if(!Array.isArray(profiles))throw Error("DexScreener token profiles response did not contain an array");
+   for(const profile of profiles){const mint=String(profile?.tokenAddress||"").trim();if(profile?.chainId==="solana"&&!excludedMints.has(mint)&&/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(mint)&&!profileByMint.has(mint))profileByMint.set(mint,profile)}
+  }
   const profileMints=[...profileByMint.keys()].slice(0,20);
   const archiveResult=await env.DB.prepare("SELECT mint FROM history_tokens WHERE last_seen_at>=? ORDER BY last_seen_at ASC LIMIT 30").bind(startedAt-7*86400000).all();
   const archiveMints=[...new Set((archiveResult.results||[]).map(row=>String(row.mint||"").trim()).filter(mint=>/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(mint)&&!excludedMints.has(mint)&&!profileByMint.has(mint)))].slice(0,10);
   const mints=[...profileMints,...archiveMints.filter(mint=>!profileByMint.has(mint))].slice(0,30),mintSet=new Set(mints);
   let pairs=[];
   if(mints.length){
-   const pairResponse=await fetchRespectingRetryAfter("https://api.dexscreener.com/tokens/v1/solana/"+mints.join(","),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(10000)});
-   if(!pairResponse.ok){const retry=pairResponse.headers.get("Retry-After");throw Error("DexScreener batched Solana pair lookup HTTP "+pairResponse.status+(retry?" · Retry-After "+retry:""))}
-   const pairBody=await pairResponse.json();if(!Array.isArray(pairBody))throw Error("DexScreener pair response did not contain an array");pairs=pairBody;
+   if(fallbackPairs.size){pairs=[...fallbackPairs.values()]}
+   else{
+    const pairResponse=await fetchRespectingRetryAfter("https://api.dexscreener.com/tokens/v1/solana/"+mints.join(","),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(10000)});
+    if(!pairResponse.ok){const retry=pairResponse.headers.get("Retry-After");throw Error("DexScreener batched Solana pair lookup HTTP "+pairResponse.status+(retry?" · Retry-After "+retry:""))}
+    const pairBody=await pairResponse.json();if(!Array.isArray(pairBody))throw Error("DexScreener pair response did not contain an array");pairs=pairBody;
+   }
   }
   const bestPairs=new Map();
   for(const pair of pairs){const mint=String(pair?.baseToken?.address||"");if(!mintSet.has(mint))continue;const prior=bestPairs.get(mint);if(!prior||(Number(pair?.liquidity?.usd)||0)>(Number(prior?.liquidity?.usd)||0))bestPairs.set(mint,pair)}
@@ -147,7 +165,7 @@ async function runDiscoveryCron(env,runType="scheduled"){
   for(const t of tokens){
    const metrics={price:t.price,fdv:t.fdv,liquidity:t.liquidity,volume1h:t.volume1h,volume24:t.volume24,priceChange1h:t.change,buys1h:t.buys,sells1h:t.sells};
    statements.push(env.DB.prepare("INSERT INTO history_tokens (mint,name,symbol,launchpad,narrative,first_seen_at,last_seen_at,latest_price,latest_fdv,latest_liquidity,latest_volume1h,latest_volume24,latest_price_change1h,latest_buys1h,latest_sells1h,latest_metrics_json) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(mint) DO UPDATE SET name=CASE WHEN excluded.name<>'Unresolved token' THEN excluded.name ELSE history_tokens.name END,symbol=CASE WHEN excluded.symbol<>'—' THEN excluded.symbol ELSE history_tokens.symbol END,launchpad=COALESCE(NULLIF(excluded.launchpad,''),history_tokens.launchpad),last_seen_at=excluded.last_seen_at,latest_price=COALESCE(excluded.latest_price,history_tokens.latest_price),latest_fdv=COALESCE(excluded.latest_fdv,history_tokens.latest_fdv),latest_liquidity=COALESCE(excluded.latest_liquidity,history_tokens.latest_liquidity),latest_volume1h=COALESCE(excluded.latest_volume1h,history_tokens.latest_volume1h),latest_volume24=COALESCE(excluded.latest_volume24,history_tokens.latest_volume24),latest_price_change1h=COALESCE(excluded.latest_price_change1h,history_tokens.latest_price_change1h),latest_buys1h=COALESCE(excluded.latest_buys1h,history_tokens.latest_buys1h),latest_sells1h=COALESCE(excluded.latest_sells1h,history_tokens.latest_sells1h),latest_metrics_json=excluded.latest_metrics_json,peak_fdv=MAX(COALESCE(history_tokens.peak_fdv,0),COALESCE(excluded.latest_fdv,0)),peak_liquidity=MAX(COALESCE(history_tokens.peak_liquidity,0),COALESCE(excluded.latest_liquidity,0))").bind(t.mint,t.name,t.symbol,t.launchpad,"UNCLASSIFIED",startedAt,startedAt,t.price,t.fdv,t.liquidity,t.volume1h,t.volume24,t.change,t.buys,t.sells,JSON.stringify(metrics)));
-   statements.push(env.DB.prepare("INSERT OR IGNORE INTO history_snapshots (mint,bucket,observed_at,price,fdv,liquidity,volume1h,volume24,price_change1h,buys1h,sells1h,age_seconds,source_json) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(t.mint,bucket,startedAt,t.price,t.fdv,t.liquidity,t.volume1h,t.volume24,t.change,t.buys,t.sells,t.ageSeconds,JSON.stringify([source,t.poolAddress,t.dexName])));
+   statements.push(env.DB.prepare("INSERT OR IGNORE INTO history_snapshots (mint,bucket,observed_at,price,fdv,liquidity,volume1h,volume24,price_change1h,buys1h,sells1h,age_seconds,source_json) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(t.mint,bucket,startedAt,t.price,t.fdv,t.liquidity,t.volume1h,t.volume24,t.change,t.buys,t.sells,t.ageSeconds,JSON.stringify([dataSource,t.poolAddress,t.dexName])));
    statements.push(env.DB.prepare("UPDATE history_tokens SET sample_count=(SELECT COUNT(*) FROM history_snapshots WHERE mint=?) WHERE mint=?").bind(t.mint,t.mint));
   }
   const completedAt=Date.now();
@@ -155,7 +173,7 @@ async function runDiscoveryCron(env,runType="scheduled"){
   let tokensPersisted=0,snapshotsWritten=0;for(let i=0;i<tokens.length;i++){tokensPersisted+=Number(results?.[i*3]?.meta?.changes)||0;snapshotsWritten+=Number(results?.[i*3+1]?.meta?.changes)||0}
   await env.DB.prepare("INSERT INTO server_discovery_runs (started_at,completed_at,status,pools_seen,unique_tokens,snapshots_written,source,error) VALUES (?,?,?,?,?,?,?,?)").bind(startedAt,completedAt,"SUCCESS",pairs.length,tokens.length,snapshotsWritten,runSource,null).run();
   recentDiscoveryCache={at:completedAt,tokens};
-  return{status:"SUCCESS",poolsSeen:pairs.length,uniqueTokens:tokens.length,tokensPersisted,snapshotsWritten,source,coverage:"Latest 20 Solana token profiles plus up to 10 oldest-recently-seen D1 tokens with active market pairs, enriched in one batched request per five-minute run; best-effort sample, not exhaustive Solana launch coverage."};
+  return{status:"SUCCESS",poolsSeen:pairs.length,uniqueTokens:tokens.length,tokensPersisted,snapshotsWritten,source:dataSource,coverage:"Latest 20 Solana token profiles (or GeckoTerminal new pools when DexScreener is rate-limited) plus up to 10 oldest-recently-seen D1 tokens; batched best-effort sample, not exhaustive Solana launch coverage."};
  }catch(error){
   recentDiscoveryCache=null;
   const message=String(error?.message||error).slice(0,180),completedAt=Date.now();
