@@ -116,7 +116,7 @@ export default {
     if(!env.DB)return json({ok:false,configured:false,error:"Cloudflare D1 is not configured"},503,cors);
     const cacheKey="rolling-7d-specialist-overview";
     const cached=specialistCache.get(cacheKey);
-    if(cached&&Date.now()-cached.cachedAt<45000)return json({...cached.payload,cache:"HIT",cachedAt:cached.cachedAt},200,{...cors,"Cache-Control":"public, max-age=30"});
+    if(cached&&Date.now()-cached.cachedAt<240000)return json({...cached.payload,cache:"HIT",cachedAt:cached.cachedAt},200,{...cors,"Cache-Control":"public, max-age=240"});
     try{
       const now=Date.now(),since=now-7*86400000;
       const [tokenResult,walletResult]=await Promise.all([
