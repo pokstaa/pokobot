@@ -53,7 +53,11 @@ try {
   });
   await page.goto('http://127.0.0.1:4173/index.html',{waitUntil:'domcontentloaded'});
   await page.waitForSelector('h1');
-  assert.equal(await page.locator('h1').innerText(),'SOL SCOUT ELITE');
+  assert.equal(await page.locator('.brand-product h1').innerText(),'SOL SCOUT');
+  assert.ok(await page.locator('.brand-owner').innerText()==='POKO','Header brand should read POKO / SOL SCOUT');
+  const desktopShell=await page.locator('.layout').evaluate(el=>({width:el.getBoundingClientRect().width,section:el.querySelector(':scope > section')?.getBoundingClientRect().width,table:el.querySelector('.tablewrap')?.getBoundingClientRect().height}));
+  assert.ok(desktopShell.width-desktopShell.section<4,'Desktop feed must use the full layout width: '+JSON.stringify(desktopShell));
+  assert.ok(desktopShell.table>120,'Desktop feed must have a visible table viewport: '+JSON.stringify(desktopShell));
   await page.waitForFunction(()=>document.querySelector('#connection')?.textContent==='Connected · events received');
   await page.waitForFunction(()=>document.querySelector('#tokenRows')?.innerText.includes('SOL SCOUT TEST TOKEN'));
   await page.waitForFunction(()=>document.querySelector('#tokenRows')?.innerText.includes('$SST') && document.querySelector('#tokenRows')?.innerText.includes('raydium'));
@@ -61,6 +65,10 @@ try {
   assert.ok(await page.locator('#tokenRows .token-avatar').count()>=1,'Launch row should prioritize actual token artwork');
   assert.ok(await page.locator('#tokenRows .x-fast').count()>=1,'Launch rows should expose a one-tap X narrative search');
   await page.setViewportSize({width:390,height:844});
+  await page.waitForTimeout(100);
+  const mobileShell=await page.locator('.layout').evaluate(el=>({width:el.getBoundingClientRect().width,section:el.querySelector(':scope > section')?.getBoundingClientRect().width,table:el.querySelector('.tablewrap')?.getBoundingClientRect().height}));
+  assert.ok(mobileShell.width-mobileShell.section<4,'Mobile feed must use the full layout width: '+JSON.stringify(mobileShell));
+  assert.ok(mobileShell.table>120,'Mobile feed must have a usable scroll viewport: '+JSON.stringify(mobileShell));
   assert.ok(await page.evaluate(()=>document.documentElement.scrollHeight<=window.innerHeight+1),'Mobile app shell must not scroll as a whole');
   assert.equal(await page.locator('.tablewrap').evaluate(el=>getComputedStyle(el).overflowY),'auto','New Pairs feed must own vertical scrolling on mobile');
   assert.equal(await page.locator('#tokenRows tr[data-mint]').first().evaluate(el=>getComputedStyle(el).display),'grid','Mobile launch rows should use readable stacked cards');
