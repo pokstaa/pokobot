@@ -1,0 +1,5 @@
+const n=v=>v==null||v===""||!Number.isFinite(Number(v))?null:Number(v);
+export function runMarketWorker(tokens,now=Date.now()){
+ const rows=tokens.map(t=>{const liq=n(t.latest_liquidity),vol=n(t.latest_volume1h),change=n(t.latest_price_change1h),buys=n(t.latest_buys1h),sells=n(t.latest_sells1h),age=Math.max(0,now-(n(t.last_seen_at)||now));const pressure=buys==null||sells==null?null:buys/Math.max(1,sells);let score=0;if(liq!=null)score+=Math.min(25,Math.log10(Math.max(1,liq))*3);if(vol!=null)score+=Math.min(25,Math.log10(Math.max(1,vol))*3);if(change!=null)score+=Math.max(-15,Math.min(15,change));if(pressure!=null)score+=Math.max(-10,Math.min(15,(pressure-1)*10));if(age<3600000)score+=5;return{mint:t.mint,name:t.name||t.symbol||t.mint,score:Number(score.toFixed(2)),liquidity:liq,volume1h:vol,change1h:change,buySellRatio:pressure==null?null:Number(pressure.toFixed(2)),lastSeenAt:t.last_seen_at}}).sort((a,b)=>b.score-a.score);
+ return{role:"market-radar",status:"ACTIVE",scanned:rows.length,leaders:rows.slice(0,8),updatedAt:now,window:"7d archive; latest observation per token",coverage:"Only tokens observed by POKOBOT; not chain-wide."}
+}
