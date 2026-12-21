@@ -3,7 +3,8 @@
 POKOBOT is a mobile-first Solana market-intelligence terminal. The token dossier is the command centre; global tools support wallet monitoring, narrative analysis and risk research.
 
 ## Live sources
-- PumpPortal WebSocket: free new-token and migration events.
+- PumpPortal WebSocket: free Pump.fun new-token and migration events.
+- Cross-launchpad discovery: a second free shared-public-RPC WebSocket watches the official Raydium LaunchLab and Meteora DBC program IDs. It inspects confirmed transaction token-balance deltas and validates candidate mints with `getTokenSupply`; candidate classification is based on the invoked program and is marked as observed program activity, not a claim of an official launch event. GeckoTerminal/DexScreener market enrichment supplies pool data where indexed.
 - Free selected-token trade tape: direct Solana `logsSubscribe` over PublicNode's shared public WebSocket, with confirmed transaction retrieval and token/SOL balance-delta parsing for Pump.fun and PumpSwap. No API key, paid plan or Worker required. Public RPC is shared/rate-limited and may delay/drop events; this is not an archival or guaranteed feed.
 - Optional PumpPortal token/account trade streams: require an API key and funded linked wallet; metered at the provider's published rate. Disabled by default.
 - GeckoTerminal: indexed Solana pool discovery and OHLCV candles.
