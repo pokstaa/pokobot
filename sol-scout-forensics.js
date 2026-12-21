@@ -40,10 +40,12 @@
  const api=Object.freeze({analyse,render});root.POKOBOT_FORENSICS=api;
  const core=root.SOL_SCOUT_CORE,st=root.POKOBOT_STATE;
  if(core&&st&&!root.__POKOBOT_FORENSICS_REGISTERED){
-  root.__POKOBOT_FORENSICS_REGISTERED=true;const emitted=new Map();
+  root.__POKOBOT_FORENSICS_REGISTERED=true;const emitted=new Map(),fingerprints=new Map(),snapshotAt=new Map();
   core.registerModule('launch-forensics',async()=>{
    const rows=[...st.tokens.values()].slice(0,180),results=await Promise.all(rows.map(async t=>{
-    const result=analyse(t,st);await core.putEntity('forensic',t.mint,result,[{source:'POKOBOT first-party observed data',verified:false}]);
+    const result=analyse(t,st),signature=JSON.stringify({grade:result.grade,coverage:result.coverage,alerts:result.alerts.map(x=>x.code),metrics:result.metrics});
+    if(fingerprints.get(t.mint)!==signature){fingerprints.set(t.mint,signature);await core.putEntity('forensic',t.mint,result,[{source:'POKOBOT first-party observed data',verified:false}]);}
+    if(Date.now()-(snapshotAt.get(t.mint)||0)>=60000){snapshotAt.set(t.mint,Date.now());await core.snapshot('forensic:'+t.mint,result,[{source:'POKOBOT first-party observed data',verified:false}]);}
     for(const alert of result.alerts){const key=t.mint+':'+alert.code,last=emitted.get(key)||0;if(Date.now()-last>120000){emitted.set(key,Date.now());core.emit('forensic:alert',{mint:t.mint,...alert,coverage:result.coverage})}}
     return result;
    }));
