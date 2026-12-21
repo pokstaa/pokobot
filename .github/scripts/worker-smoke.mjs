@@ -284,7 +284,7 @@ assert.equal(body.discovery.tokensPersisted,3,'Discovery verification must repor
 }finally{globalThis.fetch=originalDiscoveryFetch}
 
 
-const discoveryApiDb={prepare(sql){if(sql.includes('FROM server_discovery_runs'))return{first:async()=>({started_at:Date.now(),status:'SUCCESS'})};return{bind(...args){this.args=args;return this},all:async()=>({results:[{mint:'ServerMint111111111111111111111111111111111',name:'Server Archive Alpha',symbol:'SAA',launchpad:'Pump.fun',first_seen_at:1700000000000,last_seen_at:1700000300000,sample_count:4,latest_price:0.0002,latest_fdv:200000,latest_liquidity:42000,latest_volume1h:12000,volume24:80000,latest_price_change1h:8,latest_buys1h:32,latest_sells1h:9,snapshot_at:1700000300000,age_seconds:600,source_json:'[\\\"Pump.fun latest-launch API fallback\\\",\\\"ServerBondingCurve11111111111111111111111\\\",\\\"pumpfun\\\"]'}]})}}};
+const discoveryApiDb={prepare(sql){if(sql.includes('FROM server_discovery_runs'))return{first:async()=>({started_at:Date.now(),status:'SUCCESS'})};return{bind(...args){this.args=args;return this},all:async()=>({results:[{mint:'ServerMint111111111111111111111111111111111',name:'Server Archive Alpha',symbol:'SAA',launchpad:'Pump.fun',first_seen_at:1700000000000,last_seen_at:1700000300000,sample_count:4,latest_price:0.0002,latest_fdv:200000,latest_liquidity:42000,latest_volume1h:12000,latest_volume24:80000,latest_price_change1h:8,latest_buys1h:32,latest_sells1h:9,snapshot_at:1700000300000,age_seconds:600}]})}}};
 response=await worker.fetch(request('/api/discovery/latest?limit=10'),{ALLOWED_ORIGINS:origin,DB:discoveryApiDb});
 body=await response.json();
 assert.equal(response.status,200,'Read-only D1 discovery endpoint returns successfully');
