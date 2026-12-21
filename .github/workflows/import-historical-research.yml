@@ -1,6 +1,17 @@
 name: Import POKOBOT historical research dataset
 on:
   workflow_dispatch:
+    inputs:
+      start_row:
+        description: "Zero-based row offset (0 for first run, 25000 for second run)"
+        required: true
+        default: "0"
+        type: string
+      max_records:
+        description: "Maximum rows to import in this run (25,000 keeps the free D1 daily write quota in mind)"
+        required: true
+        default: "25000"
+        type: string
 permissions:
   contents: read
 concurrency:
@@ -26,4 +37,4 @@ jobs:
         run: |
           if [ -z "$POKOBOT_WORKER_URL" ]; then echo "Missing repository variable POKOBOT_WORKER_URL"; exit 1; fi
           if [ -z "$HISTORY_IMPORT_TOKEN" ]; then echo "Missing repository secret HISTORY_IMPORT_TOKEN"; exit 1; fi
-          python workers/x-intel/scripts/import_research_dataset.py
+          python workers/x-intel/scripts/import_research_dataset.py --start-row '${{ inputs.start_row }}' --max-records '${{ inputs.max_records }}'
