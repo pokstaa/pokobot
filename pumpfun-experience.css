@@ -92,7 +92,7 @@ body{background:#090909}
 .pf-market-side .trade-side-tabs button.active[data-trade-side=sell]{background:#3a1d22;color:#ff8993}
 .pf-market-side #executeSwapBtn{background:#35a65a;color:#07180c;border:0;border-radius:5px;font-weight:800}
 .pf-coin-lower{margin-top:15px;border:1px solid #303030;border-radius:7px;background:#111}
-.pf-coin-tabs{background:#151515;border-bottom:1px solid #303030;position:sticky;top:40px;z-index:10}
+.pf-coin-tabs{background:#151515;border-bottom:1px solid #303030;position:sticky;top:54px;z-index:10}
 .pf-coin-tabs button{padding:14px 19px;color:#999;font-size:12px}
 .pf-coin-tabs button.active{color:#fff;border-bottom-color:#8fe39b}
 .pf-tab-panel{padding:0 18px 18px}
