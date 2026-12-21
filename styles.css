@@ -766,3 +766,5 @@ body,.terminal-app{background:#101010;color:#f4f4f4}
 .ai-brief-list{display:grid;gap:4px;margin-top:9px;padding-top:8px;border-top:1px solid #303030}.ai-brief-list>b{font:8px var(--mono);letter-spacing:.1em;color:#888}.ai-brief-list>span{font-size:9px;color:#bdbdbd;line-height:1.5}.ai-brief-list.good>b{color:#79dba4}.ai-brief-list.bad>b{color:#ff7781}.ai-brief-list.warn>b{color:#f1bd60}
 .pf-ai-brief>small{display:block;margin-top:9px;color:#737373;font:8px var(--mono)}
 .pf-ai-refresh{margin-top:8px;border:1px solid #475f3d;border-radius:4px;background:#202a1c;color:#b7f28e;padding:6px 9px;font:8px var(--mono)}
+
+.statusbar-attribution{color:#8fa98a;text-decoration:none;font:inherit;letter-spacing:inherit}.statusbar-attribution:hover{color:#c2f59a;text-decoration:underline}
