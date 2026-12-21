@@ -209,3 +209,9 @@ These changes reduce browser CPU/DOM work and unnecessary concurrent metadata re
 
 - Follow-up runtime hardening caps wallet profile fingerprints at 1,500 and pair-edge fingerprints at 5,000, preventing unbounded browser-memory growth during long sessions.
 - Added direct sidebar navigation to the autonomous paper bot.
+
+## Release 1.6.2 — Lower CPU load and pause safety
+
+- Candidate scoring is now limited to a five-second cadence and the first 200 current token records; position marks and exit-risk checks continue every two seconds.
+- Pausing blocks new entries while still monitoring existing paper positions. Persisted open paper positions are monitored after reload while the page remains open.
+- Paper bot module version advanced to v2 and service-worker cache to v75.
