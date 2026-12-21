@@ -7,7 +7,7 @@ This Worker provides free Workers AI coin briefs, optional X research, trade pro
 1. Create a Worker named `pokobot-intel`.
 2. Deploy `src/index.js`.
 3. Add a Workers AI binding named exactly `AI`.
-4. Set `ALLOWED_ORIGINS` to the deployed site origins, comma-separated: `https://pokstaa.github.io,https://sol-scout-elite.vercel.app`.
+4. Set `ALLOWED_ORIGINS` to the deployed site origins, comma-separated: `https://pokstaa.github.io,https://sol-scout-elite.vercel.app`. The checked-in `wrangler.toml` currently lists only GitHub Pages; update it if the Vercel deployment is also used.
 5. Set `AI_MODEL` to `@cf/zai-org/glm-4.7-flash`.
 6. Confirm `/health` reports `aiConfigured: true`.
 
@@ -43,7 +43,7 @@ npx wrangler secret put HISTORY_IMPORT_TOKEN
 npx wrangler deploy
 ```
 
-Check `/health`; the required result is `historyConfigured: true`. If using the Cloudflare dashboard, create a D1 database named `pokobot-history`, apply `migrations/0001_historical_intelligence.sql` in the D1 console, then bind it to the Worker with variable name `DB`.
+Check `/health`; the required result is `historyConfigured: true`. If using the Cloudflare dashboard, create a D1 database named `pokobot-history`, apply both `migrations/0001_historical_intelligence.sql` and `migrations/0002_research_examples.sql` in order in the D1 console, then bind it to the Worker with variable name `DB`.
 
 ### What is archived
 
@@ -92,7 +92,7 @@ Wallet records are only trades captured by POKOBOT while the feed was running. T
 ### Limits and security
 
 - D1 free tier currently includes 5 million rows read/day, 100,000 rows written/day and 5 GB total account storage (with a 500 MB per-database limit on the Free plan). Exceeding daily limits can pause queries until reset; monitor Cloudflare usage.
-- Browser-origin CORS is not authentication. Add Cloudflare rate limiting to the Worker before broad public promotion.
+- Browser-origin CORS is not authentication. The Worker now uses Cloudflare's approximate per-location `HISTORY_RATE_LIMITER` binding (120 requests/minute per IP and route) as abuse resistance; it is not a strict global quota or user authentication. Keep Cloudflare WAF/rate-limit rules enabled before broad public promotion.
 - Do not put private keys, seed phrases or wallet signing material in the archive.
 - Missing or stale fields remain unknown. No outcome is inferred from a single price drop or market-cap snapshot.
 - Historical comparison is observational, not a prediction or trading instruction.
