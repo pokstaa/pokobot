@@ -7,7 +7,7 @@ export default {
   if (request.method === "OPTIONS") return new Response(null,{status:originAllowed?204:403,headers:cors});
   const url = new URL(request.url);
   if (!originAllowed) return json({error:"Origin not allowed"},403,cors);
-  if (url.pathname === "/health") return json({ok:true,service:"POKO / SOL SCOUT Intel",xConfigured:!!env.X_BEARER_TOKEN,aiConfigured:!!env.OPENAI_API_KEY,pumpCalloutsConfigured:!!env.PUMP_API_KEY,jupiterConfigured:!!env.JUPITER_API_KEY},200,cors);
+  if (url.pathname === "/health") return json({ok:true,service:"POKOBOT Intelligence",xConfigured:!!env.X_BEARER_TOKEN,aiConfigured:!!env.OPENAI_API_KEY,pumpCalloutsConfigured:!!env.PUMP_API_KEY,jupiterConfigured:!!env.JUPITER_API_KEY},200,cors);
   if (url.pathname === "/api/swap/order" && request.method === "GET") {
     const inputMint=(url.searchParams.get("inputMint")||"").trim(),outputMint=(url.searchParams.get("outputMint")||"").trim(),amount=(url.searchParams.get("amount")||"").trim(),taker=(url.searchParams.get("taker")||"").trim();
     const validAddress=value=>/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(value);
