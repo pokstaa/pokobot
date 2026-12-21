@@ -295,6 +295,20 @@ assert.equal(body.tokens[0].pairCreatedAt,1699999700000,'Pair age is reconstruct
 
 
 
+const retryMint='55555555555555555555555555555555',retryDb={prepare(sql){const statement={bind(){return this},first:async()=>null,all:async()=>({results:[]}),run:async()=>({meta:{changes:1}})};return statement},batch:async statements=>statements.map(()=>({meta:{changes:1}}))};
+let retryProfileAttempts=0,retryPairAttempts=0;const retryOriginalFetch=globalThis.fetch;
+globalThis.fetch=async url=>{const u=String(url);if(u.includes('/token-profiles/latest/v1')){retryProfileAttempts++;if(retryProfileAttempts===1)return new Response('rate limited',{status:429,headers:{'Retry-After':'0'}});return new Response(JSON.stringify([{chainId:'solana',tokenAddress:retryMint}]),{status:200})}if(u.includes('/tokens/v1/solana/')){retryPairAttempts++;return new Response(JSON.stringify([{chainId:'solana',dexId:'pumpfun',pairAddress:'RetryPool111111111111111111111111111111',baseToken:{address:retryMint,name:'Retry Alpha',symbol:'RETRY'},priceUsd:'0.00001',fdv:100000,liquidity:{usd:40000},volume:{h1:5000,h24:10000},txns:{h1:{buys:8,sells:2}},priceChange:{h1:4},pairCreatedAt:Date.now()-60000}]),{status:200})}throw Error('Unexpected Retry-After test upstream '+u)};
+try{
+ response=await worker.fetch(new Request('https://worker.test/api/admin/discovery/tick',{method:'POST',headers:{Origin:origin,Authorization:'Bearer test-discovery-secret'}}),{ALLOWED_ORIGINS:origin,HISTORY_IMPORT_TOKEN:'test-discovery-secret',DB:retryDb});
+ body=await response.json();
+ assert.equal(response.status,200,'Discovery retries once after the provider Retry-After cooldown');
+ assert.equal(body.discovery.status,'SUCCESS','Retry-After response recovers into a successful D1 discovery run');
+ assert.equal(retryProfileAttempts,2,'Retry-After causes exactly one bounded retry, not a retry loop');
+ assert.equal(retryPairAttempts,1,'Successful profile retry performs one batched pair lookup');
+}finally{globalThis.fetch=retryOriginalFetch}
+
+
+
 const overviewDb={prepare(sql){let args=[];return{bind(...a){args=a;return this},all:async()=>sql.includes('FROM history_tokens')?{results:[{mint:'OverviewMint111111111111111111111111111111',name:'Overview Alpha',symbol:'OA',narrative:'AI Agents',first_seen_at:Date.now()-3600000,last_seen_at:Date.now(),latest_liquidity:60000,latest_volume1h:25000,latest_price_change1h:9,latest_buys1h:50,latest_sells1h:12}]}:sql.includes('FROM history_wallet_events')?{results:[{wallet:'WalletOverview1111111111111111111111111111',mint:'OverviewMint111111111111111111111111111111',trade_type:'buy',observed_at:Date.now(),sol_amount:1}]}:{results:[{mint:'OverviewMint111111111111111111111111111111',observed_at:Date.now()-60000,price:0.00001},{mint:'OverviewMint111111111111111111111111111111',observed_at:Date.now(),price:0.000012}]}}}};
 response=await worker.fetch(request('/api/intel/overview'),{ALLOWED_ORIGINS:origin,DB:overviewDb});
 body=await response.json();
