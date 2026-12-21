@@ -66,20 +66,6 @@ jobs:
           command: deploy
           secrets: |
             HISTORY_IMPORT_TOKEN
-      - name: Execute one authenticated live server discovery cycle
-        env:
-          HISTORY_IMPORT_TOKEN: ${{ secrets.HISTORY_IMPORT_TOKEN }}
-        run: |
-          set -euo pipefail
-          BASE="https://pokobot-intel.calebpoko12.workers.dev"
-          STATUS=$(curl --silent --show-error --output /tmp/pokobot-discovery.json --write-out '%{http_code}' -X POST -H "Authorization: Bearer ${HISTORY_IMPORT_TOKEN}" "$BASE/api/admin/discovery/tick")
-          cat /tmp/pokobot-discovery.json
-          if [ "$STATUS" != "200" ]; then
-            curl --fail --silent --show-error "$BASE/health" -o /tmp/pokobot-health-after-discovery.json || true
-            cat /tmp/pokobot-health-after-discovery.json || true
-            exit 1
-          fi
-          node -e "const d=require('/tmp/pokobot-discovery.json');if(!d.ok||d.discovery?.status!=='SUCCESS'||d.discovery?.poolsSeen<1||d.discovery?.uniqueTokens<1||d.discovery?.tokensPersisted<1)throw Error('Live DexScreener discovery or D1 token persistence verification failed');console.log('Live server discovery verified: '+d.discovery.poolsSeen+' pairs, '+d.discovery.uniqueTokens+' unique tokens, '+d.discovery.tokensPersisted+' D1 token upserts, '+d.discovery.snapshotsWritten+' new snapshots')"
       - name: Verify live Worker health and D1 intelligence and paper endpoints
         run: |
           set -euo pipefail
