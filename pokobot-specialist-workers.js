@@ -1,5 +1,5 @@
 /* POKOBOT Specialist Workers UI v1.8
- * One bounded Cloudflare overview request per minute. No per-worker polling.
+ * One bounded Cloudflare overview request every five minutes. No per-worker polling.
  */
 (()=>{'use strict';
 const ENDPOINT='https://pokobot-intel.calebpoko12.workers.dev/api/intel/overview';
@@ -25,13 +25,13 @@ function render(data){
  set('specialistWorkerUpdated','Analysis '+analyzed+' · source data through '+observed+' · '+(data.workers?.length||0)+' passes');
 }
 async function refresh(force=false){
- if(inFlight||document.visibilityState==='hidden'||(!force&&Date.now()-lastFetch<60000))return;
+ if(inFlight||document.visibilityState==='hidden'||(!force&&Date.now()-lastFetch<300000))return;
  inFlight=true;lastFetch=Date.now();set('specialistWorkerStatus','SYNCING');
  try{const r=await fetch(ENDPOINT,{headers:{Accept:'application/json'},signal:AbortSignal.timeout(8000)});const data=await r.json();if(!r.ok||!data.ok)throw Error(data.error||'Worker endpoint unavailable');render(data)}
  catch(e){set('specialistWorkerStatus','WORKER OFFLINE');set('specialistWorkerUpdated',String(e.message||'Could not refresh').slice(0,100))}
  finally{inFlight=false}
 }
-function init(){if(!$('specialistWorkersPanel'))return;refresh(true);if(!timer)timer=setInterval(()=>refresh(false),60000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refresh(false)});}
+function init(){if(!$('specialistWorkersPanel'))return;refresh(true);if(!timer)timer=setInterval(()=>refresh(false),300000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refresh(false)});}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 window.POKOBOT_SPECIALIST_WORKERS=Object.freeze({refresh:()=>refresh(true)});
 })();
