@@ -898,7 +898,7 @@ html,body{background:#000!important;color:#f3f3f3}
 .pf-tab-panel p{color:#aaa!important}
 .pf-tab-panel .detail-section{background:transparent!important}
 .pf-intel-tabs{display:flex;gap:0;overflow-x:auto;border-bottom:1px solid #292929;background:#0d0d0d;margin:0 -16px 12px;padding:0 10px}
-.pf-intel-tabs button{scroll-margin-top:104px;flex:0 0 auto;padding:11px 15px;border:0;border-bottom:2px solid transparent;background:transparent;color:#858585;font:600 11px var(--sans);white-space:nowrap}
+.pf-intel-tabs button{scroll-margin-top:120px;flex:0 0 auto;padding:11px 15px;border:0;border-bottom:2px solid transparent;background:transparent;color:#858585;font:600 11px var(--sans);white-space:nowrap}
 .pf-intel-tabs button.active{color:#fff;border-bottom-color:#a2ed94;background:#121212}
 .pf-intel-panel{display:none}.pf-intel-panel.active{display:block}
 .pf-intel-panel>.detail-section{border-top:1px solid #252525;padding:15px 0}
