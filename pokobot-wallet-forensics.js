@@ -65,10 +65,10 @@
    const holdingsMap=new Map();for(const set of accountSets)for(const row of set.value||[]){const info=row.account?.data?.parsed?.info;if(!info?.mint)continue;const amountNow=Number(info.tokenAmount?.uiAmountString??info.tokenAmount?.uiAmount??0)||0;if(amountNow>0)holdingsMap.set(info.mint,(holdingsMap.get(info.mint)||0)+amountNow)}
    const signatures=[];let before;
    while(signatures.length<100){
-    const page=await rpc('getSignaturesForAddress',[wallet,{limit:Math.min(100,100-signatures.length),commitment:'confirmed',...(before?{before}:{})}]);
+    const pageLimit=Math.min(50,100-signatures.length);const page=await rpc('getSignaturesForAddress',[wallet,{limit:pageLimit,commitment:'confirmed',...(before?{before}:{})}]);
     if(!Array.isArray(page)||!page.length)break;
     signatures.push(...page);before=page[page.length-1].signature;
-    if(page.length<Math.min(100,100-signatures.length+page.length))break;
+    if(page.length<pageLimit)break;
    }
    const history=[],ledger=[];let scanned=0,failed=0,limited=false;
    for(const item of signatures){if(item.err){failed++;continue}try{
