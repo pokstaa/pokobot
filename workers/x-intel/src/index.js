@@ -98,6 +98,51 @@ function trainPaperModel(rows){
 }
 
 
+
+async function runDiscoveryCron(env){
+ if(!env.DB)return{status:"SKIPPED",reason:"D1 unavailable"};
+ const startedAt=Date.now(),source="GeckoTerminal Solana new-pools page 1";
+ const num=v=>v==null||v===""||!Number.isFinite(Number(v))?null:Number(v);
+ const excluded=new Set(["So11111111111111111111111111111111111111112","EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v","Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB"]);
+ try{
+  const response=await fetch("https://api.geckoterminal.com/api/v2/networks/solana/new_pools?include=base_token,quote_token,dex&page=1",{headers:{Accept:"application/json;version=20230203"},signal:AbortSignal.timeout(10000)});
+  if(!response.ok)throw Error("GeckoTerminal new-pools HTTP "+response.status);
+  const payload=await response.json();
+  if(!Array.isArray(payload.data))throw Error("GeckoTerminal new-pools response did not contain a data array");
+  const included=new Map((payload.included||[]).map(x=>[x.id,x])),byMint=new Map();
+  const launchpads=[["pumpfun","Pump.fun"],["pumpswap","Pump.fun"],["raydiumlaunchlab","Raydium LaunchLab"],["meteoradbc","Meteora DBC"],["letsbonk","LetsBonk"],["moonshot","Moonshot"],["moonit","Moonit"],["boop","Boop.fun"],["wavebreak","Orca Wavebreak"],["heaven","Heaven"],["virtuals","Virtuals"],["bags","Bags"],["believe","Believe"],["juppad","Juppad"],["jupiterstudio","Jupiter Studio"],["tokenmill","Token Mill"]];
+  for(const pool of payload.data){
+   const a=pool?.attributes||{},rel=pool?.relationships||{},baseRef=rel.base_token?.data,dexRef=rel.dex?.data;
+   const base=included.get(baseRef?.id)?.attributes||{},dex=included.get(dexRef?.id)?.attributes||{};
+   const mint=String(base.address||String(baseRef?.id||"").replace(/^solana_/,"")||a.base_token_address||"").trim();
+   if(!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(mint)||excluded.has(mint))continue;
+   const dexId=String(dexRef?.id||"").replace(/^solana_/,"").toLowerCase(),dexName=String(dex.name||dexId||"GeckoTerminal");
+   const dexKey=(dexId+" "+dexName).toLowerCase().replace(/[^a-z0-9]/g,""),launchpad=launchpads.find(([key])=>dexKey.includes(key))?.[1]||dexName;
+   const price=num(a.base_token_price_usd),fdv=num(a.fdv_usd),liquidity=num(a.reserve_in_usd),volume1h=num(a.volume_usd?.h1),volume24=num(a.volume_usd?.h24),buys=num(a.transactions?.h1?.buys),sells=num(a.transactions?.h1?.sells),change=num(a.price_change_percentage?.h1);
+   const created=Date.parse(a.pool_created_at||"");
+   const item={mint,name:String(base.name||String(a.name||"").split(" / ")[0]||"").slice(0,90),symbol:String(base.symbol||"").slice(0,18),launchpad:String(launchpad||"GeckoTerminal").slice(0,60),price,fdv,liquidity,volume1h,volume24,buys,sells,change,ageSeconds:Number.isFinite(created)&&created>0?Math.max(0,Math.floor((startedAt-created)/1000)):null,poolAddress:String(a.address||String(pool.id||"").split("_").pop()||"").slice(0,100),dexName,source};
+   const prior=byMint.get(mint);
+   if(!prior||(Number(item.liquidity)||0)>(Number(prior.liquidity)||0))byMint.set(mint,item);
+  }
+  const tokens=[...byMint.values()],bucket=Math.floor(startedAt/300000),statements=[];
+  for(const t of tokens){
+   const metrics={price:t.price,fdv:t.fdv,liquidity:t.liquidity,volume1h:t.volume1h,volume24:t.volume24,priceChange1h:t.change,buys1h:t.buys,sells1h:t.sells};
+   statements.push(env.DB.prepare("INSERT INTO history_tokens (mint,name,symbol,launchpad,narrative,first_seen_at,last_seen_at,latest_price,latest_fdv,latest_liquidity,latest_volume1h,latest_volume24,latest_price_change1h,latest_buys1h,latest_sells1h,latest_metrics_json) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(mint) DO UPDATE SET name=COALESCE(NULLIF(excluded.name,''),history_tokens.name),symbol=COALESCE(NULLIF(excluded.symbol,''),history_tokens.symbol),launchpad=COALESCE(NULLIF(excluded.launchpad,''),history_tokens.launchpad),last_seen_at=excluded.last_seen_at,latest_price=COALESCE(excluded.latest_price,history_tokens.latest_price),latest_fdv=COALESCE(excluded.latest_fdv,history_tokens.latest_fdv),latest_liquidity=COALESCE(excluded.latest_liquidity,history_tokens.latest_liquidity),latest_volume1h=COALESCE(excluded.latest_volume1h,history_tokens.latest_volume1h),latest_volume24=COALESCE(excluded.latest_volume24,history_tokens.latest_volume24),latest_price_change1h=COALESCE(excluded.latest_price_change1h,history_tokens.latest_price_change1h),latest_buys1h=COALESCE(excluded.latest_buys1h,history_tokens.latest_buys1h),latest_sells1h=COALESCE(excluded.latest_sells1h,history_tokens.latest_sells1h),latest_metrics_json=excluded.latest_metrics_json,peak_fdv=MAX(COALESCE(history_tokens.peak_fdv,0),COALESCE(excluded.latest_fdv,0)),peak_liquidity=MAX(COALESCE(history_tokens.peak_liquidity,0),COALESCE(excluded.latest_liquidity,0))").bind(t.mint,t.name,t.symbol,t.launchpad,"UNCLASSIFIED",startedAt,startedAt,t.price,t.fdv,t.liquidity,t.volume1h,t.volume24,t.change,t.buys,t.sells,JSON.stringify(metrics)));
+   statements.push(env.DB.prepare("INSERT OR IGNORE INTO history_snapshots (mint,bucket,observed_at,price,fdv,liquidity,volume1h,volume24,price_change1h,buys1h,sells1h,age_seconds,source_json) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(t.mint,bucket,startedAt,t.price,t.fdv,t.liquidity,t.volume1h,t.volume24,t.change,t.buys,t.sells,t.ageSeconds,JSON.stringify([source,t.poolAddress,t.dexName])));
+   statements.push(env.DB.prepare("UPDATE history_tokens SET sample_count=(SELECT COUNT(*) FROM history_snapshots WHERE mint=?) WHERE mint=?").bind(t.mint,t.mint));
+  }
+  const completedAt=Date.now();
+  statements.push(env.DB.prepare("INSERT INTO server_discovery_runs (started_at,completed_at,status,pools_seen,unique_tokens,snapshots_written,source,error) VALUES (?,?,?,?,?,?,?,?)").bind(startedAt,completedAt,"SUCCESS",payload.data.length,tokens.length,tokens.length,source,null));
+  const results=await env.DB.batch(statements);
+  let snapshotsWritten=0;for(let i=0;i<tokens.length;i++)snapshotsWritten+=Number(results?.[i*3+1]?.meta?.changes)||0;
+  return{status:"SUCCESS",poolsSeen:payload.data.length,uniqueTokens:tokens.length,snapshotsWritten,source,coverage:"Latest 20 GeckoTerminal new-pool results per five-minute run; best-effort sample, not exhaustive Solana launch coverage."};
+ }catch(error){
+  const message=String(error?.message||error).slice(0,180),completedAt=Date.now();
+  try{await env.DB.prepare("INSERT INTO server_discovery_runs (started_at,completed_at,status,pools_seen,unique_tokens,snapshots_written,source,error) VALUES (?,?,?,?,?,?,?,?)").bind(startedAt,completedAt,"ERROR",0,0,0,source,message).run()}catch{}
+  return{status:"ERROR",source,error:message};
+ }
+}
+
 export default {
  async fetch(request, env, ctx) {
   const origin = request.headers.get("Origin") || "";
@@ -147,7 +192,7 @@ export default {
       return json({ok:false,error:"Specialist intelligence unavailable: "+String(e.message||e).slice(0,160)},503,cors);
     }
   }
-  if (url.pathname === "/health") return json({ok:true,service:"POKOBOT Intelligence",version:"1.9.3",xConfigured:!!env.X_BEARER_TOKEN,aiConfigured:!!env.AI,historyConfigured:!!env.DB,openAIConfigured:!!env.OPENAI_API_KEY,pumpCalloutsConfigured:!!env.PUMP_API_KEY,jupiterConfigured:!!env.JUPITER_API_KEY,paperLearningConfigured:!!env.DB,specialistWorkers:10,logicalAgentCapacity:1000000,agentMeshMode:"lazy-virtual",intelOverviewConfigured:!!env.DB},200,cors);
+  if (url.pathname === "/health") {let serverDiscovery={status:env.DB?"WAITING_FOR_FIRST_RUN":"UNAVAILABLE",lastRunAt:null,poolsSeen:0,uniqueTokens:0,snapshotsWritten:0,error:null};if(env.DB){try{const row=await env.DB.prepare("SELECT started_at,completed_at,status,pools_seen,unique_tokens,snapshots_written,error FROM server_discovery_runs ORDER BY id DESC LIMIT 1").first();if(row)serverDiscovery={status:row.status,lastRunAt:row.completed_at||row.started_at,poolsSeen:Number(row.pools_seen)||0,uniqueTokens:Number(row.unique_tokens)||0,snapshotsWritten:Number(row.snapshots_written)||0,error:row.error||null}}catch(e){serverDiscovery={status:"MIGRATION_PENDING",lastRunAt:null,poolsSeen:0,uniqueTokens:0,snapshotsWritten:0,error:"Server discovery migration not yet applied"}}}return json({ok:true,service:"POKOBOT Intelligence",version:"1.9.4",xConfigured:!!env.X_BEARER_TOKEN,aiConfigured:!!env.AI,historyConfigured:!!env.DB,openAIConfigured:!!env.OPENAI_API_KEY,pumpCalloutsConfigured:!!env.PUMP_API_KEY,jupiterConfigured:!!env.JUPITER_API_KEY,paperLearningConfigured:!!env.DB,serverDiscoveryConfigured:!!env.DB,serverDiscovery,specialistWorkers:10,logicalAgentCapacity:1000000,agentMeshMode:"lazy-virtual",intelOverviewConfigured:!!env.DB},200,cors)}
 
 
   if ((url.pathname === "/api/paper/status" || url.pathname === "/api/paper/control") && !env.DB) return json({ok:false,configured:false,error:"Cloudflare D1 is not configured"},503,cors);
@@ -435,7 +480,7 @@ export default {
  async scheduled(controller,env,ctx){
   if(!env.DB)return;
   const scheduledAt=new Date(Number(controller?.scheduledTime)||Date.now()),dailyCleanup=scheduledAt.getUTCHours()===0&&scheduledAt.getUTCMinutes()<5;
-  ctx.waitUntil((async()=>{await runPaperCron(env);if(dailyCleanup)await env.DB.prepare("DELETE FROM paper_learning_events WHERE closed_at < ?").bind(Date.now()-30*86400000).run()})());
+  ctx.waitUntil((async()=>{await runDiscoveryCron(env);await runPaperCron(env);if(dailyCleanup)await env.DB.prepare("DELETE FROM paper_learning_events WHERE closed_at < ?").bind(Date.now()-30*86400000).run()})());
  }
 
 };
