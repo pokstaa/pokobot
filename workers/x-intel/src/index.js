@@ -35,7 +35,7 @@ async function runPaperCron(env){
  try{const r=await fetch("https://api.dexscreener.com/token-profiles/latest/v1",{headers:{Accept:"application/json"},signal:AbortSignal.timeout(8000)});if(r.ok){const body=await r.json();profileRows=Array.isArray(body)?body.filter(x=>x.chainId==="solana").map(x=>x.tokenAddress).filter(Boolean):[]}}catch{}
  const recent=await env.DB.prepare("SELECT mint FROM history_tokens WHERE last_seen_at>=? ORDER BY last_seen_at DESC LIMIT 30").bind(since).all();
  const openMints=portfolios.flatMap(p=>{try{return JSON.parse(p.positions_json||"[]").map(x=>x.mint)}catch{return[]}});
- const mints=[...new Set([...openMints,...profileRows,...(recent.results||[]).map(x=>x.mint)])].filter(x=>/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(x)).slice(0,30);
+ const mints=[...new Set([...openMints,...profileRows,...(recent.results||[]).map(x=>x.mint)])].filter(x=>/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(x)).slice(0,20);
  if(!mints.length)return{skipped:"No recent Solana token profiles or archived candidates"};
  let pairs=[];
  try{const r=await fetch("https://api.dexscreener.com/tokens/v1/solana/"+mints.join(","),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(10000)});if(r.ok){const body=await r.json();pairs=Array.isArray(body)?body:[]}}catch{}
