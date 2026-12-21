@@ -1,6 +1,88 @@
 const coinBriefCache = new Map();
 const aiRateWindows = new Map();
 
+function paperFeatureVector(t,now){
+ const n=v=>v==null||v===""||!Number.isFinite(Number(v))?null:Number(v),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),liq=n(t.liquidity),vol=n(t.volume1h),buys=n(t.buys1h),sells=n(t.sells1h),change=n(t.priceChange1h),age=t.pairCreatedAt?Math.max(0,now-Number(t.pairCreatedAt)):null,theme=t.narrative&&t.narrative!=="UNCLASSIFIED";
+ const log10=v=>Math.log10(Math.max(1,v));
+ return{liquidity:liq==null?0:clamp((log10(liq)-4.2)/1.8,-1,1),volume:vol==null?0:clamp((log10(vol)-3)/2.5,-1,1),buyPressure:buys==null||sells==null?0:clamp((buys-sells)/Math.max(1,buys+sells),-1,1),momentum:change==null?0:clamp(change/20,-1,1),poolAge:age==null?0:clamp((log10(age/1000)-2)/3,-1,1),narrative:theme?1:0,churnRisk:liq==null||vol==null||liq<=0?0:clamp((vol/liq)/5,0,1)};
+}
+function scorePaperToken(t,model,now){
+ const price=Number(t.price),liq=Number(t.liquidity),vol=Number(t.volume1h),buys=Number(t.buys1h),sells=Number(t.sells1h),change=Number(t.priceChange1h),age=t.pairCreatedAt?now-Number(t.pairCreatedAt):null,blockers=[],reasons=[];let score=0;
+ if(!Number.isFinite(price)||price<=0)blockers.push("No valid USD price");
+ if(!Number.isFinite(liq)||liq<15000)blockers.push("Liquidity below $15k or unknown");
+ if(!Number.isFinite(vol)||vol<1000)blockers.push("1h volume below $1k or unknown");
+ if(!Number.isFinite(buys)||!Number.isFinite(sells)||buys+sells<10)blockers.push("Insufficient 1h trade-count evidence");
+ if(!Number.isFinite(change))blockers.push("1h price-change evidence missing");
+ if(age==null||!Number.isFinite(age))blockers.push("Pool age unknown");
+ if(Number.isFinite(liq)){if(liq>=50000)score+=20;else if(liq>=25000)score+=15;else if(liq>=15000)score+=8}
+ if(Number.isFinite(vol)){if(vol>=20000)score+=15;else if(vol>=5000)score+=10;else if(vol>=1000)score+=5}
+ if(Number.isFinite(buys)&&Number.isFinite(sells)&&buys+sells>=10){const ratio=buys/Math.max(1,sells);if(ratio>=2)score+=20;else if(ratio>=1.25)score+=15;else if(ratio>=1)score+=8;else blockers.push("Sell count exceeds buys")}
+ if(Number.isFinite(change)){if(change>=1&&change<=25)score+=10;else if(change>=0&&change<1)score+=4;else if(change< -8)blockers.push("Negative momentum");else if(change<0)score-=8;else blockers.push("Price extension / chase risk")}
+ if(age!=null){if(age>=60000&&age<=21600000)score+=10;else if(age>21600000&&age<=86400000)score+=5;else if(age<60000)blockers.push("Pool younger than 60 seconds");else blockers.push("Pool older than 24 hours")}
+ if(t.narrative&&t.narrative!=="UNCLASSIFIED")score+=5;
+ if(Number.isFinite(liq)&&Number.isFinite(vol)&&liq>0&&vol/liq>5)blockers.push("Extreme volume/liquidity churn");
+ if(Number.isFinite(change)&&change< -15)blockers.push("Sharp downside move");
+ const features=paperFeatureVector(t,now);let adjustment=0;
+ if(Number(model?.sampleCount)>=15){let z=Number(model.bias)||0;for(const k of PAPER_FEATURE_KEYS)z+=(Number(model.weights?.[k])||0)*features[k];adjustment=clamp(Math.tanh(z)*8,-8,8);score+=adjustment}
+ return{score:clamp(score,0,100),eligible:!blockers.length&&score>=70,blockers,features,modelAdjustment:adjustment,price};
+}
+async function runPaperCron(env){
+ if(!env.DB)return{skipped:"D1 unavailable"};
+ const activeResult=await env.DB.prepare("SELECT * FROM paper_portfolios WHERE active=1 LIMIT 20").all(),portfolios=activeResult.results||[];
+ if(!portfolios.length)return{skipped:"No active server paper portfolios"};
+ const now=Date.now(),since=now-7*86400000;
+ let profileRows=[];
+ try{const r=await fetch("https://api.dexscreener.com/token-profiles/latest/v1",{headers:{Accept:"application/json"},signal:AbortSignal.timeout(8000)});if(r.ok){const body=await r.json();profileRows=Array.isArray(body)?body.filter(x=>x.chainId==="solana").map(x=>x.tokenAddress).filter(Boolean):[]}}catch{}
+ const recent=await env.DB.prepare("SELECT mint FROM history_tokens WHERE last_seen_at>=? ORDER BY last_seen_at DESC LIMIT 30").bind(since).all();
+ const openMints=portfolios.flatMap(p=>{try{return JSON.parse(p.positions_json||"[]").map(x=>x.mint)}catch{return[]}});
+ const mints=[...new Set([...openMints,...profileRows,...(recent.results||[]).map(x=>x.mint)])].filter(x=>/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(x)).slice(0,30);
+ if(!mints.length)return{skipped:"No recent Solana token profiles or archived candidates"};
+ let pairs=[];
+ try{const r=await fetch("https://api.dexscreener.com/tokens/v1/solana/"+mints.join(","),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(10000)});if(r.ok){const body=await r.json();pairs=Array.isArray(body)?body:[]}}catch{}
+ const byMint=new Map();
+ for(const pair of pairs){const mint=pair?.baseToken?.address;if(!mints.includes(mint))continue;const prev=byMint.get(mint),liq=Number(pair?.liquidity?.usd)||0;if(!prev||liq>(Number(prev.liquidity)||0)){byMint.set(mint,{mint,name:String(pair.baseToken?.name||"").slice(0,90),symbol:String(pair.baseToken?.symbol||"").slice(0,18),price:Number(pair.priceUsd),fdv:Number(pair.fdv),liquidity:liq,volume1h:Number(pair.volume?.h1),volume24:Number(pair.volume?.h24),buys1h:Number(pair.txns?.h1?.buys),sells1h:Number(pair.txns?.h1?.sells),priceChange1h:Number(pair.priceChange?.h1),pairCreatedAt:Number(pair.pairCreatedAt)||null,launchpad:String(pair.dexId||"DEX Screener"),narrative:"UNCLASSIFIED",dexUpdatedAt:now,source:"DexScreener latest profiles + rolling 7d D1 archive"})}}
+ const candidates=[...byMint.values()].filter(x=>Number.isFinite(x.price)&&x.price>0);
+ if(candidates.length){
+  const bucket=Math.floor(now/300000),statements=[];
+  for(const t of candidates){const metrics={price:t.price,fdv:t.fdv,liquidity:t.liquidity,volume1h:t.volume1h,volume24:t.volume24,priceChange1h:t.priceChange1h,buys1h:t.buys1h,sells1h:t.sells1h};
+   statements.push(env.DB.prepare("INSERT OR IGNORE INTO history_snapshots (mint,bucket,observed_at,price,fdv,liquidity,volume1h,volume24,price_change1h,buys1h,sells1h,age_seconds,source_json) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(t.mint,bucket,now,t.price,t.fdv,t.liquidity,t.volume1h,t.volume24,t.priceChange1h,t.buys1h,t.sells1h,t.pairCreatedAt?Math.max(0,Math.floor((now-t.pairCreatedAt)/1000)):null,JSON.stringify(["DexScreener latest token profiles","D1 rolling 7d archive"])));
+   statements.push(env.DB.prepare("INSERT INTO history_tokens (mint,name,symbol,launchpad,narrative,first_seen_at,last_seen_at,latest_price,latest_fdv,latest_liquidity,latest_volume1h,latest_volume24,latest_price_change1h,latest_buys1h,latest_sells1h,latest_metrics_json) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(mint) DO UPDATE SET name=excluded.name,symbol=excluded.symbol,launchpad=excluded.launchpad,last_seen_at=excluded.last_seen_at,latest_price=excluded.latest_price,latest_fdv=excluded.latest_fdv,latest_liquidity=excluded.latest_liquidity,latest_volume1h=excluded.latest_volume1h,latest_volume24=excluded.latest_volume24,latest_price_change1h=excluded.latest_price_change1h,latest_buys1h=excluded.latest_buys1h,latest_sells1h=excluded.latest_sells1h,latest_metrics_json=excluded.latest_metrics_json").bind(t.mint,t.name,t.symbol,t.launchpad,"UNCLASSIFIED",now,now,t.price,t.fdv,t.liquidity,t.volume1h,t.volume24,t.priceChange1h,t.buys1h,t.sells1h,JSON.stringify(metrics)));
+   statements.push(env.DB.prepare("UPDATE history_tokens SET sample_count=(SELECT COUNT(*) FROM history_snapshots WHERE mint=?) WHERE mint=?").bind(t.mint,t.mint));
+  }
+  await env.DB.batch(statements);
+ }
+ const priceMap=new Map(candidates.map(t=>[t.mint,t]));
+ let closedEvents=0,openedTrades=0,closedTrades=0;
+ for(const row of portfolios){
+  const clientId=row.client_id;let positions=[],trades=[],cooldowns={};
+  try{positions=JSON.parse(row.positions_json||"[]");trades=JSON.parse(row.trades_json||"[]");cooldowns=JSON.parse(row.cooldowns_json||"{}")}catch{}
+  let cash=Number(row.cash)||0,realized=Number(row.realized)||0,active=Number(row.active)===1,entries=Number(row.entries_enabled)===1,dayKey=row.day_key||new Date(now).toISOString().slice(0,10),dayStart=Number(row.day_start_equity)||10,peak=Number(row.peak_equity)||10,lastDecision="Scanned recent Solana token profiles and 7d archive.";
+  const modelRow=await env.DB.prepare("SELECT weights_json,bias,sample_count FROM paper_model_state WHERE client_id=?").bind(clientId).first();let model={sampleCount:Number(modelRow?.sample_count)||0,bias:Number(modelRow?.bias)||0,weights:{}};try{model.weights=JSON.parse(modelRow?.weights_json||"{}")}catch{}
+  const closed=[];
+  for(const p of [...positions]){const t=priceMap.get(p.mint);if(!t)continue;const price=t.price;p.lastPrice=price;p.peakPrice=Math.max(Number(p.peakPrice)||p.entryPrice,price);const move=(price/p.entryPrice-1)*100;let reason=null;if(move<=-12)reason="Hard stop";else if(move>=22)reason="Take profit";else if(p.peakPrice>=p.entryPrice*1.15&&price<=p.peakPrice*.9)reason="Trailing protection";else if(now-p.openedAt>=3600000)reason="Maximum hold";
+   if(reason){const gross=p.quantity*price,fee=gross*.005,proceeds=gross-fee,pnl=proceeds-p.cost;cash+=proceeds;realized+=pnl;positions=positions.filter(x=>x.mint!==p.mint);cooldowns[p.mint]=now+1800000;const event={client_id:clientId,event_id:p.mint+":"+p.openedAt+":"+now,mint:p.mint,opened_at:p.openedAt,closed_at:now,return_pct:p.cost>0?pnl/p.cost*100:0,hold_seconds:Math.max(0,(now-p.openedAt)/1000),exit_reason:reason,features_json:JSON.stringify(p.features||{}),strategy_version:"paper-server-v1",created_at:now};closed.push(event);trades.unshift({time:now,type:"PAPER SELL",mint:p.mint,name:p.name,price,usd:proceeds,pnl,detail:reason+" · net $"+pnl.toFixed(2)});closedTrades++}
+  }
+  if(closed.length){await env.DB.batch(closed.map(e=>env.DB.prepare("INSERT OR IGNORE INTO paper_learning_events (client_id,event_id,mint,opened_at,closed_at,return_pct,hold_seconds,exit_reason,features_json,strategy_version,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)").bind(e.client_id,e.event_id,e.mint,e.opened_at,e.closed_at,e.return_pct,e.hold_seconds,e.exit_reason,e.features_json,e.strategy_version,e.created_at)));
+   const learned=await env.DB.prepare("SELECT features_json,return_pct FROM paper_learning_events WHERE client_id=? AND closed_at>=? ORDER BY closed_at ASC LIMIT 250").bind(clientId,since).all();const trained=trainPaperModel(learned.results||[]);model=trained;
+   await env.DB.prepare("INSERT INTO paper_model_state (client_id,model_version,weights_json,bias,sample_count,mean_return_pct,win_rate,updated_at) VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(client_id) DO UPDATE SET model_version=excluded.model_version,weights_json=excluded.weights_json,bias=excluded.bias,sample_count=excluded.sample_count,mean_return_pct=excluded.mean_return_pct,win_rate=excluded.win_rate,updated_at=excluded.updated_at").bind(clientId,trained.modelVersion,JSON.stringify(trained.weights),trained.bias,trained.sampleCount,trained.meanReturnPct,trained.winRate,now).run();
+   closedEvents+=closed.length;lastDecision="Cloudflare updated its seven-day model from "+trained.sampleCount+" completed paper outcomes."}
+  const eq= cash+positions.reduce((sum,p)=>sum+(Number(p.quantity)||0)*(Number(priceMap.get(p.mint)?.price)||Number(p.lastPrice)||Number(p.entryPrice)),0);
+  if(dayKey!==new Date(now).toISOString().slice(0,10)){dayKey=new Date(now).toISOString().slice(0,10);dayStart=eq}
+  peak=Math.max(peak,eq);const dailyLoss=(dayStart-eq)/Math.max(.01,dayStart);
+  if(dailyLoss>=.15){entries=false;lastDecision="Daily 15% drawdown guard halted new entries."}
+  if(active&&entries&&dailyLoss<.15&&positions.length<3&&cash>=1.5*1.005){
+   const ranked=candidates.map(t=>({...t,...scorePaperToken(t,model,now)})).sort((a,b)=>b.score-a.score);
+   const chosen=ranked.find(t=>t.eligible&&!positions.some(p=>p.mint===t.mint)&&(Number(cooldowns[t.mint])||0)<now);
+   if(chosen){const stake=1.5,fee=stake*.005,quantity=stake/chosen.price,p={mint:chosen.mint,name:chosen.name||chosen.symbol||chosen.mint,entryPrice:chosen.price,lastPrice:chosen.price,quantity,cost:stake+fee,stake,entryFee:fee,peakPrice:chosen.price,openedAt:now,score:chosen.score,features:chosen.features,modelAdjustment:chosen.modelAdjustment};cash-=stake+fee;positions.push(p);trades.unshift({time:now,type:"PAPER BUY",mint:p.mint,name:p.name,price:p.entryPrice,usd:stake,detail:"Server entry · score "+chosen.score.toFixed(0)+"/100"});lastDecision="Server paper entry: "+p.name+" · score "+chosen.score.toFixed(0)+"/100";openedTrades++}
+   else if(ranked[0])lastDecision=ranked[0].name+": "+(ranked[0].blockers[0]||"Score below 70/100");
+  }
+  trades=trades.slice(0,100);if(!entries&&!positions.length)active=false;
+  await env.DB.prepare("UPDATE paper_portfolios SET active=?,entries_enabled=?,cash=?,realized=?,positions_json=?,trades_json=?,cooldowns_json=?,day_key=?,day_start_equity=?,peak_equity=?,last_scan_at=?,last_decision=?,updated_at=? WHERE client_id=?").bind(active?1:0,entries?1:0,cash,realized,JSON.stringify(positions),JSON.stringify(trades),JSON.stringify(cooldowns),dayKey,dayStart,peak,now,lastDecision,now,clientId).run();
+ }
+ return{portfolios:portfolios.length,candidates:candidates.length,closedEvents,openedTrades,closedTrades,source:"DexScreener profiles + rolling seven-day D1 history"};
+}
+
+
 const PAPER_FEATURE_KEYS=["liquidity","volume","buyPressure","momentum","poolAge","narrative","churnRisk"];
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 function trainPaperModel(rows){
