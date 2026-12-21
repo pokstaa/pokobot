@@ -24,31 +24,32 @@
   'HEAVENoP2qxoeuF8Dj2oT1GHEnu49U5mJYkdeC8BAX2o', // Heaven
   '5U3EU2ubXtK84QcRjWVmYt9RaDyA8gKxdUrPFXmZyaki' // Virtuals
 ];
- let socket=null,activeMint=null,providerIndex=0,requestId=1,subscriptionId=null,retryTimer=null,stopped=true,busy=false,queue=[],seen=new Set(),dropped=0,backfillComplete=false,backfilled=0;
+ let socket=null,activeMint=null,activePool=null,activeAddresses=[],providerIndex=0,requestId=10,pendingSubscriptions=new Set(),subscriptions=new Map(),retryTimer=null,stopped=true,busy=false,queue=[],seen=new Set(),dropped=0,backfillComplete=false,backfilled=0;
  const status=(message,kind='wait')=>{
   const el=document.querySelector('#freeStreamStatus');
   if(el)el.textContent=message;
   const side=document.querySelector('#freeTradeStatus');
-  if(side){side.textContent='Free trade tape · '+(kind==='good'?'connected':kind==='bad'?'limited':'connecting');side.dataset.state=kind}
+  if(side){side.textContent='Free trade tape · '+(kind==='good'?'connected':kind==='bad'?'limited':'connecting');side.dataset.state=kind}document.querySelectorAll('#freeStreamStatus').forEach(node=>{node.textContent=message;node.dataset.state=kind});
  };
  const rpcHttp=()=>RPCS[providerIndex].http;
  const send=(method,params,id=++requestId)=>{if(socket?.readyState===1)socket.send(JSON.stringify({jsonrpc:'2.0',id,method,params}));return id};
  function stop(){
-  stopped=true;activeMint=null;subscriptionId=null;queue=[];busy=false;
+  stopped=true;activeMint=null;activePool=null;activeAddresses=[];pendingSubscriptions.clear();subscriptions.clear();queue=[];busy=false;
   if(retryTimer)clearTimeout(retryTimer);retryTimer=null;
   if(socket){const old=socket;socket=null;try{old.close()}catch{}}
  }
- function start(mint,attempt=0){
+ function start(mint,pool=null,attempt=0){
+  if(mint&&activeMint===mint&&activePool===(pool||null)&&socket?.readyState===1)return;
   stop();if(!mint||!window.WebSocket)return;
-  stopped=false;activeMint=mint;providerIndex=attempt%RPCS.length;seen.clear();dropped=0;backfillComplete=false;backfilled=0;
+  stopped=false;activeMint=mint;activePool=pool||null;activeAddresses=[...new Set([activePool,mint].filter(Boolean))];providerIndex=attempt%RPCS.length;seen.clear();dropped=0;backfillComplete=false;backfilled=0;
   status('Connecting free confirmed trade tape · '+RPCS[providerIndex].name+'…');
   try{
    const ws=new WebSocket(RPCS[providerIndex].ws);socket=ws;
-   ws.onopen=()=>{if(socket!==ws||stopped)return;send('logsSubscribe',[{mentions:[mint]},{commitment:'confirmed'}],1);backfillMint(mint)};
+   ws.onopen=()=>{if(socket!==ws||stopped)return;activeAddresses.forEach(address=>{const id=++requestId;pendingSubscriptions.add(id);send('logsSubscribe',[{mentions:[address]},{commitment:'confirmed'}],id)});backfillMint(mint,activeAddresses)};
    ws.onmessage=e=>{
     if(socket!==ws||stopped)return;
     let msg;try{msg=JSON.parse(e.data)}catch{return}
-    if(msg.id===1&&Number.isInteger(msg.result)){subscriptionId=msg.result;status('FREE STREAM CONNECTED · Pump.fun, Raydium, Meteora, Boop, Moonit, Wavebreak, Heaven + Virtuals · confirmed transactions','good');return}
+    if(pendingSubscriptions.has(msg.id)){pendingSubscriptions.delete(msg.id);if(Number.isInteger(msg.result)){subscriptions.set(msg.result,activeAddresses[Math.max(0,subscriptions.size)]);status('FREE STREAM CONNECTED · '+subscriptions.size+'/'+activeAddresses.length+' pool/token feeds · confirmed transactions','good')}else status('One address feed unavailable · remaining feed continues','wait');return}
     const v=msg.params?.result?.value;
     if(msg.method==='logsNotification'&&v?.signature&&!v.err){
      const sig=v.signature;if(seen.has(sig))return;seen.add(sig);
@@ -56,7 +57,7 @@
      if(queue.length>=200){queue.shift();dropped++}
      queue.push({signature:sig,logs:v.logs||[]});drain();
     }
-    if(msg.error){status('Public RPC rejected the stream request · switching endpoint','bad');failover(ws)}
+    if(msg.error){if(pendingSubscriptions.has(msg.id)){pendingSubscriptions.delete(msg.id);status('Public RPC rejected one address feed · remaining feed continues','wait')}else{status('Public RPC rejected the stream request · switching endpoint','bad');failover(ws)}}
    };
    ws.onerror=()=>{if(socket===ws&&!stopped)failover(ws)};
    ws.onclose=()=>{if(socket===ws&&!stopped)failover(ws)};
@@ -64,12 +65,12 @@
  }
  function failover(ws){
   if(socket!==ws||stopped)return;
-  try{ws.close()}catch{}socket=null;subscriptionId=null;
+  try{ws.close()}catch{}socket=null;
   scheduleRetry();
  }
  function scheduleRetry(){
   if(retryTimer||stopped)return;
-  retryTimer=setTimeout(()=>{retryTimer=null;if(!stopped&&activeMint)start(activeMint,(providerIndex+1)%RPCS.length)},3500);
+  retryTimer=setTimeout(()=>{retryTimer=null;if(!stopped&&activeMint)start(activeMint,activePool,(providerIndex+1)%RPCS.length)},3500);
  }
  async function getTransaction(signature){
   const body={jsonrpc:'2.0',id:1,method:'getTransaction',params:[signature,{encoding:'jsonParsed',commitment:'confirmed',maxSupportedTransactionVersion:0}]};
@@ -82,7 +83,7 @@
   if(amount==null)return Number(row?.uiTokenAmount?.uiAmountString||row?.uiTokenAmount?.uiAmount)||0;
   try{return Number(BigInt(amount))/Math.pow(10,decimals)}catch{return 0}
  };
- async function backfillMint(mint){if(!mint)return;backfillComplete=false;backfilled=0;try{const body={jsonrpc:'2.0',id:91,method:'getSignaturesForAddress',params:[mint,{limit:6,commitment:'confirmed'}]};const response=await fetch(rpcHttp(),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(8000)});if(!response.ok)throw Error('RPC '+response.status);const payload=await response.json();if(payload.error)throw Error(payload.error.message||'trade history unavailable');if(Array.isArray(payload.result)){for(const item of payload.result){if(activeMint!==mint||stopped)break;if(!item?.signature||item.err||seen.has(item.signature))continue;seen.add(item.signature);if(seen.size>1200)seen.delete(seen.values().next().value);try{const tx=await getTransaction(item.signature);const event=parseTrade(tx,mint,tx?.meta?.logMessages||[],item.signature);if(event&&typeof recordTrade==='function'){recordTrade(event,event.txType);backfilled++}}catch(error){seen.delete(item.signature);status('Recent trade history partially unavailable · '+String(error.message||error).slice(0,60),'wait')}await new Promise(resolve=>setTimeout(resolve,160))}}}catch(error){status('Recent trade history unavailable · live tape remains active','wait')}finally{if(activeMint===mint){backfillComplete=true;if(backfilled)status('FREE STREAM CONNECTED · '+backfilled+' recent swaps loaded + live tape · '+RPCS[providerIndex].name,'good')}}}
+ async function backfillMint(mint,addresses=[mint]){if(!mint)return;backfillComplete=false;backfilled=0;try{for(const address of addresses){if(activeMint!==mint||stopped)break;const body={jsonrpc:'2.0',id:91,method:'getSignaturesForAddress',params:[address,{limit:8,commitment:'confirmed'}]};const response=await fetch(rpcHttp(),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(8000)});if(!response.ok)throw Error('RPC '+response.status);const payload=await response.json();if(payload.error)throw Error(payload.error.message||'trade history unavailable');if(!Array.isArray(payload.result))continue;for(const item of payload.result){if(activeMint!==mint||stopped)break;if(!item?.signature||item.err||seen.has(item.signature))continue;seen.add(item.signature);if(seen.size>1200)seen.delete(seen.values().next().value);try{const tx=await getTransaction(item.signature);const event=parseTrade(tx,mint,tx?.meta?.logMessages||[],item.signature);if(event&&typeof recordTrade==='function'){recordTrade(event,event.txType);backfilled++}}catch(error){seen.delete(item.signature);status('Recent trade history partially unavailable · '+String(error.message||error).slice(0,60),'wait')}await new Promise(resolve=>setTimeout(resolve,140))}}}catch(error){status('Recent pool history partially unavailable · live tape remains active','wait')}finally{if(activeMint===mint){backfillComplete=true;if(backfilled)status('FREE STREAM CONNECTED · '+backfilled+' recent swaps loaded + live tape · '+RPCS[providerIndex].name,'good')}}}
  function isSwapInstruction(logs){return (logs||[]).some(line=>/Program log: Instruction:\s*(?:buy|sell|swap|token[_]?buy|token[_]?sell)[a-z0-9_]*/i.test(line))}
  function parseTrade(tx,mint,logs,signature){
   if(!tx?.meta||tx.meta.err)return null;
@@ -131,5 +132,5 @@
  const originalCloseDrawer=closeDrawer;
  closeDrawer=function(){stop();return originalCloseDrawer()};
  window.addEventListener('beforeunload',stop);
- window.POKOBOT_FREE_STREAM={start,stop,isSwapInstruction,get status(){return{connected:socket?.readyState===1,mint:activeMint,provider:RPCS[providerIndex].name,queued:queue.length,dropped,backfillComplete,backfilled}}};
+ window.POKOBOT_FREE_STREAM={start,stop,isSwapInstruction,get status(){return{connected:socket?.readyState===1,mint:activeMint,pool:activePool,addresses:[...activeAddresses],subscriptions:subscriptions.size,provider:RPCS[providerIndex].name,queued:queue.length,dropped,backfillComplete,backfilled}}};
 })();
