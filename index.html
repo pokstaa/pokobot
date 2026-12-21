@@ -523,28 +523,6 @@ body{margin:0;min-height:0}
 /* POKO BOT wallet tracker quick actions */
 .wallet-row-actions{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}.wallet-row-actions button{min-height:30px;padding:5px 8px;font-size:10px}.wallet-connected{flex-wrap:wrap}
 
-/* Pump.fun-inspired token terminal: chart + trade rail, then full-width intelligence. */
-#tokenWorkspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,350px);gap:12px;margin:12px 0;align-items:start}
-#tokenWorkspace>.chartbox{grid-column:1;grid-row:1;min-width:0;margin:0;min-height:440px}
-#tokenWorkspace>.wallet-desk{grid-column:2;grid-row:1;min-width:0;margin:0!important;position:sticky;top:10px;gap:10px;padding:13px;border:1px solid #5d3b70!important;background:linear-gradient(160deg,#17121f,#0b0b10)}
-#tokenWorkspace>.wallet-desk .wallet-desk-head{display:block}
-#tokenWorkspace>.wallet-desk .wallet-desk-head .eyebrow,#tokenWorkspace>.wallet-desk .wallet-desk-head .small{display:none}
-#tokenWorkspace>.wallet-desk .wallet-connect-controls{grid-template-columns:1fr 1fr;align-items:center;margin-top:8px}
-#tokenWorkspace>.wallet-desk .wallet-connect-controls label{display:none}
-#tokenWorkspace>.wallet-desk .wallet-connected{display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:8px}
-#tokenWorkspace>.wallet-desk .wallet-connected>button{font-size:10px;padding:6px}
-#tokenWorkspace>.wallet-desk .wallet-actions-grid{display:block}
-#tokenWorkspace>.wallet-desk .wallet-action:first-child,#tokenWorkspace>.wallet-desk .wallet-privacy{display:none!important}
-#tokenWorkspace>.wallet-desk .wallet-action{padding:10px;border-color:#493455}
-#tokenWorkspace>.wallet-desk #quickBuyMint{font-size:11px}
-#tokenWorkspace>.buyer-tracker{grid-column:1/-1;grid-row:2;min-width:0}
-#tokenWorkspace>.panel:not(.wallet-desk){grid-column:1/-1;min-width:0;margin:0!important}
-#tokenWorkspace .holder-card-grid{display:grid;grid-template-columns:1fr;gap:0}
-#tokenWorkspace .holder-card-grid>*{border-radius:0;border-left:0;border-right:0}
-#tokenWorkspace input,#tokenWorkspace select{max-width:100%;min-width:0}
-#tokenWorkspace .section.stack{gap:7px}
-@media(max-width:760px){#tokenWorkspace{grid-template-columns:minmax(0,1fr);gap:10px}#tokenWorkspace>.chartbox{grid-column:1;grid-row:1;min-height:330px}#tokenWorkspace>.wallet-desk{grid-column:1;grid-row:2;position:static}#tokenWorkspace>.buyer-tracker{grid-column:1;grid-row:3}#tokenWorkspace>.panel:not(.wallet-desk){grid-column:1}#tokenWorkspace .wallet-actions-grid{grid-template-columns:1fr}}
-
 /* Unified per-token command screen: all tools stay inside the selected coin view. */
 #tokenWorkspace{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
 #tokenWorkspace>.panel{min-width:0;margin:0!important;position:relative}
@@ -727,6 +705,29 @@ button{border-radius:5px;background:#151515;border-color:#333}button.primary{bac
  }
  .layout>section>.panel:first-child{min-height:0}
 }
+
+/* Pump.fun-inspired token terminal: chart + trade rail, then full-width intelligence. */
+#tokenWorkspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,350px);gap:12px;margin:12px 0;align-items:start}
+#tokenWorkspace>.chartbox{grid-column:1;grid-row:1;min-width:0;margin:0;min-height:440px}
+#tokenWorkspace>.wallet-desk{grid-column:2;grid-row:1;min-width:0;margin:0!important;position:sticky;top:10px;gap:10px;padding:13px;border:1px solid #5d3b70!important;background:linear-gradient(160deg,#17121f,#0b0b10)}
+#tokenWorkspace>.wallet-desk .wallet-desk-head{display:block}
+#tokenWorkspace>.wallet-desk .wallet-desk-head .eyebrow,#tokenWorkspace>.wallet-desk .wallet-desk-head .small{display:none}
+#tokenWorkspace>.wallet-desk .wallet-connect-controls{grid-template-columns:1fr 1fr;align-items:center;margin-top:8px}
+#tokenWorkspace>.wallet-desk .wallet-connect-controls label{display:none}
+#tokenWorkspace>.wallet-desk .wallet-connected{display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:8px}
+#tokenWorkspace>.wallet-desk .wallet-connected>button{font-size:10px;padding:6px}
+#tokenWorkspace>.wallet-desk .wallet-actions-grid{display:block}
+#tokenWorkspace>.wallet-desk .wallet-action:first-child,#tokenWorkspace>.wallet-desk .wallet-privacy{display:none!important}
+#tokenWorkspace>.wallet-desk .wallet-action{padding:10px;border-color:#493455}
+#tokenWorkspace>.wallet-desk #quickBuyMint{font-size:11px}
+#tokenWorkspace>.buyer-tracker{grid-column:1/-1;grid-row:2;min-width:0}
+#tokenWorkspace>.panel:not(.wallet-desk){grid-column:1/-1;min-width:0;margin:0!important}
+#tokenWorkspace .holder-card-grid{display:grid;grid-template-columns:1fr;gap:0}
+#tokenWorkspace .holder-card-grid>*{border-radius:0;border-left:0;border-right:0}
+#tokenWorkspace input,#tokenWorkspace select{max-width:100%;min-width:0}
+#tokenWorkspace .section.stack{gap:7px}
+@media(max-width:760px){#tokenWorkspace{grid-template-columns:minmax(0,1fr);gap:10px}#tokenWorkspace>.chartbox{grid-column:1;grid-row:1;min-height:330px}#tokenWorkspace>.wallet-desk{grid-column:1;grid-row:2;position:static}#tokenWorkspace>.buyer-tracker{grid-column:1;grid-row:3}#tokenWorkspace>.panel:not(.wallet-desk){grid-column:1}#tokenWorkspace .wallet-actions-grid{grid-template-columns:1fr}}
+
 
 </style>
 <link rel="preconnect" href="https://api.dexscreener.com" crossorigin>
