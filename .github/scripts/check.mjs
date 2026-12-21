@@ -20,7 +20,7 @@ assert.ok(html.includes("new URL('/api/x-intel',intelBase)") && html.includes('r
 assert.ok(xWorker.includes('riskLevel') && xWorker.includes('riskReason'), 'X Intel must return a separate risk assessment');
 assert.ok(xWorker.includes('search/all') && xWorker.includes('last 7 days (full archive access unavailable)'), 'X Intel must prefer full archive search and label recent-only fallback');
 assert.ok(xWorker.includes('announcementPostId'), 'X Intel must identify the original announcement when evidence supports it');
-assert.ok(sw.includes('sol-scout-elite-v48'), 'Service worker cache version must be refreshed with app changes');
+assert.ok(sw.includes('sol-scout-elite-v49'), 'Service worker cache version must be refreshed with app changes');
 assert.ok(sw.includes('self.skipWaiting()'), 'Updated service worker should activate without waiting for all tabs to close');
 assert.ok(/caches\.delete\(/.test(sw), 'Old service worker caches should be cleaned up');
 for (const feature of [
@@ -181,4 +181,8 @@ for (const feature of [
   '.layout>section,.layout>aside{min-width:0}',
 ]) assert.ok(html.includes(feature), 'Missing expected feature: ' + feature);
 assert.ok(!/sendTransaction|signTransaction|privateKey/i.test(appScript), 'Research app must not add wallet signing or trade execution');
+
+assert.ok(appScript.includes("const box=document.querySelector('.tablewrap')"), 'Auto-scroll must target the New Pairs feed only');
+assert.ok(appScript.includes("id=\"dockPairs\"") && appScript.includes("id=\"dockTools\"") && appScript.includes("id=\"dockAppearance\""), 'Fixed bottom app navigation is required');
+assert.ok(appScript.includes("overflow:hidden!important"), 'The app shell must not scroll as a document');
 console.log('SOL SCOUT ELITE checks passed: inline JavaScript parses and core discovery/safety hooks are present.');
