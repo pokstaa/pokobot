@@ -249,3 +249,13 @@ These changes reduce browser CPU/DOM work and unnecessary concurrent metadata re
 - Cloudflare cost controls: no scheduled work while no portfolio is active; two public market requests per five-minute scan; maximum 20 tokens per scan; one D1 batch for market snapshots; no per-token AI inference; status polling capped at one request per minute.
 - Market source limitation: DexScreener latest profiles plus the local rolling seven-day archive are a partial discovery universe, not a complete feed of all Solana launches. Existing browser PumpPortal discovery remains separate.
 - Live trading remains disabled. The per-installation ID is a partition key, not authentication; the site and API still require a protected domain/gateway before personal-only access or real-money execution.
+
+## Release 1.9.0 — Nine specialist intelligence agents
+
+- Dedicated crypto intelligence evaluates observed liquidity, volume, momentum, trade flow, turnover/liquidity and FDV/liquidity divergence, with missing fields preserved as unknown.
+- Chart intelligence evaluates timestamped D1 price snapshots for trend, return dispersion and drawdown. It does not fabricate candles or imply complete intraday coverage.
+- New-pair intelligence ranks recent first-observed tokens using first-seen age, launchpad, liquidity, volume and trade flow. First-seen time is not represented as verified chain creation time.
+- The coordinator now runs nine independent roles: market, wallet, narrative, risk, two independent scoring replicas, crypto, chart and new-pair intelligence.
+- One Cloudflare overview call shares a bounded rolling-seven-day snapshot (up to 500 token rows, 3,000 wallet events and 5,000 chart snapshots); a four-minute Worker-isolate cache and five-minute browser refresh limit repeat work.
+- No per-agent external provider polling or AI inference is added. The agents are isolated analysis modules, not nine duplicated Cloudflare deployments.
+- Coverage remains limited to D1 observations POKOBOT has stored.
