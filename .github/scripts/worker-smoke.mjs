@@ -66,7 +66,7 @@ assert.equal(response.status,400,'Historical ingestion must reject invalid mint 
 
 const historySql=[];
 const mockDb={
- prepare(sql){return{bind(...args){return{
+ prepare(sql){historySql.push(sql);return{bind(...args){return{
   run:async()=>({success:true,meta:{changes:1}}),
   first:async()=>({sample_count:4,first_seen_at:1700000000000,peak_fdv:125000,outcome:'UNKNOWN'}),
   all:async()=>({results:sql.includes('FROM history_wallet_events')?[]:[
@@ -75,7 +75,7 @@ const mockDb={
    {mint:'33333333333333333333333333333333',name:'Historical peer C',symbol:'PEERC',narrative:'AI AGENTS',sample_count:4,peak_fdv:90000,outcome:'UNKNOWN'}
   ]})};
  }}},
- async batch(statements){historySql.push(...statements.map(x=>x.sql));return statements.map(()=>({success:true,meta:{changes:1}}))}
+ async batch(statements){return statements.map(()=>({success:true,meta:{changes:1}}))}
 };
 const historyEnv={ALLOWED_ORIGINS:origin,DB:mockDb};
 response=await worker.fetch(new Request('https://worker.test/api/history/observe',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify({mint,name:'Test Coin',narrative:'AI AGENTS',market:{fdv:10000,liquidity:5000}})}),historyEnv);
