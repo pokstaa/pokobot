@@ -104,11 +104,12 @@ function trainPaperModel(rows){
 
 let recentDiscoveryCache=null;
 async function fetchRespectingRetryAfter(url,init={},maxWaitMs=45000){
- let response=await fetch(url,init);
+ const attempt=()=>fetch(url,{...init,signal:AbortSignal.timeout(10000)});
+ let response=await attempt();
  if(response.status!==429)return response;
  const header=response.headers.get("Retry-After")||"",seconds=Number(header),date=Date.parse(header);
  const waitMs=header.trim()?(Number.isFinite(seconds)?Math.max(0,seconds*1000):Number.isFinite(date)?Math.max(0,date-Date.now()):Infinity):Infinity;
- if(waitMs<=maxWaitMs){await new Promise(resolve=>setTimeout(resolve,waitMs+250));response=await fetch(url,init)}
+ if(waitMs<=maxWaitMs){await new Promise(resolve=>setTimeout(resolve,waitMs+250));response=await attempt()}
  return response;
 }
 async function runDiscoveryCron(env,runType="scheduled"){
