@@ -86,8 +86,10 @@ try {
   await page.locator('#tokenRows [data-open-mint]').first().click();
   await page.waitForSelector('#detail:not(.hidden)');
   assert.ok((await page.locator('#coinIntelDesk').innerText()).includes('COIN NARRATIVE') && (await page.locator('#coinIntelDesk').innerText()).includes('X CREATOR INVESTIGATOR'),'Token detail should show narrative and creator research panels');
+  await page.locator('#dockTools').click();
   await page.locator('#pumpIntelEndpoint').fill('https://intel.test');
   await page.locator('#savePumpIntelEndpoint').click();
+  await page.locator('#dockTools').click();
   await page.locator('#cmdCallouts').click();
   await page.waitForFunction(()=>document.querySelector('#calloutResult')?.innerText.includes('Official Pump.fun callouts'));
   assert.ok((await page.locator('#calloutResult').innerText()).includes('@testcaller'),'Token screen should render the official caller identity returned by the secure backend');
@@ -95,12 +97,14 @@ try {
   assert.ok((await page.locator('#calloutResult').innerText()).includes('tailers 4'),'Token screen should render attributed tailer counts');
   assert.equal(await page.locator('#xWorkerUrl').count(),0,'Paid X Worker setup must stay out of the free app');
   assert.equal(await page.locator('#runXIntel').count(),0,'Paid X AI scan controls must stay paused');
+  await page.locator('#dockTools').click();
   await page.locator('#exitMint').fill('So11111111111111111111111111111111111111112');
   await page.locator('#exitSize').fill('20');
   await page.locator('#runExitCheck').click();
   await page.waitForFunction(()=>document.querySelector('#exitQuoteResult')?.innerText.includes('JUPITER ROUTE FOUND'));
   assert.ok((await page.locator('#exitQuoteResult').innerText()).includes('0.250000 SOL'),'Read-only Jupiter quote output should render');
   assert.ok((await page.locator('#exitQuoteResult').innerText()).includes('Raydium'),'Quote route label should render');
+  await page.locator('#dockTools').click();
   await page.locator('#jupiterCheck').click();
   await page.waitForFunction(()=>document.querySelector('#jupiterResult')?.innerText.includes('Organic Score'));
   assert.ok((await page.locator('#jupiterResult').innerText()).includes('12.50%'),'Jupiter holder concentration should render');
@@ -120,6 +124,7 @@ try {
   const buyerBounds=await page.locator('#buyerTracker').evaluate(el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right}});
   const mobileViewport=await page.evaluate(()=>({width:document.documentElement.clientWidth,body:document.body.scrollWidth,document:document.documentElement.scrollWidth}));
   assert.ok(buyerBounds.left>=0 && buyerBounds.right<=390, 'Buyer tracker should fit an iPhone-width viewport: '+JSON.stringify({buyerBounds,mobileViewport}));
+  await page.locator('#dockTools').click();
   const scenarios=[['organic','No configured warning fired'],['wash','High turnover / thin pool'],['whale','Top account concentration'],['selloff','Liquidity down 68%'],['unknown','Need more data']];
   for (const [value,expected] of scenarios) {
     await page.locator('#scenarioPick').selectOption(value);
