@@ -572,7 +572,7 @@ async function pollGeckoNewPoolsFallback(){
    mint:t.mint,name:t.name||null,symbol:t.symbol||null,price:t.price??null,
    liquidity:t.liquidity??null,fdv:t.fdv??null,volume24:t.volume24??null,
    theme:t.theme?.name||null,source:t.source||null,observedAt:Date.now()
-  },(t.sources||[t.source||'browser-observation']).map(source=>({source,verified:false,classification:'SOURCE-OBSERVED'})))));
+  },Array.from(t.sources||[t.source||'browser-observation']).map(source=>({source,verified:false,classification:'SOURCE-OBSERVED'})))));
   return {indexed:rows.length,total:state.tokens.size};
  },{intervalMs:10000,priority:10});
  core.registerModule('wallet-memory',async()=>{
@@ -593,7 +593,7 @@ async function pollGeckoNewPoolsFallback(){
   const rows=[...state.tokens.values()].slice(0,150);
   for(const t of rows){
    const signals={};
-   if(Number.isFinite(Number(t.liquidity)))signals.liquidityFragility=Number(t.liquidity)<10000?1:Number(t.liquidity)<25000?.65:Number(t.liquidity)<50000?.35:0;
+   if(t.liquidity!=null&&t.liquidity!==''&&Number.isFinite(Number(t.liquidity)))signals.liquidityFragility=Number(t.liquidity)<10000?1:Number(t.liquidity)<25000?.65:Number(t.liquidity)<50000?.35:0;
    if(Number.isFinite(Number(t.sells1h))&&Number.isFinite(Number(t.buys1h))&&Number(t.sells1h)+Number(t.buys1h)>0)signals.sellPressure=Number(t.sells1h)/(Number(t.sells1h)+Number(t.buys1h));
    if(t.metadataError)signals.metadataRisk=.5;
    const risk=core.scoreRisk(signals);
