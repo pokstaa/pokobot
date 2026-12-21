@@ -103,9 +103,9 @@ function trainPaperModel(rows){
 
 
 let recentDiscoveryCache=null;
-async function runDiscoveryCron(env){
+async function runDiscoveryCron(env,runType="scheduled"){
  if(!env.DB)return{status:"SKIPPED",reason:"D1 unavailable"};
- const startedAt=Date.now(),source="DexScreener latest Solana token profiles + batched pair enrichment";
+ const startedAt=Date.now(),source="DexScreener latest Solana token profiles + batched pair enrichment",runSource="DexScreener latest Solana token profiles + batched pair enrichment ["+runType+"]";
  const num=v=>v==null||v===""||!Number.isFinite(Number(v))?null:Number(v);
  try{
   const profileResponse=await fetch("https://api.dexscreener.com/token-profiles/latest/v1",{headers:{Accept:"application/json"},signal:AbortSignal.timeout(10000)});
@@ -137,7 +137,7 @@ async function runDiscoveryCron(env){
    statements.push(env.DB.prepare("UPDATE history_tokens SET sample_count=(SELECT COUNT(*) FROM history_snapshots WHERE mint=?) WHERE mint=?").bind(t.mint,t.mint));
   }
   const completedAt=Date.now();
-  statements.push(env.DB.prepare("INSERT INTO server_discovery_runs (started_at,completed_at,status,pools_seen,unique_tokens,snapshots_written,source,error) VALUES (?,?,?,?,?,?,?,?)").bind(startedAt,completedAt,"SUCCESS",pairs.length,tokens.length,tokens.length,source,null));
+  statements.push(env.DB.prepare("INSERT INTO server_discovery_runs (started_at,completed_at,status,pools_seen,unique_tokens,snapshots_written,source,error) VALUES (?,?,?,?,?,?,?,?)").bind(startedAt,completedAt,"SUCCESS",pairs.length,tokens.length,tokens.length,runSource,null));
   const results=await env.DB.batch(statements);
   let tokensPersisted=0,snapshotsWritten=0;for(let i=0;i<tokens.length;i++){tokensPersisted+=Number(results?.[i*3]?.meta?.changes)||0;snapshotsWritten+=Number(results?.[i*3+1]?.meta?.changes)||0}
   recentDiscoveryCache={at:completedAt,tokens};
@@ -145,7 +145,7 @@ async function runDiscoveryCron(env){
  }catch(error){
   recentDiscoveryCache=null;
   const message=String(error?.message||error).slice(0,180),completedAt=Date.now();
-  try{await env.DB.prepare("INSERT INTO server_discovery_runs (started_at,completed_at,status,pools_seen,unique_tokens,snapshots_written,source,error) VALUES (?,?,?,?,?,?,?,?)").bind(startedAt,completedAt,"ERROR",0,0,0,source,message).run()}catch{}
+  try{await env.DB.prepare("INSERT INTO server_discovery_runs (started_at,completed_at,status,pools_seen,unique_tokens,snapshots_written,source,error) VALUES (?,?,?,?,?,?,?,?)").bind(startedAt,completedAt,"ERROR",0,0,0,runSource,message).run()}catch{}
   return{status:"ERROR",source,error:message};
  }
 }
@@ -199,8 +199,8 @@ export default {
       return json({ok:false,error:"Specialist intelligence unavailable: "+String(e.message||e).slice(0,160)},503,cors);
     }
   }
-  if (url.pathname === "/api/admin/discovery/tick" && request.method === "POST") {if(!env.HISTORY_IMPORT_TOKEN||request.headers.get("Authorization")!=="Bearer "+env.HISTORY_IMPORT_TOKEN)return json({ok:false,error:"Valid private discovery credential required"},401,cors);const discovery=await runDiscoveryCron(env);return json({ok:discovery.status==="SUCCESS",discovery},discovery.status==="SUCCESS"?200:502,{...cors,"Cache-Control":"no-store"})}
-  if (url.pathname === "/health") {let serverDiscovery={status:env.DB?"WAITING_FOR_FIRST_RUN":"UNAVAILABLE",lastRunAt:null,poolsSeen:0,uniqueTokens:0,snapshotsWritten:0,error:null};if(env.DB){try{const row=await env.DB.prepare("SELECT started_at,completed_at,status,pools_seen,unique_tokens,snapshots_written,error FROM server_discovery_runs ORDER BY id DESC LIMIT 1").first();if(row)serverDiscovery={status:row.status,lastRunAt:row.completed_at||row.started_at,poolsSeen:Number(row.pools_seen)||0,uniqueTokens:Number(row.unique_tokens)||0,snapshotsWritten:Number(row.snapshots_written)||0,error:row.error||null}}catch(e){serverDiscovery={status:"MIGRATION_PENDING",lastRunAt:null,poolsSeen:0,uniqueTokens:0,snapshotsWritten:0,error:"Server discovery migration not yet applied"}}}return json({ok:true,service:"POKOBOT Intelligence",version:"1.9.4",xConfigured:!!env.X_BEARER_TOKEN,aiConfigured:!!env.AI,historyConfigured:!!env.DB,openAIConfigured:!!env.OPENAI_API_KEY,pumpCalloutsConfigured:!!env.PUMP_API_KEY,jupiterConfigured:!!env.JUPITER_API_KEY,paperLearningConfigured:!!env.DB,serverDiscoveryConfigured:!!env.DB,serverDiscovery,specialistWorkers:10,logicalAgentCapacity:1000000,agentMeshMode:"lazy-virtual",intelOverviewConfigured:!!env.DB},200,cors)}
+  if (url.pathname === "/api/admin/discovery/tick" && request.method === "POST") {if(!env.HISTORY_IMPORT_TOKEN||request.headers.get("Authorization")!=="Bearer "+env.HISTORY_IMPORT_TOKEN)return json({ok:false,error:"Valid private discovery credential required"},401,cors);const discovery=await runDiscoveryCron(env,"operator");return json({ok:discovery.status==="SUCCESS",discovery},discovery.status==="SUCCESS"?200:502,{...cors,"Cache-Control":"no-store"})}
+  if (url.pathname === "/health") {let serverDiscovery={status:env.DB?"WAITING_FOR_FIRST_RUN":"UNAVAILABLE",lastRunAt:null,poolsSeen:0,uniqueTokens:0,snapshotsWritten:0,error:null};if(env.DB){try{const row=await env.DB.prepare("SELECT started_at,completed_at,status,pools_seen,unique_tokens,snapshots_written,source,error FROM server_discovery_runs ORDER BY id DESC LIMIT 1").first();if(row)serverDiscovery={status:row.status,lastRunAt:row.completed_at||row.started_at,poolsSeen:Number(row.pools_seen)||0,uniqueTokens:Number(row.unique_tokens)||0,snapshotsWritten:Number(row.snapshots_written)||0,source:row.source||null,error:row.error||null}}catch(e){serverDiscovery={status:"MIGRATION_PENDING",lastRunAt:null,poolsSeen:0,uniqueTokens:0,snapshotsWritten:0,error:"Server discovery migration not yet applied"}}}return json({ok:true,service:"POKOBOT Intelligence",version:"1.9.4",xConfigured:!!env.X_BEARER_TOKEN,aiConfigured:!!env.AI,historyConfigured:!!env.DB,openAIConfigured:!!env.OPENAI_API_KEY,pumpCalloutsConfigured:!!env.PUMP_API_KEY,jupiterConfigured:!!env.JUPITER_API_KEY,paperLearningConfigured:!!env.DB,serverDiscoveryConfigured:!!env.DB,serverDiscovery,specialistWorkers:10,logicalAgentCapacity:1000000,agentMeshMode:"lazy-virtual",intelOverviewConfigured:!!env.DB},200,cors)}
 
 
   if ((url.pathname === "/api/paper/status" || url.pathname === "/api/paper/control") && !env.DB) return json({ok:false,configured:false,error:"Cloudflare D1 is not configured"},503,cors);
@@ -488,7 +488,7 @@ export default {
  async scheduled(controller,env,ctx){
   if(!env.DB)return;
   const scheduledAt=new Date(Number(controller?.scheduledTime)||Date.now()),dailyCleanup=scheduledAt.getUTCHours()===0&&scheduledAt.getUTCMinutes()<5;
-  ctx.waitUntil((async()=>{await runDiscoveryCron(env);await runPaperCron(env);if(dailyCleanup)await env.DB.prepare("DELETE FROM paper_learning_events WHERE closed_at < ?").bind(Date.now()-30*86400000).run()})());
+  ctx.waitUntil((async()=>{await runDiscoveryCron(env,"scheduled");await runPaperCron(env);if(dailyCleanup)await env.DB.prepare("DELETE FROM paper_learning_events WHERE closed_at < ?").bind(Date.now()-30*86400000).run()})());
  }
 
 };
