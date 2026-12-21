@@ -9,5 +9,5 @@ export function runCryptoWorker(tokens,now=Date.now()){
  if(fdv!=null&&liq!=null&&liq>0&&fdv/liq>100)flags.push("FDV_LIQUIDITY_DIVERGENCE");
  if(age!=null&&age<3600000)score+=4;
  return{mint:t.mint,name:t.name||t.symbol||t.mint,score:Number(score.toFixed(2)),liquidity:liq,volume1h:vol,volume24:vol24,fdv,change1h:change,buySellRatio:buys==null||sells==null?null:Number((buys/Math.max(1,sells)).toFixed(2)),turnoverLiquidity:turnover==null?null:Number(turnover.toFixed(2)),ageHours:age==null?null:Number((age/3600000).toFixed(1)),flags,dataCompleteness:4-[liq,vol,change,buys==null||sells==null?null:1].filter(x=>x==null).length}}).sort((a,b)=>b.score-a.score);
- return{role:"crypto-intelligence",status:"ACTIVE",scanned:ranked.length,leaders:ranked.slice(0,10),flagged:ranked.filter(x=>x.flags.length).length,updatedAt:now,method:"Liquidity, volume, momentum, buy/sell flow and FDV/liquidity divergence; unknown fields stay unknown.",coverage:"Only observed tokens with stored metrics."}
+ return{role:"crypto-intelligence",status:"ACTIVE",scanned:ranked.length,leaders:ranked.slice(0,10),insights:ranked.slice(0,200),flagged:ranked.filter(x=>x.flags.length).length,updatedAt:now,method:"Liquidity, volume, momentum, buy/sell flow and FDV/liquidity divergence; unknown fields stay unknown.",coverage:"Only observed tokens with stored metrics."}
 }
