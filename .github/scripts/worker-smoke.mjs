@@ -73,7 +73,8 @@ let aiCalls=0,aiPrompt='';
 const aiResult={response:JSON.stringify({summary:'Liquidity is modest and activity is early.',marketRead:'Thin depth increases exit fragility.',historicalComparison:'Three archived AI-agent launches provide a small comparison cohort.',strengths:['Recent buy activity'],risks:['Liquidity below threshold'],missing:['Holder distribution'],nextChecks:['Scan top holders'],confidence:'MEDIUM',riskLevel:'MEDIUM'})};
 const aiHistoryDb={prepare(sql){return{bind(){return{first:async()=>({sample_count:3,first_seen_at:1700000000000,peak_fdv:125000,outcome:'UNKNOWN'}),all:async()=>({results:sql.includes('history_research_examples')?[
  {sample_id:'sample-a',mint:'44444444444444444444444444444444',time_since_launch_sec:300,liquidity_usd:5000,market_cap_usd:10000,max_return_24h:1.5,max_return_3d:1.8,reaches_2x:0},
- {sample_id:'sample-b',mint:'55555555555555555555555555555555',time_since_launch_sec:360,liquidity_usd:6000,market_cap_usd:12000,max_return_24h:2.5,max_return_3d:3.2,reaches_2x:1}
+ {sample_id:'sample-b',mint:'55555555555555555555555555555555',time_since_launch_sec:360,liquidity_usd:6000,market_cap_usd:12000,max_return_24h:2.5,max_return_3d:3.2,reaches_2x:1},
+ {sample_id:'sample-unlabelled',mint:'66666666666666666666666666666666',time_since_launch_sec:320,liquidity_usd:5100,market_cap_usd:10500,max_return_24h:null,max_return_3d:null,reaches_2x:null}
 ]:sql.includes('history_wallet_events')?[]:[
  {mint:'11111111111111111111111111111111',name:'Peer A',symbol:'PA',narrative:'AI agents',sample_count:5,peak_fdv:200000,outcome:'UNKNOWN'},
  {mint:'22222222222222222222222222222222',name:'Peer B',symbol:'PB',narrative:'AI agents',sample_count:4,peak_fdv:150000,outcome:'UNKNOWN'},
