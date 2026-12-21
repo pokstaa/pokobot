@@ -24,6 +24,11 @@ response=await worker.fetch(new Request('https://worker.test/api/history/import'
 body=await response.json();
 assert.equal(response.status,200,'Authenticated historical research batches should import');
 assert.equal(body.inserted,1,'Research import should report actual inserted rows');
+const ageZeroDb={prepare(sql){return{bind(){return{first:async()=>({sample_count:0,first_seen_at:null,peak_fdv:null,outcome:'UNKNOWN'}),all:async()=>({results:sql.includes('history_research_examples')?[{sample_id:'brand-new',mint:'77777777777777777777777777777777',time_since_launch_sec:0,liquidity_usd:5000,market_cap_usd:10000,max_return_24h:1.25,reaches_2x:0}]:[]})}}}},batch:async()=>[]};
+response=await worker.fetch(request('/api/history/compare?mint='+mint+'&liquidity=5000&fdv=10000&age=0'),{ALLOWED_ORIGINS:origin,DB:ageZeroDb});
+body=await response.json();
+assert.equal(response.status,200,'Historical compare must accept a newly launched token at age zero');
+assert.equal(body.researchCohort.matchedSamples,1,'A zero-second token age must not be treated as missing');
 response=await worker.fetch(request('/api/history/compare?mint='+mint),{ALLOWED_ORIGINS:origin});
 assert.equal(response.status,503,'Historical compare must fail closed when D1 is not configured');
 response=await worker.fetch(new Request('https://worker.test/api/history/observe',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify({mint:'bad'})}),{ALLOWED_ORIGINS:origin,DB:{prepare(){throw Error('must not be called')}}});
@@ -78,7 +83,8 @@ const aiResult={response:JSON.stringify({summary:'Liquidity is modest and activi
 const aiHistoryDb={prepare(sql){return{bind(){return{first:async()=>({sample_count:3,first_seen_at:1700000000000,peak_fdv:125000,outcome:'UNKNOWN'}),all:async()=>({results:sql.includes('history_research_examples')?[
  {sample_id:'sample-a',mint:'44444444444444444444444444444444',time_since_launch_sec:300,liquidity_usd:5000,market_cap_usd:10000,max_return_24h:1.5,max_return_3d:1.8,reaches_2x:0},
  {sample_id:'sample-a-duplicate',mint:'44444444444444444444444444444444',time_since_launch_sec:300,liquidity_usd:5000,market_cap_usd:10000,max_return_24h:99,max_return_3d:120,reaches_2x:1},
- {sample_id:'sample-b',mint:'55555555555555555555555555555555',time_since_launch_sec:360,liquidity_usd:6000,market_cap_usd:12000,max_return_24h:2.5,max_return_3d:3.2,reaches_2x:1}
+ {sample_id:'sample-b',mint:'55555555555555555555555555555555',time_since_launch_sec:360,liquidity_usd:6000,market_cap_usd:12000,max_return_24h:2.5,max_return_3d:3.2,reaches_2x:1},
+ {sample_id:'sample-unlabelled',mint:'66666666666666666666666666666666',time_since_launch_sec:320,liquidity_usd:5100,market_cap_usd:10500,max_return_24h:null,max_return_3d:null,reaches_2x:null}
 ]:sql.includes('history_wallet_events')?[]:[
  {mint:'11111111111111111111111111111111',name:'Peer A',symbol:'PA',narrative:'AI agents',sample_count:5,peak_fdv:200000,outcome:'UNKNOWN'},
  {mint:'22222222222222222222222222222222',name:'Peer B',symbol:'PB',narrative:'AI agents',sample_count:4,peak_fdv:150000,outcome:'UNKNOWN'},
@@ -96,7 +102,7 @@ assert.ok(aiPrompt.includes('COMPARABLE_COHORT_AVAILABLE'),'AI prompt must inclu
 assert.ok(aiPrompt.includes('ian05012/solana-memecoin-dataset'),'AI prompt must receive the imported historical research dataset');
 assert.ok(aiPrompt.includes('matchedSamples'),'AI prompt must receive the matched research sample size');
 assert.ok(aiPrompt.includes('"matchedSamples":2'),'AI must receive the two nearest historical examples, not merely the raw dataset name');
-assert.ok(aiPrompt.includes('"candidateSnapshotCount":3'),'Research matcher should disclose the raw snapshot candidate count');
+assert.ok(aiPrompt.includes('"candidateSnapshotCount":4'),'Research matcher should disclose the raw snapshot candidate count');
 assert.ok(aiPrompt.includes('"uniqueTokenCount":2'),'Research matcher must deduplicate repeated token snapshots before calculating outcomes');
 assert.ok(aiPrompt.includes('"medianMaxReturn24h":2'),'Duplicate snapshots must not distort the historical median');
 assert.ok(aiPrompt.includes('"medianMaxReturn24h":2'),'AI must receive the computed historical cohort median (2.0x)');
