@@ -222,7 +222,7 @@ const overviewDb={prepare(sql){let args=[];return{bind(...a){args=a;return this}
 response=await worker.fetch(request('/api/intel/overview'),{ALLOWED_ORIGINS:origin,DB:overviewDb});
 body=await response.json();
 assert.equal(response.status,200,'Specialist overview endpoint returns the shared D1 intelligence snapshot');
-assert.equal(body.workers.length,9,'Nine specialist agents and duplicate replicas execute on one shared snapshot');
+assert.equal(body.workers.length,10,'Ten specialist agents and duplicate replicas execute on one shared snapshot');
 assert.equal(body.market.scanned,1);
 assert.equal(body.wallets.uniqueWallets,1);
 assert.equal(body.coverage.tokenRows,1);
@@ -230,6 +230,7 @@ assert.equal(body.coverage.chartSnapshotRows,2);
 assert.equal(body.crypto.scanned,1);
 assert.equal(body.charts.tokensAnalysed,1);
 assert.equal(body.newPairs.scanned,1);
+assert.equal(body.dataQuality.tokenRows,1);
 assert.equal(body.window,'rolling-7d');
 
 console.log('Worker smoke test passed: secure trade proxies, free Workers AI coin briefs, per-mint caching and origin allowlist work.');
