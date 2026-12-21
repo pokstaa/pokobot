@@ -7,7 +7,7 @@
 <link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="manifest" href="./manifest.webmanifest">
 
 <link rel="preconnect" href="https://dweb.link" crossorigin><link rel="preconnect" href="https://arweave.net" crossorigin><link rel="preconnect" href="https://ipfs.io" crossorigin>
-<link rel="stylesheet" href="./styles.css?v=43"><link rel="stylesheet" href="./pumpfun-experience.css?v=1">
+<link rel="stylesheet" href="./styles.css?v=44"><link rel="stylesheet" href="./pumpfun-experience.css?v=1">
 
 </head>
 <body>
@@ -49,6 +49,16 @@
   <div><div class="overline">POKOBOT / SOLANA INTELLIGENCE</div><h1>Coins</h1><p>New launches, live market flow, migration signals and coin-by-coin intelligence.</p></div>
   <div class="terminal-heading-actions"><span class="network-tag">MAINNET BETA</span><button class="outline-btn" id="exportBtn">↓ CSV</button></div>
  </section>
+ <section class="specialist-workers-panel" id="specialistWorkersPanel" aria-label="Specialist intelligence workers">
+  <div class="specialist-head"><div><div class="overline">POKOBOT / MULTI-AGENT INTELLIGENCE</div><h2>Specialist workers</h2><p>Independent analysis passes share one recent-week snapshot. No duplicated market-feed polling.</p></div><div class="specialist-status"><span class="network-tag" id="specialistWorkerStatus">CONNECTING</span><small id="specialistWorkerUpdated">Awaiting Cloudflare intelligence</small></div></div>
+  <div class="specialist-grid">
+   <article><small>MARKET RADAR</small><b id="specialistMarketCount">—</b><span id="specialistMarketLead">Waiting for data</span></article>
+   <article><small>WALLET RADAR</small><b id="specialistWalletCount">—</b><span id="specialistWalletLead">Waiting for data</span></article>
+   <article><small>NARRATIVE RADAR</small><b id="specialistNarrativeCount">—</b><span id="specialistNarrativeLead">Waiting for data</span></article>
+   <article><small>RISK SENTINEL</small><b id="specialistRiskCount">—</b><span id="specialistRiskLead">Waiting for data</span></article>
+  </div>
+  <div class="specialist-foot"><span id="specialistConsensus">Replica cross-checks pending</span><span id="specialistCoverage">Seven-day archive · coverage-limited</span></div>
+ </section>
  <section class="terminal-metrics" aria-label="Live session metrics">
   <div><small>SESSION DISCOVERED</small><b id="metricDiscovered">—</b></div>
   <div><small>INDEXED POOLS</small><b id="metricPools">—</b></div>
@@ -86,7 +96,8 @@
  
  <section class="tool-deck personal-workspace" id="personal-workspace">
   <div class="section-head"><div><div class="overline">PERSONAL / ENCRYPTED LOCAL VAULT</div><h2>My POKOBOT desk</h2><p>Your private research notebook. Notes are encrypted in this browser and are not uploaded to the Worker.</p></div><span class="network-tag">LOCAL-FIRST</span></div>
-  <article class="intel-panel paper-bot-card" id="paperBotPanel">
+  <details class="intel-panel optional-paper-lab"><summary><span><b>OPTIONAL TOOL / PAPER TRADING LAB</b><small>Independent $10 simulation · off by default</small></span><span class="network-tag">OPTIONAL</span></summary>
+ <article class="paper-bot-card" id="paperBotPanel">
    <div class="personal-vault-head"><div><div class="overline">AUTONOMOUS STRATEGY ENGINE / PAPER EXECUTION</div><h3>POKOBOT $10 challenge</h3></div><span id="paperBotMode" class="network-tag">PAPER BOT PAUSED</span></div>
    <p class="tool-copy">Cloudflare runs the $10 paper portfolio on a five-minute schedule, even when this page is closed. It combines DexScreener latest Solana token profiles with POKOBOT's rolling seven-day D1 archive. This is virtual capital only: no wallet connection, no real swaps and no private keys.</p>
    <div class="paper-metrics">
@@ -99,6 +110,7 @@
    <details class="paper-rules"><summary>Strategy rules / risk limits</summary><ul><li>Requires a fresh USD price, known liquidity, volume, buy/sell counts, pool age and 1h price change.</li><li>Minimum score 70/100; minimum liquidity $15,000; minimum 1h volume $1,000.</li><li>$1.50 maximum position size; three concurrent positions; maximum $4.50 gross exposure.</li><li>12% hard stop, 22% take-profit, 10% trailing giveback after a 15% gain, 60-minute maximum hold.</li><li>15% daily portfolio drawdown halts new entries. 30-minute per-token cooldown.</li><li>Paper model assumes 0.5% cost per side; excludes live priority fees, price impact and execution failure.</li><li>Cloudflare Worker scans every five minutes while the server portfolio is active. Closing this page does not stop it. Pausing blocks new entries but continues managing existing paper positions.</li></ul></details>
    <p class="tool-note">LIVE TRADING IS LOCKED. Paper results are hypothetical and cannot establish that a strategy will be profitable live.</p>
   </article>
+ </details>
   <article class="intel-panel personal-vault-card">
    <div class="personal-vault-head"><div><div class="overline">PRIVATE RESEARCH MEMORY</div><h3>Research vault</h3></div><span id="vaultState" class="subtle">LOCKED</span></div>
    <div id="vaultGate" class="vault-gate">
@@ -119,7 +131,8 @@
    </div>
   </article>
   <details class="intel-panel personal-patch-notes" open>
-   <summary><span class="overline">RELEASE NOTES / CHANGELOG</span> <strong>POKOBOT PERSONAL · v1.7.0</strong></summary>
+   <summary><span class="overline">RELEASE NOTES / CHANGELOG</span> <strong>POKOBOT PERSONAL · v1.8.0</strong></summary>
+   <div class="patch-note-entry"><b>v1.8.0 — Six specialist intelligence workers</b><ul><li>Market, wallet, narrative and risk specialists now analyse the same bounded rolling-seven-day D1 snapshot.</li><li>Independent market and risk replicas cross-check the primary results; consensus and disagreements are surfaced.</li><li>One shared snapshot and 45-second server cache avoid duplicated upstream market requests. No AI inference is used for these specialist passes.</li><li>The paper-trading lab is now optional and collapsed by default. It does not define the main workspace.</li></ul></div>
    <div class="patch-note-entry"><b>v1.7.0 — Cloudflare adaptive paper learning (Patch 2)</b><ul><li>Completed paper trades now sync to Cloudflare D1 using a per-installation research ID. No wallet keys or live orders are sent.</li><li>A lightweight online model retrains from the rolling seven-day completed paper-trade set; only entry-time features and net simulated outcomes are used.</li><li>After 15 closed paper trades the model can make a bounded ranking adjustment; below that it remains in warm-up. It never removes hard risk gates.</li><li>Cloudflare model status, seven-day sample count, observed win rate and mean net return are shown live.</li><li>Learning calls happen on completed trades and initial load only; no per-token AI calls or polling loop.</li></ul></div>
    <div class="patch-note-entry"><b>v1.6.2 — Lower CPU load & safer pause behaviour</b><ul><li>Candidate scoring runs every five seconds across a bounded 200-token sample; position risk checks and live portfolio marks continue every two seconds.</li><li>Pausing blocks new entries but continues managing existing paper positions. Reloaded open positions are also monitored while the page remains open.</li></ul></div>
    <div class="patch-note-entry"><b>v1.6.1 — Bounded intelligence workloads</b><ul><li>Wallet-cluster analysis is bounded to 1,200 recent events, the 20 most active mints and 30 wallets per mint.</li><li>Pair generation is capped at 8,700 candidate pairs per cycle, with fingerprinted writes to avoid unchanged profile updates.</li></ul></div>
@@ -172,4 +185,5 @@
  <script src="./pokobot-pumpfun-experience.js?v=2" defer></script>
 <script src="./pokobot-personal-workspace.js?v=1" defer></script>
 <script src="./pokobot-autonomous-paper-bot.js?v=3" defer></script>
+<script src="./pokobot-specialist-workers.js?v=1" defer></script>
 </body></html>
