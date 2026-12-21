@@ -7,5 +7,17 @@
  };
  document.addEventListener('click',async e=>{const b=e.target.closest('[data-copy-mint]');if(!b)return;e.preventDefault();e.stopPropagation();const ok=await copy(b.dataset.copyMint);b.textContent=ok?'COPIED':'COPY FAILED';setTimeout(()=>{if(b.isConnected)b.textContent='COPY CA'},1400)});
  const root=document.querySelector('#tokenList');if(root)new MutationObserver(addCardActions).observe(root,{childList:true,subtree:true});addCardActions();
- const drawer=document.querySelector('#drawerContent');if(drawer)new MutationObserver(enhanceCoinPage).observe(drawer,{childList:true,subtree:true});enhanceCoinPage();
+ let lastMint='';
+ document.addEventListener('click',e=>{const card=e.target.closest('.token-card[data-mint]');if(card)lastMint=card.dataset.mint},{capture:true});
+ const enhanceTabs=()=>{const tabs=document.querySelector('.pf-coin-tabs'),panels=document.querySelector('.pf-coin-panels');if(!tabs||!panels)return;
+  const holders=panels.querySelector('[data-pf-panel="Holders"]'),trades=panels.querySelector('[data-pf-panel="Trades"]'),holderPanel=document.querySelector('#holderPanel');
+  if(holderPanel&&holders&&holderPanel.parentElement!==holders){holders.querySelector('.holder-tab-hint')?.remove();holders.replaceChildren(holderPanel)}
+  const about=tabs.querySelector('[data-pf-tab="About"]');if(about)about.textContent='Coin Info';
+  if(!tabs.querySelector('[data-pf-tab="Comments"]')){const b=document.createElement('button');b.type='button';b.textContent='Comments';b.dataset.pfTab='Comments';tabs.insertBefore(b,about||null);const p=document.createElement('div');p.className='pf-tab-panel';p.dataset.pfPanel='Comments';p.innerHTML='<section class="detail-section pf-community-panel"><h3>Community discussion</h3><p>Public discussion is not fabricated. Search the token contract and ticker on X, or inspect official Pump.fun callouts when that authorised source is configured.</p><div class="pf-community-actions"><a target="_blank" rel="noopener noreferrer" class="outline-btn pf-community-search">SEARCH X ↗</a><button type="button" class="outline-btn pf-community-callouts">LOAD OFFICIAL CALLOUTS</button></div><div class="tool-note">X retrieval and official callouts require their respective authorised Worker integrations. Missing sources remain unavailable, not zero.</div></section>';panels.insertBefore(p,panels.querySelector('[data-pf-panel="About"]')||null);
+   p.querySelector('.pf-community-search').href='https://x.com/search?q='+encodeURIComponent(lastMint||'Solana token');
+   p.querySelector('.pf-community-callouts').addEventListener('click',()=>document.querySelector('#cmdCallouts')?.click());
+  }
+  tabs.querySelectorAll('[data-pf-tab]').forEach(b=>{if(b.dataset.pfBound)return;b.dataset.pfBound='1';b.addEventListener('click',()=>{tabs.querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b));panels.querySelectorAll('.pf-tab-panel').forEach(x=>x.classList.toggle('active',x.dataset.pfPanel===b.dataset.pfTab))})});
+ };
+ const drawer=document.querySelector('#drawerContent');if(drawer)new MutationObserver(()=>{enhanceCoinPage();enhanceTabs()}).observe(drawer,{childList:true,subtree:true});enhanceCoinPage();enhanceTabs();
 })();
