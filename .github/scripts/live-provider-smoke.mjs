@@ -107,15 +107,22 @@ await check('GeckoTerminal OHLCV chart data', async () => {
     headers: { Accept: 'application/json;version=20230203' }
   });
   assert.ok(Array.isArray(pools.data) && pools.data.length > 0, 'No indexed WSOL pools available for chart test');
-  const selected = pools.data.find(item => item.attributes?.address) || pools.data[0];
-  const address = selected.attributes?.address || String(selected.id || '').replace(/^solana_/, '');
-  assert.ok(address, 'WSOL pool address missing');
-  const url = 'https://api.geckoterminal.com/api/v2/networks/solana/pools/' + encodeURIComponent(address) + '/ohlcv/minute?aggregate=1&limit=5&currency=usd&token=' + encodeURIComponent(WSOL);
-  const candles = await json(url, { headers: { Accept: 'application/json;version=20230203' } });
-  const rows = candles.data?.attributes?.ohlcv_list;
-  assert.ok(Array.isArray(rows) && rows.length > 0, 'OHLCV endpoint returned no candles');
-  assert.ok(rows[0].length >= 6, 'OHLCV row is incomplete');
-  return { pool: address, candles: rows.length, latestTimestamp: rows[0][0] };
+  const candidates = [...pools.data].sort((a, b) => Number(b.attributes?.reserve_in_usd || 0) - Number(a.attributes?.reserve_in_usd || 0)).slice(0, 10);
+  const failures = [];
+  for (const selected of candidates) {
+    const address = selected.attributes?.address || String(selected.id || '').replace(/^solana_/, '');
+    if (!address) continue;
+    try {
+      const url = 'https://api.geckoterminal.com/api/v2/networks/solana/pools/' + encodeURIComponent(address) + '/ohlcv/minute?aggregate=1&limit=5&currency=usd&token=' + encodeURIComponent(WSOL);
+      const candles = await json(url, { headers: { Accept: 'application/json;version=20230203' } });
+      const rows = candles.data?.attributes?.ohlcv_list;
+      if (Array.isArray(rows) && rows.length && rows[0].length >= 6) return { pool: address, candles: rows.length, latestTimestamp: rows[0][0], attemptedPools: failures.length + 1 };
+      failures.push(address + ': no candles');
+    } catch (error) {
+      failures.push(address + ': ' + error.message);
+    }
+  }
+  throw new Error('No OHLCV candles from the ten largest indexed WSOL pools: ' + failures.slice(0, 4).join(' | '));
 });
 
 await check('Solana mainnet RPC health and blockhash', async () => {
