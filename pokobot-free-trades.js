@@ -6,7 +6,7 @@
  'use strict';
  const RPCS=[
   {ws:'wss://solana-rpc.publicnode.com',http:'https://solana-rpc.publicnode.com',name:'PublicNode'},
-  {ws:'wss://api.mainnet.solana.com',http:'https://api.mainnet.solana.com',name:'Solana public RPC'}
+  {ws:'wss://api.mainnet-beta.solana.com',http:'https://api.mainnet-beta.solana.com',name:'Solana public RPC'}
  ];
  const PROGRAMS=[
   '6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P', // Pump.fun bonding curve
