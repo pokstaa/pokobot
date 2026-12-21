@@ -751,7 +751,6 @@ async function loadMetadata(t){
  finally{t.metadataBusy=false}
 }
 
-setInterval(()=>{const now=Date.now(),tokens=[...state.tokens.values()].filter(t=>!state.dexBusy.has(t.mint)&&(!t.dexUpdatedAt||now-t.dexUpdatedAt>=((state.selected===t.mint||state.watch.has(t.mint))?60000:120000)));tokens.sort((a,b)=>((b.mint===state.selected?1:0)+(state.watch.has(b.mint)?1:0))-((a.mint===state.selected?1:0)+(state.watch.has(a.mint)?1:0))||tokenSortCompare(a,b));tokens.slice(0,30).forEach(t=>enrichDex(t))},15000);
 
 /* Coalesce profile fallback lookups into one batch; keep profile artwork even before a pool appears. */
 /* Legacy token-profile fallback retired. */
