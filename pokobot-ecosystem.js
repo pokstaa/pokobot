@@ -5,10 +5,10 @@
  */
 (()=>{'use strict';
 const PROGRAMS=[
- {key:'raydium_launchlab',label:'Raydium LaunchLab',id:'LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj'},
- {key:'meteora_dbc',label:'Meteora DBC',id:'dbcij3LWUppWqq96dh6gJWwBifmcGfLSB5D4DuSMaqN'},
- {key:'boop',label:'Boop.fun',id:'boop8hVGQGqehUK2iVEMEnMrL5RbjywRzHKBmBE7ry4'},
- {key:'moonit',label:'Moonit',id:'MoonCVVNZFSYkqNXP6bxHLPL6QQJiMagDL3qcqUQTrG'}
+ {key:'raydium_launchlab',label:'Raydium LaunchLab',id:'LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj',launch:['initialize_v2','initialize_with_token_2022'],migrate:['migrate_to_amm','migrate_to_cpswap']},
+ {key:'meteora_dbc',label:'Meteora DBC',id:'dbcij3LWUppWqq96dh6gJWwBifmcGfLSB5D4DuSMaqN',launch:['initialize_virtual_pool_with_spl_token','initialize_virtual_pool_with_token2022'],migrate:['migrate_meteora_damm','migration_damm_v2']},
+ {key:'boop',label:'Boop.fun',id:'boop8hVGQGqehUK2iVEMEnMrL5RbjywRzHKBmBE7ry4',launch:[],migrate:['graduate']},
+ {key:'moonit',label:'Moonit',id:'MoonCVVNZFSYkqNXP6bxHLPL6QQJiMagDL3qcqUQTrG',launch:[],migrate:['migrateFunds']}
 ];
 const RPCS=[
  {ws:'wss://solana-rpc.publicnode.com',http:'https://solana-rpc.publicnode.com',name:'PublicNode'},
@@ -26,22 +26,31 @@ socket.onopen=()=>{if(ws!==socket||stopped)return;PROGRAMS.forEach((p,i)=>send('
 socket.onmessage=e=>{if(ws!==socket||stopped)return;let m;try{m=JSON.parse(e.data)}catch{return}
 if(Number.isInteger(m.id)&&m.result!=null){const p=PROGRAMS[m.id-100];if(p&&Number.isInteger(m.result))subToProgram.set(m.result,p);return}
 if(m.error){lastError=String(m.error.message||'RPC subscription error');status('RPC rejected a launchpad subscription','bad');failover(socket);return}
-if(m.method!=='logsNotification')return;const p=subToProgram.get(m.params?.subscription);const v=m.params?.result?.value;if(!p||!v?.signature||v.err)return;const launchSignal=(v.logs||[]).some(line=>/(?:Instruction:\s*(?:initialize|create|launch|graduate|migrate)|initialize.*(?:pool|curve)|create.*(?:pool|launch|mint)|migrat|graduate)/i.test(line));if(!launchSignal)return;
+if(m.method!=='logsNotification')return;const p=subToProgram.get(m.params?.subscription);const v=m.params?.result?.value;if(!p||!v?.signature||v.err)return;const eventType=classifyProgramEvent(p,v.logs||[]);if(!eventType)return;
 if(seen.has(v.signature))return;seen.add(v.signature);if(seen.size>1800)seen.delete(seen.values().next().value);
-if(queue.length>=100)queue.shift();queue.push({signature:v.signature,program:p,logs:v.logs||[]});drain();
+if(queue.length>=100)queue.shift();queue.push({signature:v.signature,program:p,eventType,logs:v.logs||[]});drain();
 };
 socket.onerror=()=>{if(ws===socket&&!stopped)failover(socket)};socket.onclose=()=>{if(ws===socket&&!stopped)failover(socket)};
 }catch(e){lastError=String(e.message||e);scheduleRetry()}}
+function classifyProgramEvent(program,logs){
+ const normalized=(logs||[]).join(' ').toLowerCase().replace(/[^a-z0-9]/g,'');
+ if((program.launch||[]).some(name=>normalized.includes('instruction'+name.toLowerCase().replace(/[^a-z0-9]/g,''))))return 'launch';
+ if((program.migrate||[]).some(name=>normalized.includes('instruction'+name.toLowerCase().replace(/[^a-z0-9]/g,''))))return 'migration';
+ return null;
+}
 function failover(socket){if(ws!==socket||stopped)return;try{socket.close()}catch{}ws=null;subToProgram.clear();scheduleRetry()}
 function scheduleRetry(){if(retry||stopped)return;status('temporarily unavailable · retrying','bad');retry=setTimeout(()=>{retry=null;provider=(provider+1)%RPCS.length;connect()},4500)}
 const amount=row=>{const x=row?.uiTokenAmount;if(!x)return 0;const raw=x.amount,dec=Number(x.decimals)||0;try{return raw!=null?Number(BigInt(raw))/10**dec:Number(x.uiAmountString||x.uiAmount)||0}catch{return 0}};
-function candidateMint(tx){const pre=tx?.meta?.preTokenBalances||[],post=tx?.meta?.postTokenBalances||[],totals=new Map();
-for(const row of pre){if(!row.mint||QUOTES.has(row.mint))continue;const x=totals.get(row.mint)||{pre:0,post:0};x.pre+=amount(row);totals.set(row.mint,x)}
-for(const row of post){if(!row.mint||QUOTES.has(row.mint))continue;const x=totals.get(row.mint)||{pre:0,post:0};x.post+=amount(row);totals.set(row.mint,x)}
-return [...totals.entries()].map(([mint,x])=>({mint,delta:Math.abs(x.post-x.pre)})).filter(x=>x.delta>0).sort((a,b)=>b.delta-a.delta)[0]?.mint||null}
+function candidateMint(tx,program,eventType){const pre=tx?.meta?.preTokenBalances||[],post=tx?.meta?.postTokenBalances||[],accounts=new Map();
+const add=(rows,side)=>{for(const row of rows){if(!row.mint||QUOTES.has(row.mint))continue;const account=row.accountIndex??row.owner??'unknown',key=row.mint+':'+account,x=accounts.get(key)||{mint:row.mint,pre:0,post:0};x[side]=amount(row);accounts.set(key,x)}};
+add(pre,'pre');add(post,'post');
+const candidates=new Map();for(const x of accounts.values()){const delta=Math.abs(x.post-x.pre);if(delta>0)candidates.set(x.mint,Math.max(candidates.get(x.mint)||0,delta))}
+const known=typeof state!=='undefined'?[...state.tokens.values()].filter(t=>t.launchpadKey===program.key||(program.key==='raydium_launchlab'&&t.launchpadKey==='letsbonk')).map(t=>t.mint):[];
+const ordered=[...candidates.entries()].sort((a,b)=>b[1]-a[1]);const knownCandidate=ordered.find(([mint])=>known.includes(mint));
+return (eventType==='migration'&&knownCandidate?knownCandidate:ordered[0])?.[0]||null}
 async function getTx(signature){const body={jsonrpc:'2.0',id:1,method:'getTransaction',params:[signature,{encoding:'jsonParsed',commitment:'confirmed',maxSupportedTransactionVersion:0}]};const r=await fetch(rpc(),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(9000)});if(!r.ok)throw Error('RPC '+r.status);const j=await r.json();if(j.error)throw Error(j.error.message||'getTransaction failed');return j.result}
 async function validateMint(mint){const body={jsonrpc:'2.0',id:1,method:'getTokenSupply',params:[mint,{commitment:'confirmed'}]};const r=await fetch(rpc(),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(7000)});if(!r.ok)return false;const j=await r.json();return !j.error&&j.result?.value?.amount!=null}
-async function drain(){if(busy||stopped||!queue.length)return;busy=true;const item=queue.shift();try{let tx=await getTx(item.signature);if(!tx){await new Promise(r=>setTimeout(r,300));tx=await getTx(item.signature)}const mint=candidateMint(tx);if(mint){const keys=(tx?.transaction?.message?.accountKeys||[]).map(k=>typeof k==='string'?k:k.pubkey);let p=item.program;if(p.key==='raydium_launchlab'&&keys.includes(LETSBONK_CONFIG))p={key:'letsbonk',label:'LetsBonk'};const existing=typeof state!=='undefined'&&state.tokens?.has(mint);if(existing){const old=state.tokens.get(mint);if(!old.launchpadKey||old.launchpadKey==='other'){old.launchpad=p.label;old.launchpadKey=p.key}old.sources?.add(p.label);counts[p.key]++;if(typeof render==='function')render()}else if(await validateMint(mint)){const now=Date.now();const raw={mint,name:'Indexing token…',symbol:'—',launchpad:p.label,launchpadKey:p.key,launchpadSignal:'Confirmed transaction invoked '+p.label+' program; mint inferred from token-balance deltas',source:p.label,sources:[p.label,'Solana confirmed program logs'],signature:item.signature,firstSeenAt:now,launchObservedAt:now};const t=typeof mergeToken==='function'?mergeToken(raw):null;if(t){t.launchpad=p.label;t.launchpadKey=p.key;t.launchpadSignal=raw.launchpadSignal;counts[p.key]++;if(typeof loadMetadata==='function')loadMetadata(t);if(typeof enrichDex==='function')enrichDex(t,{force:true});if(typeof render==='function')render()}}status('observing '+counts.raydium_launchlab+' LaunchLab · '+counts.letsbonk+' LetsBonk · '+counts.meteora_dbc+' Meteora · '+counts.boop+' Boop · '+counts.moonit+' Moonit','good')}}catch(e){lastError=String(e.message||e).slice(0,80);status('public RPC limited · '+lastError,'bad')}finally{busy=false;if(queue.length)setTimeout(drain,700)}}
+async function drain(){if(busy||stopped||!queue.length)return;busy=true;const item=queue.shift();try{let tx=await getTx(item.signature);if(!tx){await new Promise(r=>setTimeout(r,300));tx=await getTx(item.signature)}const mint=candidateMint(tx,item.program,item.eventType);if(mint){const keys=(tx?.transaction?.message?.accountKeys||[]).map(k=>typeof k==='string'?k:k.pubkey);let p=item.program;if(p.key==='raydium_launchlab'&&keys.includes(LETSBONK_CONFIG))p={key:'letsbonk',label:'LetsBonk'};const existing=typeof state!=='undefined'&&state.tokens?.has(mint);if(existing){const old=state.tokens.get(mint);if(!old.launchpadKey||old.launchpadKey==='other'){old.launchpad=p.label;old.launchpadKey=p.key}if(item.eventType==='migration'){old.isMigrated=true;old.migrationObservedAt=Date.now()}old.sources?.add(p.label);counts[p.key]++;if(typeof render==='function')render()}else if(await validateMint(mint)){const now=Date.now();const raw={mint,name:'Indexing token…',symbol:'—',launchpad:p.label,launchpadKey:p.key,launchpadSignal:'Matched '+item.eventType+' instruction for '+p.label+'; mint inferred from transaction token-account deltas',source:p.label,sources:[p.label,'Solana confirmed program logs'],signature:item.signature,firstSeenAt:now,...(item.eventType==='migration'?{isMigrated:true,migrationObservedAt:now}:{launchObservedAt:now})};const t=typeof mergeToken==='function'?mergeToken(raw):null;if(t){t.launchpad=p.label;t.launchpadKey=p.key;t.launchpadSignal=raw.launchpadSignal;counts[p.key]++;if(typeof loadMetadata==='function')loadMetadata(t);if(typeof enrichDex==='function')enrichDex(t,{force:true});if(typeof render==='function')render()}}status('observing '+counts.raydium_launchlab+' LaunchLab · '+counts.letsbonk+' LetsBonk · '+counts.meteora_dbc+' Meteora · '+counts.boop+' Boop · '+counts.moonit+' Moonit','good')}}catch(e){lastError=String(e.message||e).slice(0,80);status('public RPC limited · '+lastError,'bad')}finally{busy=false;if(queue.length)setTimeout(drain,700)}}
 connect();window.addEventListener('beforeunload',stop);
 window.POKOBOT_ECOSYSTEM_STREAM={stop,get status(){return{connected:ws?.readyState===1,provider:RPCS[provider].name,subscriptions:subToProgram.size,queued:queue.length,counts:{...counts},lastError}}};
 })();
