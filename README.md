@@ -241,10 +241,10 @@ These changes reduce browser CPU/DOM work and unnecessary concurrent metadata re
 
 ## Release 1.7.1 — Autonomous Cloudflare server trader
 
-- The paper portfolio is now server-managed in Cloudflare D1 and processed by a Cron Trigger every five minutes. It continues running when the browser tab is closed.
+- Background paper scans are disabled. The optional local simulation only runs while the browser tab is active.
 - The Worker only scans while at least one server paper portfolio is active. Each scan fetches the latest DexScreener Solana token profiles, merges in POKOBOT tokens observed in the last seven days, and requests details for at most 20 token addresses in one batch.
 - Each scan stores bounded, five-minute-bucketed market snapshots and updates server-side paper positions. It applies the existing $1.50 position size, three-position cap, 12% stop, 22% take profit, trailing protection, one-hour time stop and 15% daily drawdown guard.
-- The dashboard reads the server portfolio and model status once per minute. It displays the server scan timestamp, cash, equity, P/L, positions and trade tape.
+- The optional paper lab runs a local $10 simulation in the browser. It does not require a server portfolio or background scan. When the lab is opened, it can refresh the seven-day model; completed paper-trade outcomes are sent to Cloudflare for learning only.
 - The online model is retrained only from completed server paper trades in the latest seven-day window, with a low-frequency refresh when the sample window changes. It begins influencing ranking after 15 recent closed trades and never overrides hard risk gates.
 - Cloudflare cost controls: no scheduled work while no portfolio is active; two public market requests per five-minute scan; maximum 20 tokens per scan; one D1 batch for market snapshots; no per-token AI inference; status polling capped at one request per minute.
 - Market source limitation: DexScreener latest profiles plus the local rolling seven-day archive are a partial discovery universe, not a complete feed of all Solana launches. Existing browser PumpPortal discovery remains separate.
@@ -277,7 +277,7 @@ These changes reduce browser CPU/DOM work and unnecessary concurrent metadata re
 - Dedicated browser workers receive only the data needed for their role: token metrics, wallet events or selected-token candles.
 - Unchanged market snapshots skip repeated analysis for up to 60 seconds; a watchdog and worker restart prevent one failed agent from stalling future passes.
 - The selected-token chart analyst reports trend, momentum, return dispersion, peak drawdown, observed buy flow and volume expansion from confirmed swaps, without extra provider subscriptions or server calls.
-- Cloudflare remains available for D1 rolling-week history and on-demand research. The five-minute paper-trading cron is disabled; local specialist passes consume no D1 reads, Workers AI inference or server requests.
+- Cloudflare remains available for D1 rolling-week history and on-demand research. The five-minute paper-trading cron is disabled; local specialist passes consume no D1 reads, Workers AI inference or server requests. The optional local paper lab makes only on-demand model refreshes and completed-outcome learning requests.
 
 ## Release 1.9.2 — Optional local-first paper lab
 
