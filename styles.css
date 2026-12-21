@@ -834,3 +834,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
  .trade-card{box-shadow:none}
  .token-drawer{box-shadow:none}
 }
+
+/* Independent per-coin scan state */
+.token-trail{gap:7px;flex-wrap:wrap}.scan-pill{display:inline-flex;align-items:center;min-height:20px;padding:3px 6px;border:1px solid #33444c;border-radius:4px;color:#9eabb3;font:600 9px/1.1 ui-monospace,monospace;letter-spacing:.04em;white-space:nowrap}.scan-pill[data-scan-state="good"]{color:#b8ef91;border-color:#58794b;background:#18251a}.scan-pill[data-scan-state="bad"]{color:#efbd75;border-color:#765b37}
