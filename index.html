@@ -1529,5 +1529,5 @@ document.getElementById('closeDetail').addEventListener('click',()=>{document.ge
 document.getElementById('detail').setAttribute('aria-hidden','true');
 })();
 
-const pokoGlobalSearch=$('pokoGlobalSearch');if(pokoGlobalSearch){pokoGlobalSearch.addEventListener('input',()=>{const f=$('filter');if(f){f.value=pokoGlobalSearch.value;render()}});pokoGlobalSearch.addEventListener('keydown',ev=>{if(ev.key==='Enter')$('tokenRows')?.scrollIntoView({behavior:'smooth',block:'start'})})}
+const pokoGlobalSearch=document.getElementById('pokoGlobalSearch');if(pokoGlobalSearch){pokoGlobalSearch.addEventListener('input',()=>{const f=document.getElementById('filter');if(f){f.value=pokoGlobalSearch.value;f.oninput?.()}});pokoGlobalSearch.addEventListener('keydown',ev=>{if(ev.key==='Enter')document.getElementById('tokenRows')?.scrollIntoView({behavior:'smooth',block:'start'})})}
 </script></body></html>
