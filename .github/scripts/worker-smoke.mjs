@@ -163,4 +163,25 @@ try{
  assert.equal(body.posts[0].url,'https://x.com/projectdev/status/1234567890123456789');
 }finally{globalThis.fetch=originalFetch}
 
+
+const paperClient='123e4567-e89b-42d3-a456-426614174000';
+const paperFeatures={liquidity:.7,volume:.8,buyPressure:.6,momentum:.3,poolAge:.1,narrative:1,churnRisk:.05};
+const paperRows=[],paperModels=new Map();
+const paperDb={prepare(sql){return{bind(...args){return{
+ run:async()=>{if(sql.includes('INSERT OR IGNORE INTO paper_learning_events')){const [client,event,mint,opened,closed,ret,hold,reason,features]=args;const exists=paperRows.some(x=>x.clientId===client&&x.eventId===event);if(!exists)paperRows.push({clientId:client,eventId:event,mint,opened,closed,returnPct:ret,featuresJson:features});return{meta:{changes:exists?0:1}}}if(sql.includes('INSERT INTO paper_model_state')){const [client,version,weights,bias,count,mean,win,updated]=args;paperModels.set(client,{model_version:version,weights_json:weights,bias,sample_count:count,mean_return_pct:mean,win_rate:win,updated_at:updated});return{meta:{changes:1}}}return{meta:{changes:1}}},
+ first:async()=>{if(sql.includes('FROM paper_model_state'))return paperModels.get(args[0])||null;if(sql.includes('COUNT(*) AS n')){const rows=paperRows.filter(x=>x.clientId===args[0]&&x.closed>=args[1]);return{n:rows.length,mean_return:rows.length?rows.reduce((s,x)=>s+x.returnPct,0)/rows.length:null,win_rate:rows.length?rows.filter(x=>x.returnPct>0).length/rows.length:null}}return null},
+ all:async()=>({results:paperRows.filter(x=>x.clientId===args[0]&&x.closed>=args[1]).sort((a,b)=>a.closed-b.closed).slice(0,250).map(x=>({features_json:x.featuresJson,return_pct:x.returnPct}))})
+}}}},async batch(){return[]}};
+const paperEnv={ALLOWED_ORIGINS:origin,DB:paperDb};
+response=await worker.fetch(request('/api/paper/model?clientId='+paperClient),paperEnv);
+body=await response.json();assert.equal(response.status,200,'Cloudflare paper model endpoint returns a warm-up state');assert.equal(body.model.sampleCount,0);
+const paperEvent={clientId:paperClient,eventId:'So11111111111111111111111111111111111111112:open:close',mint,openedAt:Date.now()-60000,closedAt:Date.now(),returnPct:18.5,holdSeconds:60,exitReason:'Take profit',features:paperFeatures};
+response=await worker.fetch(new Request('https://worker.test/api/paper/learn',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify(paperEvent)}),paperEnv);
+body=await response.json();assert.equal(response.status,200,'Completed paper outcomes are accepted by the D1 learning endpoint');assert.equal(body.model.sampleCount,1,'Model training uses completed outcomes');assert.equal(body.model.window,'rolling-7d','Learning model is restricted to the recent seven-day window');assert.equal(body.model.status,'WARMING_UP','Adaptive score remains disabled until a minimum sample exists');assert.ok(body.model.weights&&Object.keys(body.model.weights).length===7,'Server returns bounded online model weights');
+response=await worker.fetch(new Request('https://worker.test/api/paper/learn',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify(paperEvent)}),paperEnv);
+body=await response.json();assert.equal(response.status,200);assert.equal(body.duplicate,true,'Duplicate paper close events must not retrain or inflate sample count');assert.equal(paperRows.length,1);
+response=await worker.fetch(new Request('https://worker.test/api/paper/learn',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify({...paperEvent,eventId:'invalid-features-event-123',features:{...paperFeatures,liquidity:9}})}),paperEnv);
+assert.equal(response.status,400,'Out-of-range feature vectors must be rejected before D1 writes');
+response=await worker.fetch(request('/api/paper/model?clientId=bad'),paperEnv);assert.equal(response.status,400,'Paper model requests must validate installation IDs');
+
 console.log('Worker smoke test passed: secure trade proxies, free Workers AI coin briefs, per-mint caching and origin allowlist work.');
