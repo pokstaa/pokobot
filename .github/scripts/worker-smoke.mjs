@@ -271,6 +271,7 @@ try{
 
 response=await worker.fetch(new Request('https://worker.test/api/admin/discovery/tick',{method:'POST',headers:{Origin:origin}}),{ALLOWED_ORIGINS:origin,HISTORY_IMPORT_TOKEN:'test-discovery-secret',DB:cronDb});
 assert.equal(response.status,401,'Manual server discovery must reject requests without its private credential');
+cronLastStartAt=Date.now()-60000;
 const originalDiscoveryFetch=globalThis.fetch;
 globalThis.fetch=mockCronFetch('1.25');
 try{
