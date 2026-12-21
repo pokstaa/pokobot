@@ -241,10 +241,10 @@ These changes reduce browser CPU/DOM work and unnecessary concurrent metadata re
 
 ## Release 1.7.1 — Autonomous Cloudflare server trader
 
-- Background paper scans are disabled. The optional local simulation only runs while the browser tab is active.
+- Background paper scans run only after explicit user opt-in to the optional paper lab. The core intelligence agents remain local browser workers.
 - The Worker only scans while at least one server paper portfolio is active. Each scan fetches the latest DexScreener Solana token profiles, merges in POKOBOT tokens observed in the last seven days, and requests details for at most 20 token addresses in one batch.
 - Optional paper trading is a local browser simulation with a $10 starting balance, $1.50 position size, three-position cap, hard stop, take-profit, trailing protection and daily drawdown guard. It does not execute or submit real trades.
-- The optional paper lab runs a local $10 simulation in the browser. It does not require a server portfolio or background scan. When the lab is opened, it can refresh the seven-day model; completed paper-trade outcomes are sent to Cloudflare for learning only.
+- The optional paper lab is separate from the core workspace. It uses Cloudflare only when the user opens and explicitly starts it; it uses virtual capital only and cannot submit real trades. The core ten specialist browser workers make no server requests.
 - The online model is retrained only from completed server paper trades in the latest seven-day window, with a low-frequency refresh when the sample window changes. It begins influencing ranking after 15 recent closed trades and never overrides hard risk gates.
 - Cloudflare usage is limited to optional model refreshes when the paper lab is opened and completed paper-trade outcome submissions for learning. The five-minute cron is disabled; there are no background market scans or paper status polls.
 - Market source limitation: DexScreener latest profiles plus the local rolling seven-day archive are a partial discovery universe, not a complete feed of all Solana launches. Existing browser PumpPortal discovery remains separate.
@@ -277,7 +277,7 @@ These changes reduce browser CPU/DOM work and unnecessary concurrent metadata re
 - Dedicated browser workers receive only the data needed for their role: token metrics, wallet events or selected-token candles.
 - Unchanged market snapshots skip repeated analysis for up to 60 seconds; a watchdog and worker restart prevent one failed agent from stalling future passes.
 - The selected-token chart analyst reports trend, momentum, return dispersion, peak drawdown, observed buy flow and volume expansion from confirmed swaps, without extra provider subscriptions or server calls.
-- Cloudflare remains available for D1 rolling-week history and on-demand research. The five-minute paper-trading cron is disabled; local specialist passes consume no D1 reads, Workers AI inference or server requests. The optional local paper lab makes only on-demand model refreshes and completed-outcome learning requests.
+- Cloudflare remains available for D1 rolling-week history and on-demand research. The optional paper lab uses the Cloudflare five-minute schedule only when explicitly activated. Local specialist passes consume no D1 reads, Workers AI inference or server requests.
 
 ## Release 1.9.2 — Optional local-first paper lab
 
