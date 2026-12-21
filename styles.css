@@ -768,3 +768,69 @@ body,.terminal-app{background:#101010;color:#f4f4f4}
 .pf-ai-refresh{margin-top:8px;border:1px solid #475f3d;border-radius:4px;background:#202a1c;color:#b7f28e;padding:6px 9px;font:8px var(--mono)}
 
 .statusbar-attribution{color:#8fa98a;text-decoration:none;font:inherit;letter-spacing:inherit}.statusbar-attribution:hover{color:#c2f59a;text-decoration:underline}
+
+
+/* POKOBOT visual system polish — consistent terminal surfaces, hierarchy and interaction states. */
+:root{--bg:#080c10;--panel:#10161c;--panel2:#151d24;--line:#26333d;--line2:#394a55;--text:#edf2f4;--muted:#9aa8b2;--dim:#71808a;--lime:#baf18a}
+html{background:var(--bg)}
+body{background:radial-gradient(ellipse at 18% -18%,rgba(166,218,122,.075),transparent 42%),var(--bg);color:var(--text)}
+.terminal-topbar{background:rgba(9,14,18,.94);backdrop-filter:blur(16px);border-bottom:1px solid #2a3741;box-shadow:0 8px 28px #0003}
+.terminal-topbar .brand-mark{background:linear-gradient(145deg,#d4ff9f,#91c66b);box-shadow:0 0 0 1px #d8ff9c30,0 5px 18px #a9e87818}
+.terminal-search{background:#111920;border-color:#2b3943;border-radius:7px}
+.terminal-search:focus-within{border-color:#759a5b;box-shadow:0 0 0 3px #baf18a12}
+.terminal-sidebar{background:#0b1116;border-right-color:#26333d}
+.side-link{border-radius:5px;transition:background .15s,border-color .15s,color .15s}
+.side-link:hover{background:#151f25;color:#e8f1e7}
+.side-link.active{background:#18231b;border:1px solid #405536;color:#c7f49b}
+.terminal-main{min-width:0}
+.terminal-heading h1{letter-spacing:-.055em}
+.terminal-heading p{color:#9aa8b2}
+.terminal-metrics>div{background:linear-gradient(155deg,#141c22,#10161b);border:1px solid #2b3842;border-radius:7px;box-shadow:inset 0 1px #ffffff08,0 5px 18px #0002}
+.terminal-metrics small{color:#84939e}
+.terminal-metrics b{color:#edf3f5}
+.launch-panel{background:#0e1419;border:1px solid #2a3741;border-radius:8px;overflow:hidden;box-shadow:0 14px 34px #0003}
+.launch-toolbar{background:linear-gradient(110deg,#141d23,#10171c);border-bottom:1px solid #2b3842;padding:13px 15px}
+.launch-toolbar h2{letter-spacing:-.025em}
+.launch-tabs .filter{border-radius:5px}
+.launch-tabs .filter.active{background:#1b2a1b;border-color:#526d3c;color:#c4f49a}
+.feed-sort select{background:#121a20;border:1px solid #34434d;border-radius:5px;color:#d9e2e6}
+.token-board{gap:9px}
+.board-column{background:#10171c;border:1px solid #2b3842;border-radius:7px;overflow:hidden}
+.board-column-head{background:linear-gradient(110deg,#172128,#11191f);border-bottom:1px solid #2c3942}
+.board-cards{gap:0}
+.token-card{background:transparent;border-bottom:1px solid #202c34;transition:background .14s ease,border-color .14s ease}
+.token-card:hover{background:#172229;border-color:#3a4d56}
+.token-avatar{border:1px solid #35454e;background:#1a272e}
+.token-title b{color:#edf2f4}
+.token-title small,.token-stat span{color:#82919b}
+.token-stat b{color:#dbe5e9}
+.token-card-foot{border-color:#293640}
+.signal-badge{border-radius:5px;letter-spacing:.045em}
+.terminal-card{background:linear-gradient(155deg,#141c22,#10161b);border:1px solid #2c3943;border-radius:8px;box-shadow:0 8px 22px #0002}
+.terminal-card .panel-heading h3{color:#e9eff1}
+.trade-card{background:linear-gradient(155deg,#182229,#121a20);border:1px solid #35454e;border-radius:8px;box-shadow:0 10px 24px #0003}
+.trade-card .quote-button,.trade-card .execute-button{background:linear-gradient(120deg,#c9f69c,#a7df79);color:#11190d;border-color:#baf18a;font-weight:800;box-shadow:0 4px 14px #baf18a18}
+.trade-card .quote-button:hover,.trade-card .execute-button:not(:disabled):hover{filter:brightness(1.06);transform:translateY(-1px)}
+.outline-btn,.icon-btn,.drawer-actions button,.drawer-actions a{border-radius:6px;transition:border-color .15s,color .15s,background .15s}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #baf18a;outline-offset:2px}
+.token-drawer{background:#0d1419;border-left:1px solid #34434d;box-shadow:-22px 0 60px #0008}
+.drawer-top{background:#0d1419;border-color:#2c3942}
+.pf-coin-brief,.pf-ai-brief,.pf-market-main,.pf-coin-lower{border-color:#2b3942}
+.pf-market-main{background:#11191f}
+.pf-market-main .chart-wrap{background:#0a1116;border-color:#293640}
+.pf-market-side>.trade-card{background:linear-gradient(155deg,#182229,#121a20);border-color:#394a55}
+.pf-coin-tabs{background:#131b21;border-color:#2e3b44}
+.pf-coin-tabs button.active{color:#c3f49a;border-bottom-color:#baf18a}
+.reference-statusbar{background:#0a1014;border-top:1px solid #26333d;color:#81909a}
+.mobile-nav{background:rgba(10,16,20,.96);border-color:#33424b;box-shadow:0 -8px 24px #0004}
+.mobile-nav .active{color:#c5f49a}
+@media(max-width:760px){
+ .terminal-heading{gap:10px}
+ .terminal-metrics>div{border-radius:6px}
+ .launch-panel{border-radius:7px}
+ .board-column{border-radius:6px}
+ .token-card{border-bottom-color:#26333d}
+ .terminal-main{padding-top:15px}
+ .trade-card{box-shadow:none}
+ .token-drawer{box-shadow:none}
+}
