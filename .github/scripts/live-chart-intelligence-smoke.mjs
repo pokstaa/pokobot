@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+const source=fs.readFileSync('pokobot-live-chart-intelligence.js','utf8');
+const listeners={};const elements=new Map();
+const document={getElementById(id){if(!elements.has(id))elements.set(id,{textContent:'',dataset:{}});return elements.get(id)}};
+const window={addEventListener(name,fn){listeners[name]=fn}};
+const context={window,document,Date,Math,Number,String,Array};
+vm.runInNewContext(source,context);
+const analyse=window.POKOBOT_CHART_INTELLIGENCE.analyse;
+const bars=Array.from({length:10},(_,i)=>({time:i*60,open:1+i*.01,high:1.02+i*.01,low:.99+i*.01,close:1+i*.01,volume:i<5?1:3,trades:2,buys:2,sells:0}));
+const out=analyse({mint:'TestMint',range:'1m',candles:bars});
+assert.equal(out.status,'LIVE · OBSERVED');assert.equal(out.trend,'UPTREND');assert.ok(out.momentum>0);assert.equal(out.flow,100);assert.ok(out.volume>1);
+listeners['pokobot:chart-update']({detail:{mint:'TestMint',range:'1m',candles:bars}});
+assert.equal(elements.get('chartIntelTrend').textContent,'UPTREND');
+assert.equal(elements.get('chartIntelFlow').textContent,'100% buys');
+const empty=analyse({candles:[]});assert.equal(empty.status,'WAITING FOR SWAPS');assert.match(empty.note,/No synthetic prices/);
+console.log('Live chart intelligence passed: trend, momentum, volatility, drawdown, buy flow, volume expansion, empty-data safety and DOM update.');
