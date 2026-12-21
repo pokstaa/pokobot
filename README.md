@@ -122,3 +122,17 @@ Serve this directory over HTTP(S), not file://. Run `node .github/scripts/check.
 ## Data-provider licensing
 
 GeckoTerminal is a CoinGecko product. The application displays the required “Powered by CoinGecko” attribution. Its public API is cached for one minute and limited to approximately 10 requests/minute; the app therefore batches up to 30 token addresses and spaces market refreshes. The DexScreener adapter remains present for compatibility, but DexScreener's API terms restrict building or enhancing a directly competing product without permission. Obtain written permission before relying on that adapter for a public/commercial POKOBOT release, or switch the market adapter fully to GeckoTerminal-only.
+
+
+## Persistent historical intelligence archive
+
+The optional Cloudflare Worker D1 archive stores timestamped five-minute market observations and confirmed wallet trade observations captured by the browser. It exposes `/api/history/observe`, `/api/history/trade` and `/api/history/compare`. The token dossier shows archive sample count, first observation, peak observed FDV, same-narrative peer launches and observed early-buyer recurrence. The Workers AI coin brief receives same-narrative historical peers when D1 is connected and includes an explicit historical-comparison field.
+
+The browser archives a bounded rotating set of up to 24 prioritised tokens every five minutes and a limited number of trade observations each minute. This is persistent forward collection, not a chain-wide backfill. Existing indexed GeckoTerminal candles remain separate. No historical win rate, rug label or token outcome is invented; outcomes default to UNKNOWN. Peer cohorts require multiple archived samples and AI only treats three or more peer launches as a usable comparison. Wallet observations are incomplete samples, not lifetime records or verified profitability.
+
+**Activation required:** create a Cloudflare D1 database, apply `workers/x-intel/migrations/0001_historical_intelligence.sql`, bind it to the Worker as `DB`, and redeploy. Follow [Worker setup](workers/x-intel/SETUP.md). The site will show the archive as unavailable until `/health` reports `historyConfigured: true`.
+
+
+### Historical research seed dataset
+
+An optional importer seeds the archive from the MIT-licensed [Solana Memecoin Dataset](https://github.com/ian05012/solana-memecoin-dataset): 44,460 early-stage token detection snapshots collected over 2026-06-10 to 2026-06-30, with forward outcome labels and separate pre-detection feature columns. POKOBOT matches current market cap/liquidity/age against those research examples and sends matched retrospective cohort statistics to the AI. It does not ingest the 9.5M raw wallet trades into D1. The source is a short, selected post-graduation/trending sample with explicit survivorship and single-regime limitations; it is not representative of all launches and its outcomes are not predictions. Run the `Import POKOBOT historical research dataset` GitHub Actions workflow after configuring the `HISTORY_IMPORT_TOKEN` secret, `POKOBOT_WORKER_URL` variable and migration `0002_research_examples.sql`; a local Python CLI is also available.

@@ -1,0 +1,29 @@
+name: Import POKOBOT historical research dataset
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pokobot-historical-research-import
+  cancel-in-progress: false
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout POKOBOT
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Parquet reader
+        run: python -m pip install --disable-pip-version-check pandas pyarrow
+      - name: Import pinned MIT research snapshot dataset
+        env:
+          POKOBOT_WORKER_URL: ${{ vars.POKOBOT_WORKER_URL }}
+          HISTORY_IMPORT_TOKEN: ${{ secrets.HISTORY_IMPORT_TOKEN }}
+          PYTHONUNBUFFERED: "1"
+        run: |
+          if [ -z "$POKOBOT_WORKER_URL" ]; then echo "Missing repository variable POKOBOT_WORKER_URL"; exit 1; fi
+          if [ -z "$HISTORY_IMPORT_TOKEN" ]; then echo "Missing repository secret HISTORY_IMPORT_TOKEN"; exit 1; fi
+          python workers/x-intel/scripts/import_research_dataset.py
