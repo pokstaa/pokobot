@@ -20,6 +20,7 @@
   const queue = [];
   const running = new Map();
   const cache = new Map();
+  const entityFingerprints = new Map();
   let dbPromise = null;
   let started = false;
   let scheduler = null;
@@ -102,8 +103,17 @@
   }
   async function putEntity(kind, key, data, provenance) {
     if (!key) throw new Error('Entity key is required');
-    const record = { id: kind + ':' + key, kind, key, data: clone(data), provenance: clone(provenance || []), updatedAt: now() };
+    const entityId = kind + ':' + key;
+    const stableData = clone(data);
+    if (stableData && typeof stableData === 'object' && !Array.isArray(stableData)) {
+      delete stableData.observedAt;
+      delete stableData.assessedAt;
+    }
+    const fingerprint = JSON.stringify(stableData);
+    if (entityFingerprints.get(entityId) === fingerprint) return { id: entityId, kind, key, data: clone(data), unchanged: true };
+    const record = { id: entityId, kind, key, data: clone(data), provenance: clone(provenance || []), updatedAt: now() };
     await persist('entities', record);
+    entityFingerprints.set(entityId, fingerprint);
     emit('entity:updated', record);
     return record;
   }
