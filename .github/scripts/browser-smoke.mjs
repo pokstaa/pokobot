@@ -58,6 +58,11 @@ try {
   await page.waitForFunction(()=>document.querySelector('#tokenRows img.token-avatar')?.getAttribute('src')==='https://images.test/sol-scout.png');
   assert.ok(await page.locator('#tokenRows .token-avatar').count()>=1,'Launch row should prioritize actual token artwork');
   assert.ok(await page.locator('#tokenRows .x-fast').count()>=1,'Launch rows should expose a one-tap X narrative search');
+  await page.setViewportSize({width:390,height:844});
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollHeight<=window.innerHeight+1),'Mobile app shell must not scroll as a whole');
+  assert.equal(await page.locator('.tablewrap').evaluate(el=>getComputedStyle(el).overflowY),'auto','New Pairs feed must own vertical scrolling on mobile');
+  assert.equal(await page.locator('#tokenRows tr[data-mint]').first().evaluate(el=>getComputedStyle(el).display),'grid','Mobile launch rows should use readable stacked cards');
+  await page.setViewportSize({width:1280,height:720});
   assert.ok((await page.locator('#dexQueueStatus').innerText()).includes('Pair fast lane'),'Dex pair queue status should be visible');
   await page.waitForFunction(()=>document.querySelector('#blackboxRows')?.innerText.includes('SOL SCOUT TEST TOKEN'));
   assert.equal(await page.locator('#bbCount').innerText(),'1','New launch should be recorded in the local opportunity black box');
@@ -108,6 +113,7 @@ try {
   await page.locator('#buyerLabelName').fill('Alpha Whale');
   await page.locator('#saveBuyerLabel').click();
   await page.waitForFunction(()=>document.querySelector('#buyerRows')?.innerText.includes('Alpha Whale') && document.querySelector('#holderOwnerRows')?.innerText.includes('Alpha Whale'));
+  await page.locator('#closeDetail').click();
   await page.setViewportSize({width:390,height:844});
   await page.locator('#tokenRows .narrative-trigger').first().click();
   await page.waitForFunction(()=>document.querySelector('#tokenRows .narrative-peek')?.classList.contains('is-open'));
