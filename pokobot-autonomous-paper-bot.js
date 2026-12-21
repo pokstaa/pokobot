@@ -1,4 +1,4 @@
-/* POKOBOT Autonomous Paper Trader v1.6
+/* POKOBOT Cloudflare Server Paper Trader v1.7.1
  * Deterministic, evidence-gated simulation. No wallet, keys, swaps, or network calls.
  */
 (()=>{'use strict';
