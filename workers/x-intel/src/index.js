@@ -1,4 +1,5 @@
 import {runSpecialistWorkers} from "./agents/coordinator.js";
+// v1.9.4: batched DexScreener discovery, shared paper-cycle cache, and D1 upsert telemetry.
 const coinBriefCache = new Map();
 const specialistCache = new Map();
 const specialistPending = new Map();
