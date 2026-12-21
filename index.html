@@ -884,6 +884,17 @@ a{color:#b7f34a}
 @media(max-width:560px){.poko-topnav{margin:0 -2px 8px;border-radius:8px;min-height:39px}.poko-topnav a{padding:7px 9px;font-size:10px}.poko-nav-tag{display:none}.poko-right-rail{grid-template-columns:minmax(0,1fr)}.poko-rail-market{grid-column:auto}.poko-rail-card{padding:12px}.layout{gap:8px}}
 @media(orientation:landscape) and (max-height:560px) and (max-width:1100px){.layout{grid-template-columns:minmax(0,1fr) 250px}.poko-right-rail{position:static}.poko-rail-card{padding:10px}}
 
+
+/* Final layout guard: keep chart controls clear of the wallet column */
+#detail .tokenhead{position:relative;top:auto;z-index:2}
+#tokenWorkspace.token-workspace-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,350px);gap:10px;align-items:start}
+#tokenWorkspace>.chartbox{grid-column:1;grid-row:1;min-width:0;min-height:0;height:auto}
+#tokenWorkspace>.wallet-desk{grid-column:2;grid-row:1;position:relative;top:auto;z-index:1;max-height:none;overflow:visible}
+#tokenWorkspace>.buyer-tracker,#tokenWorkspace>.token-command,#tokenWorkspace>.signal,#tokenWorkspace>.panel:not(.wallet-desk){grid-column:1/-1}
+#tokenWorkspace .chart-controls{position:relative;z-index:5}
+@media(max-width:900px){#tokenWorkspace.token-workspace-grid{grid-template-columns:minmax(0,1fr)}#tokenWorkspace>.chartbox,#tokenWorkspace>.wallet-desk{grid-column:1;grid-row:auto}#tokenWorkspace>.buyer-tracker,#tokenWorkspace>.token-command,#tokenWorkspace>.signal,#tokenWorkspace>.panel:not(.wallet-desk){grid-column:1}}
+@media(orientation:landscape) and (max-height:560px) and (max-width:1100px){#detail .tokenhead{position:relative;top:auto}#tokenWorkspace.token-workspace-grid{grid-template-columns:minmax(0,1fr) minmax(270px,32vw)}#tokenWorkspace>.chartbox{grid-column:1;grid-row:1}#tokenWorkspace>.wallet-desk{grid-column:2;grid-row:1;max-height:calc(100dvh - 110px);overflow:auto}#tokenWorkspace>.buyer-tracker,#tokenWorkspace>.token-command,#tokenWorkspace>.signal,#tokenWorkspace>.panel:not(.wallet-desk){grid-column:1/-1}}
+
 </style>
 <link rel="preconnect" href="https://api.dexscreener.com" crossorigin>
 <link rel="preconnect" href="https://api.geckoterminal.com" crossorigin>
