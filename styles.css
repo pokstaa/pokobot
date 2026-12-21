@@ -950,3 +950,17 @@ html,body{background:#000!important;color:#f3f3f3}
 .patch-note-entry{padding:14px 0;border-top:1px solid #26332b;margin-top:12px}
 .patch-note-entry b{font:11px var(--mono);color:#dce8df}
 .patch-note-entry ul{padding-left:18px;margin:8px 0;color:#aebbb2;font-size:12px;line-height:1.8}
+
+/* Autonomous paper trading desk */
+.paper-bot-card{margin:16px 0;padding:18px!important;border:1px solid #35483b!important;background:linear-gradient(145deg,#0b120e,#0a0e0c)!important}
+.paper-bot-card h3{margin:5px 0 0}.paper-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:16px 0}
+.paper-metrics>div{padding:11px;border:1px solid #29372f;background:#0a0f0c;min-width:0}
+.paper-metrics small{display:block;color:#8e9e93;font:9px var(--mono);letter-spacing:.08em}
+.paper-metrics b{display:block;margin-top:6px;color:#dce9df;font:17px var(--mono);overflow-wrap:anywhere}
+.paper-bot-actions{display:flex;align-items:center;flex-wrap:wrap;gap:9px}.paper-bot-status{margin-top:14px;padding:12px;border-left:2px solid var(--lime);background:#0a0f0c}
+.paper-bot-status p{margin:7px 0;color:#d3dfd6;font-size:12px;line-height:1.5}.paper-bot-status small{color:#839388;font:9px var(--mono)}
+.paper-columns{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}.paper-list{margin-top:8px;min-height:50px}
+.paper-position,.paper-trade-row{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid #26332b;font-size:11px}
+.paper-position b,.paper-trade-row span{color:#d4e1d8;overflow-wrap:anywhere}.paper-pnl,.paper-trade-row b{color:#9ce7b5;text-align:right;font:10px var(--mono)}
+.paper-rules{margin-top:14px;padding:12px;border:1px solid #29372f}.paper-rules summary{cursor:pointer;color:#c8d7cd;font-size:11px}.paper-rules ul{padding-left:18px;color:#9cac9f;font-size:11px;line-height:1.7}
+@media(max-width:620px){.paper-bot-card{padding:13px!important}.paper-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.paper-columns{grid-template-columns:1fr}.paper-bot-actions>*{flex:1 1 100%}.paper-metrics b{font-size:15px}}
