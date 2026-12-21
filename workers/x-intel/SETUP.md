@@ -78,7 +78,9 @@ After setting the Worker secret above, use the same secret locally:
 python -m pip install pandas pyarrow
 export POKOBOT_WORKER_URL="https://YOUR-WORKER.workers.dev"
 export HISTORY_IMPORT_TOKEN="the-same-secret-entered-in-wrangler"
-python workers/x-intel/scripts/import_research_dataset.py
+python workers/x-intel/scripts/import_research_dataset.py --start-row 0 --max-records 25000
+# After the daily D1 quota resets at 00:00 UTC:
+python workers/x-intel/scripts/import_research_dataset.py --start-row 25000 --max-records 25000
 ```
 
 The script downloads `tokens.parquet` from the public MIT repository if it is not present, sends idempotent batches of 20 records and can be safely rerun after an interruption. It requires the D1 migrations (including `0002_research_examples.sql`) and the `HISTORY_IMPORT_TOKEN` Worker secret. Do not publish that token or put it in browser code.
