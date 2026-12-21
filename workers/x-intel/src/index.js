@@ -65,7 +65,8 @@ export default {
     let historical={status:"ARCHIVE_NOT_CONFIGURED",sampleCount:0,comparableLaunches:[]};
     if(env.DB){try{const peers=await env.DB.prepare("SELECT mint,name,symbol,narrative,sample_count,peak_fdv,peak_liquidity,outcome FROM history_tokens WHERE mint<>? AND narrative=? AND sample_count>=2 ORDER BY sample_count DESC,last_seen_at DESC LIMIT 8").bind(mint,safeText(payload.narrative||"UNCLASSIFIED",80)).all();const current=await env.DB.prepare("SELECT sample_count,first_seen_at,peak_fdv,outcome FROM history_tokens WHERE mint=?").bind(mint).first();historical={status:(peers.results||[]).length>=3?"COMPARABLE_COHORT_AVAILABLE":(peers.results||[]).length?"SMALL_COHORT":"INSUFFICIENT_ARCHIVE",sampleCount:Number(current?.sample_count)||0,firstSeenAt:current?.first_seen_at||null,peakFdv:current?.peak_fdv??null,outcome:current?.outcome||"UNKNOWN",comparableLaunches:(peers.results||[]).map(x=>({mint:x.mint,name:x.name,symbol:x.symbol,narrative:x.narrative,sampleCount:Number(x.sample_count)||0,peakFdv:x.peak_fdv??null,peakLiquidity:x.peak_liquidity??null,outcome:x.outcome||"UNKNOWN"}))}}catch(e){historical={status:"ARCHIVE_QUERY_FAILED",sampleCount:0,error:String(e.message||e).slice(0,120),comparableLaunches:[]}}}
     const evidence={
-      historical,\n      token:{name:safeText(payload.name,90),symbol:safeText(payload.symbol,18),description:safeText(payload.description,260),mint},
+      historical,
+      token:{name:safeText(payload.name,90),symbol:safeText(payload.symbol,18),description:safeText(payload.description,260),mint},
       launchpad:safeText(payload.launchpad,60),
       narrative:safeText(payload.narrative,120),
       narrativeEvidence:safeText(payload.narrativeEvidence,220),
