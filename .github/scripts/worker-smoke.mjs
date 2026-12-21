@@ -24,6 +24,11 @@ response=await worker.fetch(new Request('https://worker.test/api/history/import'
 body=await response.json();
 assert.equal(response.status,200,'Authenticated historical research batches should import');
 assert.equal(body.inserted,1,'Research import should report actual inserted rows');
+const ageZeroDb={prepare(sql){return{bind(){return{first:async()=>({sample_count:0,first_seen_at:null,peak_fdv:null,outcome:'UNKNOWN'}),all:async()=>({results:sql.includes('history_research_examples')?[{sample_id:'brand-new',mint:'77777777777777777777777777777777',time_since_launch_sec:0,liquidity_usd:5000,market_cap_usd:10000,max_return_24h:1.25,reaches_2x:0}]:[]})}}}},batch:async()=>[]};
+response=await worker.fetch(request('/api/history/compare?mint='+mint+'&liquidity=5000&fdv=10000&age=0'),{ALLOWED_ORIGINS:origin,DB:ageZeroDb});
+body=await response.json();
+assert.equal(response.status,200,'Historical compare must accept a newly launched token at age zero');
+assert.equal(body.researchCohort.matchedSamples,1,'A zero-second token age must not be treated as missing');
 response=await worker.fetch(request('/api/history/compare?mint='+mint),{ALLOWED_ORIGINS:origin});
 assert.equal(response.status,503,'Historical compare must fail closed when D1 is not configured');
 response=await worker.fetch(new Request('https://worker.test/api/history/observe',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify({mint:'bad'})}),{ALLOWED_ORIGINS:origin,DB:{prepare(){throw Error('must not be called')}}});
