@@ -99,17 +99,17 @@ await check('PublicNode free HTTP + WebSocket RPC', async () => {
 await check('POKOBOT v42 terminal, independent coin monitor and modular assets', async () => {
   const { response, body: html } = await waitForText(BASE, body =>
     body.includes('Coins') && body.includes('QUICK TRADE') &&
-    body.includes('styles.css?v=46') && body.includes('app.js?v=58') && body.includes('sol-scout-core.js?v=2') && body.includes('sol-scout-forensics.js?v=2') && body.includes('pokobot-coin-monitor.js?v=1') && body.includes('pokobot-wallet-forensics.js?v=3') && body.includes('pokobot-native-chart.js?v=2') && body.includes('pokobot-wallet-intelligence.js?v=1') && body.includes('pokobot-historical-intelligence.js?v=1') && body.includes('pumpfun-experience.css?v=1') && body.includes('pokobot-pumpfun-experience.js?v=2') && !body.includes('lightweight-charts@') &&
+    body.includes('styles.css?v=48') && body.includes('app.js?v=62') && body.includes('sol-scout-core.js?v=2') && body.includes('sol-scout-forensics.js?v=2') && body.includes('pokobot-coin-monitor.js?v=1') && body.includes('pokobot-wallet-forensics.js?v=3') && body.includes('pokobot-native-chart.js?v=2') && body.includes('pokobot-wallet-intelligence.js?v=1') && body.includes('pokobot-historical-intelligence.js?v=1') && body.includes('pumpfun-experience.css?v=2') && body.includes('pokobot-pumpfun-experience.js?v=2') && !body.includes('lightweight-charts@') &&
     body.includes('pokobot-free-trades.js?v=42') && body.includes('pokobot-ecosystem.js?v=38'),
     'current POKOBOT HTML and versioned assets');
   assert.equal(response.status, 200, 'Pages must return HTTP 200');
   assert.ok(html.includes('MARKET DATA: COINGECKO'),'CoinGecko attribution is present in the deployed terminal');assert.ok(html.includes('POKOBOT'), 'Deployed product brand must be POKOBOT');
   assert.ok(html.includes('New Pairs') && html.includes('Final Stretch') && html.includes('Migrated') && html.includes('newTokenCards') && html.includes('migrationTokenCards') && html.includes('migratedTokenCards'), 'Three-lane trenches board is not deployed');
   const [styleResponse, pumpStyleResponse, pumpExperienceReady, appResponse, coreReady, forensicReady, freeReady, monitorReady, ecosystemReady, walletReady, chartReady, walletIntelReady, historyReady] = await Promise.all([
-    request(BASE + 'styles.css?v=46'),
-    request(BASE + 'pumpfun-experience.css?v=1'),
+    request(BASE + 'styles.css?v=48'),
+    request(BASE + 'pumpfun-experience.css?v=2'),
     waitForText(BASE + 'pokobot-pumpfun-experience.js?v=2', body => body.includes('COPY CA') && body.includes('holderPanel') && body.includes('Comments'), 'Pump.fun experience asset'),
-    request(BASE + 'app.js?v=58'),
+    request(BASE + 'app.js?v=62'),
     waitForText(BASE + 'sol-scout-core.js?v=2', body => body.includes('entityFingerprints') && body.includes('registerModule'), 'shared intelligence core asset'),
     waitForText(BASE + 'sol-scout-forensics.js?v=2', body => body.includes('CROSS_LAUNCH_COHORT') && body.includes('LIQUIDITY_DRAIN'), 'launch forensics asset'),
     waitForText(BASE + 'pokobot-free-trades.js?v=42', body => body.includes('logsSubscribe') && body.includes('getSignaturesForAddress') && body.includes('isSwapInstruction'), 'free trade stream asset'),
@@ -121,10 +121,10 @@ await check('POKOBOT v42 terminal, independent coin monitor and modular assets',
     waitForText(BASE + 'pokobot-historical-intelligence.js?v=1', body => body.includes('/api/history/observe') && body.includes('/api/history/compare') && body.includes('RESEARCH BASELINE'), 'historical intelligence archive asset')
   ]);
   const coreResponse = coreReady.response, forensicResponse = forensicReady.response, freeStreamResponse = freeReady.response, monitorResponse = monitorReady.response, ecosystemResponse = ecosystemReady.response, walletResponse = walletReady.response, chartResponse = chartReady.response, walletIntelResponse = walletIntelReady.response; const historyResponse = historyReady.response;
-  assert.equal(styleResponse.status, 200, 'v37 stylesheet must return HTTP 200');
+  assert.equal(styleResponse.status, 200, 'v48 stylesheet must return HTTP 200');
   assert.equal(pumpStyleResponse.status, 200, 'Pump.fun experience stylesheet must return HTTP 200');
   assert.equal(pumpExperienceReady.response.status, 200, 'Pump.fun experience script must return HTTP 200');
-  assert.equal(appResponse.status, 200, 'v53 application script must return HTTP 200');
+  assert.equal(appResponse.status, 200, 'v62 application script must return HTTP 200');
   assert.equal(coreResponse.status, 200, 'Shared intelligence core must return HTTP 200');
   assert.equal(forensicResponse.status, 200, 'Launch forensics engine must return HTTP 200');
   assert.equal(walletResponse.status, 200, 'Personal wallet forensics module must return HTTP 200');
@@ -150,11 +150,12 @@ await check('POKOBOT v42 terminal, independent coin monitor and modular assets',
   assert.ok(app.includes("'/networks/solana/tokens/multi/'") && app.includes('function applyGeckoToken') && app.includes('function flushDexBatch'), 'GeckoTerminal multi-token batch market enrichment is missing');
   assert.ok(wallet.includes('MAX_SIGNATURES=150') && wallet.includes('function rpcBatch') && walletIntel.includes('function analyse') && app.includes('window.POKOBOT_WALLET_INTEL?.observe(x)'),'Wallet evidence ledger and profile intelligence are deployed');
   assert.ok(historyClient.includes('/api/history/observe') && historyClient.includes('/api/history/trade') && historyClient.includes('/api/history/compare') && historyClient.includes('RESEARCH BASELINE'),'Historical token archive, wallet event ingestion and research cohort UI are deployed');
-   assert.ok(app.includes('chart-unit-label\">SOL / TOKEN · CONFIRMED SWAPS') && app.includes('if(state.selected===mint)pushLiveChartTick(d,type)') && nativeChart.includes('function aggregate') && nativeChart.includes('SOL/token') && !html.includes('lightweight-charts@'), 'First-party on-chain chart is deployed without a chart-data API');
+   assert.ok(app.includes('chart-unit-label\">SOL / TOKEN · CONFIRMED SWAPS') && app.includes('if(state.selected===mint){pushLiveChartTick(d,type);if(d.signature)loadObservedNetworkFee(mint,d.signature)}') && nativeChart.includes('function aggregate') && nativeChart.includes('SOL/token') && !html.includes('lightweight-charts@'), 'First-party on-chain chart is deployed without a chart-data API');
+  assert.ok(html.includes('app.js?v=62')&&html.includes('pumpfun-experience.css?v=2')&&app.includes('function renderLiveAgent(t)')&&app.includes('DIAMOND-HANDS SCORE')&&app.includes('RUG-RISK INDEX')&&app.includes('loadObservedNetworkFee')&&app.includes('coinAgentLive'),'Unified live coin agent, diamond score, rug risk and confirmed transaction fee panel are deployed');
   assert.ok(html.includes('id="feedSort"') && ['newest','radar','liquidity','volume','momentum','risk'].every(x => html.includes('value="' + x + '"')), 'Profile-aware sortable feed controls are not deployed');
   assert.ok(html.includes('walletConnectBtn') && html.includes('executeSwapBtn') && html.includes('tradeRoute') && app.includes('api/trade-local') && app.includes('swap/v2/order') && app.includes('swap/v2/execute') && app.includes('api/trade-local') && app.includes('assertWalletSigner'), 'Pump.fun curve and Jupiter manual Phantom swap paths are deployed');
   for (const feature of ['wss://pumpportal.fun/api/data','new_pools?include=base_token,quote_token,dex','pollGeckoNewPoolsFallback','dexRetryAt','/networks/solana/new_pools','/networks/solana/tokens/multi/','getTokenLargestAccounts','4%+ account concentration detected']) {
-    assert.ok(app.includes(feature), 'Deployed v38 application is missing: ' + feature);
+    assert.ok(app.includes(feature), 'Deployed v62 application is missing: ' + feature);
   }
   return { status: response.status, htmlBytes: html.length, cssBytes: style.length + pumpStyle.length, appBytes: app.length, coreBytes: core.length, forensicsBytes: forensics.length, freeTradeScriptBytes: freeStream.length, mobileLayout: true, liveDiscovery: true, chartModule: true, concentrationCheck: true, automatedWatchtower: true, personalWalletForensics: true, historicalIntelligence: true };
 });
