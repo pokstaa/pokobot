@@ -217,7 +217,7 @@ const cronPairs=paperPrice=>[
  {chainId:'solana',dexId:'pumpfun',pairAddress:'CronPool111111111111111111111111111111',baseToken:{address:cronMint,name:'Cron Alpha',symbol:'CRON'},priceUsd:paperPrice,fdv:100000,liquidity:{usd:80000},volume:{h1:50000,h24:70000},txns:{h1:{buys:60,sells:15}},priceChange:{h1:25},pairCreatedAt:Date.now()-3600000},
  {chainId:'solana',dexId:'pumpfun',pairAddress:'DiscoveryPool111111111111111111111111111111',baseToken:{address:cronDiscoveryMint,name:'Server Discovery Alpha',symbol:'SDA'},priceUsd:'0.00002',fdv:250000,liquidity:{usd:5000},volume:{h1:500,h24:3000},txns:{h1:{buys:4,sells:2}},priceChange:{h1:2},pairCreatedAt:Date.now()-120000}
 ];
-const mockCronFetch=paperPrice=>async url=>{const u=String(url);if(u.includes('/token-profiles/latest/v1'))return new Response(JSON.stringify(cronProfiles),{status:200});if(u.includes('/tokens/v1/solana/'))return new Response(JSON.stringify(cronPairs(paperPrice)),{status:200});throw Error('Unexpected DexScreener cron upstream '+u)};
+let cronProfileCalls=0,cronPairCalls=0;const mockCronFetch=paperPrice=>async url=>{const u=String(url);if(u.includes('/token-profiles/latest/v1')){cronProfileCalls++;return new Response(JSON.stringify(cronProfiles),{status:200})}if(u.includes('/tokens/v1/solana/')){cronPairCalls++;return new Response(JSON.stringify(cronPairs(paperPrice)),{status:200})}throw Error('Unexpected DexScreener cron upstream '+u)};
 globalThis.fetch=mockCronFetch('1');
 try{
  let scheduledPromise;worker.scheduled({cron:'*/5 * * * *'},cronEnv,{waitUntil(p){scheduledPromise=p}});await scheduledPromise;
@@ -226,12 +226,16 @@ try{
  assert.ok(cronDiscoveryWrites.some(sql=>sql.includes('INSERT INTO history_tokens')),'Five-minute server discovery persists newly discovered token identities to D1');
  assert.ok(cronDiscoveryWrites.some(sql=>sql.includes('INSERT OR IGNORE INTO history_snapshots')),'Server discovery stores deduplicated market snapshots');
  assert.ok(cronDiscoveryWrites.some(sql=>sql.includes('INSERT INTO server_discovery_runs')),'Server discovery records its coverage heartbeat');
+ assert.equal(cronProfileCalls,1,'Paper learning reuses the server discovery profile batch instead of polling the provider twice');
+ assert.equal(cronPairCalls,1,'Paper learning reuses the server discovery pair batch instead of repeating market enrichment');
  const pos=JSON.parse(cronPortfolio.positions_json)[0];
  globalThis.fetch=mockCronFetch('1.25');
  scheduledPromise=null;worker.scheduled({cron:'*/5 * * * *'},cronEnv,{waitUntil(p){scheduledPromise=p}});await scheduledPromise;
  assert.equal(JSON.parse(cronPortfolio.positions_json).length,0,'Server cron independently takes profit on the next market scan');
  assert.equal(cronEvents.length,1,'Server-side exits are persisted as learning outcomes');
  assert.equal(cronModel.sample_count,1,'Server cron updates the rolling-week model from closed outcomes');
+ assert.equal(cronProfileCalls,2,'Each five-minute cycle performs one shared profile request');
+ assert.equal(cronPairCalls,2,'Each five-minute cycle performs one shared pair batch');
 }finally{globalThis.fetch=originalCronFetch}
 
 response=await worker.fetch(new Request('https://worker.test/api/admin/discovery/tick',{method:'POST',headers:{Origin:origin}}),{ALLOWED_ORIGINS:origin,HISTORY_IMPORT_TOKEN:'test-discovery-secret',DB:cronDb});
