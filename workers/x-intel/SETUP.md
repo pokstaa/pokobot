@@ -62,6 +62,14 @@ POKOBOT includes an importer for the MIT-licensed [Solana Memecoin Dataset](http
 
 The dataset separates roughly 80 detection-time features (holder concentration, liquidity, wallet/cluster behaviour, flow and momentum) from forward-looking outcome labels (1h/6h/24h/3d max return, reach-2x, drawdown). POKOBOT stores these in separate JSON columns and uses only pre-detection features to find comparable examples; forward-return labels are surfaced as retrospective cohort outcomes, never as current-token risk inputs.
 
+For a phone-friendly import without running Python locally, use the checked-in GitHub Actions workflow:
+
+1. In the GitHub repository, open **Settings → Secrets and variables → Actions**.
+2. Add the repository secret `HISTORY_IMPORT_TOKEN` using the exact same value configured as the Cloudflare Worker secret.
+3. Add the repository variable `POKOBOT_WORKER_URL` containing the Worker base URL (for example, `https://YOUR-WORKER.workers.dev`).
+4. Open **Actions → Import POKOBOT historical research dataset → Run workflow**.
+5. Watch the run log; it reports processed and newly inserted row counts. The import is idempotent and can be rerun after a failure.
+
 After setting the Worker secret above, use the same secret locally:
 
 ```sh
