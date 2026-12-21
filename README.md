@@ -1,27 +1,26 @@
-# SOL SCOUT ELITE — Launch Intelligence
+# SOL SCOUT ELITE — On-chain Intelligence Terminal
 
-A rebuilt, mobile-first Solana launch research terminal. The v2 frontend is a clean modular static app: `index.html`, `styles.css`, and `app.js`.
+A mobile-first Solana research terminal. The token dossier is the command centre; global tools support wallet monitoring, narrative analysis and risk research.
 
-## Live public sources
-- PumpPortal WebSocket: new-token and migration events. The UI distinguishes a connected socket from actual events received.
-- GeckoTerminal Solana new pools: indexed Solana pool discovery, polled approximately every 15 seconds.
-- DexScreener token-pairs endpoint: on-demand token enrichment for liquidity, FDV, price, volume, transaction counts and pool link.
-- RugCheck: optional on-demand risk report integration is reserved for a later verified pass; no claim is made that this screen has queried RugCheck.
-- Solana JSON-RPC: on-demand mint authority, freeze authority, supply and largest token-account checks. Public mainnet RPC may disable `getTokenLargestAccounts`; unavailable data remains UNKNOWN.
+## Live sources
+- PumpPortal WebSocket: free new-token and migration events. Token/account trade streams are optional, require a PumpPortal API key and linked wallet, and are metered at the provider's published rate. Disabled by default.
+- GeckoTerminal: indexed Solana pool discovery and OHLCV candles.
+- DexScreener: pair enrichment, price, liquidity, FDV, volume and transaction counts.
+- Solana JSON-RPC: mint authority, freeze authority, supply and up to 20 largest token accounts. 4%+ token-account concentration is highlighted. These are token accounts, not beneficial-owner identities.
+- RugCheck: optional on-demand report; browser CORS or provider rate limits may prevent a response.
+- Optional private Cloudflare Worker: X Recent Search and official Pump.fun callout intelligence. X_BEARER_TOKEN, OPENAI_API_KEY and PUMP_API_KEY must remain Worker secrets. Without a configured Worker, automated X/callout data is unavailable; manual research links remain available.
 
 ## Intelligence methodology
-- Narrative classification is a keyword heuristic from observed token names, symbols and metadata descriptions. It is not AI research, creator verification, or a safety grade.
-- Liquidity and volume are provider-reported. Reported volume may include bots, wash trading or self-trading.
-- The 4% threshold refers to a returned token account's share of supply. Token accounts are not beneficial-owner identities; the largest-account method returns a limited sample, not a full holder census.
-- Risk flags are screening prompts. No risk score, sellability guarantee, LP lock/burn verification, insider ownership determination or probability of success is claimed.
-- Diamond, Swing and Momentum profiles change monitoring emphasis only. They never trigger automatic trades.
-- Watchlist and profile preferences are stored locally in the current browser.
+- Narrative tags use keywords in token name, symbol and observed metadata. Session acceleration counts launches observed in this browser over rolling five-minute windows; it is not a market-wide social-attention measure.
+- Buyer tracker aggregates captured PumpPortal trade events. Token amount bought divided by supply is a stream purchase share, not current holdings.
+- Co-buy clusters flag repeated observed buys in a short window; they do not prove common ownership or coordination.
+- Funding Link Lab samples up to ten recent signatures per tracked wallet and looks for direct parsed SOL transfers. It does not trace intermediaries or prove control.
+- Holder concentration checks up to 20 largest token accounts. LP vaults, burn accounts, program accounts and Token-2022 extensions can affect interpretation.
+- Exit Reality Check is a simplified liquidity-depth stress model, not an AMM execution quote or guarantee of sellability.
+- Unknown or unavailable data is never treated as a pass. Volume can include bots, wash trading or self-trading.
 
-## Run locally
-Serve this directory with any static HTTP server. Do not open via `file://`; browser APIs and service workers require HTTP(S).
+## Privacy and safety
+Tracked wallet addresses and manual labels are stored in this browser's local storage. The optional PumpPortal key is held in session storage and sent only to PumpPortal's WebSocket endpoint. Never enter a seed phrase or private key. No automatic buying or selling is exposed by this release.
 
-## Test
-`npm run test:worker` retains the legacy Worker smoke check. `npm run test:browser` tests the rebuilt v2 interface using mocked public-data feeds. `node .github/scripts/check.mjs` checks the v2 app and service worker syntax.
-
-## Security and limitations
-The frontend is public and has no account system. Never paste a seed phrase or private key. This rebuild is research-only: no transaction signing or automatic buying/selling is exposed. Public API rate limits, CORS policies, caching and indexing delays may affect availability. A connected feed does not imply complete coverage of all Solana launches or pools.
+## Run and test
+Serve this directory over HTTP(S), not file://. Run `node .github/scripts/check.mjs`, `npm run test:worker`, and `npm run test:browser`.

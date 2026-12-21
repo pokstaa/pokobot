@@ -1,12 +1,12 @@
 {
-  "name": "SOL SCOUT ELITE — Launch Intelligence",
+  "name": "SOL SCOUT ELITE — On-chain Intelligence",
   "short_name": "SOL SCOUT",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#090b0d",
   "theme_color": "#090b0d",
-  "description": "Live Solana launch intelligence, narrative signals and risk research.",
+  "description": "Solana launch, wallet, narrative and risk intelligence research terminal.",
   "icons": [
     {
       "src": "./icon.svg",

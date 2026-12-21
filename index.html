@@ -8,7 +8,7 @@
 <title>SOL SCOUT ELITE — Launch Intelligence</title>
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <link rel="manifest" href="./manifest.webmanifest">
-<link rel="stylesheet" href="./styles.css?v=2">
+<link rel="stylesheet" href="./styles.css?v=3">
 </head>
 <body>
 <div class="app-shell">
@@ -72,7 +72,7 @@
         <section class="intel-panel">
           <div class="panel-heading"><div><div class="overline">NARRATIVE RADAR</div><h3>What is gaining attention</h3></div><span class="subtle">HEURISTIC</span></div>
           <div id="narrativeList" class="narrative-list"><div class="quiet">Narrative signals appear as launch metadata is observed.</div></div>
-          <p class="disclaimer">Theme labels come from names and metadata keywords. They are not AI verification or proof of a real project.</p>
+          <div id="narrativePulse" class="tool-results"><div class="quiet">Collecting narrative momentum observations…</div></div><p class="disclaimer">Theme labels come from names and metadata keywords. They are not AI verification or proof of a real project.</p>
         </section>
 
         <section class="intel-panel watch-panel" id="watch-panel">
@@ -96,6 +96,13 @@
         </section>
       </aside>
     </section>
+
+<section class="tool-deck" id="intelTools"><div class="section-head"><div><div class="overline">THE INTELLIGENCE DESK</div><h2>Beyond the launch feed</h2><p>Deeper checks for overlooked risks. Every tool reports its source and limitations.</p></div></div><div class="tool-grid">
+<article class="intel-panel tool-card" id="wallet-cluster"><div class="panel-heading"><div><div class="overline">WALLET INTELLIGENCE</div><h3>Buyer & cluster tracker</h3></div><span class="subtle">OPTIONAL METERED STREAM</span></div><p class="tool-copy">Track public wallet addresses, label them locally, observe buy/sell activity and find repeated co-buy patterns. A cluster is a lead, not proof of shared ownership.</p><div class="tool-form"><input id="walletInput" placeholder="Wallet address to track"><input id="walletLabel" placeholder="Optional wallet label"><button class="action-btn" id="addWallet">ADD WALLET</button></div><div id="walletRows" class="tool-results"><div class="quiet">No tracked wallets yet.</div></div><div id="clusterSummary" class="tool-results"></div><div class="tool-divider"></div><label class="tool-label" for="pumpApiKey">PumpPortal API key · optional</label><input id="pumpApiKey" type="password" placeholder="Only if you choose metered streams"><label class="inline-check"><input type="checkbox" id="enableMetered"> I understand token/account trade streams are metered</label><div class="tool-actions"><button class="outline-btn" id="savePumpKey">SAVE & CONNECT STREAM</button><button class="text-btn" id="clearPumpKey">DISABLE METERED STREAM</button></div><p class="tool-note">PumpPortal documents 0.01 SOL per 10,000 trade events. Token/account subscriptions require an API key and linked wallet funded with at least 0.02 SOL. Free launch feed does not. Key is held in this browser session only. <a href="https://pumpportal.fun/data-api/real-time/" target="_blank" rel="noopener">Provider terms ↗</a></p><button class="outline-btn" id="scanFunders">SCAN DIRECT FUNDING LINKS</button><div id="fundingResult" class="tool-results">Add two or more tracked wallets to compare recent direct SOL funders.</div></article>
+<article class="intel-panel tool-card" id="creator-research"><div class="panel-heading"><div><div class="overline">CREATOR INVESTIGATOR</div><h3>X & official callouts</h3></div><span class="subtle">BACKEND OPTIONAL</span></div><p class="tool-copy">Connect a private research Worker to search recent public X posts and official Pump.fun callouts. Secrets stay on the Worker, never in this website.</p><label class="tool-label" for="intelWorkerUrl">Secure Worker URL</label><input id="intelWorkerUrl" type="url" placeholder="https://your-worker.workers.dev"><div class="tool-actions"><button class="outline-btn" id="saveWorkerUrl">SAVE WORKER</button><button class="text-btn" id="testWorker">TEST CONFIGURATION</button></div><div id="workerStatus" class="tool-results">Not configured. Public X research links remain available from each token dossier.</div><p class="tool-note">X Recent Search covers seven days, not the full archive. X API and AI access may cost money. Official callout counts appear only when the Worker confirms its Pump.fun API key.</p><a class="tool-link" href="https://docs.x.com/x-api/posts/search/introduction" target="_blank" rel="noopener">X API search documentation ↗</a></article>
+<article class="intel-panel tool-card" id="exit-reality"><div class="panel-heading"><div><div class="overline">EXIT REALITY CHECK</div><h3>Stress-test your exit</h3></div><span class="subtle">READ ONLY</span></div><p class="tool-copy">Estimate how much of a pool's reported liquidity a hypothetical position represents, then stress-test thinner liquidity. Simplified warning model, not an AMM quote.</p><input id="exitMint" placeholder="Token mint address"><input id="exitSize" type="number" min="1" step="1" placeholder="Hypothetical position · USD"><button class="action-btn" id="runExitCheck">RUN EXIT STRESS TEST</button><div id="exitResult" class="tool-results">No exit check run yet.</div><div class="tool-divider"></div><div class="overline">RED-TEAM SCENARIO LAB</div><select id="scenarioPick"><option value="organic">Balanced activity</option><option value="wash">Thin pool / extreme turnover</option><option value="whale">Concentrated holder / shallow exit</option><option value="selloff">Sudden sell pressure</option><option value="unknown">Missing or stale data</option></select><button class="outline-btn" id="runScenario">RUN SIMULATED SCENARIO</button><div id="scenarioResult" class="tool-results">Simulation only. Not live-token analysis.</div></article>
+<article class="intel-panel tool-card" id="rugcheck-panel"><div class="panel-heading"><div><div class="overline">EXTERNAL RISK REPORT</div><h3>RugCheck lookup</h3></div><span class="subtle">ON DEMAND</span></div><p class="tool-copy">Request a provider report for a mint. Treat its score and risk labels as one independent source, not a guarantee.</p><input id="rugMint" placeholder="Token mint address"><button class="outline-btn" id="runRugCheck">FETCH RUGCHECK REPORT</button><div id="rugResult" class="tool-results">No report requested.</div><p class="tool-note">If the endpoint blocks browser requests or rate-limits, the result is unavailable rather than inferred.</p></article>
+</div></section>
     <section class="bottom-note"><b>Research, not certainty.</b> SOL SCOUT does not guarantee safety, returns, liquidity or the ability to sell. Always verify the mint, pool and transaction independently.</section>
   </main>
 
@@ -108,6 +115,6 @@
   <div id="drawerContent"><div class="empty-state">Select a token to open its dossier.</div></div>
 </aside>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="./app.js?v=2" defer></script>
+<script src="./app.js?v=3" defer></script>
 </body>
 </html>
