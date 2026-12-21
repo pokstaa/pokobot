@@ -23,7 +23,7 @@ Open the GitHub Pages URL after Pages is enabled with **GitHub Actions** as the 
 - Browser-local wallet activity profiles persist observed buy/sell counts and token diversity between sessions; session panels also flag wallets trading across multiple tagged narratives and launch wallets associated with multiple launches. These are activity/relationship clues, not PnL, win-rate or proof of common ownership.
 - Largest token-account concentration check through Solana public RPC; highlights accounts at 4%+ of supply and summarises the largest returned owner groups. This sample is not a complete holder census.
 - Per-token narrative preview: desktop hover/focus and mobile tap reveal a compact theme brief, evidence grade and direct X search link. The theme grade is metadata keyword heuristics, not AI fact-checking or a safety signal.
-- One-tap X search links; no unsupported scraping or claim of full X account-history coverage.
+- X Creator Investigator: secure Worker-backed post search, linked creator post separation, original-announcement candidate, narrative/attention grade and independent risk overlay; public search/archive links for indexed or deleted-post references.
 - **Source health & diagnostics:** manually checks GeckoTerminal, DexScreener and Solana RPC reachability, reports latency and distinguishes an open PumpPortal socket from actual launch/trade events received. Provider reachability does not prove complete data coverage.
 - **Truthful feed states:** PumpPortal is labelled as connected/waiting until an actual event is received; a socket opening alone is no longer shown as a confirmed live event.
 
@@ -121,30 +121,24 @@ The launch list now prioritises the actual token artwork. PumpPortal metadata UR
 
 ### Deploy the private X Intelligence Worker
 
-GitHub Pages is static and must not hold X or OpenAI secrets. Deploy the Worker in `workers/x-intel` to Cloudflare Workers, then add server-side secrets:
+GitHub Pages and Vercel are static frontends and must not hold X or OpenAI secrets. From the repository root, deploy the Cloudflare Worker and add server-side secrets:
 
 ```sh
-cd workers/x-intel
 npx wrangler login
-npx wrangler deploy
-npx wrangler secret put X_BEARER_TOKEN
-npx wrangler secret put OPENAI_API_KEY
+npx wrangler deploy --config workers/x-intel/wrangler.toml
+npx wrangler secret put X_BEARER_TOKEN --config workers/x-intel/wrangler.toml
+npx wrangler secret put OPENAI_API_KEY --config workers/x-intel/wrangler.toml
 ```
 
-Set `X_BEARER_TOKEN` to an X developer app bearer token with recent-search access. Set `OPENAI_API_KEY` to an OpenAI API key to enable the model-written narrative report. The Worker uses X API v2 recent search (last 7 days), requests real post text, creation time, public engagement counts and expanded public author details, and returns links to original posts. When token metadata contains an X/Twitter URL or handle, the scan also queries `from:<handle>` and separates posts from that linked project account from other token mentions. If `OPENAI_API_KEY` is configured, the model summarises the project idea and assigns an evidence-based attention label: COLD, HOT, SUPER HOT or DIAMOND (DIAMOND is deliberately rare); otherwise the app shows real posts but leaves the grade UNRATED. The grade is not a price forecast or buy signal. The OpenAI model receives only those retrieved public posts and must distinguish evidence from claims; it does not infer that engagement is genuine or that an account is a human.
+The Worker attempts X API v2 full-archive search first (up to 100 matching posts), including the linked creator's public posts and token/name/ticker mentions. If the X account does not have full-archive access, it falls back to Recent Search and labels the result as a last-seven-days sample. Full archive access depends on the X developer plan and may incur charges. The model identifies an original announcement only when it can match one of the retrieved linked-account posts; otherwise the panel says it could not verify one.
 
-After deploying, copy the Worker HTTPS URL into the **Live X Intelligence** box in a coin detail and save it once on that device. The app sends only mint/name/ticker to your Worker. Bearer tokens and OpenAI keys remain in Cloudflare Worker secrets and are never stored in browser local storage or this repository. The Worker restricts browser CORS to the official SOL SCOUT ELITE Pages origin. X API access and OpenAI API usage may require paid plans and incur charges; no X scan is claimed until the Worker returns real posts. The browser caches each coin's result for 60 seconds to reduce repeat requests.
+The report separates two signals:
+- **Attention:** COLD, HOT, SUPER HOT or DIAMOND HANDS. DIAMOND HANDS is blue; HOT is yellow; SUPER HOT is orange. DIAMOND is deliberately rare and requires sustained, independent corroboration and substantive project evidence.
+- **Risk:** LOW FLAGS, ELEVATED RISK, RISKY or RISK UNKNOWN. RISKY is red and remains separate from attention, so a token can be SUPER HOT and RISKY simultaneously.
 
-If you do not configure the Worker and secrets, the app continues to show token artwork and metadata-based narrative clues, but the real X post and AI analysis panel stays unavailable rather than fabricating results.
+The investigation also links to public X searches, indexed history, deleted-post references and Wayback snapshots. These are research routes, not automatic recovery: deleted posts can only be inspected if a search index or archive retained a copy. No missing post is treated as proof of deletion, and no label is a buy/sell recommendation.
 
-
-## v30: token artwork + real X AI research
-
-The launch list uses the actual token image as its primary visual, sourced from PumpPortal metadata JSON (the launch `uri`) or GeckoTerminal token image attributes. Metadata requests run through a three-request queue; IPFS and Arweave URIs are converted to HTTPS gateways. Failed/missing images use a neutral initial tile rather than a made-up logo.
-
-The per-token **X Intel** action calls a private Cloudflare Worker. It searches X API v2 recent posts for the exact mint, project name and ticker, returns real post text, post URLs, timestamps, engagement counts and expanded public author metrics, then optionally sends that evidence to the OpenAI Responses API for a concise narrative/momentum/risk summary. The client caches results for 60 seconds and spaces scans by 2.5 seconds. Recent Search covers only the last seven days; it is not a full historical archive. The model must not treat follower counts or verified badges as proof of authenticity, and the sample is not a buy/sell recommendation.
-
-The Worker source and Wrangler config are in `workers/x-intel`. Deploy it and set `X_BEARER_TOKEN` and `OPENAI_API_KEY` as Cloudflare Worker secrets; optionally set `AI_MODEL`. Then save the Worker HTTPS URL in a token's Live X Intelligence panel. Never paste provider keys into the public app or commit them to GitHub. X developer access and OpenAI API usage can incur charges.
+After deployment, copy the Worker HTTPS URL (ending in `.workers.dev`) into **Source health & diagnostics → Optional secure Intel Worker URL** and save it on the device. The same Worker URL serves X research and Pump.fun callout requests. Its browser CORS allowlist includes the SOL SCOUT ELITE Vercel and GitHub Pages origins. X and OpenAI keys remain in Cloudflare Worker secrets and are never stored in browser local storage or this repository. The app can still show public research links and a linked X timeline without the Worker, but automated posts and AI analysis require the Worker and secrets to be configured.
 
 ## Secure Pump.fun callout intelligence
 
