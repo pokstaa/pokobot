@@ -114,12 +114,12 @@ for (const feature of [
   'function tokenAvatar(t)',
   'function loadTokenMetadata(mint)',
   'metadataQueue',
-  'data-xintel-mint',
-  'async function scanXIntel(mint)',
-  'function renderXIntel(data,host)',
+
+
+
   'id="detailTokenImage"',
-  'id="runXIntel"',
-  'ss_x_worker_url',
+
+
   'pair-cell',
   'function runDexQueue()',
   'const dexQueue=[],dexPending=new Map(),dexCacheAt=new Map()',
@@ -131,6 +131,10 @@ for (const feature of [
   'Organic Score',
   'This is name/metadata analysis',
   'coinXSearch',
+  'SOCIAL CHECK · FREE',
+  'Paid X / AI intelligence is paused',
+  '.tablewrap tbody tr[data-mint]{display:grid',
+  'data-label="Market cap"',
   '.narrative-peek.is-open .narrative-pop',
   '.narrative-peek:hover .narrative-pop',
   'getMultipleAccounts',
