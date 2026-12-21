@@ -479,6 +479,24 @@ body{margin:0;min-height:0}
  .hero{grid-template-columns:minmax(0,1fr) minmax(140px,.8fr)!important}
  .hero-signal{min-height:0!important}
 }
+
+/* Feed viewport must keep usable height after the hero and toolbar take their share. */
+@media(min-width:701px){
+ .hero{min-height:116px!important;padding:12px 18px!important;margin:6px 0!important}
+ .hero-signal{min-height:104px!important;padding:9px 12px!important;gap:6px!important}
+ .hero h2{font-size:clamp(21px,2.4vw,27px)!important}
+ .hero .chips{margin-top:7px}
+}
+.layout>section>.panel:first-child>.tablewrap{flex:1 1 0!important;height:auto!important;min-height:120px!important}
+.layout>section>.panel:first-child>.tabs{margin-bottom:4px}
+.layout>section>.panel:first-child>.toolbar{margin-bottom:4px}
+.layout>section>.panel:first-child>.new-pairs-note{margin:0 0 3px}
+.layout>section>.panel:first-child>#pairRefreshStatus,.layout>section>.panel:first-child>#dexQueueStatus{font-size:8px;line-height:1.1;min-height:10px}
+.layout>section>.panel:first-child>.small:last-child{display:none}
+@media(max-width:700px){
+ .layout>section>.panel:first-child>.tablewrap{min-height:160px!important}
+ .hero{padding:8px 9px!important}
+}
 </style>
 <link rel="preconnect" href="https://api.dexscreener.com" crossorigin>
 <link rel="preconnect" href="https://api.geckoterminal.com" crossorigin>
