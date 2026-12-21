@@ -78,7 +78,7 @@ function render(){const root=$('paperBotPanel');if(!root)return;const viewTrades
 function node(tag,text,cls){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e}
 async function start(){if(serverMode){await serverControl('start');return}if(!serverReady){serverError='Waiting for Cloudflare server. The bot has not started.';render();return}await serverControl('start')}
 async function pause(){if(serverMode){await serverControl('pause');return}active=false;lastDecision='Paused locally.';render()}
-async function reset(){if(!confirm('Reset the $10 server paper account and erase its simulated trade history?'))return;if(serverMode){await serverControl('reset');return}active=false;data=fresh();lastDecision='Paper account reset to $10.00.';save();render()}
+async function reset(){if(!confirm('Reset the $10 server portfolio and clear positions and trade tape? The rolling seven-day learning history is retained.'))return;if(serverMode){await serverControl('reset');return}active=false;data=fresh();lastDecision='Paper account reset to $10.00.';save();render()}
 function startLocal(){serverMode=false;serverReady=false;active=true;lastDecision='Local test simulation started.';tick();if(!timer)timer=setInterval(tick,2000);render()}
 function pauseLocal(){active=false;lastDecision='Local test simulation paused.';render()}
 function candidates(){const s=window.POKOBOT_STATE,now=Date.now();return s?.tokens?[...s.tokens.values()].slice(0,300).map(t=>evaluate(t,now)).sort((a,b)=>b.score-a.score):[]}
