@@ -7,7 +7,7 @@
 <link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="manifest" href="./manifest.webmanifest">
 <script src="https://unpkg.com/lightweight-charts@5.0.8/dist/lightweight-charts.standalone.production.js" defer></script>
 <link rel="preconnect" href="https://dweb.link" crossorigin><link rel="preconnect" href="https://arweave.net" crossorigin><link rel="preconnect" href="https://ipfs.io" crossorigin>
-<link rel="stylesheet" href="./styles.css?v=33">
+<link rel="stylesheet" href="./styles.css?v=34">
 
 </head>
 <body>
@@ -44,7 +44,7 @@
 </aside>
 <main class="terminal-main">
  <section class="terminal-heading">
-  <div><div class="overline">POKOBOT / SOLANA INTELLIGENCE</div><h1>Market intelligence</h1><p>Live launches, verified trade flow and risk signals — without paid data subscriptions.</p></div>
+  <div><div class="overline">POKOBOT / SOLANA INTELLIGENCE</div><h1>Coins</h1><p>New launches, live market flow, migration signals and coin-by-coin intelligence.</p></div>
   <div class="terminal-heading-actions"><span class="network-tag">MAINNET BETA</span><button class="outline-btn" id="exportBtn">↓ CSV</button></div>
  </section>
  <section class="terminal-metrics" aria-label="Live session metrics">
@@ -55,7 +55,7 @@
  </section>
  <section class="launch-panel scout-board-shell">
   <div class="launch-toolbar scout-board-toolbar">
-   <div><div class="overline">LIVE TOKEN FLOW</div><h2>Live market flow</h2><p>Launches, migration watch and confirmed migrated pools.</p></div>
+   <div><div class="overline">LIVE TOKEN FLOW</div><h2>Live trenches</h2><p>Fresh launches, migration watch and graduated pools — in one familiar coin board.</p></div>
    <div class="launch-tabs" role="group" aria-label="Token feed filters">
     <button class="filter active" data-filter="all">All</button><button class="filter" data-filter="fresh">Fresh</button><button class="filter" data-filter="liquid">Liquid</button><button class="filter" data-filter="watch">Watchlist</button>
    </div>
@@ -73,7 +73,7 @@
  <section class="lower-terminal-grid">
   <article class="terminal-card"><div class="panel-heading"><div><div class="overline">MARKET TEMPERATURE</div><h3>Launch pulse</h3></div><span class="subtle">SESSION ONLY</span></div><div class="pulse-score"><b id="pulseScore">—</b><span><strong id="pulseLabel">Collecting data</strong><small id="pulseCaption">Waiting for launches</small></span></div><div class="pulse-track"><i id="pulseBar"></i></div><div class="pulse-stats"><span><b id="pulseFresh">0</b> fresh / 5m</span><span><b id="pulsePools">0</b> pools</span><span><b id="pulseThemes">0</b> themes</span></div></article>
   <article class="terminal-card" id="narrativePanel"><div class="panel-heading"><div><div class="overline">NARRATIVE RADAR</div><h3>Emerging themes</h3></div><span class="subtle">HEURISTIC</span></div><div class="narrative-list" id="narrativeList"><div class="quiet">Theme signals appear as metadata is observed.</div></div><div id="narrativePulse" class="tool-results"><div class="quiet">Collecting narrative momentum…</div></div><p class="disclaimer">Keyword matches and observed session launch counts are not proof of attention, legitimacy or market-wide momentum.</p></article>
-  <article class="terminal-card"><div class="panel-heading"><div><div class="overline">MONITORING PROFILE</div><h3>Choose your radar</h3></div><span class="subtle">LOCAL ONLY</span></div><div class="profile-switch"><button data-profile="diamond" class="selected">Diamond<br><small>Thesis-led</small></button><button data-profile="swing">Swing<br><small>Structure</small></button><button data-profile="momentum">Momentum<br><small>Fast moves</small></button></div><p id="profileDescription" class="profile-description">Prioritise liquidity durability, concentration and evidence quality.</p><div class="watch-summary"><span>Saved tokens</span><b id="watchCount">0</b></div></article>
+  <article class="terminal-card"><div class="panel-heading"><div><div class="overline">SIGNAL LENS</div><h3>How to rank coins</h3></div><span class="subtle">LOCAL ONLY</span></div><div class="profile-switch"><button data-profile="diamond" class="selected">Quality<br><small>Liquidity & risk</small></button><button data-profile="swing">Structure<br><small>Age & depth</small></button><button data-profile="momentum">Momentum<br><small>Flow & change</small></button></div><p id="profileDescription" class="profile-description">Ranking lens only. Coin badges (💎 🔥 ⚠️) update independently as live evidence changes.</p><div class="watch-summary"><span>Saved tokens</span><b id="watchCount">0</b></div></article>
  </section>
  <section class="tool-deck" id="intelTools"><div class="section-head"><div><div class="overline">DEEP INTELLIGENCE</div><h2>Research desk</h2><p>Wallet tracking, creator checks and exit-risk tools.</p></div></div><div class="tool-grid">
  <article class="intel-panel tool-card" id="wallet-cluster"><div class="panel-heading"><div><div class="overline">WALLET INTELLIGENCE</div><h3>Buyer & cluster tracker</h3></div><span class="subtle">OPTIONAL PAID WALLET STREAM</span></div><p class="tool-copy">Track addresses, add local labels and inspect repeated observed buys. Free selected-token trade tape is built in; paid wallet-wide streaming remains optional.</p><div class="tool-form"><input id="walletInput" placeholder="Solana wallet address"><input id="walletLabel" placeholder="Optional label"><button class="action-btn" id="addWallet">ADD WALLET</button></div><div id="walletRows" class="tool-results"><div class="quiet">No tracked wallets yet.</div></div><div id="clusterSummary" class="tool-results"></div><div class="tool-divider"></div><label class="tool-label" for="pumpApiKey">PumpPortal API key · optional</label><input id="pumpApiKey" type="password" placeholder="Metered API key"><label class="inline-check"><input type="checkbox" id="enableMetered"> I understand token/account trade streams are metered</label><div id="meteredUsage" class="tool-results"><div class="quiet">Metered usage appears when the stream is enabled.</div></div><div class="tool-actions"><button class="outline-btn" id="savePumpKey">SAVE & CONNECT</button><button class="text-btn" id="clearPumpKey">DISABLE STREAM</button></div><p class="tool-note">The selected-token trade tape uses free shared Solana RPC. Optional PumpPortal wallet streams may incur costs and require a funded linked wallet. <a href="https://pumpportal.fun/data-api/real-time/" target="_blank" rel="noopener">Provider terms ↗</a></p><button class="outline-btn" id="scanFunders">SCAN DIRECT FUNDING LINKS</button><div id="fundingResult" class="tool-results">Track two wallets to compare recent direct funders.</div></article>
@@ -110,7 +110,7 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="reference-statusbar"><span><i></i> SOLANA MAINNET</span><span>PUBLIC FEEDS</span><span>UNKNOWN ≠ SAFE</span><span class="statusbar-right">POKOBOT</span></div>
 <nav class="mobile-nav" aria-label="Quick navigation"><a class="active" href="#tokenList">⌁<span>Explore</span></a><a href="#narrativeList">◈<span>Signals</span></a><a href="#intelTools">⌘<span>Intel</span></a><button id="mobileRefresh">↻<span>Refresh</span></button></nav>
-<script src="./app.js?v=33" defer></script>
+<script src="./app.js?v=34" defer></script>
 <script src="./pokobot-free-trades.js?v=40" defer></script>
 <script src="./pokobot-ecosystem.js?v=38" defer></script>
 </body></html>
