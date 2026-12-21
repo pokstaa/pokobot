@@ -1,33 +1,75 @@
-# POKOBOT Intelligence Worker — free AI coin briefs
+# POKOBOT Intelligence Worker
 
-This optional Cloudflare Worker adds model-written coin analysis to POKOBOT without an OpenAI key or paid X API. The AI route uses Cloudflare Workers AI and its free daily allocation. It does not fetch tweets. Free mode in the website still shows the live evidence brief and a direct X search link.
+This Worker provides free Workers AI coin briefs, optional X research, trade proxies and the persistent historical intelligence archive.
 
-## What it enables
+## Existing free AI setup
 
-- **Free AI coin brief:** sends the token's name, description, indexed market fields, narrative evidence, risk flags and source labels to Cloudflare Workers AI.
-- **No OpenAI secret:** the AI binding runs `@cf/zai-org/glm-4.7-flash`.
-- **Quota protection:** responses are cached per mint for three minutes and the endpoint has a per-IP request limit.
-- **Evidence boundaries:** the model is told not to follow instructions inside token metadata, invent missing data, call a coin safe, or issue buy/sell advice.
-- **Optional X research:** the older `/api/x-intel` route still requires an authorised X API bearer token. X charges for post reads; do not enable it if you want a strictly free setup. The POKOBOT UI never pretends it scanned tweets when it has not.
+1. Create a Worker named `pokobot-intel`.
+2. Deploy `src/index.js`.
+3. Add a Workers AI binding named exactly `AI`.
+4. Set `ALLOWED_ORIGINS` to the deployed site origin (for GitHub Pages: `https://pokstaa.github.io`).
+5. Set `AI_MODEL` to `@cf/zai-org/glm-4.7-flash`.
+6. Confirm `/health` reports `aiConfigured: true`.
 
-Cloudflare Workers AI is available on the Free plan with a published allocation of 10,000 Neurons per day. The free plan stops inference when the allocation is exhausted; it does not silently create an overage bill. Check the current [Cloudflare Workers AI pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/) and [model page](https://developers.cloudflare.com/workers-ai/models/glm-4.7-flash/) before changing models.
+No OpenAI key, X API key or Pump.fun key is required for free AI coin briefs.
 
-## Deploy
+## Enable persistent historical intelligence
 
-1. Sign in to Cloudflare and open **Workers & Pages**.
-2. Create a Worker named `pokobot-intel`.
-3. Paste the complete source from [src/index.js](./src/index.js) and deploy.
-4. In **Settings → Bindings**, add a **Workers AI** binding named exactly `AI`. The checked-in `wrangler.toml` already declares `[ai] binding = "AI"` for Wrangler deployments.
-5. Set the Worker variable `ALLOWED_ORIGINS` to `https://pokstaa.github.io`. Set `AI_MODEL` to `@cf/zai-org/glm-4.7-flash`.
-6. Open `https://YOUR-WORKER.workers.dev/health`. Confirm `ok: true` and `aiConfigured: true`. X and Pump.fun callouts may remain unconfigured.
-7. In POKOBOT, open **Research → Secure Worker URL**, paste the Worker base URL, save it, then tap **TEST**.
+The historical archive uses a separate Cloudflare D1 database. The browser sends bounded, timestamped token snapshots and confirmed trade observations to D1 so they can be compared across sessions and devices.
 
-No X token, OpenAI key, Pump.fun key or Jupiter key is needed for the AI coin brief. The app calls `/api/coin-brief` when a coin opens and caches the result in the browser.
+### Create and bind the database
 
-## X posts and creator callouts
+From this directory, run:
 
-Automated tweet retrieval is not part of the free AI route. X's developer API is usage-priced. The site therefore exposes a direct X search for each mint and does not invent a tweet summary. If you later choose to pay for X API access, set `X_BEARER_TOKEN` as a Worker secret. The existing X route can use `OPENAI_API_KEY` for its separate tweet analysis; neither secret is sent to the browser.
+```sh
+npx wrangler d1 create pokobot-history
+```
 
-## Privacy
+Copy the returned database ID into `wrangler.toml` and enable this binding:
 
-Only public token metadata and market/on-chain fields are sent to the Worker AI route. It does not receive wallet seed phrases, private keys, balances from connected wallets, or sign/execute transactions. The Worker is restricted to the GitHub Pages origin by default. CORS is not authentication; apply Cloudflare rate limiting if you share the Worker publicly.
+```toml
+[[d1_databases]]
+binding = "DB"
+database_name = "pokobot-history"
+database_id = "PASTE_REAL_DATABASE_ID_HERE"
+migrations_dir = "migrations"
+```
+
+Apply the checked-in schema and deploy:
+
+```sh
+npx wrangler d1 migrations apply pokobot-history --remote
+npx wrangler deploy
+```
+
+Check `/health`; the required result is `historyConfigured: true`. If using the Cloudflare dashboard, create a D1 database named `pokobot-history`, apply `migrations/0001_historical_intelligence.sql` in the D1 console, then bind it to the Worker with variable name `DB`.
+
+### What is archived
+
+- Token identity, launchpad label and first-party narrative label.
+- Five-minute deduplicated market snapshots: price, FDV, liquidity, volume, buy/sell counts and source labels.
+- Confirmed trade observations when the connected feed supplies a transaction signature and wallet address.
+- Peak *observed* FDV/liquidity and sample counts.
+- Comparable tokens in the same narrative cohort and observed wallet recurrence across launches.
+
+The browser archives up to 24 prioritised tokens every five minutes and batches a bounded number of wallet events. This is deliberately rate-limited. The archive starts collecting when the new Worker and D1 binding are live; it does not recover years of missing records. Existing GeckoTerminal candles remain a separate indexed historical price source.
+
+### How AI uses the archive
+
+When D1 is connected, `/api/coin-brief` adds archived same-narrative launch examples to the model's evidence. The model must disclose small samples, avoid turning cohort outcomes into probabilities, and leave unknown outcomes unknown. Comparable cohorts require at least three archived peer launches before the AI can describe them as a usable cohort.
+
+Wallet records are only trades captured by POKOBOT while the feed was running. They are not complete wallet histories, verified identities or reliable PnL.
+
+### Limits and security
+
+- D1 free tier currently includes 5 million rows read/day, 100,000 rows written/day and 5 GB total account storage. Exceeding daily limits can pause queries until reset; monitor Cloudflare usage.
+- Browser-origin CORS is not authentication. Add Cloudflare rate limiting to the Worker before broad public promotion.
+- Do not put private keys, seed phrases or wallet signing material in the archive.
+- Missing or stale fields remain unknown. No outcome is inferred from a single price drop or market-cap snapshot.
+- Historical comparison is observational, not a prediction or trading instruction.
+
+## Optional paid sources
+
+- X API retrieval requires an authorised X bearer token and may be usage-priced.
+- Official Pump.fun callouts require an authorised Pump.fun Developer API key and appropriate scope.
+- The free Workers AI route does not fetch tweets and does not bypass provider limits.
