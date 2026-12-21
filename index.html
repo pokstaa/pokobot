@@ -975,22 +975,32 @@ async function scanCustomBundleWalletSet(){
  try{
   const rpc=async(method,params)=>{const r=await fetch(getSolanaRpcEndpoint(),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method,params})});if(!r.ok)throw Error('RPC HTTP '+r.status);const j=await r.json();if(j.error)throw Error(j.error.message);return j.result};
   const funded=await Promise.all(valid.map(async wallet=>{
-   const sigs=await rpc('getSignaturesForAddress',[wallet,{limit:8}]);
+   const [sigs,tokenAccounts]=await Promise.all([
+    rpc('getSignaturesForAddress',[wallet,{limit:8}]),
+    rpc('getTokenAccountsByOwner',[wallet,{mint},{encoding:'jsonParsed',commitment:'confirmed'}]).catch(()=>null)
+   ]);
    const recent=(sigs||[]).filter(x=>!x.err).slice(0,8);
    const txs=await Promise.all(recent.map(x=>rpc('getTransaction',[x.signature,{encoding:'jsonParsed',maxSupportedTransactionVersion:0,commitment:'confirmed'}]).catch(()=>null)));
+   let tokenRaw=0,tokenDecimals=null,tokenAccountCount=0;
+   for(const account of tokenAccounts?.value||[]){
+    const amount=account?.account?.data?.parsed?.info?.tokenAmount;
+    if(amount&&Number.isFinite(Number(amount.amount))){tokenRaw+=Number(amount.amount);tokenDecimals=Number(amount.decimals);tokenAccountCount++}
+   }
+   const tokenBalance=tokenDecimals===null?null:tokenRaw/Math.pow(10,tokenDecimals);
    const sources=new Map();
    for(const tx of txs){
     const instructions=[...(tx?.transaction?.message?.instructions||[]),...(tx?.meta?.innerInstructions||[]).flatMap(g=>g.instructions||[])];
     for(const ins of instructions){const p=ins?.parsed,info=p?.info;if(ins?.program==='system'&&p?.type==='transfer'&&info?.destination===wallet&&info?.source){sources.set(info.source,(sources.get(info.source)||0)+(Number(info.lamports)||0))}}
    }
-   return {wallet,scanned:recent.length,sources:[...sources].map(([source,lamports])=>({source,sol:lamports/1e9}))};
+   return {wallet,scanned:recent.length,tokenBalance,tokenAccountCount,sources:[...sources].map(([source,lamports])=>({source,sol:lamports/1e9}))};
   }));
   const links=new Map();
   for(const item of funded)for(const source of item.sources){const row=links.get(source.source)||{wallets:[],sol:0};if(!row.wallets.includes(item.wallet))row.wallets.push(item.wallet);row.sol+=source.sol;links.set(source.source,row)}
   const shared=[...links].filter(([,v])=>v.wallets.length>=2).map(([source,v])=>({source,...v})).sort((a,b)=>b.wallets.length-a.wallets.length||b.sol-a.sol);
-  const walletRows=funded.map(x=>'<div class="statline"><span class="mono">'+esc(short(x.wallet))+'</span><span>'+x.scanned+' txns sampled</span></div>').join('');
+  const walletRows=funded.map(x=>'<div class="statline"><span><b class="mono">'+esc(short(x.wallet))+'</b><br><span class="small">'+x.scanned+' recent transactions sampled · '+x.tokenAccountCount+' token accounts</span></span><span class="'+(x.tokenBalance===null?'yellow':x.tokenBalance>0?'green':'muted')+'">'+(x.tokenBalance===null?'HOLDING UNKNOWN':x.tokenBalance>0?'HOLDS '+x.tokenBalance.toLocaleString('en-US',{maximumFractionDigits:6}):'NO CURRENT BALANCE')+'</span></div>').join('');
   const sharedRows=shared.length?shared.map(x=>'<div class="signal"><b class="yellow">'+x.wallets.length+' wallets share a direct funder</b><div class="mono small">'+esc(x.source)+'</div><div class="small">'+x.wallets.map(short).join(' · ')+' · '+x.sol.toFixed(3)+' SOL observed</div><a target="_blank" rel="noopener" href="https://solscan.io/account/'+encodeURIComponent(x.source)+'">Inspect funder ↗</a></div>').join(''):'<div class="signal">No repeated direct SOL funding source found in this recent sample. Intermediary funding and older transactions can be missed.</div>';
-  box.innerHTML='<div class="blackbox-grid"><div class="blackbox-stat"><span class="small">WALLETS SCANNED</span><b>'+funded.length+'</b></div><div class="blackbox-stat"><span class="small">SHARED FUNDERS</span><b>'+shared.length+'</b></div><div class="blackbox-stat"><span class="small">TARGET COIN</span><b>'+esc(short(mint))+'</b></div></div><b>DIRECT FUNDING LINKS</b>'+sharedRows+'<div class="section"><b>WALLET COVERAGE</b>'+walletRows+'</div><div class="small intel-note">Only recent successful transactions and direct parsed SOL transfers were sampled. This is not proof of common control. Token mint is the active coin context; wallet funding links do not establish that every wallet bought this token.</div>';
+  const confirmed=funded.filter(x=>x.tokenBalance!==null&&x.tokenBalance>0).length,unknown=funded.filter(x=>x.tokenBalance===null).length;
+  box.innerHTML='<div class="blackbox-grid"><div class="blackbox-stat"><span class="small">WALLETS SCANNED</span><b>'+funded.length+'</b></div><div class="blackbox-stat"><span class="small">CURRENT TOKEN HOLDERS</span><b>'+confirmed+'</b></div><div class="blackbox-stat"><span class="small">SHARED FUNDERS</span><b>'+shared.length+'</b></div></div><b>TOKEN-SPECIFIC WALLET CHECK</b><div class="small">Current token balances are queried directly from Solana RPC for the selected mint. A zero balance does not rule out a past buy or sale.</div>'+walletRows+'<div class="section"><b>DIRECT FUNDING LINKS</b>'+sharedRows+'</div><div class="small intel-note">Funding links and token balances are separate evidence. Recent successful transactions are sampled (up to 8 per wallet); intermediary funding and older activity can be missed. '+unknown+' wallet(s) had no readable token-account response. Shared funding does not prove common ownership or coordinated trading.</div>';
   localStorage.setItem('ss_custom_bundle_wallets',JSON.stringify(valid));
  }catch(e){box.textContent='External wallet scan unavailable: '+e.message+'. Try a higher-capacity RPC endpoint.'}
  finally{btn.disabled=false;btn.textContent='↻ Scan external wallets'}
