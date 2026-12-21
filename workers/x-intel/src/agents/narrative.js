@@ -1,0 +1,6 @@
+const n=v=>v==null||v===""||!Number.isFinite(Number(v))?0:Number(v);
+export function runNarrativeWorker(tokens,now=Date.now()){
+ const groups=new Map();for(const t of tokens){const name=String(t.narrative||"").trim();if(!name||name==="UNCLASSIFIED")continue;let g=groups.get(name);if(!g){g={name,tokens:0,volume1h:0,liquidity:0,buys:0,sells:0,changeTotal:0,changeCount:0}}g.tokens++;g.volume1h+=n(t.latest_volume1h);g.liquidity+=n(t.latest_liquidity);g.buys+=n(t.latest_buys1h);g.sells+=n(t.latest_sells1h);if(t.latest_price_change1h!=null){g.changeTotal+=n(t.latest_price_change1h);g.changeCount++}groups.set(name,g)}
+ const leaders=[...groups.values()].map(g=>({name:g.name,tokens:g.tokens,volume1h:Number(g.volume1h.toFixed(2)),liquidity:Number(g.liquidity.toFixed(2)),buySellRatio:g.buys||g.sells?Number((g.buys/Math.max(1,g.sells)).toFixed(2)):null,meanChange1h:g.changeCount?Number((g.changeTotal/g.changeCount).toFixed(2)):null})).sort((a,b)=>b.volume1h-a.volume1h).slice(0,10);
+ return{role:"narrative-radar",status:"ACTIVE",trackedNarratives:groups.size,leaders,updatedAt:now,window:"rolling 7d observed token archive",caveat:"Narrative labels are only as reliable as the upstream classification; unclassified tokens are excluded."}
+}
