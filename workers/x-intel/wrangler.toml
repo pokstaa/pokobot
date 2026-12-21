@@ -23,3 +23,4 @@ namespace_id = "2026122101"
 limit = 120
 period = 60
 
+\n[triggers]\ncrons = ["*/5 * * * *"]\n
