@@ -60,13 +60,17 @@ await check('POKOBOT v29 terminal, free trade stream and modular assets', async 
   assert.ok(html.includes('New Tokens') && html.includes('About to Migrate') && html.includes('Migrated') && html.includes('newTokenCards') && html.includes('migrationTokenCards') && html.includes('migratedTokenCards'), 'Three-lane trenches board is not deployed');
   const [styleResponse, appResponse, freeStreamResponse] = await Promise.all([
     request(BASE + 'styles.css?v=29'),
-    request(BASE + 'app.js?v=29'),\n    request(BASE + 'pokobot-free-trades.js?v=29')
+    request(BASE + 'app.js?v=29'),
+    request(BASE + 'pokobot-free-trades.js?v=29')
   ]);
   assert.equal(styleResponse.status, 200, 'v29 stylesheet must return HTTP 200');
-  assert.equal(appResponse.status, 200, 'v29 application script must return HTTP 200');\n  assert.equal(freeStreamResponse.status, 200, 'Free on-chain trade stream script must return HTTP 200');
+  assert.equal(appResponse.status, 200, 'v29 application script must return HTTP 200');
+  assert.equal(freeStreamResponse.status, 200, 'Free on-chain trade stream script must return HTTP 200');
   const [style, app, freeStream] = await Promise.all([styleResponse.text(), appResponse.text(), freeStreamResponse.text()]);
   assert.ok(style.includes('@media(max-width:520px)') && style.includes('.mobile-nav'), 'Responsive mobile layout is missing');
-  assert.ok(html.includes('wallet-cluster') && html.includes('creator-research') && html.includes('exit-reality') && html.includes('rugcheck-panel'), 'Full v29 intelligence desk is deployed');\n  assert.ok(html.includes('POKOBOT') && html.includes('freeTradeStatus') && html.includes('pokobot-free-trades.js?v=29') && freeStream.includes('logsSubscribe') && freeStream.includes('getTransaction'), 'POKOBOT free selected-token trade tape is deployed');\n  assert.ok(freeStream.includes('6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P') && freeStream.includes('pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA'), 'Free tape covers Pump.fun and PumpSwap program transactions');
+  assert.ok(html.includes('wallet-cluster') && html.includes('creator-research') && html.includes('exit-reality') && html.includes('rugcheck-panel'), 'Full v29 intelligence desk is deployed');
+  assert.ok(html.includes('POKOBOT') && html.includes('freeTradeStatus') && html.includes('pokobot-free-trades.js?v=29') && freeStream.includes('logsSubscribe') && freeStream.includes('getTransaction'), 'POKOBOT free selected-token trade tape is deployed');
+  assert.ok(freeStream.includes('6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P') && freeStream.includes('pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA'), 'Free tape covers Pump.fun and PumpSwap program transactions');
   assert.ok(app.includes("'/tokens/v1/solana/'") && app.includes('function applyDexPair') && app.includes('function flushDexBatch'), 'Batched DexScreener market enrichment is missing');
   assert.ok(app.includes('if(state.selected===mint)pushLiveChartTick(d)') && app.includes('state.liveChartSeries.update(candle)') && app.includes('},1000);') && html.includes('lightweight-charts@5.0.8'), 'One-second selected-token trade chart is deployed');
   assert.ok(html.includes('id="feedSort"') && ['newest','radar','liquidity','volume','momentum','risk'].every(x => html.includes('value="' + x + '"')), 'Profile-aware sortable feed controls are not deployed');
