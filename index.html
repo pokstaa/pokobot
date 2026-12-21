@@ -7,7 +7,7 @@
 <link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="manifest" href="./manifest.webmanifest">
 <script src="https://unpkg.com/lightweight-charts@5.0.8/dist/lightweight-charts.standalone.production.js" defer></script>
 <link rel="preconnect" href="https://dweb.link" crossorigin><link rel="preconnect" href="https://arweave.net" crossorigin><link rel="preconnect" href="https://ipfs.io" crossorigin>
-<link rel="stylesheet" href="./styles.css?v=15">
+<link rel="stylesheet" href="./styles.css?v=16">
 
 </head>
 <body>
@@ -50,16 +50,20 @@
   <div><small>RISK FLAGS</small><b id="metricRisk">—</b></div>
   <div><small>LEADING THEME</small><b id="metricNarrative">—</b><em id="metricNarrativeSub">Observed launches</em></div>
  </section>
- <section class="launch-panel">
-  <div class="launch-toolbar">
+ <section class="launch-panel scout-board-shell">
+  <div class="launch-toolbar scout-board-toolbar">
+   <div><div class="overline">LIVE TOKEN FLOW</div><h2>Market trenches</h2><p>Launches, migration watch and confirmed migrated pools.</p></div>
    <div class="launch-tabs" role="group" aria-label="Token feed filters">
-    <button class="filter active" data-filter="all">All tokens</button><button class="filter" data-filter="fresh">New</button><button class="filter" data-filter="liquid">Liquidity</button><button class="filter" data-filter="watch">Watchlist</button>
+    <button class="filter active" data-filter="all">All</button><button class="filter" data-filter="fresh">Fresh</button><button class="filter" data-filter="liquid">Liquid</button><button class="filter" data-filter="watch">Watchlist</button>
    </div>
    <div class="launch-meta"><span id="feedCount">Waiting for feed…</span><span id="lastUpdated">—</span></div>
   </div>
-  <div class="token-table-head"><span>TOKEN / PAIR</span><span>PRICE</span><span>LIQUIDITY</span><span>MCAP / FDV</span><span>VOLUME 24H</span><span>AGE / SIGNAL</span><span></span></div>
-  <div class="token-list" id="tokenList" aria-live="polite"><div class="empty-state"><div class="loader"></div><b>Connecting to launch feeds</b><span>Waiting for new-token events and indexed pools.</span></div></div>
-  <div class="feed-footer"><span>Feed coverage is limited to connected public providers.</span><button class="text-btn" id="loadMoreBtn">LOAD MORE</button></div>
+  <div class="token-board" id="tokenList" aria-live="polite">
+   <section class="board-column"><header class="board-column-head"><div><span class="board-live"></span><b>New Tokens</b></div><span class="board-count" id="newCount">0</span></header><div class="board-cards" id="newTokenCards"><div class="board-empty">Waiting for observed launches…</div></div></section>
+   <section class="board-column"><header class="board-column-head"><div><span class="board-live migration"></span><b>About to Migrate</b></div><span class="board-count" id="migrationCount">0</span></header><div class="board-cards" id="migrationTokenCards"><div class="board-empty">Migration progress is shown only when the feed supplies a verifiable progress signal.</div></div></section>
+   <section class="board-column"><header class="board-column-head"><div><span class="board-live migrated"></span><b>Migrated</b></div><span class="board-count" id="migratedCount">0</span></header><div class="board-cards" id="migratedTokenCards"><div class="board-empty">Waiting for confirmed migration events…</div></div></section>
+  </div>
+  <div class="feed-footer"><span>Migration status is event-confirmed; unknown progress is never estimated.</span><button class="text-btn" id="loadMoreBtn">LOAD MORE</button></div>
  </section>
  <section class="lower-terminal-grid">
   <article class="terminal-card"><div class="panel-heading"><div><div class="overline">MARKET TEMPERATURE</div><h3>Launch pulse</h3></div><span class="subtle">SESSION ONLY</span></div><div class="pulse-score"><b id="pulseScore">—</b><span><strong id="pulseLabel">Collecting data</strong><small id="pulseCaption">Waiting for launches</small></span></div><div class="pulse-track"><i id="pulseBar"></i></div><div class="pulse-stats"><span><b id="pulseFresh">0</b> fresh / 5m</span><span><b id="pulsePools">0</b> pools</span><span><b id="pulseThemes">0</b> themes</span></div></article>
@@ -100,5 +104,5 @@
 <aside class="token-drawer" id="tokenDrawer" aria-label="Token intelligence" aria-hidden="true"><div class="drawer-top"><span class="overline">TOKEN INTELLIGENCE / LIVE DOSSIER</span><button class="icon-btn" id="closeDrawer" aria-label="Close token dossier">×</button></div><div id="drawerContent"><div class="empty-state">Select a token to open its dossier.</div></div></aside>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <nav class="mobile-nav" aria-label="Quick navigation"><a class="active" href="#tokenList">⌁<span>Explore</span></a><a href="#narrativeList">◈<span>Signals</span></a><a href="#intelTools">⌘<span>Intel</span></a><button id="mobileRefresh">↻<span>Refresh</span></button></nav>
-<script src="./app.js?v=15" defer></script>
+<script src="./app.js?v=16" defer></script>
 </body></html>
