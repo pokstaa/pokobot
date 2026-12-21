@@ -103,7 +103,10 @@ try {
   assert.ok((await page.locator('#calloutResult').innerText()).includes('2.40×'),'Token screen should render reported peak multiple');
   assert.ok((await page.locator('#calloutResult').innerText()).includes('tailers 4'),'Token screen should render attributed tailer counts');
   assert.equal(await page.locator('#xWorkerUrl').count(),0,'Paid X Worker setup must stay out of the free app');
-  assert.equal(await page.locator('#runXIntel').count(),0,'Paid X AI scan controls must stay paused');
+  assert.ok(await page.locator('#runXIntel').isVisible(),'On-demand X research action should be available in token detail');
+  await page.locator('#runXIntel').click();
+  await page.waitForFunction(()=>document.querySelector('#xIntelStatus')?.innerText.includes('Deep research complete'));
+  assert.ok((await page.locator('#xIntelResult').innerText()).includes('DEEP RESEARCH · ATTENTION'),'X research should render its evidence-led attention and risk brief');
   await page.locator('#dockTools').click();
   await page.locator('#exitMint').fill('So11111111111111111111111111111111111111112');
   await page.locator('#exitSize').fill('20');
