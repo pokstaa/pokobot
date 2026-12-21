@@ -243,10 +243,10 @@ These changes reduce browser CPU/DOM work and unnecessary concurrent metadata re
 
 - Background paper scans run only after explicit user opt-in to the optional paper lab. The core intelligence agents remain local browser workers.
 - The Worker only scans while at least one server paper portfolio is active. Each scan fetches the latest DexScreener Solana token profiles, merges in POKOBOT tokens observed in the last seven days, and requests details for at most 20 token addresses in one batch.
-- Optional paper trading is a local browser simulation with a $10 starting balance, $1.50 position size, three-position cap, hard stop, take-profit, trailing protection and daily drawdown guard. It does not execute or submit real trades.
+- Optional paper trading uses a $10 virtual portfolio on the Cloudflare Worker, with a $1.50 position size, three-position cap, hard stop, take-profit, trailing protection and daily drawdown guard. It does not execute or submit real trades.
 - The optional paper lab is separate from the core workspace. It uses Cloudflare only when the user opens and explicitly starts it; it uses virtual capital only and cannot submit real trades. The core ten specialist browser workers make no server requests.
 - The online model is retrained only from completed server paper trades in the latest seven-day window, with a low-frequency refresh when the sample window changes. It begins influencing ranking after 15 recent closed trades and never overrides hard risk gates.
-- Cloudflare usage is limited to optional model refreshes when the paper lab is opened and completed paper-trade outcome submissions for learning. The five-minute cron is disabled; there are no background market scans or paper status polls.
+- The paper lab is collapsed by default. When explicitly opened and started, its status is polled at a bounded interval and the five-minute Worker cron scans only while a paper portfolio is active. The ten core specialist browser workers make no server requests.
 - Market source limitation: DexScreener latest profiles plus the local rolling seven-day archive are a partial discovery universe, not a complete feed of all Solana launches. Existing browser PumpPortal discovery remains separate.
 - Live trading remains disabled. The per-installation ID is a partition key, not authentication; the site and API still require a protected domain/gateway before personal-only access or real-money execution.
 
