@@ -19,6 +19,7 @@ const browser = await chromium.launch({headless:true});
 try {
   const page = await browser.newPage();
   await page.route('https://dexscreener.com/**',route=>route.abort());
+  await page.route('https://cdn.jsdelivr.net/**',route=>route.fulfill({status:200,contentType:'application/javascript',body:"window.LightweightCharts={CandlestickSeries:{},createChart:function(el){const node=document.createElement('div');node.className='mock-chart-surface';el.appendChild(node);return{addSeries:function(){return{setData:function(data){window.__chartCandles=data},update:function(){}}},timeScale:function(){return{fitContent:function(){},getVisibleLogicalRange:function(){return null},setVisibleLogicalRange:function(){},scrollToRealTime:function(){}}},applyOptions:function(){},remove:function(){node.remove()}}}};"}));
   await page.route('https://images.test/**',route=>route.fulfill({status:200,contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/9ZsAAAAASUVORK5CYII=','base64')}));
   const errors = [];
   page.on('pageerror',e=>errors.push(e.stack||e.message));
@@ -40,6 +41,7 @@ try {
       if(u.includes('metadata.test/token.json')) return new Response(JSON.stringify({image:'https://images.test/sol-scout.png',description:'An AI agent research token with autonomous data tools and on-chain analytics.'}),{status:200,headers:{'content-type':'application/json'}});
       if(u.includes('x-intel.test/api/x-intel')) return new Response(JSON.stringify({ok:true,posts:[{id:'123',text:'SOL SCOUT TEST TOKEN has shipped an AI agent research dashboard.',created_at:new Date().toISOString(),author:{name:'Test Researcher',username:'test_researcher',verified:true,followers_count:1200},metrics:{like_count:12,retweet_count:3,reply_count:2},url:'https://x.com/test_researcher/status/123'}],ai:{available:true,narrative:'AI agent tooling',summary:'Public posts describe an AI research dashboard. This is a small sample, not proof of product quality.',momentum:'mixed · low sample',risks:['Small sample size'],evidence:['One retrieved post describes a dashboard']}}),{status:200,headers:{'content-type':'application/json'}});
       if(u.includes('intel.test/api/pump-callouts')) return new Response(JSON.stringify({ok:true,configured:true,mint:'So11111111111111111111111111111111111111112',data:{callouts:[{calloutId:'CALLOUT123',coinMint:'So11111111111111111111111111111111111111112',createdAt:Date.now(),multiple:2.4,tailBuyers:4,tailVolumeUsd:150,paidV1Usd:2,paidV2Usd:null,author:{userName:'testcaller',userId:'test-caller-id'}}]}}),{status:200,headers:{'content-type':'application/json'}});
+      if(u.includes('/ohlcv/')) return new Response(JSON.stringify({data:{attributes:{ohlcv_list:[[Math.floor(Date.now()/1000)-120,0.000009,0.000012,0.000008,0.000011,1200],[Math.floor(Date.now()/1000)-60,0.000011,0.000013,0.000010,0.000012,1800]]}}}),{status:200,headers:{'content-type':'application/json'}});
       if(u.includes('geckoterminal.com')) return new Response(JSON.stringify({data:[],included:[]}),{status:200,headers:{'content-type':'application/json'}});
       if(u.includes('token-pairs/v1/solana/')) {const mint=decodeURIComponent(u.split('/').pop());return new Response(JSON.stringify([{pairAddress:'TESTPAIR123',dexId:'raydium',baseToken:{address:mint,name:'SOL SCOUT TEST TOKEN',symbol:'SST'},priceUsd:'0.00001',liquidity:{usd:25000}}]),{status:200,headers:{'content-type':'application/json'}})}
       if(u.includes('dexscreener.com')) return new Response('[]',{status:200,headers:{'content-type':'application/json'}});
@@ -62,6 +64,11 @@ try {
   assert.ok(await page.evaluate(()=>document.documentElement.scrollHeight<=window.innerHeight+1),'Mobile app shell must not scroll as a whole');
   assert.equal(await page.locator('.tablewrap').evaluate(el=>getComputedStyle(el).overflowY),'auto','New Pairs feed must own vertical scrolling on mobile');
   assert.equal(await page.locator('#tokenRows tr[data-mint]').first().evaluate(el=>getComputedStyle(el).display),'grid','Mobile launch rows should use readable stacked cards');
+  await page.locator('[data-feed-filter="fresh"]').click();
+  assert.equal(await page.locator('#tokenRows tr[data-mint]').count(),1,'Fresh filter should retain a just-launched token');
+  await page.locator('[data-feed-filter="liquid"]').click();
+  assert.equal(await page.locator('#tokenRows tr[data-mint]').count(),1,'Liquidity filter should use indexed pool liquidity');
+  await page.locator('[data-feed-filter="all"]').click();
   await page.setViewportSize({width:1280,height:720});
   assert.ok((await page.locator('#dexQueueStatus').innerText()).includes('Pair fast lane'),'Dex pair queue status should be visible');
   await page.waitForFunction(()=>document.querySelector('#blackboxRows')?.innerText.includes('SOL SCOUT TEST TOKEN'));
@@ -109,8 +116,11 @@ try {
   await page.waitForFunction(()=>document.querySelector('#jupiterResult')?.innerText.includes('Organic Score'));
   assert.ok((await page.locator('#jupiterResult').innerText()).includes('12.50%'),'Jupiter holder concentration should render');
   assert.ok((await page.locator('#jupiterResult').innerText()).includes('NOT JUPITER VERIFIED'),'Jupiter verification status should render explicitly');
-  await page.waitForFunction(()=>document.querySelector('#tokenChart iframe')?.getAttribute('src')?.includes('TESTPAIR123'));
+  await page.waitForSelector('#chartCanvas .mock-chart-surface');
+  assert.ok(await page.evaluate(()=>window.__chartCandles?.length===2),'GeckoTerminal OHLCV candles should populate the TradingView chart');
   assert.ok((await page.locator('#chartStatus').innerText()).includes('raydium'), 'Selected token should show its chart venue');
+  await page.locator('[data-chart-range="minute:5"]').click();
+  await page.waitForFunction(()=>window.__chartCandles?.length===2);
   await page.waitForFunction(()=>document.querySelector('#buyerRows')?.innerText.includes('2.5000%'));
   await page.waitForFunction(()=>document.querySelector('#holderOwnerRows')?.innerText.includes('10.00%'));
   await page.locator('#buyerLabelAddress').fill('11111111111111111111111111111111');
