@@ -61,12 +61,16 @@ def main():
     parser.add_argument("--worker", default=os.getenv("POKOBOT_WORKER_URL", "").rstrip("/"))
     parser.add_argument("--token", default=os.getenv("HISTORY_IMPORT_TOKEN", ""))
     parser.add_argument("--batch-size", type=int, default=20)
+    parser.add_argument("--start-row", type=int, default=0, help="Zero-based dataset row offset for resumable multi-day imports")
+    parser.add_argument("--max-records", type=int, default=25000, help="Maximum rows to import in this run; default keeps the free D1 daily write budget in mind")
     parser.add_argument("--pause", type=float, default=0.05)
     args = parser.parse_args()
     if not args.worker or not args.token:
         parser.error("Set POKOBOT_WORKER_URL and HISTORY_IMPORT_TOKEN, or pass --worker and --token")
     if not 1 <= args.batch_size <= 25:
         parser.error("--batch-size must be between 1 and 25")
+    if args.start_row < 0 or args.max_records < 1:
+        parser.error("--start-row must be non-negative and --max-records must be positive")
 
     try:
         import pandas as pd
@@ -78,6 +82,11 @@ def main():
         print("Downloading MIT-licensed research snapshot dataset…", flush=True)
         urllib.request.urlretrieve(DATA_URL, parquet)
     frame = pd.read_parquet(parquet)
+    dataset_rows = len(frame)
+    if args.start_row >= dataset_rows:
+        sys.exit(f"--start-row {args.start_row:,} is beyond dataset size {dataset_rows:,}")
+    frame = frame.iloc[args.start_row:args.start_row + args.max_records].copy()
+    print(f"Import window: rows {args.start_row:,}–{args.start_row + len(frame) - 1:,} of {dataset_rows:,}", flush=True)
     required = {"sample_id", "token_address", "captured_at"}
     missing = required - set(frame.columns)
     if missing:
@@ -130,7 +139,7 @@ def main():
             print(f"Processed {total:,}/{len(frame):,}; newly inserted {inserted:,}", flush=True)
         if args.pause:
             time.sleep(args.pause)
-    print(f"Complete. Processed {total:,} rows; newly inserted {inserted:,}. Re-running is idempotent.")
+    print(f"Complete. Processed {total:,} rows; newly inserted {inserted:,}. Dataset rows available: {dataset_rows:,}. Next start row: {args.start_row + total:,}. Re-running the same range is idempotent.")
 
 if __name__ == "__main__":
     main()
