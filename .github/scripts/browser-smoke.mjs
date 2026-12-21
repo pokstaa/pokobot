@@ -56,7 +56,7 @@ try {
   });
   await page.goto('http://127.0.0.1:4173/index.html',{waitUntil:'domcontentloaded'});
   await page.waitForSelector('h1');
-  assert.equal(await page.locator('.brand-product h1').innerText(),'SOL SCOUT');
+  assert.equal(await page.locator('.brand-product h1').innerText(),'POKO BOT');
   assert.ok(await page.locator('.brand-owner').innerText()==='POKO','Header brand should read POKO / SOL SCOUT');
   assert.ok(await page.locator('.hero').isVisible(),'Hero should be visible, not hidden by a legacy CSS override');
   assert.ok(await page.locator('#wallet-desk').count()===1,'Poko Bot wallet desk must be present');
