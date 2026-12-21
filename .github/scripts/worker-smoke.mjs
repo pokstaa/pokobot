@@ -228,6 +228,18 @@ try{
  assert.equal(cronModel.sample_count,1,'Server cron updates the rolling-week model from closed outcomes');
 }finally{globalThis.fetch=originalCronFetch}
 
+response=await worker.fetch(new Request('https://worker.test/api/admin/discovery/tick',{method:'POST',headers:{Origin:origin}}),{ALLOWED_ORIGINS:origin,HISTORY_IMPORT_TOKEN:'test-discovery-secret',DB:cronDb});
+assert.equal(response.status,401,'Manual server discovery must reject requests without its private credential');
+const originalDiscoveryFetch=globalThis.fetch;
+globalThis.fetch=async url=>{const u=String(url);if(u.includes('/networks/solana/new_pools'))return new Response(JSON.stringify({data:[{id:'solana_CronPool111111111111111111111111111111',attributes:{address:'CronPool111111111111111111111111111111',name:'Cron Discovery / SOL',base_token_price_usd:'0.00002',fdv_usd:'250000',reserve_in_usd:'55000',volume_usd:{h1:'9000',h24:'65000'},transactions:{h1:{buys:24,sells:8}},price_change_percentage:{h1:'6'},pool_created_at:new Date(Date.now()-120000).toISOString()},relationships:{base_token:{data:{id:'solana_'+cronDiscoveryMint,type:'token'}},dex:{data:{id:'solana_pumpfun',type:'dex'}}}}],included:[{id:'solana_'+cronDiscoveryMint,type:'token',attributes:{address:cronDiscoveryMint,name:'Server Discovery Alpha',symbol:'SDA'}},{id:'solana_pumpfun',type:'dex',attributes:{name:'Pump.fun'}}]}),{status:200});throw Error('Unexpected discovery upstream '+u)};
+try{
+ response=await worker.fetch(new Request('https://worker.test/api/admin/discovery/tick',{method:'POST',headers:{Origin:origin,Authorization:'Bearer test-discovery-secret'}}),{ALLOWED_ORIGINS:origin,HISTORY_IMPORT_TOKEN:'test-discovery-secret',DB:cronDb});
+ body=await response.json();
+ assert.equal(response.status,200,'Credentialed operator discovery run should complete');
+ assert.equal(body.discovery.status,'SUCCESS');
+ assert.equal(body.discovery.uniqueTokens,1,'Operator discovery run should persist the unique mint');
+}finally{globalThis.fetch=originalDiscoveryFetch}
+
 
 const overviewDb={prepare(sql){let args=[];return{bind(...a){args=a;return this},all:async()=>sql.includes('FROM history_tokens')?{results:[{mint:'OverviewMint111111111111111111111111111111',name:'Overview Alpha',symbol:'OA',narrative:'AI Agents',first_seen_at:Date.now()-3600000,last_seen_at:Date.now(),latest_liquidity:60000,latest_volume1h:25000,latest_price_change1h:9,latest_buys1h:50,latest_sells1h:12}]}:sql.includes('FROM history_wallet_events')?{results:[{wallet:'WalletOverview1111111111111111111111111111',mint:'OverviewMint111111111111111111111111111111',trade_type:'buy',observed_at:Date.now(),sol_amount:1}]}:{results:[{mint:'OverviewMint111111111111111111111111111111',observed_at:Date.now()-60000,price:0.00001},{mint:'OverviewMint111111111111111111111111111111',observed_at:Date.now(),price:0.000012}]}}}};
 response=await worker.fetch(request('/api/intel/overview'),{ALLOWED_ORIGINS:origin,DB:overviewDb});
