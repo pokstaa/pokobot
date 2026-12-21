@@ -1,0 +1,113 @@
+/* POKOBOT free selected-token trade tape.
+ * PublicNode/Solana public RPC: no API key or paid plan. Shared capacity; best effort only.
+ * Uses confirmed Pump.fun/PumpSwap transactions and parses net token/SOL deltas.
+ */
+(() => {
+ 'use strict';
+ const RPCS=[
+  {ws:'wss://solana-rpc.publicnode.com',http:'https://solana-rpc.publicnode.com',name:'PublicNode'},
+  {ws:'wss://api.mainnet.solana.com',http:'https://api.mainnet.solana.com',name:'Solana public RPC'}
+ ];
+ const PROGRAMS=['6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P','pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA'];
+ let socket=null,activeMint=null,providerIndex=0,requestId=1,subscriptionId=null,retryTimer=null,stopped=true,busy=false,queue=[],seen=new Set(),dropped=0;
+ const status=(message,kind='wait')=>{
+  const el=document.querySelector('#freeStreamStatus');
+  if(el)el.textContent=message;
+  const side=document.querySelector('#freeTradeStatus');
+  if(side){side.textContent='Free trade tape · '+(kind==='good'?'connected':kind==='bad'?'limited':'connecting');side.dataset.state=kind}
+ };
+ const rpcHttp=()=>RPCS[providerIndex].http;
+ const send=(method,params,id=++requestId)=>{if(socket?.readyState===1)socket.send(JSON.stringify({jsonrpc:'2.0',id,method,params}));return id};
+ function stop(){
+  stopped=true;activeMint=null;subscriptionId=null;queue=[];busy=false;
+  if(retryTimer)clearTimeout(retryTimer);retryTimer=null;
+  if(socket){const old=socket;socket=null;try{old.close()}catch{}}
+ }
+ function start(mint,attempt=0){
+  stop();if(!mint||!window.WebSocket)return;
+  stopped=false;activeMint=mint;providerIndex=attempt%RPCS.length;seen.clear();dropped=0;
+  status('Connecting free confirmed trade tape · '+RPCS[providerIndex].name+'…');
+  try{
+   const ws=new WebSocket(RPCS[providerIndex].ws);socket=ws;
+   ws.onopen=()=>{if(socket!==ws||stopped)return;send('logsSubscribe',[{mentions:[mint]},{commitment:'confirmed'}],1)};
+   ws.onmessage=e=>{
+    if(socket!==ws||stopped)return;
+    let msg;try{msg=JSON.parse(e.data)}catch{return}
+    if(msg.id===1&&Number.isInteger(msg.result)){subscriptionId=msg.result;status('FREE STREAM CONNECTED · Pump.fun + PumpSwap · confirmed transactions','good');return}
+    const v=msg.params?.result?.value;
+    if(msg.method==='logsNotification'&&v?.signature&&!v.err){
+     const sig=v.signature;if(seen.has(sig))return;seen.add(sig);
+     if(seen.size>1200)seen.delete(seen.values().next().value);
+     if(queue.length>=200){queue.shift();dropped++}
+     queue.push({signature:sig,logs:v.logs||[]});drain();
+    }
+    if(msg.error){status('Public RPC rejected the stream request · switching endpoint','bad');failover(ws)}
+   };
+   ws.onerror=()=>{if(socket===ws&&!stopped)failover(ws)};
+   ws.onclose=()=>{if(socket===ws&&!stopped)failover(ws)};
+  }catch{status('Free public RPC unavailable · retrying','bad');scheduleRetry()}
+ }
+ function failover(ws){
+  if(socket!==ws||stopped)return;
+  try{ws.close()}catch{}socket=null;subscriptionId=null;
+  scheduleRetry();
+ }
+ function scheduleRetry(){
+  if(retryTimer||stopped)return;
+  retryTimer=setTimeout(()=>{retryTimer=null;if(!stopped&&activeMint)start(activeMint,(providerIndex+1)%RPCS.length)},3500);
+ }
+ async function getTransaction(signature){
+  const body={jsonrpc:'2.0',id:1,method:'getTransaction',params:[signature,{encoding:'jsonParsed',commitment:'confirmed',maxSupportedTransactionVersion:0}]};
+  const r=await fetch(rpcHttp(),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(8500)});
+  if(!r.ok)throw Error('RPC '+r.status);
+  const j=await r.json();if(j.error)throw Error(j.error.message||'getTransaction failed');return j.result;
+ }
+ const uiAmount=row=>{
+  const amount=row?.uiTokenAmount?.amount,decimals=Number(row?.uiTokenAmount?.decimals)||0;
+  if(amount==null)return Number(row?.uiTokenAmount?.uiAmountString||row?.uiTokenAmount?.uiAmount)||0;
+  try{return Number(BigInt(amount))/Math.pow(10,decimals)}catch{return 0}
+ };
+ function parseTrade(tx,mint,logs,signature){
+  if(!tx?.meta||tx.meta.err)return null;
+  if(!logs.some(line=>PROGRAMS.some(id=>line.includes('Program '+id+' invoke'))))return null;
+  const pre=tx.meta.preTokenBalances||[],post=tx.meta.postTokenBalances||[],owners=new Map();
+  for(const row of pre){if(row.mint!==mint||!row.owner)continue;const x=owners.get(row.owner)||{pre:0,post:0};x.pre+=uiAmount(row);owners.set(row.owner,x)}
+  for(const row of post){if(row.mint!==mint||!row.owner)continue;const x=owners.get(row.owner)||{pre:0,post:0};x.post+=uiAmount(row);owners.set(row.owner,x)}
+  let best=null;
+  for(const [owner,x] of owners){const delta=x.post-x.pre;if(!best||Math.abs(delta)>Math.abs(best.delta))best={owner,delta}}
+  if(!best||!Number.isFinite(best.delta)||Math.abs(best.delta)<=0)return null;
+  const message=tx.transaction?.message||{},keys=message.accountKeys||[],ownerIndex=keys.findIndex(k=>(typeof k==='string'?k:k.pubkey)===best.owner);
+  if(ownerIndex<0)return null;
+  const preLamports=Number(tx.meta.preBalances?.[ownerIndex]),postLamports=Number(tx.meta.postBalances?.[ownerIndex]);
+  if(!Number.isFinite(preLamports)||!Number.isFinite(postLamports))return null;
+  const feePayer=(typeof keys[0]==='string'?keys[0]:keys[0]?.pubkey)===best.owner;
+  const fee=feePayer?(Number(tx.meta.fee)||0)/1e9:0;
+  const solDelta=(postLamports-preLamports)/1e9;
+  const type=best.delta>0?'buy':'sell';
+  const solAmount=type==='buy'?Math.max(0,-solDelta-fee):Math.max(0,solDelta+fee);
+  if(!(solAmount>0))return null;
+  return {mint,traderPublicKey:best.owner,tokenAmount:Math.abs(best.delta),solAmount,txType:type,signature,source:'PublicNode confirmed RPC'};
+ }
+ async function drain(){
+  if(busy||stopped||!queue.length)return;
+  busy=true;const item=queue.shift();
+  try{
+   let tx=await getTransaction(item.signature);
+   if(!tx){await new Promise(resolve=>setTimeout(resolve,350));tx=await getTransaction(item.signature)}
+   const event=parseTrade(tx,activeMint,item.logs,item.signature);
+   if(event&&activeMint===event.mint&&typeof recordTrade==='function'){
+    recordTrade(event,event.txType);
+    status('LIVE · confirmed Pump.fun/PumpSwap trades · '+RPCS[providerIndex].name,'good');
+    const chart=document.querySelector('#chartStatus');
+    if(chart&&state.chartRange==='1s')chart.textContent='LIVE · 1-SECOND TRADE CANDLES · SOL/token · confirmed on-chain balance deltas via free public RPC.';
+   }
+  }catch(e){status('Free RPC is rate-limited or unavailable · '+String(e.message||e).slice(0,72),'bad')}
+  finally{busy=false;if(dropped)status('Free RPC backlog · '+dropped+' event(s) skipped by local queue limit','wait');if(queue.length)setTimeout(drain,120)}
+ }
+ const originalOpenDrawer=openDrawer;
+ openDrawer=function(mint){const result=originalOpenDrawer(mint);start(mint);return result};
+ const originalCloseDrawer=closeDrawer;
+ closeDrawer=function(){stop();return originalCloseDrawer()};
+ window.addEventListener('beforeunload',stop);
+ window.POKOBOT_FREE_STREAM={start,stop,get status(){return{connected:socket?.readyState===1,mint:activeMint,provider:RPCS[providerIndex].name,queued:queue.length,dropped}}};
+})();
