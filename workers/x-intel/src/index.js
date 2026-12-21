@@ -138,9 +138,9 @@ async function runDiscoveryCron(env){
   const completedAt=Date.now();
   statements.push(env.DB.prepare("INSERT INTO server_discovery_runs (started_at,completed_at,status,pools_seen,unique_tokens,snapshots_written,source,error) VALUES (?,?,?,?,?,?,?,?)").bind(startedAt,completedAt,"SUCCESS",pairs.length,tokens.length,tokens.length,source,null));
   const results=await env.DB.batch(statements);
-  let snapshotsWritten=0;for(let i=0;i<tokens.length;i++)snapshotsWritten+=Number(results?.[i*3+1]?.meta?.changes)||0;
+  let tokensPersisted=0,snapshotsWritten=0;for(let i=0;i<tokens.length;i++){tokensPersisted+=Number(results?.[i*3]?.meta?.changes)||0;snapshotsWritten+=Number(results?.[i*3+1]?.meta?.changes)||0}
   recentDiscoveryCache={at:completedAt,tokens};
-  return{status:"SUCCESS",poolsSeen:pairs.length,uniqueTokens:tokens.length,snapshotsWritten,source,coverage:"Latest 20 Solana token-profile results per five-minute run, enriched with one batched market-pair request; best-effort sample, not exhaustive Solana launch coverage."};
+  return{status:"SUCCESS",poolsSeen:pairs.length,uniqueTokens:tokens.length,tokensPersisted,snapshotsWritten,source,coverage:"Latest 20 Solana token-profile results per five-minute run, enriched with one batched market-pair request; best-effort sample, not exhaustive Solana launch coverage."};
  }catch(error){
   recentDiscoveryCache=null;
   const message=String(error?.message||error).slice(0,180),completedAt=Date.now();
