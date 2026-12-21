@@ -68,7 +68,9 @@ For a phone-friendly import without running Python locally, use the checked-in G
 2. Add the repository secret `HISTORY_IMPORT_TOKEN` using the exact same value configured as the Cloudflare Worker secret.
 3. Add the repository variable `POKOBOT_WORKER_URL` containing the Worker base URL (for example, `https://YOUR-WORKER.workers.dev`).
 4. Open **Actions → Import POKOBOT historical research dataset → Run workflow**.
-5. Watch the run log; it reports processed and newly inserted row counts. The import is idempotent and can be rerun after a failure.
+5. First run: use `start_row=0` and `max_records=25000`. This keeps the indexed import below Cloudflare D1 Free's 100,000 rows-written/day allowance (one table write and two index writes per sample).
+6. After the daily D1 quota resets at 00:00 UTC, run it again with `start_row=25000` and `max_records=25000` to import the remaining rows. The source has 44,460 rows. If a run stops early, retry the same row window; sample IDs make inserts idempotent.
+7. Watch the run log; it reports processed and newly inserted row counts.
 
 After setting the Worker secret above, use the same secret locally:
 
@@ -91,7 +93,7 @@ Wallet records are only trades captured by POKOBOT while the feed was running. T
 
 ### Limits and security
 
-- D1 free tier currently includes 5 million rows read/day, 100,000 rows written/day and 5 GB total account storage (with a 500 MB per-database limit on the Free plan). Exceeding daily limits can pause queries until reset; monitor Cloudflare usage.
+- D1 Free includes 5 million rows read/day, 100,000 rows written/day and 5 GB total account storage; each Free database is limited to 500 MB. Daily read/write limits are enforced and reset at 00:00 UTC. The research import is split across two days to stay within the write quota. See [Cloudflare D1 pricing](https://developers.cloudflare.com/d1/platform/pricing/) and [D1 limits](https://developers.cloudflare.com/d1/platform/limits/). Exceeding daily limits can pause queries until reset; monitor Cloudflare usage.
 - Browser-origin CORS is not authentication. The Worker now uses Cloudflare's approximate per-location `HISTORY_RATE_LIMITER` binding (120 requests/minute per IP and route) as abuse resistance; it is not a strict global quota or user authentication. Keep Cloudflare WAF/rate-limit rules enabled before broad public promotion.
 - Do not put private keys, seed phrases or wallet signing material in the archive.
 - Missing or stale fields remain unknown. No outcome is inferred from a single price drop or market-cap snapshot.
