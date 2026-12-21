@@ -28,7 +28,7 @@ jobs:
           from pathlib import Path
 
           database_id = os.environ.get("HISTORY_DATABASE_ID", "").strip()
-          pattern = r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+          pattern = r"^(?:[0-9a-fA-F]{32}|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
           if not re.fullmatch(pattern, database_id):
               raise SystemExit("Missing or invalid repository variable HISTORY_DATABASE_ID; set it to the pokobot-history D1 Database UUID.")
 
