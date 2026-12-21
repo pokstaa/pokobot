@@ -475,7 +475,7 @@ function applyGeckoToken(t,token,included=[]){
  if(a.name)t.name=a.name;if(a.symbol)t.symbol=a.symbol;
  if(price!==null)t.price=price;if(fdv!==null)t.fdv=fdv;if(cap!==null)t.marketCap=cap;if(liq!==null)t.liquidity=liq;if(v24!==null)t.volume24=v24;if(v1!==null)t.volume1h=v1;if(buys!==null)t.buys1h=buys;if(sells!==null)t.sells1h=sells;if(change!==null)t.priceChange1h=change;
  const image=imageValue(a.image_url);if(image&&!t.image)t.image=image;
- const poolAddress=p.address||pool?.id?.split('_').pop()||null;if(poolAddress)t.pool=poolAddress;
+ const poolAddress=p.address||pool?.id?.split('_').pop()||null;if(poolAddress){t.pool=poolAddress;if(state.selected===t.mint&&window.POKOBOT_FREE_STREAM)window.POKOBOT_FREE_STREAM.start(t.mint,t.pool)}
  if(p.name)t.poolName=p.name;
  const dexId=String(pool?.relationships?.dex?.data?.id||'').toLowerCase();if(dexId)t.dex=dexId;
  const dexKey=dexId.replace(/[^a-z0-9]/g,''),launchpadMap=[['pumpfun','pumpfun','Pump.fun'],['pumpswap','pumpfun','Pump.fun'],['raydiumlaunchlab','raydium_launchlab','Raydium LaunchLab'],['meteoradbc','meteora_dbc','Meteora DBC'],['letsbonk','letsbonk','LetsBonk'],['moonshot','moonshot','Moonshot'],['moonit','moonit','Moonit'],['boop','boop','Boop.fun'],['wavebreak','orca_wavebreak','Orca Wavebreak'],['heaven','heaven','Heaven'],['virtuals','virtuals','Virtuals'],['bags','bags','Bags'],['believe','believe','Believe'],['juppad','juppad','Juppad'],['jupiterstudio','jupiter_studio','Jupiter Studio'],['tokenmill','token_mill','Token Mill']],lp=launchpadMap.find(([needle])=>dexKey.includes(needle));
