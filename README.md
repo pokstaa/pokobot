@@ -25,3 +25,11 @@ Tracked wallet addresses and manual labels are stored in this browser's local st
 
 ## Run and test
 Serve this directory over HTTP(S), not file://. Run `node .github/scripts/check.mjs`, `npm run test:worker`, and `npm run test:browser`.
+
+
+## Consolidated chart and image behaviour
+
+- Token logos use IPFS/Arweave HTTPS gateways, asynchronous decoding, high fetch priority for the first eight visible feed cards, and lazy loading for later cards. External gateway response time is not guaranteed.
+- Token detail charts use TradingView Lightweight Charts. GeckoTerminal provides indexed one-minute USD history; when the explicitly enabled PumpPortal metered token-trade subscription is active, actual trade events update one-second OHLC candles in SOL per token. The chart does not fabricate ticks or poll a static endpoint every second.
+- The metered trade stream is opt-in and requires the user's PumpPortal API key and funded linked wallet. It is not enabled by default. Without it, the chart remains on historical indexed candles.
+- The chart smoke test injects a simulated trade event to verify the UI wiring; live-provider checks verify public REST data, not a real authenticated trade stream or a signed wallet transaction.

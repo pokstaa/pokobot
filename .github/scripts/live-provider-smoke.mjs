@@ -58,15 +58,15 @@ await check('GitHub Pages v13 trading terminal and modular assets', async () => 
   assert.ok(html.includes('Explore tokens') && html.includes('QUICK TRADE'), 'Deployed HTML is not the new SOL SCOUT ELITE v13 trading terminal');
   assert.ok(html.includes('styles.css?v=13') && html.includes('app.js?v=13'), 'Deployed HTML does not reference both v12 assets');
   const [styleResponse, appResponse] = await Promise.all([
-    request(BASE + 'styles.css?v=12'),
-    request(BASE + 'app.js?v=12')
+    request(BASE + 'styles.css?v=13'),
+    request(BASE + 'app.js?v=13')
   ]);
   assert.equal(styleResponse.status, 200, 'v13 stylesheet must return HTTP 200');
   assert.equal(appResponse.status, 200, 'v13 application script must return HTTP 200');
   const [style, app] = await Promise.all([styleResponse.text(), appResponse.text()]);
   assert.ok(style.includes('@media(max-width:520px)') && style.includes('.mobile-nav'), 'Responsive mobile layout is missing');
   assert.ok(html.includes('wallet-cluster') && html.includes('creator-research') && html.includes('exit-reality') && html.includes('rugcheck-panel'), 'Full v13 intelligence desk is deployed');
-  assert.ok(app.includes('pushLiveChartTick') && app.includes('state.liveChartSeries.update(candle)') && app.includes('},1000);') && html.includes('lightweight-charts@5.0.8'), 'One-second live trade-tick chart renderer is deployed');
+  assert.ok(app.includes('if(state.selected===mint)pushLiveChartTick(d)') && app.includes('state.liveChartSeries.update(candle)') && app.includes('},1000);') && html.includes('lightweight-charts@5.0.8'), 'One-second selected-token trade chart is deployed');
   assert.ok(html.includes('walletConnectBtn') && html.includes('executeSwapBtn') && html.includes('tradeRoute') && app.includes('api/trade-local') && app.includes('swap/v2/order') && app.includes('swap/v2/execute') && app.includes('api/trade-local') && app.includes('assertWalletSigner'), 'Pump.fun curve and Jupiter manual Phantom swap paths are deployed');
   for (const feature of ['wss://pumpportal.fun/api/data','/networks/solana/new_pools','token-pairs/v1/solana/','getTokenLargestAccounts','ohlcv/minute','4%+ account concentration detected','async function loadChart']) {
     assert.ok(app.includes(feature), 'Deployed v13 application is missing: ' + feature);
