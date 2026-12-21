@@ -3,7 +3,8 @@
  const state=window.POKOBOT_STATE;if(!state||window.__POKOBOT_HISTORY__)return;window.__POKOBOT_HISTORY__=true;
  const $=s=>document.querySelector(s),now=()=>Date.now(),pendingKey='pokobot_history_pending_v1',sentKey='pokobot_history_sent_v1';
  const valid=s=>/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(String(s||'')),num=v=>v==null||v===''||!Number.isFinite(Number(v))?null:Number(v);
- const base=()=>{try{const u=new URL(localStorage.getItem('ss_v3_worker')||'');return u.protocol==='https:'?u.origin:''}catch{return''}};
+ const DEFAULT_WORKER='https://pokobot-intel.calebpoko12.workers.dev';
+ const base=()=>{try{const u=new URL(localStorage.getItem('ss_v3_worker')||DEFAULT_WORKER);return u.protocol==='https:'?u.origin:''}catch{return DEFAULT_WORKER}};
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const money=v=>{if(v==null||!Number.isFinite(Number(v)))return'—';const n=Number(v);return n>=1e9?'$'+(n/1e9).toFixed(2)+'B':n>=1e6?'$'+(n/1e6).toFixed(2)+'M':n>=1e3?'$'+(n/1e3).toFixed(1)+'K':'$'+n.toFixed(0)};
  let cursor=0,lastSnapshot=0,lastTradeFlush=0,activeMint=null,loading=false;
