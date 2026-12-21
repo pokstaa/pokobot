@@ -6,8 +6,9 @@
   "scripts": {
     "test:browser": "node .github/scripts/browser-smoke.mjs",
     "test:worker": "node .github/scripts/worker-smoke.mjs",
+    "test:intel-workers": "node .github/scripts/specialist-workers-smoke.mjs",
     "test:core": "node .github/scripts/core-smoke.mjs",
-    "test:all": "npm run test:core && npm run test:wallet && npm run test:wallet-intel && npm run test:chart && npm run test:worker && npm run test:browser",
+    "test:all": "npm run test:core && npm run test:intel-workers && npm run test:wallet && npm run test:wallet-intel && npm run test:chart && npm run test:worker && npm run test:browser",
     "test:wallet": "node .github/scripts/wallet-forensics-smoke.mjs",
     "test:chart": "node .github/scripts/native-chart-smoke.mjs",
     "test:wallet-intel": "node .github/scripts/wallet-intelligence-smoke.mjs"
