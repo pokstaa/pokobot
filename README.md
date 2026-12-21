@@ -25,6 +25,33 @@ POKOBOT is a mobile-first Solana market-intelligence terminal. The token dossier
 - Exit Reality Check is a simplified liquidity-depth stress model, not an AMM execution quote or guarantee of sellability.
 - Unknown or unavailable data is never treated as a pass. Volume can include bots, wash trading or self-trading.
 
+
+## POKOBOT Launch Forensics (first-party, deterministic)
+The token dossier includes an automated Launch Forensics panel. It analyses the browser's observed ten-minute trade sample and indexed market snapshots without requiring a hosted AI service:
+- Cross-launch buyer cohort overlap: identifies wallets buying this mint and other newly observed mints in the same rolling window.
+- Repeat multi-launch wallets: highlights repeat appearances across multiple launches.
+- Liquidity contraction: compares time-stamped indexed liquidity snapshots and flags a measured decline when at least 30 seconds of history exists.
+- Turnover dislocation: compares indexed one-hour volume with indexed pool liquidity; high turnover is a review signal, not proof of wash trading.
+- Sell-side dominance and sharp price deterioration: uses provider-reported one-hour fields with minimum activity thresholds.
+- Evidence coverage and explicit UNKNOWN states: shows which of six signal families were measurable. Missing data never becomes a clean bill of health.
+- Shared-core automation: the forensics module runs on the core scheduler, stores per-token assessments in the shared core database and emits deduplicated alerts.
+
+This is a differentiated POKOBOT feature, not a claim that no other product or research has ever used wallet overlap or liquidity alerts. Cohort overlap is behavioural correlation, not proof of shared ownership or coordination. The browser's free trade tape is best-effort, so the sample is not a complete chain-wide cohort graph. The module does not fetch private X data, bypass provider limits, or use an AI model to invent evidence.
+
+## Research and engineering references
+- Solana RPC and subscriptions: https://solana.com/developers/docs/rpc
+- Solana transaction simulation: https://solana.com/developers/docs/rpc/http/simulatetransaction
+- Solana Token-2022 extensions and authority controls: https://solana.com/developers/docs/tokens/extensions
+- Solana permanent delegate risk: https://solana.com/developers/docs/tokens/extensions/permanent-delegate
+- Helius streaming and webhooks: https://www.helius.dev/solana-webhooks-websockets
+- Pump.fun approved read-only developer API: https://docs.pump.fun/
+- X API usage pricing: https://docs.x.com/x-api/getting-started/pricing
+- Cloudflare Durable Objects for shared persistent state: https://developers.cloudflare.com/durable-objects/
+- MemeTrans Solana launch-risk dataset/research: https://arxiv.org/abs/2602.13480
+- Catching the Rug: early Solana memecoin risk research: https://arxiv.org/abs/2608.20271
+
+Provider access remains subject to each provider's own licensing, quotas, keys and terms. POKOBOT owns its analysis and orchestration; it does not claim to own upstream chain, social or market data.
+
 ## Privacy and safety
 Tracked wallet addresses and manual labels are stored in this browser's local storage. The optional PumpPortal key is held in session storage and sent only to PumpPortal's WebSocket endpoint. Never enter a seed phrase or private key. Manual swaps are available through PumpPortal's Local Transaction API for Pump.fun bonding-curve/pool routes, or Jupiter Swap API v2 for aggregation. Each trade builds a fresh transaction/order, requires explicit in-app confirmation and Phantom signing. The site never receives a seed phrase or private key. The Jupiter API key is held in session storage. Do not trade unless you understand the transaction, price impact, fees and slippage.
 
