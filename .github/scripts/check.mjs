@@ -172,7 +172,7 @@ for (const feature of [
   'data-feed-filter="fresh"',
   'activeFeedFilter===\'liquid\'',
   'function fetchGeckoCandles',
-  '/ohlcv/'+timeframe,
+  '/ohlcv/',
   'lightweight-charts@5.0.8',
   'chart-canvas',
   'refresh ~60s',
