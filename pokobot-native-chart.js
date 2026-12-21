@@ -1,7 +1,7 @@
 /* First-party on-chain OHLC chart. No chart-data API or external chart library. */
 (()=>{'use strict';
 const KEY='pokobot_native_chart_v1',MAX=2400,RANGES={'1s':1,'1m':60,'5m':300,'15m':900,'1h':3600,'4h':14400,'1d':86400},samples=new Map();
-let mint='',range='1m',visible=90,offset=0,canvas=null,ctx=null,host=null,resize=null,drag=null,crosshair=null;
+let mint='',range='1s',visible=90,offset=0,canvas=null,ctx=null,host=null,resize=null,drag=null,crosshair=null;
 const $=s=>document.querySelector(s),num=v=>{const n=Number(v);return Number.isFinite(n)?n:null};
 function priceFromTrade(e){const t=num(e?.tokenAmount),s=num(e?.solAmount);return t>0&&s>0?s/t:null}
 function normalizeTrade(e,type){const m=e?.mint||e?.tokenAddress,p=priceFromTrade(e);if(!m||p==null||p<=0)return null;const bt=num(e.blockTime),time=bt&&bt>0?Math.floor(bt*1000):num(e.time)||Date.now();return{mint:m,time:Math.floor(time),price:p,solVolume:num(e.solAmount)||0,side:type||e.txType||'trade',signature:e.signature||null,slot:e.slot||null}}
