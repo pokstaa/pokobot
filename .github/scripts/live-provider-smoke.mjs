@@ -96,7 +96,7 @@ await check('PublicNode free HTTP + WebSocket RPC', async () => {
   return subscription;
 }, false);
 
-await check('POKOBOT v33 terminal, free trade stream and modular assets', async () => {
+await check('POKOBOT v34 terminal, free trade stream and modular assets', async () => {
   const { response, body: html } = await waitForText(BASE, body =>
     body.includes('Coins') && body.includes('QUICK TRADE') &&
     body.includes('styles.css?v=34') && body.includes('app.js?v=34') &&
@@ -109,20 +109,20 @@ await check('POKOBOT v33 terminal, free trade stream and modular assets', async 
     request(BASE + 'styles.css?v=34'),
     request(BASE + 'app.js?v=34'),
     waitForText(BASE + 'pokobot-free-trades.js?v=40', body => body.includes('logsSubscribe') && body.includes('getSignaturesForAddress') && body.includes('isSwapInstruction'), 'free trade stream asset'),
-    waitForText(BASE + 'pokobot-ecosystem.js?v=37', body => body.includes('logsSubscribe') && body.includes('getTokenSupply') && body.includes('FfYek5vEz23cMkWsdJwG2oa6EphsvXSHrGpdALN4g6W1'), 'cross-launchpad discovery asset')
+    waitForText(BASE + 'pokobot-ecosystem.js?v=38', body => body.includes('logsSubscribe') && body.includes('getTokenSupply') && body.includes('FfYek5vEz23cMkWsdJwG2oa6EphsvXSHrGpdALN4g6W1'), 'cross-launchpad discovery asset')
   ]);
   const freeStreamResponse = freeReady.response, ecosystemResponse = ecosystemReady.response;
-  assert.equal(styleResponse.status, 200, 'v33 stylesheet must return HTTP 200');
-  assert.equal(appResponse.status, 200, 'v33 application script must return HTTP 200');
+  assert.equal(styleResponse.status, 200, 'v34 stylesheet must return HTTP 200');
+  assert.equal(appResponse.status, 200, 'v34 application script must return HTTP 200');
   assert.equal(freeStreamResponse.status, 200, 'Free on-chain trade stream script must return HTTP 200');
   assert.equal(ecosystemResponse.status, 200, 'Free cross-launchpad discovery script must return HTTP 200');
   const [style, app] = await Promise.all([styleResponse.text(), appResponse.text()]);
   const freeStream = freeReady.body, ecosystem = ecosystemReady.body;
   assert.ok(style.includes('@media(max-width:520px)') && style.includes('.mobile-nav'), 'Responsive mobile layout is missing');
-  assert.ok(html.includes('wallet-cluster') && html.includes('creator-research') && html.includes('exit-reality') && html.includes('rugcheck-panel'), 'Full v33 intelligence desk is deployed');
+  assert.ok(html.includes('wallet-cluster') && html.includes('creator-research') && html.includes('exit-reality') && html.includes('rugcheck-panel'), 'Full v34 intelligence desk is deployed');
   assert.ok(html.includes('POKOBOT') && html.includes('freeTradeStatus') && html.includes('pokobot-free-trades.js?v=40') && freeStream.includes('logsSubscribe') && freeStream.includes('getTransaction') && freeStream.includes('async function backfillMint(mint)') && freeStream.includes('token[_]?buy') && freeStream.includes('getSignaturesForAddress') && freeStream.includes('isSwapInstruction'), 'POKOBOT free selected-token trade tape is deployed');
-  assert.ok(html.includes('launchpadFilter') && html.includes('ecosystemStatus') && html.includes('pokobot-ecosystem.js?v=37') && html.includes('orca_wavebreak') && html.includes('token_mill') && html.includes('value="heaven"') && html.includes('value="virtuals"') && html.includes('value="bags"') && html.includes('value="believe"') && html.includes('value="juppad"') && html.includes('value="jupiter_studio"') && html.includes('value="bags"') && html.includes('value="believe"') && html.includes('value="juppad"') && html.includes('value="jupiter_studio"') && ecosystem.includes('logsSubscribe') && ecosystem.includes('getTokenSupply') && ['waveQX2yP3H1pVU8djGvEHmYg8uamQ84AuyGtpsrXTF','HEAVENoP2qxoeuF8Dj2oT1GHEnu49U5mJYkdeC8BAX2o','5U3EU2ubXtK84QcRjWVmYt9RaDyA8gKxdUrPFXmZyaki'].every(id=>ecosystem.includes(id)), 'Free cross-launchpad discovery and source filter are deployed');
-  for (const id of ['LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj','dbcij3LWUppWqq96dh6gJWwBifmcGfLSB5D4DuSMaqN','boop8hVGQGqehUK2iVEMEnMrL5RbjywRzHKBmBE7ry4','MoonCVVNZFSYkqNXP6bxHLPL6QQJiMagDL3qcqUQTrG','FfYek5vEz23cMkWsdG2oa6EphsvXSHrGpdALN4g6W1']) assert.ok(ecosystem.includes(id), 'Cross-launchpad program/config registry missing '+id);
+  assert.ok(html.includes('launchpadFilter') && html.includes('ecosystemStatus') && html.includes('pokobot-ecosystem.js?v=38') && html.includes('orca_wavebreak') && html.includes('token_mill') && html.includes('value="heaven"') && html.includes('value="virtuals"') && html.includes('value="bags"') && html.includes('value="believe"') && html.includes('value="juppad"') && html.includes('value="jupiter_studio"') && html.includes('value="bags"') && html.includes('value="believe"') && html.includes('value="juppad"') && html.includes('value="jupiter_studio"') && ecosystem.includes('logsSubscribe') && ecosystem.includes('getTokenSupply') && ['waveQX2yP3H1pVU8djGvEHmYg8uamQ84AuyGtpsrXTF','HEAVENoP2qxoeuF8Dj2oT1GHEnu49U5mJYkdeC8BAX2o','5U3EU2ubXtK84QcRjWVmYt9RaDyA8gKxdUrPFXmZyaki'].every(id=>ecosystem.includes(id)), 'Free cross-launchpad discovery and source filter are deployed');
+  for (const id of ['LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj','dbcij3LWUppWqq96dh6gJWwBifmcGfLSB5D4DuSMaqN','boop8hVGQGqehUK2iVEMEnMrL5RbjywRzHKBmBE7ry4','MoonCVVNZFSYkqNXP6bxHLPL6QQJiMagDL3qcqUQTrG','FfYek5vEz23cMkWsdJwG2oa6EphsvXSHrGpdALN4g6W1']) assert.ok(ecosystem.includes(id), 'Cross-launchpad program/config registry missing '+id);
   for (const method of ['initialize_v2','initialize_with_token_2022','initialize_virtual_pool_with_spl_token','migrate_meteora_damm','graduate','migrateFunds','create_token','token_mint','create_launch','create_standard_liquidity_pool','launch']) assert.ok(ecosystem.includes(method), 'Cross-launchpad event method missing '+method);
   assert.ok(freeStream.includes('6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P') && freeStream.includes('pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA') && freeStream.includes('cpamdpZCGKUy5JxQXB4dcpGPiikHawvSWAd6mEn1sGG') && freeStream.includes('signers.has(row.owner)'), 'Free tape covers multiple launchpad/DEX programs and signer-only trade attribution');
   assert.ok(app.includes("'/tokens/v1/solana/'") && app.includes('function applyDexPair') && app.includes('function flushDexBatch'), 'Batched DexScreener market enrichment is missing');
@@ -130,7 +130,7 @@ await check('POKOBOT v33 terminal, free trade stream and modular assets', async 
   assert.ok(html.includes('id="feedSort"') && ['newest','radar','liquidity','volume','momentum','risk'].every(x => html.includes('value="' + x + '"')), 'Profile-aware sortable feed controls are not deployed');
   assert.ok(html.includes('walletConnectBtn') && html.includes('executeSwapBtn') && html.includes('tradeRoute') && app.includes('api/trade-local') && app.includes('swap/v2/order') && app.includes('swap/v2/execute') && app.includes('api/trade-local') && app.includes('assertWalletSigner'), 'Pump.fun curve and Jupiter manual Phantom swap paths are deployed');
   for (const feature of ['wss://pumpportal.fun/api/data','new_pools?include=base_token,quote_token,dex','pollDexProfilesFallback','dexRetryAt','/networks/solana/new_pools','token-pairs/v1/solana/','getTokenLargestAccounts',"'/ohlcv/'+spec.timeframe",'4%+ account concentration detected','async function loadChart']) {
-    assert.ok(app.includes(feature), 'Deployed v33 application is missing: ' + feature);
+    assert.ok(app.includes(feature), 'Deployed v34 application is missing: ' + feature);
   }
   return { status: response.status, htmlBytes: html.length, cssBytes: style.length, appBytes: app.length, freeTradeScriptBytes: freeStream.length, mobileLayout: true, liveDiscovery: true, chartModule: true, concentrationCheck: true };
 });
