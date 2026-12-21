@@ -581,7 +581,7 @@ async function pollGeckoNewPoolsFallback(){
   const entries=Object.entries(state.walletStats||{}).slice(0,500);
   await Promise.all(entries.map(([wallet,stats])=>core.putEntity('wallet',wallet,{
    wallet,buys:Number(stats.buys)||0,sells:Number(stats.sells)||0,
-   tokens:Number(stats.tokens)||0,lastSeen:Number(stats.lastSeen)||null,
+   tokenCount:Object.keys(stats.tokens||{}).length,tokenMints:Object.keys(stats.tokens||{}).slice(0,100),lastSeen:Number(stats.lastSeen)||null,
    themes:stats.themes||{},firstSeen:Number(stats.firstSeen)||null
   },[{source:'first-party observed trade stream',verified:false}])));
   return {wallets:entries.length};
@@ -592,8 +592,9 @@ async function pollGeckoNewPoolsFallback(){
   return {events:events.length};
  },{intervalMs:30000,priority:4});
  core.registerModule('risk-index',async()=>{
-  const rows=[...state.tokens.values()].slice(0,150);
+  const rows=[...state.tokens.values()].slice(0,150),now=Date.now();
   for(const t of rows){
+   if(Number.isFinite(Number(t.liquidity))&&Number(t.liquidity)>0){t.liquiditySnapshots=Array.isArray(t.liquiditySnapshots)?t.liquiditySnapshots:[];const last=t.liquiditySnapshots.at(-1);if(!last||now-last.time>=30000){t.liquiditySnapshots.push({time:now,value:Number(t.liquidity)});t.liquiditySnapshots=t.liquiditySnapshots.slice(-120)}}
    const signals={};
    if(t.liquidity!=null&&t.liquidity!==''&&Number.isFinite(Number(t.liquidity)))signals.liquidityFragility=Number(t.liquidity)<10000?1:Number(t.liquidity)<25000?.65:Number(t.liquidity)<50000?.35:0;
    if(Number.isFinite(Number(t.sells1h))&&Number.isFinite(Number(t.buys1h))&&Number(t.sells1h)+Number(t.buys1h)>0)signals.sellPressure=Number(t.sells1h)/(Number(t.sells1h)+Number(t.buys1h));
@@ -604,6 +605,32 @@ async function pollGeckoNewPoolsFallback(){
   }
   return {assessed:rows.length};
  },{intervalMs:15000,priority:9});
+
+ core.registerModule('wallet-cohort-graph',async()=>{
+  const cutoff=Date.now()-600000,groups=new Map(),wallets=new Map();
+  for(const trade of (state.trades||[])){if(trade.type!=='buy'||trade.time<cutoff||!trade.wallet||!trade.mint)continue;
+   if(!groups.has(trade.mint))groups.set(trade.mint,new Map());
+   const group=groups.get(trade.mint);group.set(trade.wallet,(group.get(trade.wallet)||0)+1);
+   if(!wallets.has(trade.wallet))wallets.set(trade.wallet,{mints:new Set(),buys:0,lastSeen:0});
+   const profile=wallets.get(trade.wallet);profile.mints.add(trade.mint);profile.buys++;profile.lastSeen=Math.max(profile.lastSeen,trade.time||0);
+  }
+  const edges=new Map();for(const [mint,participants] of groups){const list=[...participants.keys()];for(let i=0;i<list.length;i++)for(let j=i+1;j<list.length;j++){const key=[list[i],list[j]].sort().join('|');if(!edges.has(key))edges.set(key,{wallets:[list[i],list[j]],mints:new Set(),coBuys:0});const edge=edges.get(key);edge.mints.add(mint);edge.coBuys+=Math.min(participants.get(list[i]),participants.get(list[j]));}}
+  const saved=[];for(const [wallet,p] of wallets){const data={wallet,observedMints:[...p.mints],observedMintCount:p.mints.size,buysInWindow:p.buys,lastObservedAt:p.lastSeen,windowMs:600000,scope:'current browser-observed trade sample'};const signature=JSON.stringify(data);if(state.__walletGraphFingerprints?.get(wallet)===signature)continue;state.__walletGraphFingerprints=state.__walletGraphFingerprints||new Map();state.__walletGraphFingerprints.set(wallet,signature);await core.putEntity('wallet-cohort',wallet,data,[{source:'PumpPortal trade events observed in this browser',verified:false}]);saved.push(wallet)}
+  const clusters=[];for(const edge of edges.values()){if(edge.mints.size<2)continue;const data={wallets:edge.wallets,sharedMints:[...edge.mints],sharedMintCount:edge.mints.size,coBuyEvents:edge.coBuys,windowMs:600000,classification:'REPEATED CO-BUY CORRELATION',warning:'Correlation only; does not establish common ownership or coordination.'};const key=edge.wallets.join(':');await core.putEntity('wallet-cohort-edge',key,data,[{source:'PumpPortal trade events observed in this browser',verified:false}]);clusters.push(data)}
+  return {walletProfiles:saved.length,coBuyEdges:clusters.length,scope:'rolling 10 minute observed sample'};
+ },{intervalMs:12000,priority:8,timeoutMs:10000});
+ core.registerModule('watchtower',async()=>{
+  const rows=[...state.tokens.values()].filter(t=>state.watch.has(t.mint)||state.selected===t.mint).slice(0,100),now=Date.now(),alerts=[];
+  state.__watchtowerFingerprints=state.__watchtowerFingerprints||new Map();
+  for(const t of rows){const liq=Number(t.liquidity),vol=Number(t.volume1h),sells=Number(t.sells1h),buys=Number(t.buys1h),signals=[];
+   if(Number.isFinite(liq)&&liq>0&&t.liquiditySnapshots?.length>=2){const a=t.liquiditySnapshots[0],b=t.liquiditySnapshots.at(-1);if(a.value>0&&(a.value-b.value)/a.value>=.2)signals.push({code:'WATCH_LIQUIDITY_DROP',level:'HIGH',detail:'Observed liquidity down '+(((a.value-b.value)/a.value)*100).toFixed(1)+'% since earliest retained snapshot.'})}
+   if(Number.isFinite(sells)&&Number.isFinite(buys)&&sells+buys>=10&&sells/(sells+buys)>=.7)signals.push({code:'WATCH_SELL_PRESSURE',level:'HIGH',detail:'Provider-reported 1h sells are '+(sells/(sells+buys)*100).toFixed(1)+'% of buy/sell count.'});
+   if(Number.isFinite(vol)&&Number.isFinite(liq)&&liq>0&&vol/liq>=3)signals.push({code:'WATCH_TURNOVER',level:'REVIEW',detail:'Reported 1h volume is '+(vol/liq).toFixed(1)+'x indexed liquidity.'});
+   const fingerprint=JSON.stringify(signals.map(x=>x.code));if(signals.length&&state.__watchtowerFingerprints.get(t.mint)!==fingerprint){state.__watchtowerFingerprints.set(t.mint,fingerprint);for(const signal of signals){const alert={mint:t.mint,name:t.name||t.symbol||t.mint,at:now,...signal};await core.putEntity('watch-alert',t.mint+':'+signal.code,alert,[{source:'POKOBOT watchtower; observed browser/provider data',verified:false}]);core.emit('watchtower:alert',alert);alerts.push(alert)}}
+  }
+  return {monitored:rows.length,newAlerts:alerts.length};
+ },{intervalMs:10000,priority:10,timeoutMs:10000});
+
  core.on('core:error',event=>{const el=document.getElementById('coreRuntimeStatus');if(el)el.textContent='CORE DEGRADED · '+event.payload.source});
  core.on('core:cycle',event=>{const el=document.getElementById('coreRuntimeStatus');if(el)el.textContent='CORE ONLINE · '+event.payload.modules+' modules · '+event.payload.completed+' completed'});
  core.start();
