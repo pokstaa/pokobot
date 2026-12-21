@@ -141,14 +141,16 @@ await check('POKOBOT v42 terminal, independent coin monitor and modular assets',
   assert.ok(app.includes('if(state.selected===mint)pushLiveChartTick(d)') && nativeChart.includes('function aggregate') && nativeChart.includes('SOL/token') && !html.includes('lightweight-charts@'), 'First-party on-chain chart is deployed without a chart-data API');
   assert.ok(html.includes('id="feedSort"') && ['newest','radar','liquidity','volume','momentum','risk'].every(x => html.includes('value="' + x + '"')), 'Profile-aware sortable feed controls are not deployed');
   assert.ok(html.includes('walletConnectBtn') && html.includes('executeSwapBtn') && html.includes('tradeRoute') && app.includes('api/trade-local') && app.includes('swap/v2/order') && app.includes('swap/v2/execute') && app.includes('api/trade-local') && app.includes('assertWalletSigner'), 'Pump.fun curve and Jupiter manual Phantom swap paths are deployed');
-  for (const feature of ['wss://pumpportal.fun/api/data','new_pools?include=base_token,quote_token,dex','pollGeckoNewPoolsFallback','dexRetryAt','/networks/solana/new_pools','/networks/solana/tokens/multi/','getTokenLargestAccounts','4%+ account concentration detected','function aggregate']) {
+  for (const feature of ['wss://pumpportal.fun/api/data','new_pools?include=base_token,quote_token,dex','pollGeckoNewPoolsFallback','dexRetryAt','/networks/solana/new_pools','/networks/solana/tokens/multi/','getTokenLargestAccounts','4%+ account concentration detected']) {
     assert.ok(app.includes(feature), 'Deployed v38 application is missing: ' + feature);
   }
   return { status: response.status, htmlBytes: html.length, cssBytes: style.length, appBytes: app.length, coreBytes: core.length, forensicsBytes: forensics.length, freeTradeScriptBytes: freeStream.length, mobileLayout: true, liveDiscovery: true, chartModule: true, concentrationCheck: true, automatedWatchtower: true, personalWalletForensics: true };
 });
 
 await check('First-party native on-chain chart asset', async () => {
- const body=chartReady.body;assert.ok(body.includes('function aggregate')&&body.includes('POKOBOT_NATIVE_CHART'));return {status:chartResponse.status,bytes:body.length,chartDataSource:'confirmed Solana RPC trade events',externalChartLibrary:false};
+ const response=await request(BASE+'pokobot-native-chart.js?v=1');const body=await response.text();
+ assert.equal(response.status,200);assert.ok(body.includes('function aggregate')&&body.includes('POKOBOT_NATIVE_CHART'));
+ return {status:response.status,bytes:body.length,chartDataSource:'confirmed Solana RPC trade events',externalChartLibrary:false};
 });
 await check('GeckoTerminal multi-token market enrichment (up to 30 mints)', async () => {
   const mints = [WSOL, 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v'];
