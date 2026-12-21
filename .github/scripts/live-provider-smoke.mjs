@@ -94,7 +94,7 @@ await check('POKOBOT v33 terminal, free trade stream and modular assets', async 
   const [styleResponse, appResponse, freeStreamResponse, ecosystemResponse] = await Promise.all([
     request(BASE + 'styles.css?v=33'),
     request(BASE + 'app.js?v=33'),
-    request(BASE + 'pokobot-free-trades.js?v=39'),
+    request(BASE + 'pokobot-free-trades.js?v=40'),
     request(BASE + 'pokobot-ecosystem.js?v=37')
   ]);
   assert.equal(styleResponse.status, 200, 'v33 stylesheet must return HTTP 200');
