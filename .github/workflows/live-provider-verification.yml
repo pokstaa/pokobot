@@ -12,7 +12,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: live-provider-verification
+  group: live-provider-verification-${{ github.event_name }}
   cancel-in-progress: true
 jobs:
   live-check:
