@@ -19,7 +19,10 @@
   'cpamdpZCGKUy5JxQXB4dcpGPiikHawvSWAd6mEn1sGG', // Meteora DAMM v2
   'LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9YuVaPwxo', // Meteora DLMM
   'boop8hVGQGqehUK2iVEMEnMrL5RbjywRzHKBmBE7ry4', // Boop.fun
-  'MoonCVVNZFSYkqNXP6bxHLPL6QQJiMagDL3qcqUQTrG' // Moonit
+  'MoonCVVNZFSYkqNXP6bxHLPL6QQJiMagDL3qcqUQTrG', // Moonit
+  'waveQX2yP3H1pVU8djGvEHmYg8uamQ84AuyGtpsrXTF', // Orca Wavebreak
+  'HEAVENoP2qxoeuF8Dj2oT1GHEnu49U5mJYkdeC8BAX2o', // Heaven
+  '5U3EU2ubXtK84QcRjWVmYt9RaDyA8gKxdUrPFXmZyaki' // Virtuals
 ];
  let socket=null,activeMint=null,providerIndex=0,requestId=1,subscriptionId=null,retryTimer=null,stopped=true,busy=false,queue=[],seen=new Set(),dropped=0;
  const status=(message,kind='wait')=>{
@@ -45,7 +48,7 @@
    ws.onmessage=e=>{
     if(socket!==ws||stopped)return;
     let msg;try{msg=JSON.parse(e.data)}catch{return}
-    if(msg.id===1&&Number.isInteger(msg.result)){subscriptionId=msg.result;status('FREE STREAM CONNECTED · Pump.fun, Raydium, Meteora, Boop + Moonit · confirmed transactions','good');return}
+    if(msg.id===1&&Number.isInteger(msg.result)){subscriptionId=msg.result;status('FREE STREAM CONNECTED · Pump.fun, Raydium, Meteora, Boop, Moonit, Wavebreak, Heaven + Virtuals · confirmed transactions','good');return}
     const v=msg.params?.result?.value;
     if(msg.method==='logsNotification'&&v?.signature&&!v.err){
      const sig=v.signature;if(seen.has(sig))return;seen.add(sig);
