@@ -48,12 +48,12 @@
   $('walletForensicsStatus').textContent='Reading SOL balance, SPL + Token-2022 holdings and recent confirmed transactions…';
   try{
    const [balance,...accountSets]=await Promise.all([rpc('getBalance',[wallet,{commitment:'confirmed'}]),...TOKEN_PROGRAMS.map(program=>rpc('getTokenAccountsByOwner',[wallet,{programId:program},{encoding:'jsonParsed',commitment:'confirmed'}]))]);
-   const holdingsMap=new Map();for(const set of accountSets)for(const row of set.value||[]){const info=row.account?.data?.parsed?.info;if(!info?.mint)continue;const amountNow=Number(info.tokenAmount?.uiAmountString??info.tokenAmount?.uiAmount??0)||0;if(amountNow>0)holdingsMap.set(info.mint,(holdingsMap.get(info.mint)?.amount||0)+amountNow)}
+   const holdingsMap=new Map();for(const set of accountSets)for(const row of set.value||[]){const info=row.account?.data?.parsed?.info;if(!info?.mint)continue;const amountNow=Number(info.tokenAmount?.uiAmountString??info.tokenAmount?.uiAmount??0)||0;if(amountNow>0)holdingsMap.set(info.mint,(holdingsMap.get(info.mint)||0)+amountNow)}
    const signatures=await rpc('getSignaturesForAddress',[wallet,{limit:24,commitment:'confirmed'}]);
    const history=[];let scanned=0;
    for(const item of signatures||[]){if(item.err)continue;try{const tx=await rpc('getTransaction',[item.signature,{encoding:'jsonParsed',commitment:'confirmed',maxSupportedTransactionVersion:1}]);scanned++;if(tx){const rows=deltas(tx,wallet);for(const row of rows)history.push({...row,signature:item.signature,blockTime:tx.blockTime,slot:tx.slot})}}catch(e){if(/429|403|rate|limit/i.test(String(e.message)))break}await sleep(120)}
    history.sort((a,b)=>(b.blockTime||0)-(a.blockTime||0));
-   const data={wallet,sol:Number(balance.value||0)/1e9,holdings:[...holdingsMap].map(([mint,x])=>({mint,amount:x.amount})).sort((a,b)=>b.amount-a.amount),history,scanned,source:ENDPOINTS[endpoint].includes('publicnode')?'PublicNode':'Solana public RPC',updatedAt:Date.now()};
+   const data={wallet,sol:Number(balance.value||0)/1e9,holdings:[...holdingsMap].map(([mint,x])=>({mint,amount:x})).sort((a,b)=>b.amount-a.amount),history,scanned,source:ENDPOINTS[endpoint].includes('publicnode')?'PublicNode':'Solana public RPC',updatedAt:Date.now()};
    localStorage.setItem('pokobot_wallet_forensics_v1',JSON.stringify({...data,history:history.slice(0,60),holdings:data.holdings.slice(0,100)}));
    render(data);lastScan=Date.now();lastWallet=wallet;$('walletForensicsStatus').textContent='Updated '+new Date(lastScan).toLocaleTimeString()+' · '+data.holdings.length+' holdings · '+history.length+' recent token movements · '+scanned+' transactions inspected.';
   }catch(e){$('walletForensicsStatus').textContent='Scan incomplete: '+String(e.message||e)+'. Try again after the public RPC cools down.'}
