@@ -52,6 +52,12 @@ This is a differentiated POKOBOT feature, not a claim that no other product or r
 
 Provider access remains subject to each provider's own licensing, quotas, keys and terms. POKOBOT owns its analysis and orchestration; it does not claim to own upstream chain, social or market data.
 
+## Personal wallet transaction intelligence
+
+The connected-wallet panel is read-only and uses public Solana RPC endpoints. It paginates up to the latest 100 wallet signatures, parses confirmed transaction metadata, and records wallet-owned SPL and Token-2022 balance changes with Solana balance deltas. The local transaction ledger groups each signature into a single evidence row and labels it as a token-to-token swap candidate, SOL/token swap candidate, unresolved transfer/airdrop/liquidity flow, or no token balance change. Candidate labels include explicit confidence and limitations; they are not definitive swap decoding.
+
+The scanner stores its latest sample in browser-local storage and refreshes while the page is open. It is not an archival indexer, cross-device reputation service, or full accounting engine. SOL deltas include transaction fees, rent and other instructions. It does not calculate realised/unrealised PnL or infer cost basis from incomplete history. Public RPC providers can prune history, rate-limit requests or return incomplete transaction metadata. No private key, seed phrase, wallet signature or transaction approval is requested by the scanner.
+
 ## Privacy and safety
 Tracked wallet addresses and manual labels are stored in this browser's local storage. The optional PumpPortal key is held in session storage and sent only to PumpPortal's WebSocket endpoint. Never enter a seed phrase or private key. Manual swaps are available through PumpPortal's Local Transaction API for Pump.fun bonding-curve/pool routes, or Jupiter Swap API v2 for aggregation. Each trade builds a fresh transaction/order, requires explicit in-app confirmation and Phantom signing. The site never receives a seed phrase or private key. The Jupiter API key is held in session storage. Do not trade unless you understand the transaction, price impact, fees and slippage.
 
