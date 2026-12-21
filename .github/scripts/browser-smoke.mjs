@@ -68,6 +68,11 @@ try {
   await page.locator('#walletConnect').click();
   await page.waitForFunction(()=>document.querySelector('#walletAddress')?.textContent==='111111…111111');
   assert.ok((await page.locator('#walletBalance').innerText()).includes('5.0000 SOL'),'Wallet balance should refresh after connection');
+  await page.locator('#trackConnectedWallet').click();
+  assert.ok((await page.locator('#wallets').innerText()).includes('Observed 0 buys / 0 sells'),'Connected wallet should be addable to tracked wallet list');
+  assert.equal(await page.locator('#wallets [data-send-wallet]').count(),1,'Tracked wallet should expose a send SOL shortcut');
+  await page.locator('#wallets [data-send-wallet]').click();
+  assert.equal(await page.locator('#transferRecipient').inputValue(),'11111111111111111111111111111111','Send shortcut should prefill recipient');
   await page.locator('#transferRecipient').fill('22222222222222222222222222222222');
   await page.locator('#transferAmount').fill('0.01');
   page.on('dialog',dialog=>dialog.accept());
