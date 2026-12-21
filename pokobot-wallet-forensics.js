@@ -33,13 +33,56 @@
   const solDelta=idx>=0?(Number(tx.meta.postBalances?.[idx]||0)-Number(tx.meta.preBalances?.[idx]||0))/1e9:NaN;
   return out.map(x=>({...x,solDelta,signature:tx.transaction?.signatures?.[0]||'',blockTime:tx.blockTime||null,slot:tx.slot||null}));
  }
+ function classifyTransaction(tx,wallet,rows){
+  const moves=Array.isArray(rows)?rows:[];
+  const inflows=moves.filter(x=>x.delta>0).length,outflows=moves.filter(x=>x.delta<0).length;
+  const solDelta=moves.length?moves[0].solDelta:NaN;
+  let classification='NO TOKEN BALANCE CHANGE',confidence='LOW',reason='No wallet-owned token balance delta was available in parsed transaction metadata.';
+  if(inflows&&outflows){classification='TOKEN-TO-TOKEN SWAP CANDIDATE';confidence='MEDIUM';reason='The wallet received and sent different token mints in the same transaction; routed swaps and multi-instruction activity can look similar.'}
+  else if(moves.length===1&&Number.isFinite(solDelta)&&((moves[0].delta>0&&solDelta<-.00001)||(moves[0].delta<0&&solDelta>.00001))){classification='SOL↔TOKEN SWAP CANDIDATE';confidence='LOW';reason='Token flow and SOL movement have opposite signs, but SOL movement includes fees, rent and other instructions.'}
+  else if(moves.length){classification='TRANSFER / AIRDROP / LP — UNRESOLVED';confidence='LOW';reason='A token balance changed without enough evidence to distinguish a transfer, airdrop, liquidity action or swap.'}
+  const keys=tx?.transaction?.message?.accountKeys||[],idx=keys.findIndex(k=>(typeof k==='string'?k:k.pubkey)===wallet);
+  const feeSol=Number(tx?.meta?.fee||0)/1e9;
+  return {classification,confidence,reason,solDelta,feeSol,slot:tx?.slot||null,blockTime:tx?.blockTime||null,signature:tx?.transaction?.signatures?.[0]||'',moves:moves.map(x=>({mint:x.mint,delta:x.delta})),walletIndex:idx};
+ }
  function render(data){
   const box=$('walletForensicsResults');if(!box)return;
-  const holdings=data.holdings||[],history=data.history||[];
+  const holdings=data.holdings||[],ledger=data.ledger||[];
   const rows=holdings.slice(0,18).map(h=>{const token=window.POKOBOT_STATE?.tokens?.get?.(h.mint),price=Number(token?.priceUsd??token?.price),value=Number.isFinite(price)&&price>0?h.amount*price:null;
-   return '<tr><td><b>'+(esc(token?.symbol||short(h.mint)))+'</b><small>'+esc(short(h.mint))+'</small></td><td>'+esc(num(h.amount,6))+'</td><td>'+(value==null?'—':('$'+num(value,2)))+'</td><td><a href="https://solscan.io/token/'+encodeURIComponent(h.mint)+'" target="_blank" rel="noopener">TOKEN ↗</a></td></tr>'}).join('');
-  const txs=history.slice(0,15).map(x=>'<tr><td>'+esc(x.blockTime?new Date(x.blockTime*1000).toLocaleString():'Recent')+'</td><td><b>'+esc(x.delta>0?'IN':'OUT')+'</b><small>'+esc(short(x.mint))+'</small></td><td>'+esc(num(Math.abs(x.delta),5))+'</td><td>'+esc(Number.isFinite(x.solDelta)?num(x.solDelta,4)+' SOL':'unknown')+'</td><td><a href="https://solscan.io/tx/'+encodeURIComponent(x.signature)+'" target="_blank" rel="noopener">TX ↗</a></td></tr>').join('');
-  box.innerHTML='<div class="tool-results"><div class="confidence-line"><span class="confidence-pill">READ-ONLY RPC</span><span class="confidence-pill">'+esc(data.source)+'</span><span class="confidence-pill">'+esc(data.scanned)+' TX CHECKED</span></div><div class="wallet-forensic-metrics"><div><small>SOL BALANCE</small><b>'+esc(num(data.sol,5))+'</b></div><div><small>TOKEN ACCOUNTS</small><b>'+holdings.length+'</b></div><div><small>RECENT TOKEN FLOWS</small><b>'+history.length+'</b></div></div><h4>Current token balances</h4><div class="table-scroll"><table><thead><tr><th>ASSET</th><th>AMOUNT</th><th>KNOWN VALUE</th><th></th></tr></thead><tbody>'+ (rows||'')+'</tbody></table></div><h4>Recent token movements</h4><p class="tool-note">Token balance changes are on-chain facts. SOL deltas include fees and other instructions; these are not automatically classified as swaps.</p><div class="table-scroll"><table><thead><tr><th>TIME</th><th>FLOW</th><th>TOKEN</th><th>WALLET SOL Δ</th><th></th></tr></thead><tbody>'+txs+'</tbody></table></div><p class="tool-note">Estimated values appear only when POKOBOT already has a price for that mint. Cost basis, transfers, airdrops, LP activity and realised PnL require deeper transaction decoding; no profit figure is invented.</p></div>';
+   return '<tr><td><b>'+(esc(token?.symbol||short(h.mint)))+'</b><small>'+esc(short(h.mint))+'</small></td><td>'+esc(num(h.amount,6))+'</td><td>'+(value==null?'—':('
+ async function scan(){
+  if(busy)return;const wallet=window.POKOBOT_STATE?.walletAddress;
+  if(!wallet){$('walletForensicsStatus').textContent='Connect Phantom first. Only the public address is read; no signing is requested.';return}
+  busy=true;const btn=$('scanPersonalWallet');if(btn){btn.disabled=true;btn.textContent='SCANNING PUBLIC CHAIN…'}
+  $('walletForensicsStatus').textContent='Reading SOL balance, SPL + Token-2022 holdings and recent confirmed transactions…';
+  try{
+   const [balance,...accountSets]=await Promise.all([rpc('getBalance',[wallet,{commitment:'confirmed'}]),...TOKEN_PROGRAMS.map(program=>rpc('getTokenAccountsByOwner',[wallet,{programId:program},{encoding:'jsonParsed',commitment:'confirmed'}]))]);
+   const holdingsMap=new Map();for(const set of accountSets)for(const row of set.value||[]){const info=row.account?.data?.parsed?.info;if(!info?.mint)continue;const amountNow=Number(info.tokenAmount?.uiAmountString??info.tokenAmount?.uiAmount??0)||0;if(amountNow>0)holdingsMap.set(info.mint,(holdingsMap.get(info.mint)||0)+amountNow)}
+   const signatures=[];let before;
+   while(signatures.length<100){
+    const page=await rpc('getSignaturesForAddress',[wallet,{limit:Math.min(100,100-signatures.length),commitment:'confirmed',...(before?{before}:{})}]);
+    if(!Array.isArray(page)||!page.length)break;
+    signatures.push(...page);before=page[page.length-1].signature;
+    if(page.length<Math.min(100,100-signatures.length+page.length))break;
+   }
+   const history=[],ledger=[];let scanned=0,failed=0,limited=false;
+   for(const item of signatures){if(item.err){failed++;continue}try{
+    const tx=await rpc('getTransaction',[item.signature,{encoding:'jsonParsed',commitment:'confirmed',maxSupportedTransactionVersion:1}]);
+    if(tx){scanned++;const rows=deltas(tx,wallet);if(rows.length){const event=classifyTransaction({...tx,transaction:{...tx.transaction,signatures:[item.signature]}},wallet,rows);ledger.push(event);for(const row of rows)history.push({...row,signature:item.signature,blockTime:tx.blockTime,slot:tx.slot,classification:event.classification})}}
+   }catch(e){if(/429|403|rate|limit/i.test(String(e.message))) {limited=true;break}failed++}await sleep(100)}
+   history.sort((a,b)=>(b.blockTime||0)-(a.blockTime||0));ledger.sort((a,b)=>(b.blockTime||0)-(a.blockTime||0));
+   const data={wallet,sol:Number(balance.value||0)/1e9,holdings:[...holdingsMap].map(([mint,x])=>({mint,amount:x})).sort((a,b)=>b.amount-a.amount),history,ledger,scanned,failed,signatureCount:signatures.length,coverage:'latest 100 signatures maximum; public RPC history only',limited,source:ENDPOINTS[endpoint].includes('publicnode')?'PublicNode':'Solana public RPC',updatedAt:Date.now()};
+   localStorage.setItem('pokobot_wallet_forensics_v1',JSON.stringify({...data,history:history.slice(0,100),ledger:ledger.slice(0,100),holdings:data.holdings.slice(0,100)}));
+   render(data);lastScan=Date.now();lastWallet=wallet;$('walletForensicsStatus').textContent='Updated '+new Date(lastScan).toLocaleTimeString()+' · '+data.holdings.length+' holdings · '+ledger.length+' classified ledger events · '+scanned+' transactions parsed'+(limited?' · RPC rate limit reached':'')+'.';
+  }catch(e){$('walletForensicsStatus').textContent='Scan incomplete: '+String(e.message||e)+'. Try again after the public RPC cools down.'}
+  finally{busy=false;if(btn){btn.disabled=false;btn.textContent='REFRESH WALLET INTELLIGENCE'}}
+ }
+ function restore(){try{const saved=JSON.parse(localStorage.getItem('pokobot_wallet_forensics_v1')||'null');if(saved&&saved.wallet===window.POKOBOT_STATE?.walletAddress)render(saved)}catch{}}
+ document.addEventListener('DOMContentLoaded',()=>{const btn=$('scanPersonalWallet');if(btn)btn.addEventListener('click',scan);restore();timer=setInterval(()=>{if(window.POKOBOT_STATE?.walletAddress&&window.POKOBOT_STATE.walletAddress===lastWallet&&Date.now()-lastScan>120000)scan()},15000)});
+ window.POKOBOT_WALLET_FORENSICS={scan,deltas,classifyTransaction,restore,get status(){return{busy,lastScan,lastWallet}}};
+})();+num(value,2)))+'</td><td><a href="https://solscan.io/token/'+encodeURIComponent(h.mint)+'" target="_blank" rel="noopener">TOKEN ↗</a></td></tr>'}).join('');
+  const txs=ledger.slice(0,20).map(x=>'<tr><td>'+esc(x.blockTime?new Date(x.blockTime*1000).toLocaleString():'Recent')+'</td><td><b>'+esc(x.classification)+'</b><small>'+esc(x.confidence)+' CONFIDENCE</small></td><td>'+esc(x.moves.map(m=>(m.delta>0?'+':'')+num(m.delta,4)+' '+short(m.mint)).join(' · ')||'No token delta')+'</td><td>'+esc(Number.isFinite(x.solDelta)?num(x.solDelta,4)+' SOL':'—')+'</td><td><a href="https://solscan.io/tx/'+encodeURIComponent(x.signature)+'" target="_blank" rel="noopener">TX ↗</a></td></tr>').join('');
+  box.innerHTML='<div class="tool-results"><div class="confidence-line"><span class="confidence-pill">READ-ONLY RPC</span><span class="confidence-pill">'+esc(data.source)+'</span><span class="confidence-pill">'+esc(data.scanned)+' TX CHECKED</span><span class="confidence-pill">'+esc(data.signatureCount||0)+' SIGNATURES</span></div><div class="wallet-forensic-metrics"><div><small>SOL BALANCE</small><b>'+esc(num(data.sol,5))+'</b></div><div><small>TOKEN ACCOUNTS</small><b>'+holdings.length+'</b></div><div><small>TX LEDGER</small><b>'+ledger.length+'</b></div></div><h4>Current token balances</h4><div class="table-scroll"><table><thead><tr><th>ASSET</th><th>AMOUNT</th><th>KNOWN VALUE</th><th></th></tr></thead><tbody>'+ (rows||'')+'</tbody></table></div><h4>Recent transaction ledger</h4><p class="tool-note">Up to 100 latest signatures are paginated from the public RPC. Labels are evidence-based candidates, not definitive swap decoding. Every row links to its on-chain transaction.</p><div class="table-scroll"><table><thead><tr><th>TIME</th><th>CLASSIFICATION</th><th>TOKEN FLOWS</th><th>SOL Δ</th><th></th></tr></thead><tbody>'+txs+'</tbody></table></div><p class="tool-note">Coverage: '+esc(data.signatureCount||0)+' latest signatures fetched; '+esc(data.scanned||0)+' transactions parsed. This is not an archival history. SOL deltas include fees/rent and are not cost basis. No realised or unrealised PnL is claimed. Wallet history is stored locally on this device only.</p></div>';
  }
  async function scan(){
   if(busy)return;const wallet=window.POKOBOT_STATE?.walletAddress;
