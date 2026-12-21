@@ -12,7 +12,7 @@ const coordinator=fs.readFileSync('pokobot-specialist-workers.js','utf8');
 const fakeElements=new Map();
 const fakeDocument={visibilityState:'visible',readyState:'complete',getElementById(id){if(!fakeElements.has(id))fakeElements.set(id,{textContent:'',dataset:{}});return fakeElements.get(id)},addEventListener(){}};
 let spawned=0;
-class FakeWorker{constructor(url){this.url=url;spawned++}postMessage(data){this.onmessage({data:{runId:data.runId,result:{status:'ACTIVE',leaders:[],scanned:data.tokens?.length||0,flaggedCount:0,critical:0,uniqueWallets:0,repeatBuyers:0,eventsScanned:data.trades?.length||0,trackedNarratives:0,newWithin24h:0,candles:data.candles?.length||0,health:'OBSERVED',metricCompletenessPct:100,staleTokenRows:0,invalidMetricRows:0}}})}terminate(){}}
+class FakeWorker{constructor(url){this.url=url;spawned++}postMessage(data){if(data.type==='mesh-signal')return;this.onmessage({data:{runId:data.runId,result:{status:'ACTIVE',leaders:[],scanned:data.tokens?.length||0,flaggedCount:0,critical:0,uniqueWallets:0,repeatBuyers:0,eventsScanned:data.trades?.length||0,trackedNarratives:0,newWithin24h:0,candles:data.candles?.length||0,health:'OBSERVED',metricCompletenessPct:100,staleTokenRows:0,invalidMetricRows:0}}})}terminate(){}}
 const fakeWindow={POKOBOT_STATE:{tokens:new Map([['MintA',{mint:'MintA',name:'Alpha',symbol:'ALP',firstSeenAt:Date.now(),lastSeenAt:Date.now()}]]),trades:[],watch:new Set(),selected:null},POKOBOT_NATIVE_CHART:{getCandles(){return[]}}};
 const timers={setTimeout(){return 1},clearTimeout(){},setInterval(){return 2}};
 vm.runInNewContext(coordinator,{window:fakeWindow,document:fakeDocument,Worker:FakeWorker,Map,Set,Date,Math,Number,String,Array,Object,...timers});
