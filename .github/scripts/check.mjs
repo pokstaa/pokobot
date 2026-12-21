@@ -10,9 +10,9 @@ const appScript = html.slice(start + 8, end);
 new vm.Script(appScript, { filename: 'index.html:inline-script' });
 const sw = readFileSync('sw.js', 'utf8');
 const xWorker = readFileSync('workers/x-intel/src/index.js', 'utf8');
-for (const required of ['api.x.com/2/tweets/search/recent','api.openai.com/v1/responses','X_BEARER_TOKEN','OPENAI_API_KEY','public_metrics','searchWindow']) assert.ok(xWorker.includes(required), 'X Intel Worker missing: ' + required);
+for (const required of ['api.x.com/2/tweets/search/recent','api.openai.com/v1/responses','X_BEARER_TOKEN','OPENAI_API_KEY','public_metrics','searchWindow','projectPosts','from:"+handle','gradeReason','DIAMOND']) assert.ok(xWorker.includes(required), 'X Intel Worker missing: ' + required);
 new vm.Script(sw, { filename: 'sw.js' });
-assert.ok(sw.includes('sol-scout-elite-v39'), 'Service worker cache version must be refreshed with app changes');
+assert.ok(sw.includes('sol-scout-elite-v40'), 'Service worker cache version must be refreshed with app changes');
 assert.ok(sw.includes('self.skipWaiting()'), 'Updated service worker should activate without waiting for all tabs to close');
 assert.ok(/caches\.delete\(/.test(sw), 'Old service worker caches should be cleaned up');
 for (const feature of [
@@ -139,6 +139,11 @@ for (const feature of [
   'This is name/metadata analysis',
   'coinXSearch',
   'SOCIAL CHECK · FREE',
+  'LIVE X ACCOUNT INTELLIGENCE',
+  'function xHandle(value)',
+  'projectPosts',
+  'Scan linked X account',
+  'gradeReason',
   'Paid X / AI intelligence is paused',
   '.tablewrap tbody tr[data-mint]{display:grid',
   'data-label="Market cap"',
