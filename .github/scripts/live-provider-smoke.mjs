@@ -175,6 +175,18 @@ await check('GeckoTerminal multi-token market enrichment (up to 30 mints)', asyn
   assert.ok(found.length > 0, 'GeckoTerminal multi-token response returned no matching Solana token');
   assert.ok(found.some(item => item.attributes?.price_usd != null || item.attributes?.fdv_usd != null), 'Multi-token response lacks usable market statistics');
   return { requestedMints: mints.length, returnedTokens: body.data.length, matchingTokens: found.length };
+}, false);
+
+await check('DexScreener latest Solana token profiles and batched market enrichment', async () => {
+  const profiles = await json('https://api.dexscreener.com/token-profiles/latest/v1');
+  assert.ok(Array.isArray(profiles), 'DexScreener token profiles must return an array');
+  const mints = [...new Set(profiles.filter(x => x?.chainId === 'solana').map(x => x.tokenAddress).filter(Boolean))].slice(0, 3);
+  assert.ok(mints.length > 0, 'DexScreener returned no Solana token profiles');
+  const pairs = await json('https://api.dexscreener.com/tokens/v1/solana/' + mints.join(','));
+  assert.ok(Array.isArray(pairs), 'DexScreener batch lookup must return a pair array');
+  const matched = pairs.filter(pair => mints.includes(pair.baseToken?.address));
+  assert.ok(matched.length > 0, 'DexScreener batch lookup returned no matching base-token pairs');
+  return { profiles: mints.length, matchedPairs: matched.length, batched: true };
 });
 
 let geckoPool = null;
@@ -187,7 +199,7 @@ await check('GeckoTerminal live Solana pool discovery', async () => {
   geckoPool = pool.attributes?.address || String(pool.id || '').replace(/^solana_/, '');
   assert.ok(geckoPool, 'Pool response lacks an address');
   return { pools: body.data.length, selectedPool: geckoPool, poolName: pool.attributes?.name ?? null };
-});
+}, false);
 
 await check('Solana mainnet RPC health and blockhash', async () => {
   const endpoint = 'https://api.mainnet-beta.solana.com';
