@@ -128,7 +128,7 @@ export default {
       const payload=runSpecialistWorkers(tokens,walletEvents,snapshots,now);
       specialistCache.set(cacheKey,{cachedAt:now,payload});
       if(specialistCache.size>4){const oldest=[...specialistCache.keys()][0];specialistCache.delete(oldest)}
-      return json({...payload,cache:"MISS",cachedAt:now},200,{...cors,"Cache-Control":"public, max-age=30"});
+      return json({...payload,cache:"MISS",cachedAt:now},200,{...cors,"Cache-Control":"public, max-age=240"});
     }catch(e){return json({ok:false,error:"Specialist intelligence unavailable: "+String(e.message||e).slice(0,160)},503,cors)}
   }
 
