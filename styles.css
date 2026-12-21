@@ -611,3 +611,7 @@ body{background:#080909}
 .feed-sort select:focus{border-color:#829c62}
 @media(max-width:760px){.scout-board-toolbar .feed-sort{width:100%;justify-content:flex-end}.feed-sort select{flex:1;max-width:220px}}
 @media(max-width:520px){.scout-board-toolbar .feed-sort{justify-content:space-between}.feed-sort select{max-width:none}}
+
+/* v27 market-data freshness micro-indicator */
+.token-freshness{font:9px var(--mono);letter-spacing:.02em;color:#72877a;white-space:nowrap}
+.token-freshness:not(:empty){opacity:.9}
