@@ -253,6 +253,18 @@ assert.equal(body.discovery.tokensPersisted,2,'Discovery verification must repor
 }finally{globalThis.fetch=originalDiscoveryFetch}
 
 
+const discoveryApiDb={prepare(sql){return{bind(...args){this.args=args;return this},all:async()=>({results:[{mint:'ServerMint111111111111111111111111111111111',name:'Server Archive Alpha',symbol:'SAA',launchpad:'Pump.fun',first_seen_at:1700000000000,last_seen_at:1700000300000,sample_count:4,latest_price:0.0002,latest_fdv:200000,latest_liquidity:42000,latest_volume1h:12000,latest_volume24:80000,latest_price_change1h:8,latest_buys1h:32,latest_sells1h:9,snapshot_at:1700000300000,age_seconds:600}]})}}};
+response=await worker.fetch(request('/api/discovery/latest?limit=10'),{ALLOWED_ORIGINS:origin,DB:discoveryApiDb});
+body=await response.json();
+assert.equal(response.status,200,'Read-only D1 discovery endpoint returns successfully');
+assert.equal(body.window,'rolling-7d');
+assert.equal(body.count,1);
+assert.equal(body.tokens[0].mint,'ServerMint111111111111111111111111111111111');
+assert.equal(body.tokens[0].launchpad,'Pump.fun');
+assert.equal(body.tokens[0].pairCreatedAt,1699999700000,'Pair age is reconstructed from the latest persisted snapshot without pretending first-seen time is launch time');
+
+
+
 const overviewDb={prepare(sql){let args=[];return{bind(...a){args=a;return this},all:async()=>sql.includes('FROM history_tokens')?{results:[{mint:'OverviewMint111111111111111111111111111111',name:'Overview Alpha',symbol:'OA',narrative:'AI Agents',first_seen_at:Date.now()-3600000,last_seen_at:Date.now(),latest_liquidity:60000,latest_volume1h:25000,latest_price_change1h:9,latest_buys1h:50,latest_sells1h:12}]}:sql.includes('FROM history_wallet_events')?{results:[{wallet:'WalletOverview1111111111111111111111111111',mint:'OverviewMint111111111111111111111111111111',trade_type:'buy',observed_at:Date.now(),sol_amount:1}]}:{results:[{mint:'OverviewMint111111111111111111111111111111',observed_at:Date.now()-60000,price:0.00001},{mint:'OverviewMint111111111111111111111111111111',observed_at:Date.now(),price:0.000012}]}}}};
 response=await worker.fetch(request('/api/intel/overview'),{ALLOWED_ORIGINS:origin,DB:overviewDb});
 body=await response.json();
