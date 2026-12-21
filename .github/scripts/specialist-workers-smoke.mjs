@@ -28,5 +28,5 @@ assert.equal(result.charts.leaders.find(x=>x.mint===tokens[0].mint).trend,'UP','
 assert.equal(result.newPairs.newWithin24h,3,'New-pair agent ranks first-observed launches');
 assert.equal(result.coverage.tokenRows,3);
 assert.equal(result.coverage.chartSnapshotRows,5);
-assert.match(result.architecture,/without duplicating external API calls/);
+assert.match(result.architecture,/without duplicate provider polling/);
 console.log('Specialist worker smoke test passed: nine agents, two replicas, shared seven-day snapshot, crypto, chart, new-pair, wallet, narrative and risk checks.');
