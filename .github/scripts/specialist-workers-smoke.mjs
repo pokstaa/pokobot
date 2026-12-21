@@ -21,6 +21,7 @@ assert.equal(result.wallets.uniqueWallets,2);
 assert.equal(result.wallets.repeatBuyers,1,'Repeated cross-token buyer is surfaced');
 assert.equal(result.narratives.trackedNarratives,1,'Unclassified tokens are not invented into narratives');
 assert.ok(result.risk.flaggedCount>=1,'Risk worker flags low liquidity and downside momentum');
+const missingOnly=runSpecialistWorkers([{mint:'MissingLiq1111111111111111111111111111111',name:'Missing Liquidity',last_seen_at:now,latest_liquidity:null,latest_volume1h:100,latest_buys1h:1,latest_sells1h:1,latest_price_change1h:0}],[],[],now);assert.equal(missingOnly.risk.flaggedCount,0,'Unknown liquidity must not be counted as a measured risk flag');assert.equal(missingOnly.risk.unknownCount,1,'Missing liquidity is surfaced in a separate unknown-evidence count');assert.equal(missingOnly.replicas.risk.flaggedCount,0,'Independent risk replica must not convert missing liquidity into measured risk');assert.equal(missingOnly.replicas.risk.unknownCount,1,'Risk replica reports missing liquidity separately');
 assert.ok(result.replicas.market.leaders.length>0&&result.replicas.risk.leaders.length>0,'Duplicate market and risk replicas independently score the same snapshot');
 assert.equal(result.crypto.scanned,3,'Crypto intelligence ranks observed token fundamentals');
 assert.equal(result.charts.tokensAnalysed,2,'Chart intelligence analyses timestamped snapshots');
