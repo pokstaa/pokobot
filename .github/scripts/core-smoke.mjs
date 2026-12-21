@@ -73,5 +73,5 @@ assert.ok(app.includes('window.POKOBOT_STATE=state')&&app.includes('window.POKOB
 assert.ok(html.includes('app.js?v=54'),'app asset version bumped');
 assert.ok(app.includes("registerModule('wallet-cohort-graph'")&&app.includes("registerModule('watchtower'")&&app.includes('t.liquiditySnapshots.push')&&app.includes('tokenCount:Object.keys(stats.tokens||{}).length'),'automated cohort graph, watchtower and liquidity history are wired');
 assert.ok(app.includes('SOL SCOUT CORE bridge')&&app.includes("registerModule('token-index'")&&app.includes("registerModule('wallet-memory'")&&app.includes("registerModule('narrative-memory'")&&app.includes("registerModule('risk-index'"),'first-party scanners publish to shared core');
-assert.ok(sw.includes('pokobot-v70')&&sw.includes('sol-scout-core.js?v=2'),'service worker precaches core');
+assert.ok(sw.includes('pokobot-v72')&&sw.includes('sol-scout-core.js?v=2'),'service worker precaches core');
 console.log('SOL SCOUT CORE + FORENSICS tests passed: event bus, adapters, concurrent modules, job queue, evidence-aware risk, liquidity drain, sell dominance, cross-launch wallet cohorts, repeaters and unknown-data handling.');
