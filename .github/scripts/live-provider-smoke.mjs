@@ -125,40 +125,26 @@ await check('POKOBOT v37 terminal, free trade stream and modular assets', async 
   for (const id of ['LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj','dbcij3LWUppWqq96dh6gJWwBifmcGfLSB5D4DuSMaqN','boop8hVGQGqehUK2iVEMEnMrL5RbjywRzHKBmBE7ry4','MoonCVVNZFSYkqNXP6bxHLPL6QQJiMagDL3qcqUQTrG','FfYek5vEz23cMkWsdJwG2oa6EphsvXSHrGpdALN4g6W1']) assert.ok(ecosystem.includes(id), 'Cross-launchpad program/config registry missing '+id);
   for (const method of ['initialize_v2','initialize_with_token_2022','initialize_virtual_pool_with_spl_token','migrate_meteora_damm','graduate','migrateFunds','create_token','token_mint','create_launch','create_standard_liquidity_pool','launch']) assert.ok(ecosystem.includes(method), 'Cross-launchpad event method missing '+method);
   assert.ok(freeStream.includes('6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P') && freeStream.includes('pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA') && freeStream.includes('cpamdpZCGKUy5JxQXB4dcpGPiikHawvSWAd6mEn1sGG') && freeStream.includes('signers.has(row.owner)'), 'Free tape covers multiple launchpad/DEX programs and signer-only trade attribution');
-  assert.ok(app.includes("'/tokens/v1/solana/'") && app.includes('function applyDexPair') && app.includes('function flushDexBatch'), 'Batched DexScreener market enrichment is missing');
+  assert.ok(app.includes("'/networks/solana/tokens/multi/'") && app.includes('function applyGeckoToken') && app.includes('function flushDexBatch'), 'GeckoTerminal multi-token batch market enrichment is missing');
   assert.ok(app.includes('if(state.selected===mint)pushLiveChartTick(d)') && app.includes('state.liveChartSeries.update(candle)') && app.includes('},1000);') && html.includes('lightweight-charts@5.0.8'), 'One-second selected-token trade chart is deployed');
   assert.ok(html.includes('id="feedSort"') && ['newest','radar','liquidity','volume','momentum','risk'].every(x => html.includes('value="' + x + '"')), 'Profile-aware sortable feed controls are not deployed');
   assert.ok(html.includes('walletConnectBtn') && html.includes('executeSwapBtn') && html.includes('tradeRoute') && app.includes('api/trade-local') && app.includes('swap/v2/order') && app.includes('swap/v2/execute') && app.includes('api/trade-local') && app.includes('assertWalletSigner'), 'Pump.fun curve and Jupiter manual Phantom swap paths are deployed');
-  for (const feature of ['wss://pumpportal.fun/api/data','new_pools?include=base_token,quote_token,dex','pollDexProfilesFallback','dexRetryAt','/networks/solana/new_pools','token-pairs/v1/solana/','getTokenLargestAccounts',"'/ohlcv/'+spec.timeframe",'4%+ account concentration detected','async function loadChart']) {
+  for (const feature of ['wss://pumpportal.fun/api/data','new_pools?include=base_token,quote_token,dex','pollGeckoNewPoolsFallback','dexRetryAt','/networks/solana/new_pools','/networks/solana/tokens/multi/','getTokenLargestAccounts',"'/ohlcv/'+spec.timeframe",'4%+ account concentration detected','async function loadChart']) {
     assert.ok(app.includes(feature), 'Deployed v37 application is missing: ' + feature);
   }
   return { status: response.status, htmlBytes: html.length, cssBytes: style.length, appBytes: app.length, freeTradeScriptBytes: freeStream.length, mobileLayout: true, liveDiscovery: true, chartModule: true, concentrationCheck: true };
 });
 
-await check('DexScreener live Solana token profiles', async () => {
-  const body = await json('https://api.dexscreener.com/token-profiles/latest/v1');
-  assert.ok(Array.isArray(body), 'Expected token profile array');
-  const solana = body.filter(item => item.chainId === 'solana' && typeof item.tokenAddress === 'string');
-  assert.ok(solana.length > 0, 'No Solana token profiles returned');
-  return { profiles: body.length, solanaProfiles: solana.length, exampleMint: solana[0].tokenAddress };
-});
-
-await check('DexScreener batch token enrichment (up to 30 mints)', async () => {
+await check('GeckoTerminal multi-token market enrichment (up to 30 mints)', async () => {
   const mints = [WSOL, 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v'];
-  const body = await json('https://api.dexscreener.com/tokens/v1/solana/' + mints.join(','));
-  assert.ok(Array.isArray(body), 'Batch token endpoint must return a pair array');
-  const found = body.filter(pair => mints.includes(pair.baseToken?.address) || mints.includes(pair.quoteToken?.address));
-  assert.ok(found.length > 0, 'Batch endpoint returned no matching Solana token pairs');
-  assert.ok(found.some(pair => pair.priceUsd != null || pair.liquidity?.usd != null), 'Batch response lacks usable market statistics');
-  return { requestedMints: mints.length, returnedPairs: body.length, matchingPairs: found.length };
-});
-await check('DexScreener live pair enrichment', async () => {
-  const body = await json('https://api.dexscreener.com/token-pairs/v1/solana/' + WSOL);
-  assert.ok(Array.isArray(body) && body.length > 0, 'No indexed SOL/WSOL pairs returned');
-  const best = [...body].sort((a, b) => Number(b.liquidity?.usd || 0) - Number(a.liquidity?.usd || 0))[0];
-  assert.ok(best.pairAddress, 'Pair response lacks pairAddress');
-  assert.ok(best.baseToken?.address || best.quoteToken?.address, 'Pair response lacks token identities');
-  return { pairs: body.length, selectedPair: best.pairAddress, liquidityUsd: best.liquidity?.usd ?? null, dex: best.dexId ?? null };
+  const body = await json('https://api.geckoterminal.com/api/v2/networks/solana/tokens/multi/' + mints.join(',') + '?include=top_pools', {
+    headers: { Accept: 'application/json;version=20230203' }
+  });
+  assert.ok(Array.isArray(body.data), 'GeckoTerminal multi-token endpoint must return a data array');
+  const found = body.data.filter(item => mints.includes(item.attributes?.address));
+  assert.ok(found.length > 0, 'GeckoTerminal multi-token response returned no matching Solana token');
+  assert.ok(found.some(item => item.attributes?.price_usd != null || item.attributes?.fdv_usd != null), 'Multi-token response lacks usable market statistics');
+  return { requestedMints: mints.length, returnedTokens: body.data.length, matchingTokens: found.length };
 });
 
 let geckoPool = null;
