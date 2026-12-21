@@ -144,7 +144,8 @@ try {
   await page.locator('#exitMint').fill('So11111111111111111111111111111111111111112');
   await page.locator('#exitSize').fill('20');
   await page.locator('#runExitCheck').click();
-  await page.waitForFunction(()=>document.querySelector('#exitQuoteResult')?.innerText.includes('JUPITER ROUTE FOUND'));
+  await page.waitForFunction(()=>{const text=document.querySelector('#exitQuoteResult')?.innerText||'';return text.length>0&&!text.includes('Waiting for pool data')&&!text.includes('Preparing a read-only Jupiter sell-route quote')},{timeout:10000}).catch(async()=>{throw new Error('Exit quote did not resolve. Current result: '+await page.locator('#exitQuoteResult').innerText())});
+  assert.ok((await page.locator('#exitQuoteResult').innerText()).includes('JUPITER ROUTE FOUND'),'Jupiter quote should resolve successfully. Actual result: '+await page.locator('#exitQuoteResult').innerText());
   assert.ok((await page.locator('#exitQuoteResult').innerText()).includes('0.250000 SOL'),'Read-only Jupiter quote output should render');
   assert.ok((await page.locator('#exitQuoteResult').innerText()).includes('Raydium'),'Quote route label should render');
   await page.locator('#dockTools').click();
