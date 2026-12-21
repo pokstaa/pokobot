@@ -93,7 +93,7 @@
  }
  async function drain(){
   if(draining||!queue.length||stopped)return;draining=true;
-  try{while(queue.length&&!stopped){const item=queue.shift(),t=tracks.get(item.mint);if(!t)continue;try{const tx=await getTransaction(item.signature),event=parseTrade(tx,item.mint,item.logs,item.signature);if(event&&typeof recordTrade==='function'){recordTrade(event,event.txType);t.trades++;if(event.txType==='buy')t.buys++;else t.sells++;setCard(item.mint,'LIVE · '+t.trades+' TRADES','good');if(state.selected===item.mint)status('LIVE · '+t.trades+' confirmed trades · '+RPCS[providerIndex].name,'good')}}catch(e){getSeen(t).delete(item.signature);t.lastError=String(e.message||e);setCard(item.mint,'RPC LIMITED','wait')}if(item.source==='live')await delay(90)}}
+  try{while(queue.length&&!stopped){const item=queue.shift(),t=tracks.get(item.mint);if(!t)continue;try{const tx=await getTransaction(item.signature),event=parseTrade(tx,item.mint,item.logs,item.signature);if(event&&typeof recordTrade==='function'){recordTrade(event,event.txType);t.trades++;if(item.source==='history')t.backfilled++;if(event.txType==='buy')t.buys++;else t.sells++;setCard(item.mint,'LIVE · '+t.trades+' TRADES','good');if(state.selected===item.mint)status('LIVE · '+t.trades+' confirmed trades · '+RPCS[providerIndex].name,'good')}}catch(e){getSeen(t).delete(item.signature);t.lastError=String(e.message||e);setCard(item.mint,'RPC LIMITED','wait')}if(item.source==='live')await delay(90)}}
   finally{draining=false;updateSummary();if(queue.length)drain()}
  }
  function queueBackfill(t){
@@ -105,10 +105,10 @@
   if(backfilling||stopped)return;backfilling=true;
   try{while(backfillJobs.length&&!stopped){const job=backfillJobs.shift(),t=tracks.get(job.mint);if(!t)continue;try{
     const r=await fetch(rpcHttp(),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method:'getSignaturesForAddress',params:[job.address,{limit:MAX_HISTORY,commitment:'confirmed'}]}),signal:AbortSignal.timeout(8000)});
-    if(!r.ok)throw Error('RPC '+r.status);const j=await r.json();if(j.error)throw Error(j.error.message);for(const item of j.result||[]){if(!item?.signature||item.err)continue;const before=t.trades;enqueue(t.mint,item.signature,[], 'history');await drain();if(t.trades>before)t.backfilled++;await delay(130)}
+    if(!r.ok)throw Error('RPC '+r.status);const j=await r.json();if(j.error)throw Error(j.error.message);for(const item of j.result||[]){if(!item?.signature||item.err)continue;enqueue(t.mint,item.signature,[], 'history');await delay(130)}
    }catch(e){t.lastError=String(e.message||e)}}
    for(const t of tracks.values()){t.backfillQueued=false;t.backfillComplete=true;if(t.subscribed.size)setCard(t.mint,t.trades?'LIVE · '+t.trades+' TRADES':'LIVE · AWAITING SWAPS','good');else setCard(t.mint,'PARTIAL FEED','wait')}
-  }finally{backfilling=false;updateSummary()}
+  }finally{backfilling=false;updateSummary();if(backfillJobs.length&&!stopped)runBackfills()}
  }
  function desiredCoins(){
   const all=[...state.tokens.values()],selected=state.selected||manualTarget?.mint;
@@ -128,7 +128,7 @@
   if(selected){const label=selected.trades?'LIVE · '+selected.trades+' CONFIRMED TRADES':selected.subscribed.size?'LIVE · AWAITING FIRST SWAP':'CONNECTING SELECTED COIN';status(label+' · '+live+'/'+rows.length+' coins monitored','good')}
   document.querySelectorAll('.scan-pill').forEach(el=>{const t=tracks.get(el.dataset.scanMint);if(t){el.textContent=t.trades?'LIVE · '+t.trades:t.subscribed.size?'MONITORING':'CONNECTING';el.dataset.scanState=t.subscribed.size?'good':'wait'}else{el.textContent='QUEUED';el.dataset.scanState='wait'}});
  }
- function start(mint,pool=null){manualTarget={mint,pool};sync()}
+ function start(mint,pool=null){stopped=false;manualTarget={mint,pool};sync()}
  function stop(){manualTarget=null;stopped=true;if(syncTimer)clearInterval(syncTimer);if(retryTimer)clearTimeout(retryTimer);try{socket?.close()}catch{}socket=null;tracks.clear();pending.clear();subToTrack.clear();queue.length=0;backfillJobs.length=0}
  const previousApi=window.POKOBOT_FREE_STREAM;
  const oldOpen=openDrawer,oldClose=closeDrawer;
