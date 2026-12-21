@@ -259,3 +259,6 @@ These changes reduce browser CPU/DOM work and unnecessary concurrent metadata re
 - One Cloudflare overview call shares a bounded rolling-seven-day snapshot (up to 500 token rows, 3,000 wallet events and 5,000 chart snapshots); a four-minute Worker-isolate cache and five-minute browser refresh limit repeat work.
 - No per-agent external provider polling or AI inference is added. The agents are isolated analysis modules, not nine duplicated Cloudflare deployments.
 - Coverage remains limited to D1 observations POKOBOT has stored.
+
+- Added a tenth data-quality sentinel to audit freshness, invalid values and metric completeness across the shared snapshot.
+- Market and risk replica outputs are separately visible in the workspace; all ten specialist roles are shown in the dashboard.
