@@ -928,3 +928,7 @@ html,body{background:#000!important;color:#f3f3f3}
 /* Native RPC chart canvas: no external chart renderer dependency. */
 .native-chart-canvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair;user-select:none;-webkit-user-select:none}
 .chart-wrap:has(.native-chart-canvas){padding:4px;background:#080b0a;overflow:hidden}
+
+/* Native RPC chart canvas: first-party renderer, no external chart library. */
+.native-chart-canvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair;user-select:none;-webkit-user-select:none}
+.chart-wrap:has(.native-chart-canvas){padding:4px;background:#080b0a;overflow:hidden}
