@@ -1,69 +1,38 @@
-/* POKOBOT Specialist Workers UI v1.8
- * One bounded Cloudflare overview request every five minutes. No per-worker polling.
+/* POKOBOT browser agent coordinator.
+ * Ten persistent Web Workers analyse one in-memory snapshot in parallel.
+ * No fetch/XHR/WebSocket/AI/server requests. Existing PumpPortal + selected-token
+ * confirmed RPC streams remain the only live inputs.
  */
 (()=>{'use strict';
-const ENDPOINT='https://pokobot-intel.calebpoko12.workers.dev/api/intel/overview';
-const $=id=>document.getElementById(id);
-let timer=null,inFlight=false,lastFetch=0,latestData=null;
-const set=(id,value)=>{const el=$(id);if(el)el.textContent=value};
-const short=(v,max=30)=>String(v||'—').slice(0,max);
-function render(data){
- latestData=data;
- const market=data.market||{},wallets=data.wallets||{},narratives=data.narratives||{},risk=data.risk||{},crypto=data.crypto||{},charts=data.charts||{},pairs=data.newPairs||{},replicas=data.replicas||{},quality=data.dataQuality||{},consensus=data.consensus||{};
- const marketLead=market.leaders?.[0],walletLead=wallets.leaders?.[0],narrativeLead=narratives.leaders?.[0],cryptoLead=crypto.leaders?.[0],chartLead=charts.leaders?.[0],pairLead=pairs.leaders?.[0];
- set('specialistMarketCount',String(market.scanned??0)+' scanned');
- set('specialistMarketLead',marketLead?short(marketLead.name)+' · score '+Number(marketLead.score||0).toFixed(0):'No ranked market observations');
- set('specialistWalletCount',String(wallets.uniqueWallets??0)+' wallets');
- set('specialistWalletLead',String(wallets.repeatBuyers??0)+' repeat buyers · '+String(wallets.eventsScanned??0)+' events');
- set('specialistNarrativeCount',String(narratives.trackedNarratives??0)+' themes');
- set('specialistNarrativeLead',narrativeLead?short(narrativeLead.name)+' · '+Number(narrativeLead.volume1h||0).toLocaleString(undefined,{maximumFractionDigits:0})+' 1h vol':'No classified narratives');
- set('specialistRiskCount',String(risk.flaggedCount??0)+' flagged');
- set('specialistRiskLead',String(risk.critical??0)+' critical · '+String(risk.scanned??0)+' tokens checked');
- set('specialistCryptoCount',String(crypto.scanned??0)+' assets · '+String(crypto.flagged??0)+' flagged');
- set('specialistCryptoLead',cryptoLead?short(cryptoLead.name)+' · score '+Number(cryptoLead.score||0).toFixed(0)+' · '+(cryptoLead.flags?.length||0)+' flags':'No ranked crypto observations');
- set('specialistChartCount',String(charts.tokensAnalysed??0)+' assets · '+String(charts.snapshotRows??0)+' points');
- set('specialistChartLead',chartLead?short(chartLead.mint,18)+' · '+chartLead.trend+' · '+(chartLead.changePct==null?'change unknown':Number(chartLead.changePct).toFixed(1)+'%'):'No usable stored price history');
- set('specialistPairCount',String(pairs.newWithin24h??0)+' first seen <24h');
- set('specialistPairLead',pairLead?short(pairLead.name)+' · '+pairLead.stage+' · '+(pairLead.launchpad||'unknown launchpad'):'No recent first-seen pairs');
- set('specialistQualityCount',quality.health||'UNKNOWN');
- set('specialistQualityLead',(quality.metricCompletenessPct==null?'Completeness unknown':Number(quality.metricCompletenessPct).toFixed(0)+'% metrics present')+' · '+String(quality.staleTokenRows??0)+' stale / '+String(quality.invalidMetricRows??0)+' invalid');
- const marketReplica=replicas.market||{},riskReplica=replicas.risk||{};
- set('specialistMarketReplicaCount',String(marketReplica.scanned??0)+' rescored');
- set('specialistMarketReplicaLead',marketReplica.leaders?.[0]?'Independent lead '+short(marketReplica.leaders[0].mint,18)+' · score '+Number(marketReplica.leaders[0].score||0).toFixed(0):'No independent market ranking');
- set('specialistRiskReplicaCount',String(riskReplica.flaggedCount??0)+' flags');
- set('specialistRiskReplicaLead',String(riskReplica.critical??0)+' critical · independent rule set');
- set('specialistQualityCount',quality.health||'UNKNOWN');
- set('specialistQualityLead',(quality.metricCompletenessPct==null?'Metric coverage unknown':quality.metricCompletenessPct+'% metrics present')+' · '+String(quality.staleTokenRows??0)+' stale · '+String(quality.invalidMetricRows??0)+' invalid');
- set('specialistConsensus','Replica agreement · market '+String(consensus.marketOverlap??0)+' leaders overlap · risk '+String(consensus.riskOverlap??0)+' shared flags · '+String(consensus.riskDisagreements??0)+' risk disagreements');
- set('specialistCoverage',String(data.coverage?.tokenRows??0)+' tokens / '+String(data.coverage?.walletEventRows??0)+' wallet events · '+String(data.coverage?.chartSnapshotRows??0)+' chart snapshots · 7d archive');
- set('specialistWorkerStatus',data.cache==='HIT'?'CONNECTED · CACHED':'CONNECTED · UPDATED');
- const analyzed=new Date(data.updatedAt||Date.now()).toLocaleTimeString(),observed=data.sourceUpdatedAt?new Date(data.sourceUpdatedAt).toLocaleTimeString():'No observations yet';
- set('specialistWorkerUpdated','Analysis '+analyzed+' · source data through '+observed+' · '+(data.workers?.length||0)+' independent agents');
+const roles=['market','wallet','narrative','risk','crypto','chart','new-pairs','market-replica','risk-replica','data-quality'];
+const labels={market:'MARKET RADAR',wallet:'WALLET RADAR',narrative:'NARRATIVE RADAR',risk:'RISK SENTINEL',crypto:'CRYPTO INTELLIGENCE',chart:'CHART INTELLIGENCE', 'new-pairs':'NEW-PAIR INTELLIGENCE','market-replica':'MARKET REPLICA','risk-replica':'RISK REPLICA','data-quality':'DATA QUALITY SENTINEL'};
+const $=id=>document.getElementById(id),set=(id,v)=>{const el=$(id);if(el)el.textContent=String(v)};
+const short=(v,max=26)=>String(v||'—').slice(0,max);
+const workers=new Map();let runId=0,completed=0,lastRun=0,timer=null,running=false;
+function workerFor(role){if(workers.has(role))return workers.get(role);if(typeof Worker==='undefined')return null;const w=new Worker('./workers/browser/'+role+'.js');w.onmessage=e=>receive(role,e.data||{});w.onerror=()=>{set('specialistWorkerStatus','LOCAL WORKER ERROR');set('specialistWorkerUpdated',labels[role]+' failed to start; other roles continue')};workers.set(role,w);return w}
+function receive(role,message){if(message.runId!==runId)return;const r=message.result||{};completed++;const lead=r.leaders?.[0];switch(role){
+case'market':set('specialistMarketCount',(r.scanned||0)+' scanned');set('specialistMarketLead',lead?short(lead.name)+' · score '+lead.score:'No live token observations');break;
+case'wallet':set('specialistWalletCount',(r.uniqueWallets||0)+' wallets');set('specialistWalletLead',(r.repeatBuyers||0)+' repeat buyers · '+(r.eventsScanned||0)+' recent events');break;
+case'narrative':set('specialistNarrativeCount',(r.trackedNarratives||0)+' themes');set('specialistNarrativeLead',lead?short(lead.name)+' · '+Math.round(lead.volume1h||0)+' 1h volume':'No classified live themes');break;
+case'risk':set('specialistRiskCount',(r.flaggedCount||0)+' flagged');set('specialistRiskLead',(r.critical||0)+' critical · '+(r.scanned||0)+' tokens checked');break;
+case'crypto':set('specialistCryptoCount',(r.scanned||0)+' assets · '+(r.flagged||0)+' flagged');set('specialistCryptoLead',lead?short(lead.name)+' · score '+lead.score+' · '+(lead.flags?.length||0)+' flags':'No ranked live assets');break;
+case'chart':set('specialistChartCount',(r.candles||0)+' candles');set('specialistChartLead',r.mint?short(r.mint,18)+' · '+r.trend+' · '+(r.momentum==null?'change unknown':r.momentum+'%'):'Open a token to analyse its live chart');break;
+case'new-pairs':set('specialistPairCount',(r.newWithin24h||0)+' first seen <24h');set('specialistPairLead',lead?short(lead.name)+' · '+(lead.ageMinutes??'?')+'m · '+lead.launchpad:'No recent observed launches');break;
+case'market-replica':set('specialistMarketReplicaCount',(r.scanned||0)+' rescored');set('specialistMarketReplicaLead',lead?'Independent lead '+short(lead.mint,18)+' · '+lead.score:'No replica ranking');break;
+case'risk-replica':set('specialistRiskReplicaCount',(r.flaggedCount||0)+' flags');set('specialistRiskReplicaLead',(r.critical||0)+' critical · independent rule set');break;
+case'data-quality':set('specialistQualityCount',r.health||'UNKNOWN');set('specialistQualityLead',(r.metricCompletenessPct==null?'Coverage unknown':r.metricCompletenessPct+'% metrics present')+' · '+(r.staleTokenRows||0)+' stale · '+(r.invalidMetricRows||0)+' invalid');break;
 }
-function renderSelectedTokenIntel(){
- const mint=window.POKOBOT_STATE?.selected,host=$('priceChart');if(!mint||!host)return;
- const crypto=latestData?.crypto?.insights?.find(x=>x.mint===mint),chart=latestData?.charts?.insights?.find(x=>x.mint===mint),pair=latestData?.newPairs?.insights?.find(x=>x.mint===mint);
- let panel=$('selectedTokenAgentIntel');if(!panel){panel=document.createElement('section');panel.id='selectedTokenAgentIntel';panel.className='selected-agent-intel';host.insertAdjacentElement('afterend',panel)}
- if(panel.dataset.mint===mint&&panel.dataset.updated===String(latestData?.updatedAt||''))return;
- panel.dataset.mint=mint;panel.dataset.updated=String(latestData?.updatedAt||'');panel.replaceChildren();
- const heading=document.createElement('div');heading.className='selected-agent-heading';heading.textContent='POKOBOT AGENT ANALYSIS';panel.append(heading);
- const grid=document.createElement('div');grid.className='selected-agent-grid';panel.append(grid);
- const add=(label,value,detail)=>{const card=document.createElement('article'),name=document.createElement('small'),main=document.createElement('b'),sub=document.createElement('span');name.textContent=label;main.textContent=value;sub.textContent=detail;card.append(name,main,sub);grid.append(card)};
- const pct=v=>v==null?'UNKNOWN':(v>0?'+':'')+Number(v).toFixed(2)+'%';
- add('CRYPTO SCORE',crypto?String(Math.round(crypto.score))+'/100':'NO STORED DATA',crypto?(crypto.flags?.length?crypto.flags.join(' · '):'No current rule flags'):'Metrics not observed in the seven-day archive');
- add('CHART TREND',chart?.trend||'UNKNOWN',chart?pct(chart.changePct)+' net · '+(chart.volatilityPct==null?'volatility unknown':Number(chart.volatilityPct).toFixed(2)+'% dispersion')+' · '+chart.dataPoints+' price points':'No stored price snapshots for this token');
- add('PEAK DRAWDOWN',chart?pct(chart.drawdownPct):'UNKNOWN',chart?'Latest vs observed peak · last point '+(chart.lastObservedAt?new Date(chart.lastObservedAt).toLocaleString():'time unknown'):'Drawdown unavailable');
- add('NEW-PAIR STAGE',pair?.stage||'UNKNOWN',pair?(pair.ageMinutes==null?'First-seen age unknown':pair.ageMinutes+' min since first observed')+' · '+(pair.launchpad||'launchpad unknown'):'No first-seen record in the archive');
- const note=document.createElement('p');note.textContent='Based on POKOBOT stored observations, not a live order book. Missing data is shown as unknown.';panel.append(note);
+if(completed>=roles.length){running=false;set('specialistWorkerStatus','10 LOCAL WORKERS · NO SERVER');set('specialistConsensus','Parallel agent pass complete · independent market/risk replicas enabled');set('specialistWorkerUpdated','Browser analysis · '+new Date(lastRun).toLocaleTimeString()+' · '+completed+'/10 agents · no extra API usage')}
 }
-async function refresh(force=false){
- if(inFlight||document.visibilityState==='hidden'||(!force&&Date.now()-lastFetch<300000))return;
- inFlight=true;lastFetch=Date.now();set('specialistWorkerStatus','SYNCING');
- try{const r=await fetch(ENDPOINT,{headers:{Accept:'application/json'},signal:AbortSignal.timeout(8000)});const data=await r.json();if(!r.ok||!data.ok)throw Error(data.error||'Worker endpoint unavailable');render(data)}
- catch(e){set('specialistWorkerStatus','WORKER OFFLINE');set('specialistWorkerUpdated',String(e.message||'Could not refresh').slice(0,100))}
- finally{inFlight=false;renderSelectedTokenIntel()}
+function snapshot(){const s=window.POKOBOT_STATE;if(!s?.tokens)return null;const now=Date.now(),tokens=[...s.tokens.values()].slice(0,400).map(t=>({mint:t.mint,name:t.name,symbol:t.symbol,theme:t.theme?{name:t.theme.name}:null,narrative:t.narrative,launchpad:t.launchpad,firstSeenAt:t.firstSeenAt,launchObservedAt:t.launchObservedAt,poolCreatedAt:t.poolCreatedAt,createdAt:t.createdAt,lastSeenAt:t.dexUpdatedAt||t.lastSeenAt,liquidity:t.liquidity??null,volume1h:t.volume1h??null,volume24:t.volume24??null,priceChange1h:t.priceChange1h??null,fdv:t.fdv??null,buys1h:t.buys1h??null,sells1h:t.sells1h??null}));
+const trades=(s.trades||[]).slice(-1200).map(x=>({wallet:x.wallet,mint:x.mint,type:x.type,time:x.time}));
+const selected=s.selected||null,candles=selected&&window.POKOBOT_NATIVE_CHART?.getCandles?window.POKOBOT_NATIVE_CHART.getCandles(selected,'1m').slice(-120):[];
+return{now,tokens,trades,selectedMint:selected,candles};
 }
-function init(){if(!$('specialistWorkersPanel'))return;const drawer=$('drawerContent');if(drawer&&typeof MutationObserver!=='undefined')new MutationObserver(()=>renderSelectedTokenIntel()).observe(drawer,{childList:true,subtree:true});refresh(true);if(!timer)timer=setInterval(()=>refresh(false),300000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refresh(false)});}
+function run(){if(running||document.visibilityState==='hidden')return;const panel=$('specialistWorkersPanel');if(!panel)return;const data=snapshot();if(!data){set('specialistWorkerStatus','WAITING FOR LIVE APP STATE');return}running=true;completed=0;lastRun=Date.now();runId++;set('specialistWorkerStatus','10 AGENTS RUNNING IN PARALLEL');set('specialistWorkerUpdated','One shared browser snapshot · no server request');
+for(const role of roles){const w=workerFor(role);if(!w){running=false;set('specialistWorkerStatus','WEB WORKERS UNAVAILABLE');set('specialistWorkerUpdated','This browser does not support background workers.');return}w.postMessage({...data,runId})}
+}
+function init(){if(!$('specialistWorkersPanel'))return;run();if(!timer)timer=setInterval(run,15000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')run()});}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
-window.POKOBOT_SPECIALIST_WORKERS=Object.freeze({refresh:()=>refresh(true),renderSelectedTokenIntel});
+window.POKOBOT_SPECIALIST_WORKERS=Object.freeze({run,roles:[...roles],get status(){return{roles:roles.length,workers:workers.size,running,completed,lastRun,serverRequests:0}}});
 })();
