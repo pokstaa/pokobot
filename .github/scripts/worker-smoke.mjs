@@ -222,7 +222,7 @@ const overviewDb={prepare(sql){let args=[];return{bind(...a){args=a;return this}
 response=await worker.fetch(request('/api/intel/overview'),{ALLOWED_ORIGINS:origin,DB:overviewDb});
 body=await response.json();
 assert.equal(response.status,200,'Specialist overview endpoint returns the shared D1 intelligence snapshot');
-assert.equal(body.workers.length,9,'Six independent workers and replicas execute on one snapshot');
+assert.equal(body.workers.length,9,'Nine specialist agents and duplicate replicas execute on one shared snapshot');
 assert.equal(body.market.scanned,1);
 assert.equal(body.wallets.uniqueWallets,1);
 assert.equal(body.coverage.tokenRows,1);
