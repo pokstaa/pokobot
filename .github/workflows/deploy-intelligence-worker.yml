@@ -79,7 +79,7 @@ jobs:
             cat /tmp/pokobot-health-after-discovery.json || true
             exit 1
           fi
-          node -e "const d=require('/tmp/pokobot-discovery.json');if(!d.ok||d.discovery?.status!=='SUCCESS'||d.discovery?.poolsSeen<1||d.discovery?.uniqueTokens<1)throw Error('Live DexScreener discovery or D1 persistence verification failed');console.log('Live server discovery verified: '+d.discovery.poolsSeen+' pools, '+d.discovery.uniqueTokens+' unique tokens, '+d.discovery.snapshotsWritten+' new snapshots')"
+          node -e "const d=require('/tmp/pokobot-discovery.json');if(!d.ok||d.discovery?.status!=='SUCCESS'||d.discovery?.poolsSeen<1||d.discovery?.uniqueTokens<1||d.discovery?.tokensPersisted<1)throw Error('Live DexScreener discovery or D1 token persistence verification failed');console.log('Live server discovery verified: '+d.discovery.poolsSeen+' pairs, '+d.discovery.uniqueTokens+' unique tokens, '+d.discovery.tokensPersisted+' D1 token upserts, '+d.discovery.snapshotsWritten+' new snapshots')"
       - name: Verify live Worker health and D1 intelligence and paper endpoints
         run: |
           set -euo pipefail
