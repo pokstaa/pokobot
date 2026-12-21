@@ -24,6 +24,17 @@ jobs:
         run: npm run test:chart
       - name: Syntax-check real-provider verification
         run: node --check .github/scripts/live-provider-smoke.mjs
+      - name: Syntax-check historical dataset importer and D1 migrations
+        run: |
+          python3 -m py_compile workers/x-intel/scripts/import_research_dataset.py
+          python3 - <<'PY'
+          import sqlite3
+          from pathlib import Path
+          db = sqlite3.connect(':memory:')
+          for path in sorted(Path('workers/x-intel/migrations').glob('*.sql')):
+              db.executescript(path.read_text())
+          print('Historical D1 migrations applied successfully in SQLite.')
+          PY
       - name: Test secure Pump.fun worker proxy
         run: npm run test:worker
       - name: Install browser test dependencies
