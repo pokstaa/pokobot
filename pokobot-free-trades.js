@@ -24,7 +24,7 @@
   'HEAVENoP2qxoeuF8Dj2oT1GHEnu49U5mJYkdeC8BAX2o', // Heaven
   '5U3EU2ubXtK84QcRjWVmYt9RaDyA8gKxdUrPFXmZyaki' // Virtuals
 ];
- let socket=null,activeMint=null,activePool=null,activeAddresses=[],providerIndex=0,requestId=10,pendingSubscriptions=new Set(),subscriptions=new Map(),retryTimer=null,stopped=true,busy=false,queue=[],seen=new Set(),dropped=0,backfillComplete=false,backfilled=0;
+ let socket=null,activeMint=null,activePool=null,activeAddresses=[],providerIndex=0,requestId=10,pendingSubscriptions=new Map(),subscriptions=new Map(),retryTimer=null,stopped=true,busy=false,queue=[],seen=new Set(),dropped=0,backfillComplete=false,backfilled=0;
  const status=(message,kind='wait')=>{
   const el=document.querySelector('#freeStreamStatus');
   if(el)el.textContent=message;
@@ -45,11 +45,11 @@
   status('Connecting free confirmed trade tape · '+RPCS[providerIndex].name+'…');
   try{
    const ws=new WebSocket(RPCS[providerIndex].ws);socket=ws;
-   ws.onopen=()=>{if(socket!==ws||stopped)return;activeAddresses.forEach(address=>{const id=++requestId;pendingSubscriptions.add(id);send('logsSubscribe',[{mentions:[address]},{commitment:'confirmed'}],id)});backfillMint(mint,activeAddresses)};
+   ws.onopen=()=>{if(socket!==ws||stopped)return;activeAddresses.forEach(address=>{const id=++requestId;pendingSubscriptions.set(id,address);send('logsSubscribe',[{mentions:[address]},{commitment:'confirmed'}],id)});backfillMint(mint,activeAddresses)};
    ws.onmessage=e=>{
     if(socket!==ws||stopped)return;
     let msg;try{msg=JSON.parse(e.data)}catch{return}
-    if(pendingSubscriptions.has(msg.id)){pendingSubscriptions.delete(msg.id);if(Number.isInteger(msg.result)){subscriptions.set(msg.result,activeAddresses[Math.max(0,subscriptions.size)]);status('FREE STREAM CONNECTED · '+subscriptions.size+'/'+activeAddresses.length+' pool/token feeds · confirmed transactions','good')}else status('One address feed unavailable · remaining feed continues','wait');return}
+    if(pendingSubscriptions.has(msg.id)){const address=pendingSubscriptions.get(msg.id);pendingSubscriptions.delete(msg.id);if(Number.isInteger(msg.result)){subscriptions.set(msg.result,address);status('FREE STREAM CONNECTED · '+subscriptions.size+'/'+activeAddresses.length+' pool/token feeds · confirmed transactions','good')}else status('One address feed unavailable · remaining feed continues','wait');return}
     const v=msg.params?.result?.value;
     if(msg.method==='logsNotification'&&v?.signature&&!v.err){
      const sig=v.signature;if(seen.has(sig))return;seen.add(sig);
@@ -128,7 +128,7 @@
   finally{busy=false;if(dropped)status('Free RPC backlog · '+dropped+' event(s) skipped by local queue limit','wait');if(queue.length)setTimeout(drain,120)}
  }
  const originalOpenDrawer=openDrawer;
- openDrawer=function(mint){const result=originalOpenDrawer(mint);start(mint);return result};
+ openDrawer=function(mint){const result=originalOpenDrawer(mint);start(mint,state.tokens.get(mint)?.pool||null);return result};
  const originalCloseDrawer=closeDrawer;
  closeDrawer=function(){stop();return originalCloseDrawer()};
  window.addEventListener('beforeunload',stop);
