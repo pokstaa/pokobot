@@ -94,7 +94,7 @@ await check('POKOBOT v30 terminal, free trade stream and modular assets', async 
   const [styleResponse, appResponse, freeStreamResponse, ecosystemResponse] = await Promise.all([
     request(BASE + 'styles.css?v=30'),
     request(BASE + 'app.js?v=30'),
-    request(BASE + 'pokobot-free-trades.js?v=29'),
+    request(BASE + 'pokobot-free-trades.js?v=30'),
     request(BASE + 'pokobot-ecosystem.js?v=30')
   ]);
   assert.equal(styleResponse.status, 200, 'v30 stylesheet must return HTTP 200');
@@ -104,7 +104,7 @@ await check('POKOBOT v30 terminal, free trade stream and modular assets', async 
   const [style, app, freeStream, ecosystem] = await Promise.all([styleResponse.text(), appResponse.text(), freeStreamResponse.text(), ecosystemResponse.text()]);
   assert.ok(style.includes('@media(max-width:520px)') && style.includes('.mobile-nav'), 'Responsive mobile layout is missing');
   assert.ok(html.includes('wallet-cluster') && html.includes('creator-research') && html.includes('exit-reality') && html.includes('rugcheck-panel'), 'Full v30 intelligence desk is deployed');
-  assert.ok(html.includes('POKOBOT') && html.includes('freeTradeStatus') && html.includes('pokobot-free-trades.js?v=29') && freeStream.includes('logsSubscribe') && freeStream.includes('getTransaction'), 'POKOBOT free selected-token trade tape is deployed');
+  assert.ok(html.includes('POKOBOT') && html.includes('freeTradeStatus') && html.includes('pokobot-free-trades.js?v=30') && freeStream.includes('logsSubscribe') && freeStream.includes('getTransaction') && freeStream.includes('isSwapInstruction'), 'POKOBOT free selected-token trade tape is deployed');
   assert.ok(html.includes('launchpadFilter') && html.includes('ecosystemStatus') && html.includes('pokobot-ecosystem.js?v=30') && ecosystem.includes('logsSubscribe') && ecosystem.includes('getTokenSupply'), 'Free cross-launchpad discovery and source filter are deployed');
   for (const id of ['LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj','dbcij3LWUppWqq96dh6gJWwBifmcGfLSB5D4DuSMaqN','boop8hVGQGqehUK2iVEMEnMrL5RbjywRzHKBmBE7ry4','MoonCVVNZFSYkqNXP6bxHLPL6QQJiMagDL3qcqUQTrG','FfYek5vEz23cMkWsdG2oa6EphsvXSHrGpdALN4g6W1']) assert.ok(ecosystem.includes(id), 'Cross-launchpad program/config registry missing '+id);
   for (const method of ['initialize_v2','initialize_with_token_2022','initialize_virtual_pool_with_spl_token','migrate_meteora_damm','graduate','migrateFunds']) assert.ok(ecosystem.includes(method), 'Cross-launchpad event method missing '+method);
