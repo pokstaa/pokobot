@@ -38,8 +38,8 @@ async function runPaperCron(env,clientId=null){
  const now=Date.now(),since=now-7*86400000;
  const discoveryCache=recentDiscoveryCache&&now-recentDiscoveryCache.at<60000?recentDiscoveryCache:null;
  let profileRows=discoveryCache?discoveryCache.tokens.map(x=>x.mint):[];
- if(!discoveryCache){try{const r=await fetch("https://api.dexscreener.com/token-profiles/latest/v1",{headers:{Accept:"application/json"},signal:AbortSignal.timeout(8000)});if(r.ok){const body=await r.json();profileRows=Array.isArray(body)?body.filter(x=>x.chainId==="solana").map(x=>x.tokenAddress).filter(Boolean):[]}}catch{}}
- const recent=await env.DB.prepare("SELECT mint,narrative,launchpad FROM history_tokens WHERE last_seen_at>=? ORDER BY last_seen_at DESC LIMIT 30").bind(since).all();const recentMap=new Map((recent.results||[]).map(x=>[x.mint,x]));
+ const recent=await env.DB.prepare("SELECT mint,narrative,launchpad FROM history_tokens WHERE last_seen_at>=? ORDER BY last_seen_at DESC LIMIT 30").bind(since).all();const recentRows=recent.results||[],recentMap=new Map(recentRows.map(x=>[x.mint,x]));
+ if(!discoveryCache)profileRows=recentRows.map(x=>x.mint).filter(Boolean);
  const openMints=portfolios.flatMap(p=>{try{return JSON.parse(p.positions_json||"[]").map(x=>x.mint)}catch{return[]}});
  const mints=[...new Set([...openMints,...profileRows,...(recent.results||[]).map(x=>x.mint)])].filter(x=>/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(x)).slice(0,20);
  if(!mints.length)return{skipped:"No recent Solana token profiles or archived candidates"};
@@ -108,8 +108,10 @@ async function runDiscoveryCron(env,runType="scheduled"){
  const startedAt=Date.now(),source="DexScreener latest Solana token profiles + batched pair enrichment",runSource="DexScreener latest Solana token profiles + batched pair enrichment ["+runType+"]";
  const num=v=>v==null||v===""||!Number.isFinite(Number(v))?null:Number(v);
  try{
+  const recentRun=await env.DB.prepare("SELECT started_at FROM server_discovery_runs WHERE source=? ORDER BY id DESC LIMIT 1").bind(runSource).first();
+  if(recentRun&&startedAt-Number(recentRun.started_at)<60000)return{status:"SKIPPED_DUPLICATE",source:runSource,reason:"A discovery run of this type already started within the last 60 seconds; provider request coalesced."};
   const profileResponse=await fetch("https://api.dexscreener.com/token-profiles/latest/v1",{headers:{Accept:"application/json"},signal:AbortSignal.timeout(10000)});
-  if(!profileResponse.ok)throw Error("DexScreener latest token profiles HTTP "+profileResponse.status);
+  if(!profileResponse.ok){const retry=profileResponse.headers.get("Retry-After");throw Error("DexScreener latest token profiles HTTP "+profileResponse.status+(retry?" · Retry-After "+retry:""))}
   const profiles=await profileResponse.json();
   if(!Array.isArray(profiles))throw Error("DexScreener token profiles response did not contain an array");
   const profileByMint=new Map(),excludedMints=new Set(["So11111111111111111111111111111111111111112","EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v","Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB"]);
@@ -118,7 +120,7 @@ async function runDiscoveryCron(env,runType="scheduled"){
   let pairs=[];
   if(mints.length){
    const pairResponse=await fetch("https://api.dexscreener.com/tokens/v1/solana/"+mints.join(","),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(10000)});
-   if(!pairResponse.ok)throw Error("DexScreener batched Solana pair lookup HTTP "+pairResponse.status);
+   if(!pairResponse.ok){const retry=pairResponse.headers.get("Retry-After");throw Error("DexScreener batched Solana pair lookup HTTP "+pairResponse.status+(retry?" · Retry-After "+retry:""))}
    const pairBody=await pairResponse.json();if(!Array.isArray(pairBody))throw Error("DexScreener pair response did not contain an array");pairs=pairBody;
   }
   const bestPairs=new Map();
