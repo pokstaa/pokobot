@@ -96,30 +96,30 @@ await check('PublicNode free HTTP + WebSocket RPC', async () => {
   return subscription;
 }, false);
 
-await check('POKOBOT v36 terminal, free trade stream and modular assets', async () => {
+await check('POKOBOT v37 terminal, free trade stream and modular assets', async () => {
   const { response, body: html } = await waitForText(BASE, body =>
     body.includes('Coins') && body.includes('QUICK TRADE') &&
-    body.includes('styles.css?v=36') && body.includes('app.js?v=36') &&
+    body.includes('styles.css?v=37') && body.includes('app.js?v=37') &&
     body.includes('pokobot-free-trades.js?v=41') && body.includes('pokobot-ecosystem.js?v=38'),
     'current POKOBOT HTML and versioned assets');
   assert.equal(response.status, 200, 'Pages must return HTTP 200');
   assert.ok(html.includes('POWERED BY COINGECKO'),'CoinGecko attribution is present in the deployed terminal');assert.ok(html.includes('POKOBOT'), 'Deployed product brand must be POKOBOT');
   assert.ok(html.includes('New Tokens') && html.includes('About to Migrate') && html.includes('Migrated') && html.includes('newTokenCards') && html.includes('migrationTokenCards') && html.includes('migratedTokenCards'), 'Three-lane trenches board is not deployed');
   const [styleResponse, appResponse, freeReady, ecosystemReady] = await Promise.all([
-    request(BASE + 'styles.css?v=36'),
-    request(BASE + 'app.js?v=36'),
+    request(BASE + 'styles.css?v=37'),
+    request(BASE + 'app.js?v=37'),
     waitForText(BASE + 'pokobot-free-trades.js?v=41', body => body.includes('logsSubscribe') && body.includes('getSignaturesForAddress') && body.includes('isSwapInstruction'), 'free trade stream asset'),
     waitForText(BASE + 'pokobot-ecosystem.js?v=38', body => body.includes('logsSubscribe') && body.includes('getTokenSupply') && body.includes('FfYek5vEz23cMkWsdJwG2oa6EphsvXSHrGpdALN4g6W1'), 'cross-launchpad discovery asset')
   ]);
   const freeStreamResponse = freeReady.response, ecosystemResponse = ecosystemReady.response;
-  assert.equal(styleResponse.status, 200, 'v36 stylesheet must return HTTP 200');
-  assert.equal(appResponse.status, 200, 'v36 application script must return HTTP 200');
+  assert.equal(styleResponse.status, 200, 'v37 stylesheet must return HTTP 200');
+  assert.equal(appResponse.status, 200, 'v37 application script must return HTTP 200');
   assert.equal(freeStreamResponse.status, 200, 'Free on-chain trade stream script must return HTTP 200');
   assert.equal(ecosystemResponse.status, 200, 'Free cross-launchpad discovery script must return HTTP 200');
   const [style, app] = await Promise.all([styleResponse.text(), appResponse.text()]);
   const freeStream = freeReady.body, ecosystem = ecosystemReady.body;
   assert.ok(style.includes('@media(max-width:520px)') && style.includes('.mobile-nav'), 'Responsive mobile layout is missing');
-  assert.ok(html.includes('wallet-cluster') && html.includes('creator-research') && html.includes('exit-reality') && html.includes('rugcheck-panel'), 'Full v36 intelligence desk is deployed');
+  assert.ok(html.includes('wallet-cluster') && html.includes('creator-research') && html.includes('exit-reality') && html.includes('rugcheck-panel'), 'Full v37 intelligence desk is deployed');
   assert.ok(html.includes('POKOBOT') && html.includes('freeTradeStatus') && html.includes('pokobot-free-trades.js?v=41') && freeStream.includes('logsSubscribe') && freeStream.includes('getTransaction') && freeStream.includes('async function backfillMint(mint,addresses=[mint])') && freeStream.includes('token[_]?buy') && freeStream.includes('getSignaturesForAddress') && freeStream.includes('isSwapInstruction'), 'POKOBOT free selected-token trade tape is deployed');
   assert.ok(html.includes('launchpadFilter') && html.includes('ecosystemStatus') && html.includes('pokobot-ecosystem.js?v=38') && html.includes('orca_wavebreak') && html.includes('token_mill') && html.includes('value="heaven"') && html.includes('value="virtuals"') && html.includes('value="bags"') && html.includes('value="believe"') && html.includes('value="juppad"') && html.includes('value="jupiter_studio"') && html.includes('value="bags"') && html.includes('value="believe"') && html.includes('value="juppad"') && html.includes('value="jupiter_studio"') && ecosystem.includes('logsSubscribe') && ecosystem.includes('getTokenSupply') && ['waveQX2yP3H1pVU8djGvEHmYg8uamQ84AuyGtpsrXTF','HEAVENoP2qxoeuF8Dj2oT1GHEnu49U5mJYkdeC8BAX2o','5U3EU2ubXtK84QcRjWVmYt9RaDyA8gKxdUrPFXmZyaki'].every(id=>ecosystem.includes(id)), 'Free cross-launchpad discovery and source filter are deployed');
   for (const id of ['LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj','dbcij3LWUppWqq96dh6gJWwBifmcGfLSB5D4DuSMaqN','boop8hVGQGqehUK2iVEMEnMrL5RbjywRzHKBmBE7ry4','MoonCVVNZFSYkqNXP6bxHLPL6QQJiMagDL3qcqUQTrG','FfYek5vEz23cMkWsdJwG2oa6EphsvXSHrGpdALN4g6W1']) assert.ok(ecosystem.includes(id), 'Cross-launchpad program/config registry missing '+id);
@@ -130,7 +130,7 @@ await check('POKOBOT v36 terminal, free trade stream and modular assets', async 
   assert.ok(html.includes('id="feedSort"') && ['newest','radar','liquidity','volume','momentum','risk'].every(x => html.includes('value="' + x + '"')), 'Profile-aware sortable feed controls are not deployed');
   assert.ok(html.includes('walletConnectBtn') && html.includes('executeSwapBtn') && html.includes('tradeRoute') && app.includes('api/trade-local') && app.includes('swap/v2/order') && app.includes('swap/v2/execute') && app.includes('api/trade-local') && app.includes('assertWalletSigner'), 'Pump.fun curve and Jupiter manual Phantom swap paths are deployed');
   for (const feature of ['wss://pumpportal.fun/api/data','new_pools?include=base_token,quote_token,dex','pollDexProfilesFallback','dexRetryAt','/networks/solana/new_pools','token-pairs/v1/solana/','getTokenLargestAccounts',"'/ohlcv/'+spec.timeframe",'4%+ account concentration detected','async function loadChart']) {
-    assert.ok(app.includes(feature), 'Deployed v36 application is missing: ' + feature);
+    assert.ok(app.includes(feature), 'Deployed v37 application is missing: ' + feature);
   }
   return { status: response.status, htmlBytes: html.length, cssBytes: style.length, appBytes: app.length, freeTradeScriptBytes: freeStream.length, mobileLayout: true, liveDiscovery: true, chartModule: true, concentrationCheck: true };
 });
