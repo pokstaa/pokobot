@@ -104,7 +104,7 @@ for (const feature of [
   'gradeLabel',
   'narrative-peek.strong',
   'narrative-trigger',
-  'Largest 10 owner groups',
+  'Largest 10 shown',
   'getSolanaRpcEndpoint',
   'holderRpcHealth',
   'Save RPC endpoint',
