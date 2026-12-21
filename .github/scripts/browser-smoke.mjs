@@ -61,9 +61,11 @@ try {
   assert.ok((await page.locator('#dexQueueStatus').innerText()).includes('Pair fast lane'),'Dex pair queue status should be visible');
   await page.waitForFunction(()=>document.querySelector('#blackboxRows')?.innerText.includes('SOL SCOUT TEST TOKEN'));
   assert.equal(await page.locator('#bbCount').innerText(),'1','New launch should be recorded in the local opportunity black box');
+  await page.locator('#dockTools').click();
   await page.locator('#bbRefresh').click();
   await page.waitForFunction(()=>document.querySelector('#blackboxRows')?.innerText.includes('Baseline Token price'));
   assert.ok((await page.locator('#bbStatus').innerText()).includes('Updated 1 records'),'Black box should sample the token market data');
+  await page.locator('#dockPairs').click();
   const narrativeButton=page.locator('#tokenRows .narrative-trigger').first();
   assert.equal(await page.locator('#tokenRows .narrative-trigger a').count(),0,'X link must not be nested inside a button');
   await narrativeButton.click();
