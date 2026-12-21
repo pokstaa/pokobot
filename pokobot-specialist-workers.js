@@ -24,6 +24,8 @@ function render(data){
  set('specialistChartLead',chartLead?short(chartLead.mint,18)+' · '+chartLead.trend+' · '+(chartLead.changePct==null?'change unknown':Number(chartLead.changePct).toFixed(1)+'%'):'No usable stored price history');
  set('specialistPairCount',String(pairs.newWithin24h??0)+' first seen <24h');
  set('specialistPairLead',pairLead?short(pairLead.name)+' · '+pairLead.stage+' · '+(pairLead.launchpad||'unknown launchpad'):'No recent first-seen pairs');
+ set('specialistQualityCount',quality.health||'UNKNOWN');
+ set('specialistQualityLead',(quality.metricCompletenessPct==null?'Completeness unknown':Number(quality.metricCompletenessPct).toFixed(0)+'% metrics present')+' · '+String(quality.staleTokenRows??0)+' stale / '+String(quality.invalidMetricRows??0)+' invalid');
  const marketReplica=replicas.market||{},riskReplica=replicas.risk||{};
  set('specialistMarketReplicaCount',String(marketReplica.scanned??0)+' rescored');
  set('specialistMarketReplicaLead',marketReplica.leaders?.[0]?'Independent lead '+short(marketReplica.leaders[0].mint,18)+' · score '+Number(marketReplica.leaders[0].score||0).toFixed(0):'No independent market ranking');
