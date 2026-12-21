@@ -41,7 +41,7 @@ Create the Cloudflare API token from **My Profile → API Tokens → Create Toke
 
 If you prefer a terminal, create the D1 database with `npx wrangler d1 create pokobot-history`, add the returned UUID to the `[[d1_databases]]` binding in `wrangler.toml`, then run `npx wrangler d1 migrations apply pokobot-history --remote`, set `HISTORY_IMPORT_TOKEN` with `npx wrangler secret put HISTORY_IMPORT_TOKEN`, and deploy with `npx wrangler deploy`.
 
-The D1 schema includes both `migrations/0001_historical_intelligence.sql` and `migrations/0002_research_examples.sql`; the deployment workflow applies them in order.
+The D1 schema is maintained in `migrations/`. The deployment workflow applies every pending migration in filename order before deploying, so new schema additions are included automatically.
 
 ### What is archived
 
