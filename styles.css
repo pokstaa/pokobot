@@ -471,6 +471,7 @@ body{background:#080909}
   body.drawer-open .mobile-nav{display:none}body.drawer-open .mobile-detail-cta{display:block}
 }
 @media(min-width:681px){.mobile-detail-tabs,.mobile-detail-cta{display:none!important}}
+@media(max-width:680px){.trade-settings summary{position:relative;z-index:94}body:has(.trade-settings[open]) .mobile-detail-cta{display:none!important}}
 
 
 /* v19 — holder distribution panel and compact iPhone wallet rows */
