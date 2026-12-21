@@ -93,6 +93,7 @@
     <div><small>PORTFOLIO EQUITY</small><b id="paperEquity">$10.00</b></div><div><small>AVAILABLE CASH</small><b id="paperCash">$10.00</b></div><div><small>REALIZED P/L</small><b id="paperRealized">$0.00</b></div><div><small>OPEN P/L</small><b id="paperUnrealized">$0.00</b></div><div><small>WIN RATE</small><b id="paperWinRate">—</b></div><div><small>OPEN POSITIONS</small><b id="paperOpenCount">0 / 3</b></div>
    </div>
    <div class="paper-bot-actions"><button class="action-btn" id="paperBotToggle">START $10 PAPER BOT</button><button class="outline-btn" id="paperBotReset">RESET PAPER ACCOUNT</button><span id="paperBotStartMode" class="tool-note">SIMULATION ONLY · $10 VIRTUAL CAPITAL</span></div>
+   <div class="paper-cloud-model"><div><span class="overline">CLOUDFLARE ONLINE LEARNING · ROLLING 7 DAYS</span><b id="paperModelStatus">CONNECTING TO D1 MODEL</b><small id="paperModelUpdated">WAITING FOR CLOUDFLARE</small></div><div class="paper-cloud-stats"><span>TRAINING TRADES <b id="paperModelSamples">0 / 7D</b></span><span>MODEL WIN RATE <b id="paperModelWinRate">—</b></span><span>MEAN NET RETURN <b id="paperModelMean">—</b></span></div></div>
    <div class="paper-bot-status"><span class="overline">LATEST DECISION</span><p id="paperLastDecision">Waiting for market evidence.</p><small id="paperHeartbeat">Waiting for live data</small></div>
    <div class="paper-columns"><div><div class="overline">OPEN POSITIONS</div><div id="paperPositions" class="paper-list"><div class="quiet">No open paper positions.</div></div></div><div><div class="overline">LIVE PAPER TRADE TAPE</div><div id="paperTradeTape" class="paper-list"><div class="quiet">No simulated trades yet.</div></div></div></div>
    <details class="paper-rules"><summary>Strategy rules / risk limits</summary><ul><li>Requires a fresh USD price, known liquidity, volume, buy/sell counts, pool age and 1h price change.</li><li>Minimum score 70/100; minimum liquidity $15,000; minimum 1h volume $1,000.</li><li>$1.50 maximum position size; three concurrent positions; maximum $4.50 gross exposure.</li><li>12% hard stop, 22% take-profit, 10% trailing giveback after a 15% gain, 60-minute maximum hold.</li><li>15% daily portfolio drawdown halts new entries. 30-minute per-token cooldown.</li><li>Paper model assumes 0.5% cost per side; excludes live priority fees, price impact and execution failure.</li><li>Runs only while this browser tab is open. Pausing stops new entries but continues to monitor existing paper positions.</li></ul></details>
@@ -118,7 +119,8 @@
    </div>
   </article>
   <details class="intel-panel personal-patch-notes" open>
-   <summary><span class="overline">RELEASE NOTES / CHANGELOG</span> <strong>POKOBOT PERSONAL · v1.6.2</strong></summary>
+   <summary><span class="overline">RELEASE NOTES / CHANGELOG</span> <strong>POKOBOT PERSONAL · v1.7.0</strong></summary>
+   <div class="patch-note-entry"><b>v1.7.0 — Cloudflare adaptive paper learning (Patch 2)</b><ul><li>Completed paper trades now sync to Cloudflare D1 using a per-installation research ID. No wallet keys or live orders are sent.</li><li>A lightweight online model retrains from the rolling seven-day completed paper-trade set; only entry-time features and net simulated outcomes are used.</li><li>After 15 closed paper trades the model can make a bounded ranking adjustment; below that it remains in warm-up. It never removes hard risk gates.</li><li>Cloudflare model status, seven-day sample count, observed win rate and mean net return are shown live.</li><li>Learning calls happen on completed trades and initial load only; no per-token AI calls or polling loop.</li></ul></div>
    <div class="patch-note-entry"><b>v1.6.2 — Lower CPU load & safer pause behaviour</b><ul><li>Candidate scoring runs every five seconds across a bounded 200-token sample; position risk checks and live portfolio marks continue every two seconds.</li><li>Pausing blocks new entries but continues managing existing paper positions. Reloaded open positions are also monitored while the page remains open.</li></ul></div>
    <div class="patch-note-entry"><b>v1.6.1 — Bounded intelligence workloads</b><ul><li>Wallet-cluster analysis is bounded to 1,200 recent events, the 20 most active mints and 30 wallets per mint.</li><li>Pair generation is capped at 8,700 candidate pairs per cycle, with fingerprinted writes to avoid unchanged profile updates.</li></ul></div>
    <div class="patch-note-entry"><b>v1.6.0 — Autonomous intelligence & $10 paper trader</b><ul><li>Added an independent evidence-gated paper trading engine with a virtual $10 bankroll, live equity, cash, realised/unrealised P/L, win rate, open positions and trade tape.</li><li>Strategy scores liquidity depth, 1h volume, buy/sell pressure, price momentum, pool age, narrative classification and observed liquidity deterioration.</li><li>Hard limits: $1.50 per position, three concurrent positions, 12% stop, 22% take-profit, trailing protection, 60-minute time stop and 15% daily drawdown stop.</li><li>Bot decisions and portfolio marks update every two seconds using the market data already in memory. It makes no extra RPC, AI or paid-provider requests.</li><li>Real-money execution remains locked; no wallet or signing key is used.</li></ul></div>
@@ -158,7 +160,7 @@
 <div class="reference-statusbar"><span><i></i> SOLANA MAINNET</span><a class="statusbar-attribution" href="https://www.coingecko.com/" target="_blank" rel="noopener noreferrer">MARKET DATA: COINGECKO</a><span>CHART: ON-CHAIN RPC</span><span>UNKNOWN ≠ SAFE</span><span id="coreRuntimeStatus">CORE STARTING</span><span class="statusbar-right">POKOBOT</span></div>
 <nav class="mobile-nav" aria-label="Quick navigation"><a class="active" href="#tokenList">⌁<span>Explore</span></a><a href="#narrativeList">◈<span>Signals</span></a><a href="#intelTools">⌘<span>Intel</span></a><button id="mobileRefresh">↻<span>Refresh</span></button></nav>
 <script src="./sol-scout-core.js?v=2" defer></script>
-<script src="./app.js?v=56" defer></script>
+<script src="./app.js?v=57" defer></script>
 <script src="./pokobot-native-chart.js?v=1" defer></script>
 <script src="./sol-scout-forensics.js?v=2" defer></script>
 <script src="./pokobot-free-trades.js?v=42" defer></script>
@@ -169,5 +171,5 @@
  <script src="./pokobot-historical-intelligence.js?v=1" defer></script>
  <script src="./pokobot-pumpfun-experience.js?v=2" defer></script>
 <script src="./pokobot-personal-workspace.js?v=1" defer></script>
-<script src="./pokobot-autonomous-paper-bot.js?v=2" defer></script>
+<script src="./pokobot-autonomous-paper-bot.js?v=3" defer></script>
 </body></html>
