@@ -71,6 +71,8 @@ def main():
         parser.error("--batch-size must be between 1 and 25")
     if args.start_row < 0 or args.max_records < 1:
         parser.error("--start-row must be non-negative and --max-records must be positive")
+    if args.max_records > 25000:
+        parser.error("--max-records cannot exceed 25000 on the D1 Free tier; use a second run after the daily reset")
 
     try:
         import pandas as pd
