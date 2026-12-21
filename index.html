@@ -307,7 +307,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
 }
 @media(prefers-reduced-motion:reduce){.tablewrap tbody tr[data-mint]{transition:none}}
 
-/* PATCH 1.0 — professional intelligence skin; no character/anime artwork or motion */
+/* PATCH 1.1 — dark anime / manga-inspired intelligence skin; original abstract artwork */
 :root{--scout-accent:#62b6d9;--scout-accent-rgb:98,182,217;--scout-glow:0 0 22px rgba(98,182,217,.12)}
 body{background:#070d16!important;color:#e7eef8}
 body:before{background:radial-gradient(ellipse at 82% 0%,rgba(28,83,119,.17),transparent 42%),linear-gradient(180deg,#0a1320,#070d16 58%,#080e17)!important}
@@ -339,6 +339,49 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
 .hero,.hero:before,.mascot,.mascot-stage{animation:none!important;transition:none!important}
 @media(max-width:700px){.hero{grid-template-columns:1fr;min-height:0;padding:13px}.hero-signal{min-height:0;padding:11px 12px}.hero h2{font-size:clamp(23px,7vw,32px)}.hero .chips{gap:5px}.hero .chips span{font-size:8px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+
+/* PATCH 1.1 — dark shonen / seinen manga visual language; original abstract artwork */
+:root{--scout-accent:#e34b5f;--scout-accent-rgb:227,75,95;--scout-glow:0 0 28px rgba(227,75,95,.18)}
+body{background:#08070d!important;color:#f1edf4}
+body:before{background:radial-gradient(ellipse at 82% 0%,rgba(120,24,48,.28),transparent 38%),radial-gradient(ellipse at 8% 58%,rgba(54,26,86,.16),transparent 34%),linear-gradient(180deg,#100b13,#08070d 58%,#09080e)!important}
+body:after{opacity:.055;background-image:linear-gradient(rgba(210,184,199,.13) 1px,transparent 1px),linear-gradient(90deg,rgba(210,184,199,.13) 1px,transparent 1px)!important}
+.top,.panel,.metric,.toolkit,.appearance-studio,.bottom-links{border-color:#382331!important;box-shadow:0 12px 34px #0008!important}
+.top{background:rgba(13,9,16,.97)!important}
+.logo{background:linear-gradient(145deg,#f2dce5,#b72e4c)!important;color:#170a12!important;border-radius:8px!important;clip-path:polygon(50% 0,100% 24%,86% 84%,50% 100%,14% 84%,0 24%)!important;box-shadow:0 0 22px #b72e4c44!important}
+.brand .sub,.hero .eyebrow{color:#e77a8b!important}
+.hero{position:relative;overflow:hidden;grid-template-columns:minmax(0,1fr) minmax(245px,.62fr);border:1px solid #623044!important;background:linear-gradient(112deg,#170d17 0%,#21101c 52%,#0d0a12 100%)!important;box-shadow:0 18px 48px #0009, inset 0 0 70px #6e1d3522!important;min-height:206px}
+.hero:before{content:"";display:block!important;position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(112deg,transparent 0 46px,rgba(255,255,255,.025) 47px 48px,transparent 49px 92px),linear-gradient(90deg,transparent 50%,rgba(160,37,66,.09))!important;opacity:1}
+.hero:after{content:"";position:absolute;width:210px;height:210px;right:18%;top:-112px;border:1px solid #d64c6733;border-radius:50%;box-shadow:0 0 0 15px #d64c6709,0 0 0 34px #d64c6708,0 0 70px #d64c6722;pointer-events:none}
+.hero-copy{position:relative;z-index:1}
+.hero h2{color:#fff4f6!important;letter-spacing:-.045em;text-shadow:0 4px 24px #a72b4a33}
+.hero p{color:#c6b2be!important}
+.hero .chips span{border:1px solid #563040;background:#1a101a;color:#e8cbd5}
+.hero-signal{position:relative;z-index:1;display:flex;flex-direction:column;justify-content:flex-end;gap:9px;min-height:165px;padding:14px 15px;border:1px solid #6a3044;border-radius:8px;background:linear-gradient(145deg,#140c15eF,#0c0911f5)!important;box-shadow:inset 0 0 32px #a62b4a16,0 12px 30px #0007;overflow:hidden}
+.signal-art{position:absolute;inset:0 0 47px 0;overflow:hidden;pointer-events:none;background:linear-gradient(120deg,transparent 25%,#9e294018 70%,transparent)}
+.art-moon{position:absolute;width:102px;height:102px;right:24px;top:-25px;border-radius:50%;background:radial-gradient(circle at 38% 35%,#f4a4a6 0 3%,#c94a61 4% 30%,#6e1b36 58%,#260d20 74%);box-shadow:0 0 35px #e0446333,0 0 0 9px #e044630b}
+.art-moon:after{content:"";position:absolute;inset:0;border-radius:50%;background:repeating-linear-gradient(145deg,transparent 0 9px,#18091444 10px 12px)}
+.art-slash{position:absolute;height:2px;background:linear-gradient(90deg,transparent,#f16a7d,transparent);transform:rotate(-28deg);filter:drop-shadow(0 0 5px #e64c6a)}
+.slash-one{width:190px;right:2px;top:43px}.slash-two{width:135px;right:40px;top:67px;opacity:.6}
+.art-kanji{position:absolute;left:12px;top:2px;color:#e85a75;font-size:48px;font-weight:900;opacity:.23;line-height:1}
+.art-title{position:absolute;left:16px;bottom:8px;color:#f7dfe7;font-size:19px;line-height:.92;font-weight:950;letter-spacing:.16em;text-shadow:0 0 18px #c23c5b55}
+.art-sub{position:absolute;right:12px;bottom:12px;color:#a77c8c;font-size:7px;letter-spacing:.16em;font-weight:800}
+.signal-head{position:relative;z-index:1;display:flex;align-items:center;gap:8px;color:#f0a0ad;font-size:9px;font-weight:900;letter-spacing:.16em}
+.signal-dot{width:7px;height:7px;border-radius:50%;background:#ff647c;box-shadow:0 0 0 4px #ff647c1c,0 0 12px #ff647c}
+.signal-row{position:relative;z-index:1;display:flex;justify-content:space-between;gap:10px;padding-top:8px;border-top:1px solid #51283a;color:#b99eaa;font-size:10px}
+.signal-row b{color:#f1c6d0;font-size:9px;letter-spacing:.06em;text-align:right}
+.signal-foot{position:relative;z-index:1;margin-top:1px;color:#a77b8c;font-size:9px}
+.toolkit{border-color:#382331!important;background:linear-gradient(145deg,#130d16,#0b090f)!important}
+.toolkit-intro h2{color:#f2eaf0}.toolkit-nav a{border-color:#4a2c3a;background:#1a1019;color:#e6c8d2}
+.metric,.panel{background:#100c14!important}
+button.primary{background:linear-gradient(120deg,#8d2441,#5f1b38)!important;border-color:#b9435d!important;box-shadow:0 0 18px #a52e4a25!important}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid #f27b91!important;outline-offset:2px}
+.app-dock{border-color:#4b2a39!important;background:rgba(12,8,14,.98)!important;box-shadow:0 8px 30px #000b!important}
+.app-dock button.dock-active,.app-dock button[aria-expanded=true]{background:#301321!important;border-color:#9a3652!important;color:#ffdce5!important}
+.panel{transition:border-color .18s ease,box-shadow .18s ease!important}.panel:hover{transform:none!important;border-color:#754054!important;box-shadow:0 14px 34px #0008,0 0 22px #b12f4a12!important}
+@keyframes scoutPulse{0%,100%{box-shadow:0 0 0 4px #ff647c1c,0 0 10px #ff647c}50%{box-shadow:0 0 0 7px #ff647c0b,0 0 18px #ff647c}}
+.signal-dot{animation:scoutPulse 2.8s ease-in-out infinite}
+@media(max-width:700px){.hero{grid-template-columns:1fr;min-height:0;padding:13px}.hero-signal{min-height:170px;padding:11px 12px}.hero h2{font-size:clamp(23px,7vw,32px)}.hero .chips{gap:5px}.hero .chips span{font-size:8px}.art-moon{right:18px;width:92px;height:92px}.hero:after{right:8%;top:-125px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
 </style>
 <link rel="preconnect" href="https://api.dexscreener.com" crossorigin>
 <link rel="preconnect" href="https://api.geckoterminal.com" crossorigin>
@@ -346,7 +389,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
 </head>
 <body><main class="wrap" id="top">
 <header class="top"><div class="brand"><div class="logo" aria-label="Sol Scout logo">✦</div><div><h1>SOL SCOUT <span class="green">ELITE</span></h1><div class="sub">INDEPENDENT SOLANA LAUNCH INTELLIGENCE</div></div></div><div class="status"><span class="dot" id="liveDot"></span><span id="connection">Connecting…</span><button class="ghost" id="reconnect">Reconnect</button></div></header>
-<section class="hero"><div class="hero-copy"><div class="eyebrow">SOL SCOUT ELITE · SOLANA MARKET INTELLIGENCE</div><h2>See the launch.<br>Read the whole story.</h2><p>One radar for new pairs, wallet behaviour, narratives and exit risk. Built to catch the details hype traders miss.</p><div class="chips"><span>LIVE DISCOVERY</span><span>FREE CORE · NO PAID AI</span><span>VOLUME + FEES</span><span>HOLDER CONCENTRATION</span><span>NO AUTO-TRADING</span></div></div><div class="hero-signal" aria-label="SOL SCOUT intelligence coverage"><div class="signal-head"><span class="signal-dot"></span> INTELLIGENCE SYSTEM</div><div class="signal-row"><span>Launch discovery</span><b>STREAM + INDEX</b></div><div class="signal-row"><span>Market structure</span><b>LIVE CHARTS</b></div><div class="signal-row"><span>Downside screening</span><b>RISK FIRST</b></div><div class="signal-foot">Evidence before entry. Exit before hype.</div></div></section><section class="metrics">
+<section class="hero"><div class="hero-copy"><div class="eyebrow">SOL SCOUT ELITE · SOLANA MARKET INTELLIGENCE</div><h2>See the launch.<br>Read the whole story.</h2><p>One radar for new pairs, wallet behaviour, narratives and exit risk. Built to catch the details hype traders miss.</p><div class="chips"><span>LIVE DISCOVERY</span><span>FREE CORE · NO PAID AI</span><span>VOLUME + FEES</span><span>HOLDER CONCENTRATION</span><span>NO AUTO-TRADING</span></div></div><div class="hero-signal" aria-label="SOL SCOUT anime-inspired intelligence interface"><div class="signal-art" aria-hidden="true"><span class="art-moon"></span><span class="art-slash slash-one"></span><span class="art-slash slash-two"></span><span class="art-kanji">影</span><span class="art-title">SHADOW<br>PROTOCOL</span><span class="art-sub">SOLANA INTELLIGENCE DIVISION</span></div><div class="signal-head"><span class="signal-dot"></span> LIVE INTELLIGENCE</div><div class="signal-row"><span>Pump.fun event stream</span><b>WEBSOCKET</b></div><div class="signal-row"><span>New pool discovery</span><b>12 SEC POLL</b></div><div class="signal-row"><span>DEX profile index</span><b>60 SEC POLL</b></div><div class="signal-foot">Read the signal. Verify the risk. Never chase the noise.</div></div></section><section class="metrics">
 <div class="metric"><small>Launches captured · session</small><strong id="launchCount">0</strong></div>
 <div class="metric"><small>Migrations · session</small><strong id="migrationCount">0</strong></div>
 <div class="metric"><small>Market heat · launch activity</small><strong id="heat">—</strong><div class="meter"><span id="heatBar" style="width:0%"></span></div></div>
