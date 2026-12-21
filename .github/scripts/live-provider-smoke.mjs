@@ -112,11 +112,12 @@ await check('POKOBOT v42 terminal, independent coin monitor and modular assets',
     waitForText(BASE + 'sol-scout-forensics.js?v=2', body => body.includes('CROSS_LAUNCH_COHORT') && body.includes('LIQUIDITY_DRAIN'), 'launch forensics asset'),
     waitForText(BASE + 'pokobot-free-trades.js?v=41', body => body.includes('logsSubscribe') && body.includes('getSignaturesForAddress') && body.includes('isSwapInstruction'), 'free trade stream asset'),
     waitForText(BASE + 'pokobot-coin-monitor.js?v=1', body => body.includes('const MAX_COINS=8') && body.includes('logsSubscribe') && body.includes('monitoredMints'), 'independent coin monitor asset'),
-    waitForText(BASE + 'pokobot-ecosystem.js?v=38', body => body.includes('logsSubscribe') && body.includes('getTokenSupply') && body.includes('FfYek5vEz23cMkWsdJwG2oa6EphsvXSHrGpdALN4g6W1'), 'cross-launchpad discovery asset')
+    waitForText(BASE + 'pokobot-ecosystem.js?v=38', body => body.includes('logsSubscribe') && body.includes('getTokenSupply') && body.includes('FfYek5vEz23cMkWsdJwG2oa6EphsvXSHrGpdALN4g6W1'), 'cross-launchpad discovery asset'),
+    waitForText(BASE + 'pokobot-wallet-forensics.js?v=1', body => body.includes('getTokenAccountsByOwner') && body.includes('maxSupportedTransactionVersion:1'), 'personal wallet forensics asset')
   ]);
   const coreResponse = coreReady.response, forensicResponse = forensicReady.response, freeStreamResponse = freeReady.response, monitorResponse = monitorReady.response, ecosystemResponse = ecosystemReady.response, walletResponse = walletReady.response;
   assert.equal(styleResponse.status, 200, 'v37 stylesheet must return HTTP 200');
-  assert.equal(appResponse.status, 200, 'v43 application script must return HTTP 200');
+  assert.equal(appResponse.status, 200, 'v44 application script must return HTTP 200');
   assert.equal(coreResponse.status, 200, 'Shared intelligence core must return HTTP 200');
   assert.equal(forensicResponse.status, 200, 'Launch forensics engine must return HTTP 200');
   assert.equal(walletResponse.status, 200, 'Personal wallet forensics module must return HTTP 200');
