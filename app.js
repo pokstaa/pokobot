@@ -146,7 +146,8 @@ async function runCoinAI(mint,force=false){
  if(!force&&cached&&Date.now()-cached.time<180000){box.innerHTML=cached.html;return}
  const th=t.theme||narrative(t),flags=riskFlags(t).map(f=>String(f[0])+': '+String(f[1])+' — '+String(f[2]));
  box.innerHTML='<b>AI COIN ANALYSIS · RUNNING</b><p>Model is checking liquidity, flow, narrative evidence, risk flags and missing data…</p>';
- const payload={mint,name:t.name||'',symbol:t.symbol||'',description:t.description||'',launchpad:t.launchpad||t.source||'',narrative:th.name||'',narrativeEvidence:th.evidence||'',market:{price:t.price,fdv:t.fdv,liquidity:t.liquidity,volume1h:t.volume1h,volume24:t.volume24,priceChange1h:t.priceChange1h,buys1h:t.buys1h,sells1h:t.sells1h,supply:t.supply?.uiAmountString==null?null:Number(t.supply.uiAmountString)},riskFlags:flags,dataSources:[...(t.sources||[]),t.source||''].filter(Boolean)};
+ const launchRaw=Number(t.pairCreatedAt),launchAt=Number.isFinite(launchRaw)&&launchRaw>1e9?(launchRaw>1e12?launchRaw:launchRaw*1000):Date.parse(t.pairCreatedAt||''),launchAgeSeconds=Number.isFinite(launchAt)?Math.max(0,Math.floor((Date.now()-launchAt)/1000)):null;
+ const payload={mint,name:t.name||'',symbol:t.symbol||'',description:t.description||'',launchpad:t.launchpad||t.source||'',narrative:th.name||'',narrativeEvidence:th.evidence||'',launchAgeSeconds,market:{price:t.price,fdv:t.fdv,liquidity:t.liquidity,volume1h:t.volume1h,volume24:t.volume24,priceChange1h:t.priceChange1h,buys1h:t.buys1h,sells1h:t.sells1h,supply:t.supply?.uiAmountString==null?null:Number(t.supply.uiAmountString)},riskFlags:flags,dataSources:[...(t.sources||[]),t.source||''].filter(Boolean)};
  try{
   const r=await fetch(base+'/api/coin-brief',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(25000)}),j=await r.json().catch(()=>({}));
   if(!r.ok||!j.ok)throw Error(j.error||'Worker HTTP '+r.status);
