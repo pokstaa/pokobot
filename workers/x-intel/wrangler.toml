@@ -24,4 +24,4 @@ limit = 120
 period = 60
 
 [triggers]
-crons = ["17 0 * * *"]
+crons = ["*/5 * * * *"]
