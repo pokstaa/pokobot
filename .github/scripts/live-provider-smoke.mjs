@@ -99,15 +99,15 @@ await check('PublicNode free HTTP + WebSocket RPC', async () => {
 await check('POKOBOT v42 terminal, independent coin monitor and modular assets', async () => {
   const { response, body: html } = await waitForText(BASE, body =>
     body.includes('Coins') && body.includes('QUICK TRADE') &&
-    body.includes('styles.css?v=39') && body.includes('app.js?v=50') && body.includes('sol-scout-core.js?v=2') && body.includes('sol-scout-forensics.js?v=2') && body.includes('pokobot-coin-monitor.js?v=1') && body.includes('pokobot-wallet-forensics.js?v=2') && body.includes('pokobot-native-chart.js?v=1') && !body.includes('lightweight-charts@') &&
+    body.includes('styles.css?v=40') && body.includes('app.js?v=51') && body.includes('sol-scout-core.js?v=2') && body.includes('sol-scout-forensics.js?v=2') && body.includes('pokobot-coin-monitor.js?v=1') && body.includes('pokobot-wallet-forensics.js?v=2') && body.includes('pokobot-native-chart.js?v=1') && !body.includes('lightweight-charts@') &&
     body.includes('pokobot-free-trades.js?v=42') && body.includes('pokobot-ecosystem.js?v=38'),
     'current POKOBOT HTML and versioned assets');
   assert.equal(response.status, 200, 'Pages must return HTTP 200');
   assert.ok(html.includes('POWERED BY COINGECKO'),'CoinGecko attribution is present in the deployed terminal');assert.ok(html.includes('POKOBOT'), 'Deployed product brand must be POKOBOT');
   assert.ok(html.includes('New Tokens') && html.includes('About to Migrate') && html.includes('Migrated') && html.includes('newTokenCards') && html.includes('migrationTokenCards') && html.includes('migratedTokenCards'), 'Three-lane trenches board is not deployed');
   const [styleResponse, appResponse, coreReady, forensicReady, freeReady, monitorReady, ecosystemReady, walletReady, chartReady] = await Promise.all([
-    request(BASE + 'styles.css?v=39'),
-    request(BASE + 'app.js?v=50'),
+    request(BASE + 'styles.css?v=40'),
+    request(BASE + 'app.js?v=51'),
     waitForText(BASE + 'sol-scout-core.js?v=2', body => body.includes('entityFingerprints') && body.includes('registerModule'), 'shared intelligence core asset'),
     waitForText(BASE + 'sol-scout-forensics.js?v=2', body => body.includes('CROSS_LAUNCH_COHORT') && body.includes('LIQUIDITY_DRAIN'), 'launch forensics asset'),
     waitForText(BASE + 'pokobot-free-trades.js?v=42', body => body.includes('logsSubscribe') && body.includes('getSignaturesForAddress') && body.includes('isSwapInstruction'), 'free trade stream asset'),
@@ -141,7 +141,7 @@ await check('POKOBOT v42 terminal, independent coin monitor and modular assets',
   assert.ok(app.includes('if(state.selected===mint)pushLiveChartTick(d)') && nativeChart.includes('function aggregate') && nativeChart.includes('SOL/token') && !html.includes('lightweight-charts@'), 'First-party on-chain chart is deployed without a chart-data API');
   assert.ok(html.includes('id="feedSort"') && ['newest','radar','liquidity','volume','momentum','risk'].every(x => html.includes('value="' + x + '"')), 'Profile-aware sortable feed controls are not deployed');
   assert.ok(html.includes('walletConnectBtn') && html.includes('executeSwapBtn') && html.includes('tradeRoute') && app.includes('api/trade-local') && app.includes('swap/v2/order') && app.includes('swap/v2/execute') && app.includes('api/trade-local') && app.includes('assertWalletSigner'), 'Pump.fun curve and Jupiter manual Phantom swap paths are deployed');
-  for (const feature of ['wss://pumpportal.fun/api/data','new_pools?include=base_token,quote_token,dex','pollGeckoNewPoolsFallback','dexRetryAt','/networks/solana/new_pools','/networks/solana/tokens/multi/','getTokenLargestAccounts',"'/ohlcv/'+spec.timeframe",'4%+ account concentration detected','async function loadChart']) {
+  for (const feature of ['wss://pumpportal.fun/api/data','new_pools?include=base_token,quote_token,dex','pollGeckoNewPoolsFallback','dexRetryAt','/networks/solana/new_pools','/networks/solana/tokens/multi/','getTokenLargestAccounts',"'/ohlcv/'+spec.timeframe",'4%+ account concentration detected','function aggregate']) {
     assert.ok(app.includes(feature), 'Deployed v38 application is missing: ' + feature);
   }
   return { status: response.status, htmlBytes: html.length, cssBytes: style.length, appBytes: app.length, coreBytes: core.length, forensicsBytes: forensics.length, freeTradeScriptBytes: freeStream.length, mobileLayout: true, liveDiscovery: true, chartModule: true, concentrationCheck: true, automatedWatchtower: true, personalWalletForensics: true };
@@ -172,29 +172,6 @@ await check('GeckoTerminal live Solana pool discovery', async () => {
   geckoPool = pool.attributes?.address || String(pool.id || '').replace(/^solana_/, '');
   assert.ok(geckoPool, 'Pool response lacks an address');
   return { pools: body.data.length, selectedPool: geckoPool, poolName: pool.attributes?.name ?? null };
-});
-
-await check('GeckoTerminal OHLCV chart data', async () => {
-  const pools = await json('https://api.geckoterminal.com/api/v2/networks/solana/tokens/' + WSOL + '/pools?include=base_token,quote_token,dex&page=1', {
-    headers: { Accept: 'application/json;version=20230203' }
-  });
-  assert.ok(Array.isArray(pools.data) && pools.data.length > 0, 'No indexed WSOL pools available for chart test');
-  const candidates = [...pools.data].sort((a, b) => Number(b.attributes?.reserve_in_usd || 0) - Number(a.attributes?.reserve_in_usd || 0)).slice(0, 10);
-  const failures = [];
-  for (const selected of candidates) {
-    const address = selected.attributes?.address || String(selected.id || '').replace(/^solana_/, '');
-    if (!address) continue;
-    try {
-      const url = 'https://api.geckoterminal.com/api/v2/networks/solana/pools/' + encodeURIComponent(address) + '/ohlcv/minute?aggregate=1&limit=5&currency=usd&token=' + encodeURIComponent(WSOL);
-      const candles = await json(url, { headers: { Accept: 'application/json;version=20230203' } });
-      const rows = candles.data?.attributes?.ohlcv_list;
-      if (Array.isArray(rows) && rows.length && rows[0].length >= 6) return { pool: address, candles: rows.length, latestTimestamp: rows[0][0], attemptedPools: failures.length + 1 };
-      failures.push(address + ': no candles');
-    } catch (error) {
-      failures.push(address + ': ' + error.message);
-    }
-  }
-  throw new Error('No OHLCV candles from the ten largest indexed WSOL pools: ' + failures.slice(0, 4).join(' | '));
 });
 
 await check('Solana mainnet RPC health and blockhash', async () => {
