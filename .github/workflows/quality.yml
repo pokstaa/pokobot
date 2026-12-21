@@ -1,4 +1,4 @@
-name: SOL SCOUT ELITE quality checks
+name: POKOBOT quality checks
 on:
   push:
     branches: [main]
