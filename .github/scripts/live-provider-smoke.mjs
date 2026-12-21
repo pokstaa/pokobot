@@ -58,8 +58,8 @@ await check('GitHub Pages v10 trading terminal and modular assets', async () => 
   assert.ok(html.includes('Explore tokens') && html.includes('QUICK TRADE'), 'Deployed HTML is not the new SOL SCOUT ELITE v10 trading terminal');
   assert.ok(html.includes('styles.css?v=10') && html.includes('app.js?v=10'), 'Deployed HTML does not reference both v10 assets');
   const [styleResponse, appResponse] = await Promise.all([
-    request(BASE + 'styles.css?v=9'),
-    request(BASE + 'app.js?v=9')
+    request(BASE + 'styles.css?v=10'),
+    request(BASE + 'app.js?v=10')
   ]);
   assert.equal(styleResponse.status, 200, 'v10 stylesheet must return HTTP 200');
   assert.equal(appResponse.status, 200, 'v10 application script must return HTTP 200');
