@@ -70,8 +70,8 @@ assert.ok(html.includes('pokobot-wallet-forensics.js?v=3')&&sw.includes('pokobot
 assert.ok(html.includes('pokobot-historical-intelligence.js?v=1')&&sw.includes('pokobot-historical-intelligence.js?v=1'),'historical intelligence archive module is loaded and cached');
 assert.ok(app.includes('t.topHolderPct=a.length?a[0].pct:null')&&app.includes('window.POKOBOT_FORENSICS.render(t,state)'),'Verified top-holder scan feeds the forensic panel');
 assert.ok(app.includes('window.POKOBOT_STATE=state')&&app.includes('window.POKOBOT_FORENSICS.render(t,state)')&&app.includes('id="forensicBrief"'),'forensics engine is connected to the token dossier');
-assert.ok(html.includes('app.js?v=56'),'app asset version bumped');
+assert.ok(html.includes('app.js?v=57'),'app asset version bumped');
 assert.ok(app.includes("registerModule('wallet-cohort-graph'")&&app.includes("registerModule('watchtower'")&&app.includes('t.liquiditySnapshots.push')&&app.includes('tokenCount:Object.keys(stats.tokens||{}).length'),'automated cohort graph, watchtower and liquidity history are wired');
 assert.ok(app.includes('SOL SCOUT CORE bridge')&&app.includes("registerModule('token-index'")&&app.includes("registerModule('wallet-memory'")&&app.includes("registerModule('narrative-memory'")&&app.includes("registerModule('risk-index'"),'first-party scanners publish to shared core');
-assert.ok(sw.includes('pokobot-v75')&&sw.includes('sol-scout-core.js?v=2'),'service worker precaches core');
+assert.ok(sw.includes('pokobot-v76')&&sw.includes('sol-scout-core.js?v=2'),'service worker precaches core');
 console.log('SOL SCOUT CORE + FORENSICS tests passed: event bus, adapters, concurrent modules, job queue, evidence-aware risk, liquidity drain, sell dominance, cross-launch wallet cohorts, repeaters and unknown-data handling.');
