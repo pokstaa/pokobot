@@ -35,6 +35,8 @@ jobs:
               db.executescript(path.read_text())
           print('Historical D1 migrations applied successfully in SQLite.')
           PY
+      - name: Test specialist intelligence workers and duplicate replicas
+        run: npm run test:intel-workers
       - name: Test secure Pump.fun worker proxy
         run: npm run test:worker
       - name: Install browser test dependencies
