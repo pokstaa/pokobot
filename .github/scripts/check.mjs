@@ -14,8 +14,9 @@ for (const required of ['api.x.com/2/tweets/search/recent','api.openai.com/v1/re
 new vm.Script(sw, { filename: 'sw.js' });
 assert.ok(html.includes('DIAMOND HANDS') && html.includes('SUPER HOT') && html.includes('RISKY'), 'Colour-coded research grades must be visible');
 assert.ok(html.includes('riskLevel') && html.includes('research-riskline'), 'Attention grade and risk overlay must remain separate');
+assert.ok(html.includes("new URL('/api/x-intel',intelBase)") && html.includes('renderXIntel(payload,host,t,handle)'), 'X research button must call secure Worker and render evidence');
 assert.ok(xWorker.includes('riskLevel') && xWorker.includes('riskReason'), 'X Intel must return a separate risk assessment');
-assert.ok(sw.includes('sol-scout-elite-v43'), 'Service worker cache version must be refreshed with app changes');
+assert.ok(sw.includes('sol-scout-elite-v44'), 'Service worker cache version must be refreshed with app changes');
 assert.ok(sw.includes('self.skipWaiting()'), 'Updated service worker should activate without waiting for all tabs to close');
 assert.ok(/caches\.delete\(/.test(sw), 'Old service worker caches should be cleaned up');
 for (const feature of [
