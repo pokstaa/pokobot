@@ -135,7 +135,7 @@ function renderCoinBrief(t){
  const warnings=flags.filter(f=>f[0]==='HIGH'||f[0]==='REVIEW').slice(0,3);
  const brief=(t.description?String(t.description).slice(0,180)+' · ':'')+th.name+'. '+liquidity+'. '+momentum+'. '+flow+'. '+(warnings.length?warnings.map(f=>f[1]).join('; '):'No high/review market flag currently detected; this is not a safety clearance.');
  box.innerHTML='<div class="coin-brief-signal '+sig.tone+'"><span>'+sig.icon+'</span><b>'+esc(sig.label)+'</b><small>'+esc(sig.reason)+'</small></div><p class="coin-brief-copy">'+esc(brief)+'</p><div class="coin-brief-facts"><span>LIQUIDITY <b class="'+(t.liquidity==null?'unknown':liq<10000?'bad':liq<25000?'warn':'good')+'">'+esc(liquidity.split(' — ')[0])+'</b></span><span>1H FLOW <b>'+esc(flow)+'</b></span><span>NARRATIVE <b>'+esc(th.name)+'</b></span><span>DATA <b>'+esc(t.dexUpdatedAt?'DEX '+Math.max(0,Math.floor((Date.now()-t.dexUpdatedAt)/1000))+'s':'PARTIAL')+'</b></span></div>';
- const social=$('#coinSocialBrief');if(social&&!social.dataset.scanned)social.textContent=workerBase()?'X / AI scan will run for this coin when the dossier opens.':'X scan is not connected. The free brief uses indexed metadata and on-chain observations only; no tweets or AI result are fabricated.';
+ const social=$('#coinSocialBrief');if(social&&!social.dataset.scanned)social.textContent=workerBase()?'X post scanning is manual and optional; free Workers AI coin analysis runs separately. X API reads may incur charges.':'X API is not connected. Use the public search link; free coin analysis uses indexed metadata and on-chain observations only.';
 }
 state.coinAiCache=state.coinAiCache||new Map();
 async function runCoinAI(mint,force=false){
