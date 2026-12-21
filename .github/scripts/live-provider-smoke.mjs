@@ -99,44 +99,46 @@ await check('PublicNode free HTTP + WebSocket RPC', async () => {
 await check('POKOBOT v42 terminal, independent coin monitor and modular assets', async () => {
   const { response, body: html } = await waitForText(BASE, body =>
     body.includes('Coins') && body.includes('QUICK TRADE') &&
-    body.includes('styles.css?v=39') && body.includes('app.js?v=49') && body.includes('sol-scout-core.js?v=2') && body.includes('sol-scout-forensics.js?v=2') && body.includes('pokobot-coin-monitor.js?v=1') && body.includes('pokobot-wallet-forensics.js?v=2') &&
-    body.includes('pokobot-free-trades.js?v=41') && body.includes('pokobot-ecosystem.js?v=38'),
+    body.includes('styles.css?v=39') && body.includes('app.js?v=50') && body.includes('sol-scout-core.js?v=2') && body.includes('sol-scout-forensics.js?v=2') && body.includes('pokobot-coin-monitor.js?v=1') && body.includes('pokobot-wallet-forensics.js?v=2') && body.includes('pokobot-native-chart.js?v=1') && !body.includes('lightweight-charts@') &&
+    body.includes('pokobot-free-trades.js?v=42') && body.includes('pokobot-ecosystem.js?v=38'),
     'current POKOBOT HTML and versioned assets');
   assert.equal(response.status, 200, 'Pages must return HTTP 200');
   assert.ok(html.includes('POWERED BY COINGECKO'),'CoinGecko attribution is present in the deployed terminal');assert.ok(html.includes('POKOBOT'), 'Deployed product brand must be POKOBOT');
   assert.ok(html.includes('New Tokens') && html.includes('About to Migrate') && html.includes('Migrated') && html.includes('newTokenCards') && html.includes('migrationTokenCards') && html.includes('migratedTokenCards'), 'Three-lane trenches board is not deployed');
-  const [styleResponse, appResponse, coreReady, forensicReady, freeReady, monitorReady, ecosystemReady, walletReady] = await Promise.all([
+  const [styleResponse, appResponse, coreReady, forensicReady, freeReady, monitorReady, ecosystemReady, walletReady, chartReady] = await Promise.all([
     request(BASE + 'styles.css?v=39'),
-    request(BASE + 'app.js?v=49'),
+    request(BASE + 'app.js?v=50'),
     waitForText(BASE + 'sol-scout-core.js?v=2', body => body.includes('entityFingerprints') && body.includes('registerModule'), 'shared intelligence core asset'),
     waitForText(BASE + 'sol-scout-forensics.js?v=2', body => body.includes('CROSS_LAUNCH_COHORT') && body.includes('LIQUIDITY_DRAIN'), 'launch forensics asset'),
-    waitForText(BASE + 'pokobot-free-trades.js?v=41', body => body.includes('logsSubscribe') && body.includes('getSignaturesForAddress') && body.includes('isSwapInstruction'), 'free trade stream asset'),
+    waitForText(BASE + 'pokobot-free-trades.js?v=42', body => body.includes('logsSubscribe') && body.includes('getSignaturesForAddress') && body.includes('isSwapInstruction'), 'free trade stream asset'),
     waitForText(BASE + 'pokobot-coin-monitor.js?v=1', body => body.includes('const MAX_COINS=8') && body.includes('logsSubscribe') && body.includes('monitoredMints'), 'independent coin monitor asset'),
     waitForText(BASE + 'pokobot-ecosystem.js?v=38', body => body.includes('logsSubscribe') && body.includes('getTokenSupply') && body.includes('FfYek5vEz23cMkWsdJwG2oa6EphsvXSHrGpdALN4g6W1'), 'cross-launchpad discovery asset'),
-    waitForText(BASE + 'pokobot-wallet-forensics.js?v=2', body => body.includes('getTokenAccountsByOwner') && body.includes('maxSupportedTransactionVersion:1') && body.includes('latest 100 signatures') && body.includes('classifyTransaction'), 'personal wallet forensics asset')
+    waitForText(BASE + 'pokobot-wallet-forensics.js?v=2', body => body.includes('getTokenAccountsByOwner') && body.includes('maxSupportedTransactionVersion:1') && body.includes('latest 100 signatures') && body.includes('classifyTransaction'), 'personal wallet forensics asset'),
+     waitForText(BASE + 'pokobot-native-chart.js?v=1', body => body.includes('function aggregate') && body.includes('function ingest') && body.includes('SOL/token') && !body.includes('api.geckoterminal.com'), 'native on-chain chart asset')
   ]);
-  const coreResponse = coreReady.response, forensicResponse = forensicReady.response, freeStreamResponse = freeReady.response, monitorResponse = monitorReady.response, ecosystemResponse = ecosystemReady.response, walletResponse = walletReady.response;
+  const coreResponse = coreReady.response, forensicResponse = forensicReady.response, freeStreamResponse = freeReady.response, monitorResponse = monitorReady.response, ecosystemResponse = ecosystemReady.response, walletResponse = walletReady.response, chartResponse = chartReady.response;
   assert.equal(styleResponse.status, 200, 'v37 stylesheet must return HTTP 200');
   assert.equal(appResponse.status, 200, 'v44 application script must return HTTP 200');
   assert.equal(coreResponse.status, 200, 'Shared intelligence core must return HTTP 200');
   assert.equal(forensicResponse.status, 200, 'Launch forensics engine must return HTTP 200');
   assert.equal(walletResponse.status, 200, 'Personal wallet forensics module must return HTTP 200');
+   assert.equal(chartResponse.status, 200, 'Native on-chain chart module must return HTTP 200');
   assert.equal(freeStreamResponse.status, 200, 'Free on-chain trade stream script must return HTTP 200');
   assert.equal(monitorResponse.status, 200, 'Independent multi-coin monitor script must return HTTP 200');
   assert.equal(ecosystemResponse.status, 200, 'Free cross-launchpad discovery script must return HTTP 200');
   const [style, app] = await Promise.all([styleResponse.text(), appResponse.text()]);
-  const freeStream = freeReady.body, monitor = monitorReady.body, ecosystem = ecosystemReady.body, core = coreReady.body, forensics = forensicReady.body, wallet = walletReady.body;
+  const freeStream = freeReady.body, monitor = monitorReady.body, ecosystem = ecosystemReady.body, core = coreReady.body, forensics = forensicReady.body, wallet = walletReady.body, nativeChart = chartReady.body;
   assert.ok(style.includes('@media(max-width:520px)') && style.includes('.mobile-nav'), 'Responsive mobile layout is missing');
   assert.ok(html.includes('wallet-cluster') && html.includes('creator-research') && html.includes('exit-reality') && html.includes('rugcheck-panel'), 'Full v38 intelligence desk is deployed');
   assert.ok(core.includes('entityFingerprints') && forensics.includes('CROSS_LAUNCH_COHORT') && forensics.includes('LIQUIDITY_DRAIN') && wallet.includes('getTokenAccountsByOwner') && app.includes("registerModule('wallet-cohort-graph'") && app.includes("registerModule('watchtower'") && app.includes('t.liquiditySnapshots.push'), 'Automated core, wallet cohort graph, liquidity history and watchtower are deployed');
-  assert.ok(html.includes('POKOBOT') && html.includes('freeTradeStatus') && html.includes('pokobot-free-trades.js?v=41') && freeStream.includes('logsSubscribe') && freeStream.includes('getTransaction') && freeStream.includes('async function backfillMint(mint,addresses=[mint])') && freeStream.includes('token[_]?buy') && freeStream.includes('getSignaturesForAddress') && freeStream.includes('isSwapInstruction'), 'POKOBOT free trade tape is deployed');
+  assert.ok(html.includes('POKOBOT') && html.includes('freeTradeStatus') && html.includes('pokobot-free-trades.js?v=42') && freeStream.includes('logsSubscribe') && freeStream.includes('getTransaction') && freeStream.includes('async function backfillMint(mint,addresses=[mint])') && freeStream.includes('token[_]?buy') && freeStream.includes('getSignaturesForAddress') && freeStream.includes('isSwapInstruction'), 'POKOBOT free trade tape is deployed');
   assert.ok(html.includes('pokobot-coin-monitor.js?v=1') && monitor.includes('const MAX_COINS=8') && monitor.includes('logsSubscribe') && monitor.includes('monitoredMints:[...tracks.keys()]') && monitor.includes('lastRotationAt>=30000'), 'Independent multi-coin trade monitoring is deployed');
   assert.ok(html.includes('launchpadFilter') && html.includes('ecosystemStatus') && html.includes('pokobot-ecosystem.js?v=38') && html.includes('orca_wavebreak') && html.includes('token_mill') && html.includes('value="heaven"') && html.includes('value="virtuals"') && html.includes('value="bags"') && html.includes('value="believe"') && html.includes('value="juppad"') && html.includes('value="jupiter_studio"') && html.includes('value="bags"') && html.includes('value="believe"') && html.includes('value="juppad"') && html.includes('value="jupiter_studio"') && ecosystem.includes('logsSubscribe') && ecosystem.includes('getTokenSupply') && ['waveQX2yP3H1pVU8djGvEHmYg8uamQ84AuyGtpsrXTF','HEAVENoP2qxoeuF8Dj2oT1GHEnu49U5mJYkdeC8BAX2o','5U3EU2ubXtK84QcRjWVmYt9RaDyA8gKxdUrPFXmZyaki'].every(id=>ecosystem.includes(id)), 'Free cross-launchpad discovery and source filter are deployed');
   for (const id of ['LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj','dbcij3LWUppWqq96dh6gJWwBifmcGfLSB5D4DuSMaqN','boop8hVGQGqehUK2iVEMEnMrL5RbjywRzHKBmBE7ry4','MoonCVVNZFSYkqNXP6bxHLPL6QQJiMagDL3qcqUQTrG','FfYek5vEz23cMkWsdJwG2oa6EphsvXSHrGpdALN4g6W1']) assert.ok(ecosystem.includes(id), 'Cross-launchpad program/config registry missing '+id);
   for (const method of ['initialize_v2','initialize_with_token_2022','initialize_virtual_pool_with_spl_token','migrate_meteora_damm','graduate','migrateFunds','create_token','token_mint','create_launch','create_standard_liquidity_pool','launch']) assert.ok(ecosystem.includes(method), 'Cross-launchpad event method missing '+method);
   assert.ok(freeStream.includes('6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P') && freeStream.includes('pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA') && freeStream.includes('cpamdpZCGKUy5JxQXB4dcpGPiikHawvSWAd6mEn1sGG') && freeStream.includes('signers.has(row.owner)'), 'Free tape covers multiple launchpad/DEX programs and signer-only trade attribution');
   assert.ok(app.includes("'/networks/solana/tokens/multi/'") && app.includes('function applyGeckoToken') && app.includes('function flushDexBatch'), 'GeckoTerminal multi-token batch market enrichment is missing');
-  assert.ok(app.includes('if(state.selected===mint)pushLiveChartTick(d)') && app.includes('state.liveChartSeries.update(candle)') && app.includes('},1000);') && html.includes('lightweight-charts@5.0.8'), 'One-second selected-token trade chart is deployed');
+  assert.ok(app.includes('if(state.selected===mint)pushLiveChartTick(d)') && nativeChart.includes('function aggregate') && nativeChart.includes('SOL/token') && !html.includes('lightweight-charts@'), 'First-party on-chain chart is deployed without a chart-data API');
   assert.ok(html.includes('id="feedSort"') && ['newest','radar','liquidity','volume','momentum','risk'].every(x => html.includes('value="' + x + '"')), 'Profile-aware sortable feed controls are not deployed');
   assert.ok(html.includes('walletConnectBtn') && html.includes('executeSwapBtn') && html.includes('tradeRoute') && app.includes('api/trade-local') && app.includes('swap/v2/order') && app.includes('swap/v2/execute') && app.includes('api/trade-local') && app.includes('assertWalletSigner'), 'Pump.fun curve and Jupiter manual Phantom swap paths are deployed');
   for (const feature of ['wss://pumpportal.fun/api/data','new_pools?include=base_token,quote_token,dex','pollGeckoNewPoolsFallback','dexRetryAt','/networks/solana/new_pools','/networks/solana/tokens/multi/','getTokenLargestAccounts',"'/ohlcv/'+spec.timeframe",'4%+ account concentration detected','async function loadChart']) {
@@ -145,6 +147,9 @@ await check('POKOBOT v42 terminal, independent coin monitor and modular assets',
   return { status: response.status, htmlBytes: html.length, cssBytes: style.length, appBytes: app.length, coreBytes: core.length, forensicsBytes: forensics.length, freeTradeScriptBytes: freeStream.length, mobileLayout: true, liveDiscovery: true, chartModule: true, concentrationCheck: true, automatedWatchtower: true, personalWalletForensics: true };
 });
 
+await check('First-party native on-chain chart asset', async () => {
+ const body=chartReady.body;assert.ok(body.includes('function aggregate')&&body.includes('POKOBOT_NATIVE_CHART'));return {status:chartResponse.status,bytes:body.length,chartDataSource:'confirmed Solana RPC trade events',externalChartLibrary:false};
+});
 await check('GeckoTerminal multi-token market enrichment (up to 30 mints)', async () => {
   const mints = [WSOL, 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v'];
   const body = await json('https://api.geckoterminal.com/api/v2/networks/solana/tokens/multi/' + mints.join(',') + '?include=top_pools', {
