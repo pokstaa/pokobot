@@ -121,11 +121,11 @@ const aiHistoryDb={prepare(sql){return{bind(){return{first:async()=>({sample_cou
  {wallet:'WalletB111111111111111111111111111111111',trade_type:'BUY',sol_amount:0.8,token_amount:900},
  {wallet:'Creator111111111111111111111111111111111',trade_type:'SELL',sol_amount:0.1,token_amount:100}
 ]:[
- {wallet:'WalletA111111111111111111111111111111111',mint,events:1,buys:1,sells:0,buy_sol:1.2,sell_sol:0},
- {wallet:'WalletA111111111111111111111111111111111',mint:'PeerMint111111111111111111111111111111111',events:2,buys:2,sells:0,buy_sol:2.4,sell_sol:0},
- {wallet:'WalletB111111111111111111111111111111111',mint,events:1,buys:1,sells:0,buy_sol:0.8,sell_sol:0},
- {wallet:'WalletB111111111111111111111111111111111',mint:'PeerMint111111111111111111111111111111111',events:1,buys:1,sells:0,buy_sol:0.9,sell_sol:0},
- {wallet:'Creator111111111111111111111111111111111',mint,events:3,buys:2,sells:1,buy_sol:0.4,sell_sol:0.1}
+ {wallet:'WalletA111111111111111111111111111111111',mint,trade_type:'BUY',observed_at:1700000000000,sol_amount:1.2},
+ {wallet:'WalletA111111111111111111111111111111111',mint:'PeerMint111111111111111111111111111111111',trade_type:'BUY',observed_at:1700000001000,sol_amount:2.4},
+ {wallet:'WalletB111111111111111111111111111111111',mint,trade_type:'BUY',observed_at:1700000002000,sol_amount:0.8},
+ {wallet:'WalletB111111111111111111111111111111111',mint:'PeerMint111111111111111111111111111111111',trade_type:'BUY',observed_at:1700000003000,sol_amount:0.9},
+ {wallet:'Creator111111111111111111111111111111111',mint,trade_type:'SELL',observed_at:1700000004000,sol_amount:0.1}
 ]):[
  {mint:'11111111111111111111111111111111',name:'Peer A',symbol:'PA',narrative:'AI agents',sample_count:5,peak_fdv:200000,outcome:'UNKNOWN'},
  {mint:'22222222222222222222222222222222',name:'Peer B',symbol:'PB',narrative:'AI agents',sample_count:4,peak_fdv:150000,outcome:'UNKNOWN'},
