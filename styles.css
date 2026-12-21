@@ -604,3 +604,10 @@ body{background:#080909}
  .pf-tab-panel{padding:0 12px 12px}
  .mobile-detail-cta{display:none!important}
 }
+
+/* v26 — Axiom-style feed controls with explainable profile-aware ordering */
+.feed-sort{display:flex;align-items:center;gap:7px;color:#8e9991;font:9px var(--mono);letter-spacing:.1em;white-space:nowrap}
+.feed-sort select{min-width:112px;border:1px solid #303b34;border-radius:5px;background:#111715;color:#dce5dd;padding:8px 25px 8px 9px;font:10px var(--mono);outline:none}
+.feed-sort select:focus{border-color:#829c62}
+@media(max-width:760px){.scout-board-toolbar .feed-sort{width:100%;justify-content:flex-end}.feed-sort select{flex:1;max-width:220px}}
+@media(max-width:520px){.scout-board-toolbar .feed-sort{justify-content:space-between}.feed-sort select{max-width:none}}
