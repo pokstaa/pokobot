@@ -278,3 +278,9 @@ These changes reduce browser CPU/DOM work and unnecessary concurrent metadata re
 - Unchanged market snapshots skip repeated analysis for up to 60 seconds; a watchdog and worker restart prevent one failed agent from stalling future passes.
 - The selected-token chart analyst reports trend, momentum, return dispersion, peak drawdown, observed buy flow and volume expansion from confirmed swaps, without extra provider subscriptions or server calls.
 - Cloudflare remains available for D1 rolling-week history and on-demand research. The five-minute paper-trading cron is disabled; local specialist passes consume no D1 reads, Workers AI inference or server requests.
+
+## Release 1.9.2 — Optional local-first paper lab
+
+- The optional $10 paper strategy now uses the live in-memory token feed while the lab is open. It runs locally and pauses new entries when the panel is collapsed.
+- Cloudflare receives only completed simulated-trade outcomes for rolling-seven-day model learning. The optional lab does not run background market scans or scheduled cron jobs.
+- No live wallet, signing key, real swap, or order execution is connected.
