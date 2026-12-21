@@ -155,3 +155,15 @@ An optional importer seeds the archive from the MIT-licensed [Solana Memecoin Da
 ### Verification
 - Added static checks for the personal workspace entry point, encryption primitives, cache registration and script syntax.
 - Browser-level vault create/unlock/save/reload tests are the next release gate; do not treat this release as fully verified until the updated quality workflow passes.
+
+## Release 1.5.1 — Performance and efficiency
+
+- Coalesced repeated live-event rendering into a bounded 80 ms UI update window, reducing duplicate full-board rebuilds during event bursts.
+- Metadata fallback now races at most two gateways at a time and aborts losing requests; additional gateways are tried only when both first-choice requests fail.
+- Reduced background token-index and risk-analysis cadence to 30 seconds to avoid repeatedly reprocessing unchanged records.
+- Reduced idle trade-status UI polling from 1 second to 5 seconds.
+- Updated asset versions and service-worker cache to v70.
+- Added in-app patch notes under My POKOBOT Desk.
+
+### Usage impact
+These changes reduce browser CPU/DOM work and unnecessary concurrent metadata requests. They do not increase provider quotas, bypass rate limits, or guarantee a specific speed multiplier. Market discovery and chain subscriptions remain dependent on public provider latency and availability.
