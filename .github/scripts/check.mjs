@@ -183,6 +183,6 @@ for (const feature of [
 assert.ok(!/sendTransaction|signTransaction|privateKey/i.test(appScript), 'Research app must not add wallet signing or trade execution');
 
 assert.ok(appScript.includes("const box=document.querySelector('.tablewrap')"), 'Auto-scroll must target the New Pairs feed only');
-assert.ok(appScript.includes("id=\"dockPairs\"") && appScript.includes("id=\"dockTools\"") && appScript.includes("id=\"dockAppearance\""), 'Fixed bottom app navigation is required');
+assert.ok(html.includes('id="dockPairs"') && html.includes('id="dockTools"') && html.includes('id="dockAppearance"'), 'Fixed bottom app navigation is required');
 assert.ok(html.includes("overflow:hidden!important"), 'The app shell must not scroll as a document');
 console.log('SOL SCOUT ELITE checks passed: inline JavaScript parses and core discovery/safety hooks are present.');
