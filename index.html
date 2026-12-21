@@ -1294,7 +1294,7 @@ $('runScenario').onclick=runScenario;
 let lastSellQuoteAt=0;
 async function runLiveSellQuote(mint,size,pool){
  const box=$('exitQuoteResult');box.innerHTML='<div class="signal">Preparing a read-only Jupiter sell-route quote. No wallet address or signing is used.</div>';
- if(Date.now()-lastSellQuoteAt<2100){box.innerHTML='<div class="alert">Jupiter quote requests are throttled. Wait a couple of seconds before requesting another quote.</div>';return}
+ const quoteWait=Math.max(0,2100-(Date.now()-lastSellQuoteAt));if(quoteWait)await new Promise(resolve=>setTimeout(resolve,quoteWait));
  lastSellQuoteAt=Date.now();
  try{
   if(pool.baseToken?.address&&pool.baseToken.address!==mint)throw Error('The largest indexed pool lists this mint as its quote token; a reliable token USD price was not available for sizing.');
