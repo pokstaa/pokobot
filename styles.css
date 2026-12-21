@@ -984,3 +984,11 @@ html,body{background:#000!important;color:#f3f3f3}
 
 .specialist-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media(max-width:720px){.specialist-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Local live chart intelligence — derived only from confirmed swap candles */
+.live-chart-intel{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-top:10px;padding:10px;border:1px solid #23332a;border-radius:8px;background:#09120d}
+.live-chart-intel .intel-stat{min-width:0;padding:7px;background:#0d1912;border-radius:5px}
+.live-chart-intel small{display:block;color:#82958a;font:9px var(--mono,monospace);letter-spacing:.06em}
+.live-chart-intel b{display:block;margin-top:5px;color:#d9e9df;font:600 13px var(--mono,monospace);overflow-wrap:anywhere}
+.live-chart-intel p{grid-column:1/-1;margin:2px 0 0;color:#82958a;font-size:10px}
+@media(max-width:620px){.live-chart-intel{grid-template-columns:repeat(2,minmax(0,1fr))}}
