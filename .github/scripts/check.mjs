@@ -148,7 +148,7 @@ for (const feature of [
   'metadataActive<12',
   'loadTokenMetadata(mint,!old.mint)',
   'dexEnrich(mint,100)',
-  'const eager=index<6,priority=index<3',
+  'eager=index<6,priority=index<3',
   '200-(Date.now()-dexLastStart)',
   'function tokenCostMarkup',
   'autoScrollTick',
