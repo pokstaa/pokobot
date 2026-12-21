@@ -115,7 +115,7 @@ async function fetchRespectingRetryAfter(url,init={},maxWaitMs=45000){
 }
 async function runDiscoveryCron(env,runType="scheduled"){
  if(!env.DB)return{status:"SKIPPED",reason:"D1 unavailable"};
- const startedAt=Date.now(),source="DexScreener latest Solana profiles + rotating D1 archive + batched pair enrichment",runSource="DexScreener latest Solana profiles + rotating D1 archive + batched pair enrichment ["+runType+"]";let dataSource=source;
+ const startedAt=Date.now(),source="DexScreener latest Solana profiles + rotating D1 archive + batched pair enrichment";let runSource=source+" ["+runType+"]",dataSource=source;
  const num=v=>v==null||v===""||!Number.isFinite(Number(v))?null:Number(v);
  try{
   const recentRun=await env.DB.prepare("SELECT started_at,source FROM server_discovery_runs ORDER BY id DESC LIMIT 1").first();
@@ -183,6 +183,7 @@ async function runDiscoveryCron(env,runType="scheduled"){
    statements.push(env.DB.prepare("INSERT OR IGNORE INTO history_snapshots (mint,bucket,observed_at,price,fdv,liquidity,volume1h,volume24,price_change1h,buys1h,sells1h,age_seconds,source_json) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(t.mint,bucket,startedAt,t.price,t.fdv,t.liquidity,t.volume1h,t.volume24,t.change,t.buys,t.sells,t.ageSeconds,JSON.stringify([dataSource,t.poolAddress,t.dexName])));
    statements.push(env.DB.prepare("UPDATE history_tokens SET sample_count=(SELECT COUNT(*) FROM history_snapshots WHERE mint=?) WHERE mint=?").bind(t.mint,t.mint));
   }
+  runSource=dataSource+" ["+runType+"]";
   const completedAt=Date.now();
   const results=await env.DB.batch(statements);
   let tokensPersisted=0,snapshotsWritten=0;for(let i=0;i<tokens.length;i++){tokensPersisted+=Number(results?.[i*3]?.meta?.changes)||0;snapshotsWritten+=Number(results?.[i*3+1]?.meta?.changes)||0}
