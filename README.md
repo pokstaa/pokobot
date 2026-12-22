@@ -1,6 +1,6 @@
 # POKOBOT — Solana Intelligence Terminal
 
-**Live website:** https://pokstaa.github.io/sol-scout-elite/
+**Live website:** https://pokstaa.github.io/pokobot/
 
 
 POKOBOT is a mobile-first Solana market-intelligence terminal. The token dossier is the command centre; global tools support wallet monitoring, narrative analysis and risk research.
