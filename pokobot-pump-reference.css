@@ -50,7 +50,8 @@ html,body{background:var(--pf-bg);color:var(--pf-text);font-family:Inter,Geist,s
 .lower-terminal-grid{margin-top:16px}.trade-sidebar{display:block!important;position:sticky;top:64px;height:calc(100vh - 64px);overflow-y:auto;padding:16px 12px;background:#0e0f11;border-left:1px solid var(--pf-line)}.trade-sidebar .trade-card{border:1px solid var(--pf-line);border-radius:8px;background:#141518;box-shadow:none}
 .reference-statusbar{background:#0e0f11;border-top:1px solid var(--pf-line)}.mobile-nav{background:#111215;border-top:1px solid var(--pf-line)}
 /* Keep the navigation shell visible while the selected coin becomes the main page. */
-body.drawer-open{overflow:hidden}body.drawer-open .trade-sidebar{display:none!important}
+body.drawer-open .trade-sidebar{display:none!important}
+body.drawer-open{overflow:hidden}body.drawer-open .trade-sidebar{display:block!important;grid-column:2;position:relative;top:auto;height:auto;min-height:0;overflow:visible;border:0;padding:0;background:transparent}.trade-sidebar>.trade-card{max-width:420px;margin:12px 0 0 auto}
 body.drawer-open .drawer-backdrop{position:fixed;inset:64px 0 0 208px;z-index:90!important;background:rgba(0,0,0,.8);opacity:1;visibility:visible}
 body.drawer-open .token-drawer{position:fixed;left:208px;top:64px;right:0;bottom:0;inset:auto;z-index:100!important;width:auto;max-width:none;height:calc(100dvh - 64px);padding:0 clamp(14px,2vw,30px) 36px;overflow:auto;border:0;border-radius:0;background:#0e0f11;box-shadow:none;transform:none}
 body.drawer-open .token-drawer>.drawer-top{position:sticky;top:0;z-index:30;margin:0 0 10px;padding:9px 0;background:rgba(14,15,17,.97);backdrop-filter:blur(12px);border-bottom:1px solid var(--pf-line)}
@@ -99,7 +100,7 @@ body.drawer-open .token-drawer>.drawer-top .overline{color:#a3a8b1;letter-spacin
  .terminal-body{display:block;min-height:calc(100vh - 56px)}.terminal-sidebar{display:none}
  .trade-sidebar{display:block!important;position:relative;top:auto;width:100%;height:auto;min-height:0;margin:14px 0 0;padding:0;overflow:visible;border-left:0;border-top:1px solid var(--pf-line)}
  .trade-sidebar .trade-card{max-width:650px;margin:0 auto 12px}
- .terminal-main{padding:14px 10px 78px}.terminal-heading{align-items:flex-start;margin-bottom:12px}
+ .terminal-main{padding:14px 10px 78px}.trade-sidebar{grid-column:auto;padding:0 10px 78px}.trade-sidebar>.trade-card{max-width:none;margin:0 auto}.terminal-heading{align-items:flex-start;margin-bottom:12px}
  .terminal-heading h1{font-size:20px}.terminal-heading p{max-width:95%;font-size:10px}.terminal-heading-actions{display:none}
  .scout-board-toolbar>div:first-child{grid-template-columns:1fr}.pair-feed-status{grid-column:1;grid-row:auto;margin-top:7px}
  .launch-tabs{max-width:100%;overflow-x:auto;flex-wrap:nowrap}.launch-tabs .filter{padding:8px 10px;font-size:11px}
