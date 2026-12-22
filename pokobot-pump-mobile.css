@@ -186,3 +186,9 @@ body.drawer-open .token-drawer>.drawer-top{height:48px;min-height:48px;margin:0;
  #pfCoinFeed .pf-row-metric>b{font-size:10px!important}
 }
 @media(max-width:360px){.reference-nav a{padding-inline:5px!important;font-size:8px!important}.wallet-connect{font-size:7px!important}}
+
+/* Keep a visible page heading for navigation and accessibility while removing dashboard clutter. */
+.terminal-heading{display:flex!important;align-items:center!important;justify-content:flex-start!important;margin:0!important;padding:10px 14px 5px!important;border:0!important;min-height:0!important}
+.terminal-heading>.terminal-heading-actions,.terminal-heading .overline,.terminal-heading p{display:none!important}
+.terminal-heading h1{margin:0!important;font-size:17px!important;line-height:1.25!important;font-weight:750!important;letter-spacing:-.025em!important;color:#f5f5f5!important}
+@media(max-width:760px){.terminal-heading{padding:8px 10px 4px!important}.terminal-heading h1{font-size:16px!important}}
