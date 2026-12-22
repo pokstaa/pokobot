@@ -23,5 +23,13 @@ namespace_id = "2026122101"
 limit = 120
 period = 60
 
+[[ratelimits]]
+name = "JUPITER_RATE_LIMITER"
+namespace_id = "2026122201"
+
+[ratelimits.simple]
+limit = 30
+period = 60
+
 [triggers]
 crons = ["*/5 * * * *"]
