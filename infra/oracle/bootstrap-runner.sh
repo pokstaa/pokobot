@@ -83,6 +83,13 @@ if [[ ! -d "$RUNNER_DIR/.runner" ]]; then
   rm -f /tmp/pokobot-actions-runner.tar.gz
   chown -R "$RUNNER_USER:$RUNNER_USER" "$RUNNER_DIR"
   "$RUNNER_DIR/bin/installdependencies.sh"
+  printf 'Paste the short-lived GitHub runner registration token (never paste it into chat): '
+  read -r -s RUNNER_TOKEN </dev/tty
+  printf '\\n'
+  if [[ -z "$RUNNER_TOKEN" ]]; then
+    echo "No runner token supplied." >&2
+    exit 1
+  fi
   runuser -u "$RUNNER_USER" -- env RUNNER_TOKEN="$RUNNER_TOKEN" bash -c '
     cd /opt/pokobot-runner
     ./config.sh --unattended --url "$1" --token "$RUNNER_TOKEN" \
