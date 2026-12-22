@@ -14,7 +14,7 @@ const events=[
  {wallet:'WalletB111111111111111111111111111111111',mint:tokens[0].mint,trade_type:'buy',observed_at:now-25000,sol_amount:.4},
  {wallet:'WalletB111111111111111111111111111111111',mint:tokens[1].mint,trade_type:'buy',observed_at:now-15000,sol_amount:.3}
 ];
-const snapshots=[{mint:tokens[0].mint,observed_at:now-60000,price:0.00001},{mint:tokens[0].mint,observed_at:now-30000,price:0.000012},{mint:tokens[0].mint,observed_at:now,price:0.000011},{mint:tokens[1].mint,observed_at:now-60000,price:0.00002},{mint:tokens[1].mint,observed_at:now,price:0.00001},{mint:tokens[0].mint,observed_at:now-20*60000,volume1h:100},{mint:tokens[1].mint,observed_at:now-20*60000,volume1h:100},{mint:tokens[0].mint,observed_at:now-10*60000,volume1h:200},{mint:tokens[1].mint,observed_at:now-10000,volume1h:200}];
+const snapshots=[{mint:tokens[0].mint,observed_at:now-60000,price:0.00001},{mint:tokens[0].mint,observed_at:now-30000,price:0.000012,volume1h:200},{mint:tokens[0].mint,observed_at:now,price:0.000011},{mint:tokens[1].mint,observed_at:now-60000,price:0.00002,volume1h:200},{mint:tokens[1].mint,observed_at:now,price:0.00001},{mint:tokens[0].mint,observed_at:now-20*60000,volume1h:100},{mint:tokens[1].mint,observed_at:now-20*60000,volume1h:100},{mint:tokens[0].mint,observed_at:now-10*60000,volume1h:200},{mint:tokens[1].mint,observed_at:now-10000,volume1h:200}];
 const result=runSpecialistWorkers(tokens,events,snapshots,now);
 assert.equal(result.ok,true);
 assert.equal(result.workers.length,10,'Ten independent specialist roles are executed');
