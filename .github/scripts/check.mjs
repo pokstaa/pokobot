@@ -85,3 +85,5 @@ assert.ok(app.includes('pollServerResearch')&&html.includes('id="researchBotStat
 assert.ok(historyWorker.includes('liquidity,price_change1h,buys1h,sells1h,volume1h')&&!historyWorker.includes('liquidity,price_change_1h,buys1h'),'Scheduled research scanner uses the existing D1 history_snapshots column names');
 
 assert.ok(app.includes("$$('[data-research-count]').forEach")&&app.includes('state.researchBotCounts||'),'Research tab badges use server-side category totals');
+
+// Research category counts are a multi-node NodeList; use $$ (querySelectorAll), not $ (querySelector).
