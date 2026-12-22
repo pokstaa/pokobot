@@ -20,17 +20,30 @@
   return true;
  };
  function render(){
-  const fragment=document.createDocumentFragment();let count=0;
+  const desired=[];
   for(const source of sources){
    for(const original of source.node.querySelectorAll(':scope > .token-card')){
     const mint=original.dataset.mint||original.dataset.pfMint;if(!mint)continue;
     original.dataset.pfMint=mint;original.removeAttribute('data-mint');
     if(!matches(original,source.kind))continue;
     const card=original.cloneNode(true);card.dataset.mint=mint;card.dataset.pfStatus=source.kind;card.classList.add('pf-coin-row');
-    fragment.append(card);count++;
+    desired.push(card);
    }
   }
-  if(!count){const empty=document.createElement('div');empty.className='board-empty pf-feed-empty';empty.textContent='No coins match this view yet.';fragment.append(empty)}
+  const current=[...feed.querySelectorAll(':scope > .token-card')];
+  const same=current.length===desired.length&&current.every((card,i)=>card.dataset.mint&&card.dataset.mint===desired[i]?.dataset.mint);
+  if(same){
+   current.forEach((card,i)=>{
+    const next=desired[i],attrs=new Map([...next.attributes].map(a=>[a.name,a.value]));
+    for(const attr of [...card.attributes])if(!attrs.has(attr.name))card.removeAttribute(attr.name);
+    for(const [name,value] of attrs)card.setAttribute(name,value);
+    card.innerHTML=next.innerHTML;
+   });
+   return;
+  }
+  const fragment=document.createDocumentFragment();
+  if(desired.length)desired.forEach(card=>fragment.append(card));
+  else{const empty=document.createElement('div');empty.className='board-empty pf-feed-empty';empty.textContent='No coins match this view yet.';fragment.append(empty)}
   feed.replaceChildren(fragment);
  }
  tabs.addEventListener('click',event=>{
