@@ -49,6 +49,9 @@ jobs:
       - name: Install project dependencies
         run: npm ci
 
+      - name: Install Chromium for browser regression tests
+        run: npx playwright install --with-deps chromium
+
       - name: Run baseline regression suite
         id: baseline
         continue-on-error: true
