@@ -504,7 +504,7 @@ export default {
     }catch(e){return json({ok:false,configured:true,error:"AI brief unavailable: "+String(e.message||e).slice(0,180)},502,cors)}
   }
   if (url.pathname === "/api/swap/order" && request.method === "GET") {
-    if(!env.JUPITER_API_KEY)return json({ok:false,configured:false,error:"Jupiter API key is not configured server-side"},503,cors);
+    if(env.JUPITER_RATE_LIMITER){const ip=request.headers.get("CF-Connecting-IP")||"unknown";const limited=await env.JUPITER_RATE_LIMITER.limit({key:ip+":swap-order"});if(!limited.success)return json({ok:false,error:"Jupiter keyless/standard rate limit reached; retry shortly"},429,{...cors,"Retry-After":"60"});}
     const inputMint=(url.searchParams.get("inputMint")||"").trim(),outputMint=(url.searchParams.get("outputMint")||"").trim(),amount=(url.searchParams.get("amount")||"").trim(),taker=(url.searchParams.get("taker")||"").trim();
     const validAddress=value=>/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(value);
     if(!validAddress(inputMint)||!validAddress(outputMint)||!validAddress(taker)||inputMint===outputMint||!/^[1-9][0-9]{0,19}$/.test(amount))return json({error:"Valid input mint, output mint, positive base-unit amount and taker wallet are required"},400,cors);
@@ -512,7 +512,7 @@ export default {
     try{const headers={Accept:"application/json"};if(env.JUPITER_API_KEY)headers["x-api-key"]=env.JUPITER_API_KEY;const upstream=await fetch(upstreamUrl.toString(),{headers});const body=await upstream.json().catch(()=>({}));return json(body,upstream.status,{...cors,"Cache-Control":"no-store"});}catch(e){return json({error:"Jupiter order service unavailable: "+String(e.message||e).slice(0,160)},502,cors)}
   }
   if (url.pathname === "/api/swap/execute" && request.method === "POST") {
-    if(!env.JUPITER_API_KEY)return json({ok:false,configured:false,error:"Jupiter API key is not configured server-side"},503,cors);
+    if(env.JUPITER_RATE_LIMITER){const ip=request.headers.get("CF-Connecting-IP")||"unknown";const limited=await env.JUPITER_RATE_LIMITER.limit({key:ip+":swap-execute"});if(!limited.success)return json({ok:false,error:"Jupiter execution rate limit reached; retry shortly"},429,{...cors,"Retry-After":"60"});}
     let payload;try{payload=await request.json()}catch{return json({error:"Valid JSON request body required"},400,cors)}
     if(!payload||typeof payload.signedTransaction!=="string"||payload.signedTransaction.length<20||payload.signedTransaction.length>180000||typeof payload.requestId!=="string"||payload.requestId.length<4||payload.requestId.length>160)return json({error:"A valid signed transaction and Jupiter request ID are required"},400,cors);
     try{const headers={"Content-Type":"application/json",Accept:"application/json"};if(env.JUPITER_API_KEY)headers["x-api-key"]=env.JUPITER_API_KEY;const upstream=await fetch("https://api.jup.ag/swap/v2/execute",{method:"POST",headers,body:JSON.stringify({signedTransaction:payload.signedTransaction,requestId:payload.requestId,lastValidBlockHeight:payload.lastValidBlockHeight})});const body=await upstream.json().catch(()=>({}));return json(body,upstream.status,{...cors,"Cache-Control":"no-store"});}catch(e){return json({error:"Jupiter execution service unavailable: "+String(e.message||e).slice(0,160)},502,cors)}
