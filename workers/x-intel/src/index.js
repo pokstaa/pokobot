@@ -272,6 +272,21 @@ export default {
       return json({ok:true,...payload},200,{...cors,"Cache-Control":"public, max-age=4, stale-while-revalidate=8"});
     }catch(error){return json({ok:false,error:"Market enrichment unavailable: "+String(error?.message||error).slice(0,120)},502,cors)}
   }
+  if (url.pathname === "/api/discovery/research" && request.method === "GET") {
+    if(!env.DB)return json({ok:false,error:"Research archive unavailable"},503,cors);
+    try{
+      const limit=Math.min(100,Math.max(1,Number(url.searchParams.get("limit"))||80));
+      const category=String(url.searchParams.get("category")||"").toUpperCase();
+      const allowed=["DIAMOND_HANDS","HOT","SUPER_HOT","RISKY","UNCLASSIFIED"];
+      if(category&&!allowed.includes(category))return json({ok:false,error:"Unknown research category"},400,cors);
+      const where=category?"WHERE r.category = ? AND r.expires_at > ?":"WHERE r.expires_at > ?";
+      const query="SELECT r.mint,r.category,r.score,r.confidence,r.evidence_json,r.sample_count,r.researched_at,t.name,t.symbol,t.launchpad,t.latest_liquidity,t.latest_volume1h,t.latest_price_change1h FROM token_research_scores r LEFT JOIN history_tokens t ON t.mint=r.mint "+where+" ORDER BY r.score DESC,r.researched_at DESC LIMIT ?";
+      const result=category?await env.DB.prepare(query).bind(category,Date.now(),limit).all():await env.DB.prepare(query).bind(Date.now(),limit).all();
+      const tokens=(result.results||[]).map(row=>{let evidence={};try{evidence=JSON.parse(row.evidence_json||"{}")}catch{}return{mint:row.mint,category:row.category,score:Number(row.score)||0,confidence:row.confidence||"LOW",evidence,sampleCount:Number(row.sample_count)||0,researchedAt:Number(row.researched_at)||null,name:row.name||null,symbol:row.symbol||null,launchpad:row.launchpad||null,liquidity:row.latest_liquidity==null?null:Number(row.latest_liquidity),volume1h:row.latest_volume1h==null?null:Number(row.latest_volume1h),priceChange1h:row.latest_price_change1h==null?null:Number(row.latest_price_change1h)}});
+      const counts=await env.DB.prepare("SELECT category,COUNT(*) AS count FROM token_research_scores WHERE expires_at > ? GROUP BY category").bind(Date.now()).all();
+      return json({ok:true,source:"POKOBOT scheduled research bot",method:"Evidence-scored market and D1 snapshot analysis; no unsupported holder or social claims",cadence:"5 minutes",researchedAt:tokens[0]?.researchedAt||null,counts:Object.fromEntries((counts.results||[]).map(x=>[x.category,Number(x.count)||0])),tokens},200,{...cors,"Cache-Control":"public, max-age=15, stale-while-revalidate=30"});
+    }catch(error){return json({ok:false,error:"Research query failed: "+String(error?.message||error).slice(0,140)},503,cors)}
+  }
   if (url.pathname === "/api/discovery/latest" && request.method === "GET") {
     if(!env.DB)return json({ok:false,error:"D1 discovery archive unavailable"},503,cors);
     try{
@@ -625,10 +640,55 @@ export default {
  async scheduled(controller,env,ctx){
   if(!env.DB)return;
   const scheduledAt=new Date(Number(controller?.scheduledTime)||Date.now()),dailyCleanup=scheduledAt.getUTCHours()===0&&scheduledAt.getUTCMinutes()<5;
-  ctx.waitUntil((async()=>{await runDiscoveryCron(env,"scheduled");await runPaperCron(env);if(dailyCleanup)await env.DB.prepare("DELETE FROM paper_learning_events WHERE closed_at < ?").bind(Date.now()-30*86400000).run()})());
+  ctx.waitUntil((async()=>{await runDiscoveryCron(env,"scheduled");await runTokenResearchCron(env);await runPaperCron(env);if(dailyCleanup)await env.DB.prepare("DELETE FROM paper_learning_events WHERE closed_at < ?").bind(Date.now()-30*86400000).run()})());
  }
 
 };
+
+async function runTokenResearchCron(env){
+ if(!env.DB)return{status:"SKIPPED",reason:"D1 unavailable"};
+ const now=Date.now(),since=now-7*86400000;
+ try{
+  const recent=await env.DB.prepare("SELECT mint,name,symbol,first_seen_at,last_seen_at,sample_count,peak_liquidity,latest_liquidity,latest_volume1h,latest_volume24,latest_price_change1h,latest_buys1h,latest_sells1h,latest_fdv FROM history_tokens WHERE last_seen_at>=? ORDER BY last_seen_at DESC LIMIT 80").bind(since).all();
+  const rows=recent.results||[],mints=rows.map(x=>x.mint).filter(Boolean);
+  if(!mints.length)return{status:"EMPTY",scanned:0};
+  const placeholders=mints.map(()=>"?").join(",");
+  const snapshots=await env.DB.prepare("SELECT mint,observed_at,liquidity,price_change_1h,buys1h,sells1h,volume1h FROM history_snapshots WHERE mint IN ("+placeholders+") AND observed_at>=? ORDER BY observed_at DESC LIMIT 1200").bind(...mints,now-6*3600000).all();
+  const byMint=new Map();
+  for(const row of snapshots.results||[]){if(!byMint.has(row.mint))byMint.set(row.mint,[]);byMint.get(row.mint).push(row)}
+  const statements=[];
+  for(const token of rows){
+   const history=(byMint.get(token.mint)||[]).sort((a,b)=>Number(a.observed_at)-Number(b.observed_at));
+   const n=v=>v==null||v===""||!Number.isFinite(Number(v))?null:Number(v);
+   const liq=n(token.latest_liquidity),vol=n(token.latest_volume1h),change=n(token.latest_price_change1h),buys=n(token.latest_buys1h),sells=n(token.latest_sells1h),peak=n(token.peak_liquidity);
+   const buySell=buys==null||sells==null?null:(buys+1)/(sells+1);
+   const first=history[0],last=history.at(-1),span=first&&last?Math.max(0,Number(last.observed_at)-Number(first.observed_at)):0;
+   const firstLiq=n(first?.liquidity),lastLiq=n(last?.liquidity);
+   const observedDrop=firstLiq>0&&lastLiq!=null?Math.max(0,(firstLiq-lastLiq)/firstLiq):null;
+   const peakDrop=peak>0&&liq!=null?Math.max(0,(peak-liq)/peak):null;
+   const severe=[];
+   if(liq!=null&&liq<10000)severe.push("THIN_LIQUIDITY");
+   if(change!=null&&change<=-20)severe.push("SHARP_DOWNSIDE");
+   if(buySell!=null&&buySell<.5&&sells>=10)severe.push("SELL_PRESSURE");
+   if(observedDrop!=null&&span>=300000&&observedDrop>=.3)severe.push("LIQUIDITY_DRAWDOWN");
+   if(peakDrop!=null&&peakDrop>=.4)severe.push("BELOW_RECORDED_LIQUIDITY_PEAK");
+   const complete=[liq,vol,change,buys,sells].filter(v=>v!=null).length;
+   let category="UNCLASSIFIED",score=0,reasons=[];
+   if(severe.length){category="RISKY";score=Math.min(100,55+severe.length*10+(change!=null&&change<=-30?5:0));reasons=severe}
+   else if(complete>=4&&liq>=25000&&vol>=25000&&change>=20&&buySell!=null&&buySell>=1.5){category="SUPER_HOT";score=Math.min(99,70+Math.min(10,(change-20)/5)+Math.min(10,Math.log10(1+vol/25000)*4));reasons=["STRONG_POSITIVE_MOMENTUM","MATERIAL_ONE_HOUR_VOLUME","BUY_PRESSURE","MINIMUM_LIQUIDITY"]}
+   else if(complete>=4&&liq>=10000&&vol>=10000&&change>=8&&buySell!=null&&buySell>=1.15){category="HOT";score=Math.min(89,55+Math.min(12,(change-8)*.7)+Math.min(10,Math.log10(1+vol/10000)*4));reasons=["POSITIVE_MOMENTUM","ACTIVE_ONE_HOUR_VOLUME","BUY_PRESSURE","MINIMUM_LIQUIDITY"]}
+   else if(complete>=4&&history.length>=6&&span>=25*60000&&liq>=50000&&peakDrop!=null&&peakDrop<.12&&observedDrop!=null&&observedDrop<.12&&buySell!=null&&buySell>=.8){category="DIAMOND_HANDS";score=Math.min(95,68+Math.min(12,history.length)+Math.min(10,Math.log10(1+liq/50000)*5));reasons=["LIQUIDITY_DURABILITY_25M_PLUS","LOW_OBSERVED_LIQUIDITY_DRAWDOWN","REPEATED_MARKET_SNAPSHOTS","NO_CURRENT_SEVERE_MARKET_FLAG"]}
+   else{score=Math.min(49,complete*8+Math.min(15,history.length*2));reasons=["INSUFFICIENT_CATEGORY_THRESHOLD"]}
+   const confidence=complete>=5&&history.length>=6?"HIGH":complete>=4&&history.length>=2?"MEDIUM":"LOW";
+   const evidence={reasons,metrics:{liquidity:liq,volume1h:vol,priceChange1h:change,buys1h:buys,sells1h:sells,buySellRatio:buySell,recordedPeakLiquidity:peak,observedLiquidityDrop:observedDrop,peakLiquidityDrop:peakDrop},coverage:{marketFields:complete,marketSnapshots:history.length,snapshotSpanMs:span},limitations:["Market-feed classification only; no holder concentration, wallet identity or social verification is implied.","Diamond Hands means observed liquidity durability in this sample, not proof of safe ownership or future price stability."]};
+   statements.push(env.DB.prepare("INSERT INTO token_research_scores (mint,category,score,confidence,evidence_json,sample_count,researched_at,expires_at) VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(mint) DO UPDATE SET category=excluded.category,score=excluded.score,confidence=excluded.confidence,evidence_json=excluded.evidence_json,sample_count=excluded.sample_count,researched_at=excluded.researched_at,expires_at=excluded.expires_at").bind(token.mint,category,Math.round(score),confidence,JSON.stringify(evidence),history.length,now,now+30*60000));
+  }
+  if(statements.length)await env.DB.batch(statements);
+  await env.DB.prepare("DELETE FROM token_research_scores WHERE expires_at<=?").bind(now).run();
+  return{status:"SUCCESS",scanned:rows.length,classified:statements.length,updatedAt:now};
+ }catch(error){return{status:"ERROR",reason:String(error?.message||error).slice(0,180)}}
+}
+
 async function getResearchCohort(db,market,ageSeconds){
  const liquidity=Number(market?.liquidity),fdv=Number(market?.fdv),age=ageSeconds==null||ageSeconds===""?null:Number(ageSeconds);
  if(!(liquidity>0)||!(fdv>0)||!Number.isFinite(age)||age<0)return{status:"INSUFFICIENT_CURRENT_METRICS",matchedSamples:0,candidatePoolSize:0,medianMaxReturn24h:null,shareReached2x:null,examples:[]};
