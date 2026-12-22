@@ -20,31 +20,35 @@
   return true;
  };
  function render(){
+  const existing=new Map([...feed.querySelectorAll('.pf-coin-row[data-mint]')].map(card=>[card.dataset.mint,card]));
   const desired=[];
   for(const source of sources){
    for(const original of source.node.querySelectorAll(':scope > .token-card')){
     const mint=original.dataset.mint||original.dataset.pfMint;if(!mint)continue;
     original.dataset.pfMint=mint;original.removeAttribute('data-mint');
     if(!matches(original,source.kind))continue;
-    const card=original.cloneNode(true);card.dataset.mint=mint;card.dataset.pfStatus=source.kind;card.classList.add('pf-coin-row');
-    desired.push(card);
+    let card=existing.get(mint);
+    if(card){
+     existing.delete(mint);card.innerHTML=original.innerHTML;
+     card.className=original.className+' pf-coin-row';
+    }else{
+     card=original.cloneNode(true);card.classList.add('pf-coin-row');
+    }
+    card.dataset.mint=mint;card.dataset.pfStatus=source.kind;desired.push(card);
    }
   }
-  const current=[...feed.querySelectorAll(':scope > .token-card')];
-  const same=current.length===desired.length&&current.every((card,i)=>card.dataset.mint&&card.dataset.mint===desired[i]?.dataset.mint);
-  if(same){
-   current.forEach((card,i)=>{
-    const next=desired[i],attrs=new Map([...next.attributes].map(a=>[a.name,a.value]));
-    for(const attr of [...card.attributes])if(!attrs.has(attr.name))card.removeAttribute(attr.name);
-    for(const [name,value] of attrs)card.setAttribute(name,value);
-    card.innerHTML=next.innerHTML;
-   });
-   return;
+  for(const stale of existing.values())stale.remove();
+  if(!desired.length){
+   let empty=feed.querySelector('.pf-feed-empty');
+   if(!empty){empty=document.createElement('div');empty.className='board-empty pf-feed-empty';empty.textContent='No coins match this view yet.'}
+   feed.replaceChildren(empty);return;
   }
-  const fragment=document.createDocumentFragment();
-  if(desired.length)desired.forEach(card=>fragment.append(card));
-  else{const empty=document.createElement('div');empty.className='board-empty pf-feed-empty';empty.textContent='No coins match this view yet.';fragment.append(empty)}
-  feed.replaceChildren(fragment);
+  feed.querySelector('.pf-feed-empty')?.remove();
+  let cursor=feed.firstElementChild;
+  for(const card of desired){
+   if(card!==cursor)feed.insertBefore(card,cursor);
+   cursor=card.nextElementSibling;
+  }
  }
  tabs.addEventListener('click',event=>{
   const button=event.target.closest('[data-pf-filter]');if(!button)return;
