@@ -114,7 +114,8 @@ body.drawer-open .token-drawer>.drawer-top .overline{color:#a3a8b1;letter-spacin
 .pf-tab-panel>.detail-section{border-top:1px solid #2a2c31}
 @media(max-width:1100px){
  .terminal-body{grid-template-columns:190px minmax(0,1fr)}
- .pf-coin-table-head,.pf-coin-feed .token-card{grid-template-columns:minmax(155px,1.5fr) .8fr .8fr .8fr .9fr .5fr minmax(120px,1fr);gap:8px}
+ .pf-coin-table-head,.pf-coin-feed .token-card{grid-template-columns:minmax(145px,1.4fr) .75fr .75fr .75fr minmax(110px,1fr);gap:8px}
+ .pf-coin-table-head span:nth-child(5),.pf-coin-table-head span:nth-child(6),.pf-coin-feed .token-stat:nth-of-type(5),.pf-coin-feed .pf-age-stat{display:none}
  .pf-coin-feed .research-chip{display:none}
  .pf-market-layout{grid-template-columns:minmax(0,1fr) 320px}
 }
