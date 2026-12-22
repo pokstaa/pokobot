@@ -1,5 +1,5 @@
-const CACHE='pokobot-v133';
-const CORE_ASSETS=['./','./index.html','./styles.css?v=53','./pumpfun-experience.css?v=5','./sol-scout-core.js?v=2','./app.js?v=94'];
+const CACHE='pokobot-v134';
+const CORE_ASSETS=['./','./index.html','./styles.css?v=53','./pumpfun-experience.css?v=5','./sol-scout-core.js?v=2','./app.js?v=95'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(CORE_ASSETS)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',event=>{
