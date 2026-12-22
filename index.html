@@ -2,15 +2,16 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#080d13"><meta name="description" content="POKOBOT — real-time Solana market intelligence, on-chain trade flow, wallet tracking and risk research.">
+<meta name="theme-color" content="#090b10"><meta name="description" content="POKOBOT — real-time Solana market intelligence, on-chain trade flow, wallet tracking and risk research.">
 <title>POKOBOT — Solana Intelligence Terminal</title>
 <link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="manifest" href="./manifest.webmanifest">
 
 <link rel="preconnect" href="https://dweb.link" crossorigin><link rel="preconnect" href="https://arweave.net" crossorigin><link rel="preconnect" href="https://ipfs.io" crossorigin><link rel="preconnect" href="https://api.geckoterminal.com" crossorigin><link rel="preconnect" href="https://api.mainnet-beta.solana.com" crossorigin><link rel="dns-prefetch" href="//pumpportal.fun">
-<link rel="stylesheet" href="./styles.css?v=54"><link rel="stylesheet" href="./pumpfun-experience.css?v=12">
+<link rel="stylesheet" href="./styles.css?v=54"><link rel="stylesheet" href="./pumpfun-experience.css?v=12"><link rel="stylesheet" href="./design-system.css?v=1">
 
 </head>
 <body>
+<a class="skip-link" href="#main-content">Skip to main content</a>
 <div class="terminal-app">
 <header class="terminal-topbar">
  <a class="brand" href="./" aria-label="POKOBOT home"><span class="brand-mark">P</span><span><b>POKOBOT</b><small>ON-CHAIN INTELLIGENCE</small></span></a>
@@ -44,7 +45,7 @@
   <div class="sidebar-disclaimer">Signals are research prompts, not guarantees. Unknown is never marked safe.</div>
  </div>
 </aside>
-<main class="terminal-main">
+<main class="terminal-main" id="main-content" tabindex="-1">
  <section class="terminal-heading">
   <div><div class="overline">POKOBOT / SOLANA INTELLIGENCE</div><h1>New pairs</h1><p>Live Solana launches, migrated pools, real-time charts and token intelligence.</p></div>
   <div class="terminal-heading-actions"><span class="network-tag">MAINNET BETA</span><button class="outline-btn" id="exportBtn">↓ CSV</button></div>
