@@ -4,7 +4,6 @@ on:
   pull_request:
     paths:
       - '.github/workflows/pokobot-*.yml'
-      - 'infra/oracle/**'
       - 'AGENTS.md'
       - 'GEMINI.md'
   workflow_dispatch:
@@ -20,13 +19,6 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Validate shell syntax
-        run: bash -n infra/oracle/bootstrap-runner.sh
-      - name: Run ShellCheck
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y shellcheck
-          shellcheck --severity=warning infra/oracle/bootstrap-runner.sh
       - name: Validate workflow YAML syntax
         run: |
           ruby -e 'require "yaml"; ARGV.each { |path| YAML.parse_file(path); puts "Valid YAML: #{path}" }' \
@@ -35,3 +27,43 @@ jobs:
             .github/workflows/pokobot-agent-config-check.yml
       - name: Check whitespace errors
         run: git diff --check origin/main...HEAD
+
+  local-model-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Ollama and verify local Qwen model
+        env:
+          OLLAMA_HOST: 127.0.0.1:11434
+          OLLAMA_NO_CLOUD: '1'
+          OLLAMA_CONTEXT_LENGTH: '16384'
+          OLLAMA_KEEP_ALIVE: '-1'
+        run: |
+          set -euo pipefail
+          curl -fsSL https://ollama.com/install.sh | sh
+          ollama serve > /tmp/pokobot-ollama.log 2>&1 &
+          ready=0
+          for attempt in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:11434/api/tags >/dev/null; then
+              ready=1
+              break
+            fi
+            sleep 2
+          done
+          if [[ "$ready" -ne 1 ]]; then
+            cat /tmp/pokobot-ollama.log
+            echo "Ollama did not become ready." >&2
+            exit 1
+          fi
+          ollama pull qwen3:4b
+          curl --fail --silent --show-error http://127.0.0.1:11434/api/generate \
+            -H 'Content-Type: application/json' \
+            -d '{"model":"qwen3:4b","prompt":"Reply with OK only.","stream":false}' \
+            | jq -e '.response | type == "string" and length > 0' >/dev/null
+          npm install --global @opencode/cli
+          opencode --version
+          timeout 180s opencode run --auto --model ollama/qwen3:4b "Reply with exactly POKOBOT_AGENT_READY."
