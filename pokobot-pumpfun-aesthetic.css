@@ -94,6 +94,7 @@ body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,
 .lower-terminal-grid .terminal-card{border:1px solid #303030!important;border-radius:7px!important;background:#151515!important;box-shadow:none!important}
 .tool-deck{margin-top:26px!important}
 .token-drawer{background:#101010!important}
+#closeDrawer{display:grid!important;place-items:center!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important}
 body.drawer-open .token-drawer{z-index:120!important;background:#101010!important}
 body.drawer-open .token-drawer>.drawer-top{background:rgba(16,16,16,.97)!important;border-color:#303030!important}
 .pf-coin-page{width:100%!important;max-width:1600px!important;margin:0 auto!important}
