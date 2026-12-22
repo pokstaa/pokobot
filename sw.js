@@ -1,5 +1,5 @@
-const CACHE='pokobot-v178';
-const CORE_ASSETS=['./','./index.html','./styles.css?v=54','./pumpfun-experience.css?v=16','./design-system.css?v=1','./pokobot-pump-mobile.css?v=4','./pokobot-pump-browser.css?v=5','./pokobot-pump-browser.js?v=4','./pokobot-pump-reference.css?v=1','./sol-scout-core.js?v=2','./app.js?v=132','./pokobot-pump-reference.js?v=1','./pokobot-native-chart.js?v=11','./pokobot-live-chart-intelligence.js?v=4'];
+const CACHE='pokobot-v179';
+const CORE_ASSETS=['./','./index.html','./styles.css?v=54','./pumpfun-experience.css?v=16','./design-system.css?v=1','./pokobot-mobile-rebuild.css?v=1','./sol-scout-core.js?v=2','./app.js?v=132','./pokobot-pump-reference.js?v=1','./pokobot-native-chart.js?v=11','./pokobot-live-chart-intelligence.js?v=4'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(CORE_ASSETS)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',event=>{
