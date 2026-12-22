@@ -78,3 +78,6 @@ assert.ok(app.includes('data-chart-range="30m"')&&chart.includes("'30m':['minute
 assert.ok(app.includes('pf-market-stats')&&app.includes('pf-market-audit')&&app.includes('pf-pool-info'),'Coin Info tab mirrors Pump.fun stats, audit and pool information sections');
 
 assert.ok(chart.includes("'30m':1800")&&chart.includes("'30m':['minute',15]")&&chart.includes("if(r==='30m')"),'30-minute interval is selectable and aggregates real 15-minute OHLCV candles');
+
+assert.ok((app.match(/render\(\);connectPump\(\);pollPools\(\)/g)||[]).length===1&&(app.match(/setInterval\(\(\)=>\{const now=Date\.now\(\),tokens=\[\.\.\.state\.tokens\.values\(\)\]/g)||[]).length===1),'Duplicate app startup and duplicate market refresh polling are removed');
+assert.ok(app.includes('pollServerResearch')&&html.includes('id="researchBotStatus"')&&historyWorker.includes('lastResearchBootstrapAt'),'Scheduled Scout Research bot is polled, surfaced and bootstrapped when no classifications exist');
