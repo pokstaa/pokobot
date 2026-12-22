@@ -7,9 +7,7 @@
 <link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="manifest" href="./manifest.webmanifest">
 
 <link rel="preconnect" href="https://dweb.link" crossorigin><link rel="preconnect" href="https://arweave.net" crossorigin><link rel="preconnect" href="https://ipfs.io" crossorigin><link rel="preconnect" href="https://api.geckoterminal.com" crossorigin><link rel="preconnect" href="https://api.mainnet-beta.solana.com" crossorigin><link rel="dns-prefetch" href="//pumpportal.fun">
-<link rel="stylesheet" href="./styles.css?v=54"><link rel="stylesheet" href="./pumpfun-experience.css?v=16"><link rel="stylesheet" href="./design-system.css?v=1"><link rel="stylesheet" href="./pokobot-pump-reference.css?v=1"><link rel="stylesheet" href="./pokobot-aesthetic-finish.css?v=1">
-
-<link rel="stylesheet" href="./pokobot-pump-mobile.css?v=4"><link rel="stylesheet" href="./pokobot-pump-browser.css?v=5"><script src="./pokobot-pump-mobile.js?v=2" defer></script><script src="./pokobot-pump-browser.js?v=4" defer></script></head>
+<link rel="stylesheet" href="./styles.css?v=54"><link rel="stylesheet" href="./pumpfun-experience.css?v=16"><link rel="stylesheet" href="./pokobot-mobile-rebuild.css?v=1"></head>
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <div class="terminal-app">
@@ -19,7 +17,7 @@
  <div class="terminal-search"><span>⌕</span><input id="searchInput" type="search" placeholder="Search name, ticker or mint address…" autocomplete="off"></div>
  <div class="top-status"><span class="live-dot" id="globalDot"></span><span id="globalStatus">CONNECTING</span><span class="network-tag">SOLANA</span></div>
  <button class="wallet-connect" id="walletConnectBtn">CONNECT WALLET</button>
- <button class="pump-browser-launch" id="openPumpBrowser" type="button">PUMP LIVE <span>↗</span></button><button class="icon-btn" id="refreshBtn" aria-label="Refresh feeds">↻</button>
+ <button class="icon-btn" id="refreshBtn" aria-label="Refresh feeds">↻</button>
 </header>
 <div class="terminal-body">
 <aside class="terminal-sidebar">
@@ -188,9 +186,9 @@
 </div>
 <div class="drawer-backdrop" id="drawerBackdrop"></div>
 <aside class="token-drawer" id="tokenDrawer" aria-label="Token intelligence" aria-hidden="true"><div class="drawer-top"><span class="overline">TOKEN INTELLIGENCE / LIVE DOSSIER</span><button class="icon-btn" id="closeDrawer" aria-label="Close token dossier">×</button></div><div id="drawerContent"><div class="empty-state">Select a token to open its dossier.</div></div></aside>
-<section class="pump-browser-shell" id="pumpBrowserShell" aria-label="Pump.fun embedded website" aria-hidden="true" hidden><div class="pump-browser-bar"><button id="closePumpBrowser" class="pump-browser-back" type="button" aria-label="Return to POKOBOT">← <span>POKOBOT</span></button><div class="pump-browser-title"><b>PUMP.FUN</b><small>LIVE PUMP.FUN WEBSITE</small></div><a class="pump-browser-direct" href="https://pump.fun/" target="_blank" rel="noopener noreferrer">OPEN FULL SITE ↗</a><span class="pump-browser-live" id="pumpBrowserStatus">CONNECTING</span></div><div class="pump-browser-frame-wrap"><iframe id="pumpBrowserFrame" title="Pump.fun live website" src="about:blank" data-src="https://pump.fun/" allow="clipboard-read; clipboard-write; fullscreen; autoplay; web-share" allowfullscreen referrerpolicy="no-referrer" loading="eager"></iframe><div class="pump-browser-frame-fallback" id="pumpBrowserFallback"><b>Having trouble loading Pump.fun inside POKOBOT?</b><span>The site may restrict third-party framing or sign-in. Use the real-site option below; POKOBOT does not proxy or imitate Pump.fun.</span><a href="https://pump.fun/" target="_blank" rel="noopener noreferrer">OPEN REAL PUMP.FUN ↗</a></div></div></section><div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="reference-statusbar"><span><i></i> SOLANA MAINNET</span><a class="statusbar-attribution" href="https://www.coingecko.com/" target="_blank" rel="noopener noreferrer">MARKET DATA: COINGECKO</a><span>CHART: ON-CHAIN RPC</span><span>UNKNOWN ≠ SAFE</span><span id="coreRuntimeStatus">CORE STARTING</span><span class="statusbar-right">POKOBOT</span></div>
-<nav class="mobile-nav" aria-label="Quick navigation"><a class="active" href="#tokenList">⌁<span>Explore</span></a><a href="#narrativeList">◈<span>Signals</span></a><a href="#intelTools">⌘<span>Intel</span></a><button id="mobileRefresh">↻<span>Refresh</span></button></nav>
+<nav class="mobile-nav" aria-label="Quick navigation"><a class="active" href="#tokenList">⌁<span>Coins</span></a><a href="#tokenList" data-filter="watch">☆<span>Watchlist</span></a><a href="#tokenList" data-filter="new">◈<span>New</span></a><button id="mobileRefresh">↻<span>Refresh</span></button></nav>
 <script src="./sol-scout-core.js?v=2" defer></script>
 <script src="./app.js?v=132" defer></script>
 <script src="./pokobot-pump-reference.js?v=1" defer></script>
@@ -208,4 +206,5 @@
 <script src="./pokobot-autonomous-paper-bot.js?v=7" defer></script>
 <script src="./pokobot-specialist-workers.js?v=10" defer></script>
 <script src="./pokobot-coin-page-order.js?v=1" defer></script>
+<script src="./pokobot-mobile-rebuild.js?v=1" defer></script>
 </body></html>
