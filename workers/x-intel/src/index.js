@@ -139,7 +139,7 @@ async function runDiscoveryCron(env,runType="scheduled"){
   const archiveResult=await env.DB.prepare("SELECT mint FROM history_tokens WHERE last_seen_at>=? ORDER BY last_seen_at ASC LIMIT 30").bind(startedAt-7*86400000).all();
   const archiveMints=[...new Set((archiveResult.results||[]).map(row=>String(row.mint||"").trim()).filter(mint=>/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(mint)&&!excludedMints.has(mint)&&!profileByMint.has(mint)))].slice(0,10);
   for(const mint of archiveMints){profileByMint.set(mint,{tokenAddress:mint,chainId:"solana"});markSource(mint,"D1 archive")}
-  const mints=[...profileMints,...archiveMints.filter(mint=>!profileByMint.has(mint))].slice(0,30),mintSet=new Set(mints);
+  const mints=[...new Set([...profileMints,...archiveMints])].slice(0,30),mintSet=new Set(mints);
   let pairs=[];
   if(mints.length){
    try{const pairResponse=await fetch("https://api.dexscreener.com/tokens/v1/solana/"+mints.join(","),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(10000)});if(pairResponse.ok){const pairBody=await pairResponse.json();if(Array.isArray(pairBody))pairs=pairBody}}catch{}
