@@ -1,5 +1,5 @@
 import {runSpecialistWorkers} from "./agents/coordinator.js";
-// v1.9.11: independent RugCheck evidence is included in coin AI and cache invalidates on new evidence.
+// v1.9.12: independent RugCheck evidence is included in coin AI and cache invalidates on new evidence.
 const coinBriefCache = new Map();
 const specialistCache = new Map();
 const specialistPending = new Map();
@@ -218,8 +218,8 @@ export default {
   if (request.method === "OPTIONS") return new Response(null,{status:originAllowed?204:403,headers:cors});
   const url = new URL(request.url);
   if (!originAllowed) return json({error:"Origin not allowed"},403,cors);
-  if (url.pathname === "/" && request.method === "GET") return json({ok:true,service:"POKOBOT Intelligence",version:"1.9.11",status:"online",health:"/health",endpoints:["/api/admin/discovery/tick","/api/discovery/latest","/api/coin-brief","/api/history/observe","/api/history/trade","/api/history/compare","/api/history/import","/api/paper/status","/api/paper/control","/api/paper/model","/api/paper/learn","/api/intel/overview","/api/x-intel","/api/pump-callouts"]},200,{...cors,"Cache-Control":"no-store"});
-  if((url.pathname.startsWith("/api/history/")&&url.pathname!=="/api/history/import"||url.pathname.startsWith("/api/paper/")||url.pathname.startsWith("/api/intel/")||url.pathname.startsWith("/api/discovery/"))&&env.HISTORY_RATE_LIMITER){
+  if (url.pathname === "/" && request.method === "GET") return json({ok:true,service:"POKOBOT Intelligence",version:"1.9.12",status:"online",health:"/health",endpoints:["/api/admin/discovery/tick","/api/discovery/latest","/api/coin-brief","/api/history/observe","/api/history/trade","/api/history/compare","/api/history/import","/api/paper/status","/api/paper/control","/api/paper/model","/api/paper/learn","/api/intel/overview","/api/x-intel","/api/pump-callouts"]},200,{...cors,"Cache-Control":"no-store"});
+  if((url.pathname.startsWith("/api/history/")&&url.pathname!=="/api/history/import"||url.pathname.startsWith("/api/paper/")||url.pathname.startsWith("/api/intel/")||url.pathname.startsWith("/api/discovery/")||url.pathname.startsWith("/api/market/"))&&env.HISTORY_RATE_LIMITER){
     const ip=request.headers.get("CF-Connecting-IP")||"unknown";
     const limited=await env.HISTORY_RATE_LIMITER.limit({key:ip+":"+url.pathname});
     if(!limited.success)return json({ok:false,error:"Historical API rate limit reached; retry shortly"},429,{...cors,"Retry-After":"60"});
@@ -258,6 +258,20 @@ export default {
       return json({ok:false,error:"Specialist intelligence unavailable: "+String(e.message||e).slice(0,160)},503,cors);
     }
   }
+  if (url.pathname === "/api/market/enrich" && request.method === "GET") {
+    if(!env.DB)return json({ok:false,error:"Provider circuit-breaker database unavailable"},503,cors);
+    const requested=String(url.searchParams.get("mints")||"").split(",").map(x=>x.trim()).filter(Boolean);
+    const mints=[...new Set(requested)];
+    if(!mints.length||mints.length>30||mints.some(mint=>!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(mint)))return json({ok:false,error:"Provide 1–30 unique valid Solana mint addresses"},400,cors);
+    try{
+      const upstreamUrl="https://api.geckoterminal.com/api/v2/networks/solana/tokens/multi/"+mints.join(",")+"?include=top_pools";
+      const upstream=await fetchRespectingRetryAfter(upstreamUrl,{headers:{Accept:"application/json;version=20230203"}},45000,env.DB);
+      if(!upstream.ok)return json({ok:false,error:"GeckoTerminal HTTP "+upstream.status,provider:"GeckoTerminal"},upstream.status,{...cors,"Retry-After":upstream.headers.get("Retry-After")||"60","Cache-Control":"no-store"});
+      const payload=await upstream.json();
+      if(!Array.isArray(payload?.data))return json({ok:false,error:"GeckoTerminal returned an invalid multi-token response"},502,cors);
+      return json({ok:true,...payload},200,{...cors,"Cache-Control":"public, max-age=4, stale-while-revalidate=8"});
+    }catch(error){return json({ok:false,error:"Market enrichment unavailable: "+String(error?.message||error).slice(0,120)},502,cors)}
+  }
   if (url.pathname === "/api/discovery/latest" && request.method === "GET") {
     if(!env.DB)return json({ok:false,error:"D1 discovery archive unavailable"},503,cors);
     try{
@@ -272,7 +286,7 @@ export default {
     }catch(error){return json({ok:false,error:"Discovery archive query failed: "+String(error?.message||error).slice(0,140)},503,cors)}
   }
   if (url.pathname === "/api/admin/discovery/tick" && request.method === "POST") {if(!env.HISTORY_IMPORT_TOKEN||request.headers.get("Authorization")!=="Bearer "+env.HISTORY_IMPORT_TOKEN)return json({ok:false,error:"Valid private discovery credential required"},401,cors);const discovery=await runDiscoveryCron(env,"operator"),usable=discovery.status==="SUCCESS"||discovery.status==="PARTIAL";return json({ok:usable,discovery},usable?200:502,{...cors,"Cache-Control":"no-store"})}
-  if (url.pathname === "/health") {let serverDiscovery={status:env.DB?"WAITING_FOR_FIRST_RUN":"UNAVAILABLE",lastRunAt:null,poolsSeen:0,uniqueTokens:0,snapshotsWritten:0,error:null};if(env.DB){try{const row=await env.DB.prepare("SELECT started_at,completed_at,status,pools_seen,unique_tokens,snapshots_written,source,error FROM server_discovery_runs ORDER BY id DESC LIMIT 1").first();if(row)serverDiscovery={status:row.status,lastRunAt:row.completed_at||row.started_at,poolsSeen:Number(row.pools_seen)||0,uniqueTokens:Number(row.unique_tokens)||0,snapshotsWritten:Number(row.snapshots_written)||0,source:row.source||null,error:row.error||null}}catch(e){serverDiscovery={status:"MIGRATION_PENDING",lastRunAt:null,poolsSeen:0,uniqueTokens:0,snapshotsWritten:0,error:"Server discovery migration not yet applied"}}}return json({ok:true,service:"POKOBOT Intelligence",version:"1.9.11",xConfigured:!!env.X_BEARER_TOKEN,aiConfigured:!!env.AI,historyConfigured:!!env.DB,openAIConfigured:!!env.OPENAI_API_KEY,pumpCalloutsConfigured:!!env.PUMP_API_KEY,jupiterConfigured:!!env.JUPITER_API_KEY,jupiterKeyConfigured:!!env.JUPITER_API_KEY,jupiterKeylessAvailable:true,paperLearningConfigured:!!env.DB,serverDiscoveryConfigured:!!env.DB,serverDiscovery,specialistWorkers:10,logicalAgentCapacity:1000000,agentMeshMode:"lazy-virtual",intelOverviewConfigured:!!env.DB},200,cors)}
+  if (url.pathname === "/health") {let serverDiscovery={status:env.DB?"WAITING_FOR_FIRST_RUN":"UNAVAILABLE",lastRunAt:null,poolsSeen:0,uniqueTokens:0,snapshotsWritten:0,error:null};if(env.DB){try{const row=await env.DB.prepare("SELECT started_at,completed_at,status,pools_seen,unique_tokens,snapshots_written,source,error FROM server_discovery_runs ORDER BY id DESC LIMIT 1").first();if(row)serverDiscovery={status:row.status,lastRunAt:row.completed_at||row.started_at,poolsSeen:Number(row.pools_seen)||0,uniqueTokens:Number(row.unique_tokens)||0,snapshotsWritten:Number(row.snapshots_written)||0,source:row.source||null,error:row.error||null}}catch(e){serverDiscovery={status:"MIGRATION_PENDING",lastRunAt:null,poolsSeen:0,uniqueTokens:0,snapshotsWritten:0,error:"Server discovery migration not yet applied"}}}return json({ok:true,service:"POKOBOT Intelligence",version:"1.9.12",xConfigured:!!env.X_BEARER_TOKEN,aiConfigured:!!env.AI,historyConfigured:!!env.DB,openAIConfigured:!!env.OPENAI_API_KEY,pumpCalloutsConfigured:!!env.PUMP_API_KEY,jupiterConfigured:!!env.JUPITER_API_KEY,jupiterKeyConfigured:!!env.JUPITER_API_KEY,jupiterKeylessAvailable:true,paperLearningConfigured:!!env.DB,serverDiscoveryConfigured:!!env.DB,serverDiscovery,specialistWorkers:10,logicalAgentCapacity:1000000,agentMeshMode:"lazy-virtual",intelOverviewConfigured:!!env.DB},200,cors)}
 
 
   if ((url.pathname === "/api/paper/status" || url.pathname === "/api/paper/control") && !env.DB) return json({ok:false,configured:false,error:"Cloudflare D1 is not configured"},503,cors);
