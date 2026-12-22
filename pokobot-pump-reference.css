@@ -218,3 +218,64 @@ body.drawer-open .token-drawer>.drawer-top .overline{color:#a3a8b1;letter-spacin
 @media(min-width:761px) and (orientation:landscape){
  .pf-market-main .chart-wrap{height:min(62vh,680px)}
 }
+
+/* Final structural alignment: unified discovery feed and full-width coin workspace. */
+.terminal-body{display:block;min-height:calc(100vh - 64px)}
+.terminal-sidebar{display:none}
+.terminal-main{max-width:1600px;margin:0 auto;padding:18px 22px 60px}
+.trade-sidebar{display:none}
+.terminal-heading{margin-bottom:14px}
+.terminal-metrics,.specialist-workers-panel,.lower-terminal-grid{display:none!important}
+.scout-board-toolbar{display:grid;grid-template-columns:1fr;gap:12px;padding:12px 0}
+.scout-board-toolbar>div:first-child{display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px 14px}
+.scout-board-toolbar .overline{grid-column:1/-1}
+.pair-feed-status{grid-column:2;grid-row:2/4;margin:0}
+.launch-tabs{order:2;flex-wrap:wrap;justify-content:flex-start;background:transparent;border:0;padding:0}
+.launch-tabs .filter{border:1px solid #303030;border-radius:5px;background:#121313}
+.pf-coin-table{display:block;margin-top:12px;border:1px solid #292929;border-radius:7px;overflow:hidden;background:#0c0d0d}
+.pf-coin-table-head,.pf-coin-feed .token-card{display:grid;grid-template-columns:minmax(190px,1.7fr) repeat(5,minmax(82px,.7fr)) minmax(170px,1.2fr);align-items:center;gap:12px}
+.pf-coin-table-head{padding:11px 14px;background:#131515;border-bottom:1px solid #303030;color:#888;font:9px var(--mono);text-transform:uppercase;letter-spacing:.08em}
+.pf-coin-feed .token-card{padding:10px 14px;border:0;border-bottom:1px solid #252727;border-radius:0;background:#0c0d0d;box-shadow:none}
+.pf-coin-feed .token-card:hover{background:#171a17}
+.pf-coin-feed .token-avatar{width:42px;height:42px;border-radius:7px}
+.pf-coin-feed .token-title b{font-size:12px}
+.pf-coin-feed .token-stat span{font-size:8px;color:#828782}
+.pf-coin-feed .token-stat b{font:11px var(--mono);color:#e4e8e4}
+.pf-coin-feed .token-trail{min-width:0;justify-content:flex-end;gap:5px}
+.token-board{display:none!important}
+body.drawer-open .drawer-backdrop{z-index:90!important;background:rgba(0,0,0,.82);opacity:1;visibility:visible}
+body.drawer-open .token-drawer{z-index:100!important;left:0;top:58px;right:0;bottom:0;inset:auto;width:100%;max-width:none;height:calc(100dvh - 58px);padding:0 clamp(12px,2vw,30px) 40px;border:0;border-radius:0;background:#090a0b;transform:none}
+body.drawer-open .token-drawer>.drawer-top{position:sticky;top:0;z-index:30;background:rgba(9,10,11,.97);backdrop-filter:blur(12px)}
+.pf-coin-page{max-width:1600px}
+.pf-market-layout{grid-template-columns:minmax(0,1fr) 350px;gap:14px}
+.pf-market-main .chart-wrap{height:min(58vh,620px)}
+@media(max-width:1050px){
+ .pf-coin-table-head,.pf-coin-feed .token-card{grid-template-columns:minmax(160px,1.5fr) repeat(3,minmax(75px,.65fr)) minmax(140px,1fr);gap:8px}
+ .pf-coin-table-head span:nth-child(5),.pf-coin-table-head span:nth-child(6),.pf-coin-feed .token-stat:nth-of-type(4),.pf-coin-feed .pf-age-stat{display:none}
+ .pf-market-layout{grid-template-columns:minmax(0,1fr) 320px}
+}
+@media(max-width:760px){
+ .terminal-topbar{height:auto;min-height:56px;flex-wrap:wrap;padding:8px 10px;gap:7px}
+ .reference-nav{order:3;width:100%;overflow-x:auto}
+ .terminal-search{order:2;flex:1;min-width:120px;max-width:none;margin:0}
+ .top-status{display:none}
+ .terminal-body{display:block}
+ .terminal-main{padding:12px 9px 48px}
+ .terminal-heading{margin-bottom:10px}
+ .terminal-heading h1{font-size:21px}
+ .scout-board-toolbar>div:first-child{grid-template-columns:1fr}
+ .pair-feed-status{grid-column:1;grid-row:auto;margin-top:7px}
+ .launch-tabs{overflow-x:auto;flex-wrap:nowrap;justify-content:flex-start;max-width:100%}
+ .launch-tabs .filter{flex:0 0 auto}
+ .pf-coin-table{overflow-x:auto;margin-top:8px}
+ .pf-coin-table-head,.pf-coin-feed .token-card{min-width:690px;grid-template-columns:190px 85px 95px 90px 95px 65px 180px;gap:8px}
+ .pf-coin-table-head{padding:10px}
+ .pf-coin-feed .token-card{padding:9px 10px}
+ .pf-coin-feed .token-stat{display:block!important}
+ .pf-market-layout{grid-template-columns:minmax(0,1fr)}
+ .pf-market-main .chart-wrap{height:40vh;min-height:280px}
+ .pf-market-side{position:static;grid-row:2}
+ .pf-coin-tabs{top:56px}
+ body.drawer-open .drawer-backdrop{inset:56px 0 0}
+ body.drawer-open .token-drawer{top:56px;height:calc(100dvh - 56px);padding:0 10px 76px}
+}
