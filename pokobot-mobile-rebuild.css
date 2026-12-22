@@ -96,3 +96,14 @@ body.drawer-open #drawerContent{width:100%;max-width:1100px;margin:0 auto}
 .pf-coin-feed .token-card-stats small{color:#858b95;font-size:8px}.pf-coin-feed .token-card-stats b{color:#e9ebed;font-size:9px}
 .pf-coin-feed .token-card-foot{display:none!important}
 @media(min-width:761px){.pf-coin-feed .token-card:has(.token-card-top){display:grid;grid-template-columns:minmax(0,1fr) 100px 90px 90px 70px 100px 110px}.pf-coin-feed .token-card-stats{grid-template-columns:repeat(4,minmax(0,1fr));padding-left:0}}
+
+/* Research tools are a separate mobile destination, never deleted or unreachable. */
+body.show-intel .launch-panel,body.show-intel .feed-footer,body.show-intel .terminal-heading p{display:none!important}
+body.show-intel #intelTools,body.show-intel #personal-workspace{display:block!important;max-width:100%;margin:0;padding:12px 10px 90px}
+body.show-intel #intelTools .section-head,body.show-intel #personal-workspace .section-head{display:flex!important;align-items:center;justify-content:space-between}
+body.show-intel .tool-grid{display:grid!important;grid-template-columns:minmax(0,1fr);gap:10px}
+body.show-intel .intel-panel,body.show-intel .personal-vault-card{display:block!important;margin:0;padding:12px;border:1px solid #292d33;border-radius:8px;background:#111317}
+body.show-intel .optional-paper-lab{display:block!important}
+body.show-intel .optional-paper-lab>summary{display:flex!important;align-items:center;justify-content:space-between;min-height:44px;color:#f3f4f5}
+body.show-intel .optional-paper-lab[open] .paper-bot-card{display:block!important}
+body.show-intel .personal-patch-notes{display:block!important}
