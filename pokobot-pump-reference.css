@@ -11,7 +11,7 @@ html,body{background:var(--pf-bg);color:var(--pf-text);font-family:Inter,Geist,s
 .terminal-search input{font:12px Inter,system-ui,sans-serif;color:#f4f5f6}
 .top-status{margin-left:0}.top-status #globalStatus{display:none}.top-status .network-tag{border:0;background:#18251d;color:var(--pf-green);border-radius:5px}
 .wallet-connect{border-radius:6px;background:var(--pf-green);color:#08140c;font-weight:750;letter-spacing:0}.icon-btn{border-radius:6px}
-.terminal-body{display:grid;grid-template-columns:208px minmax(0,1fr);min-height:calc(100vh - 64px);background:var(--pf-bg)}
+.terminal-body{display:grid;grid-template-columns:208px minmax(0,1fr) 320px;min-height:calc(100vh - 64px);background:var(--pf-bg)}
 .terminal-sidebar{position:sticky;top:64px;height:calc(100vh - 64px);min-height:0;padding:18px 10px 14px;background:#0e0f11;border-right:1px solid var(--pf-line);overflow-y:auto;scrollbar-width:thin}
 .side-label{padding:13px 10px 7px;color:#707681;font:650 10px Inter,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase}.side-gap{margin-top:14px}
 .side-link{min-height:34px;margin:1px 0;padding:7px 10px;gap:10px;border-radius:6px;color:#a4a8b1;font:12px Inter,system-ui,sans-serif}
@@ -47,10 +47,10 @@ html,body{background:var(--pf-bg);color:var(--pf-text);font-family:Inter,Geist,s
 .pf-coin-feed .star-btn{margin-left:auto;flex:0 0 auto}.pf-feed-empty{padding:28px;text-align:center;color:#858b95}
 #legacyTokenBoard{display:none!important}.launch-panel>.feed-footer{display:flex;align-items:center;justify-content:space-between;padding:10px 2px;color:#888e98;font:9px Inter,system-ui,sans-serif}
 .terminal-metrics{margin:22px 0 0}.terminal-metrics>div,.terminal-card,.specialist-workers-panel{background:#141518;border:1px solid var(--pf-line);border-radius:8px;box-shadow:none}
-.lower-terminal-grid{margin-top:16px}.trade-sidebar{display:none!important}
+.lower-terminal-grid{margin-top:16px}.trade-sidebar{display:block!important;position:sticky;top:64px;height:calc(100vh - 64px);overflow-y:auto;padding:16px 12px;background:#0e0f11;border-left:1px solid var(--pf-line)}.trade-sidebar .trade-card{border:1px solid var(--pf-line);border-radius:8px;background:#141518;box-shadow:none}
 .reference-statusbar{background:#0e0f11;border-top:1px solid var(--pf-line)}.mobile-nav{background:#111215;border-top:1px solid var(--pf-line)}
 /* Keep the navigation shell visible while the selected coin becomes the main page. */
-body.drawer-open{overflow:hidden}
+body.drawer-open{overflow:hidden}body.drawer-open .trade-sidebar{display:none!important}
 body.drawer-open .drawer-backdrop{position:fixed;inset:64px 0 0 208px;z-index:90!important;background:rgba(0,0,0,.8);opacity:1;visibility:visible}
 body.drawer-open .token-drawer{position:fixed;left:208px;top:64px;right:0;bottom:0;inset:auto;z-index:100!important;width:auto;max-width:none;height:calc(100dvh - 64px);padding:0 clamp(14px,2vw,30px) 36px;overflow:auto;border:0;border-radius:0;background:#0e0f11;box-shadow:none;transform:none}
 body.drawer-open .token-drawer>.drawer-top{position:sticky;top:0;z-index:30;margin:0 0 10px;padding:9px 0;background:rgba(14,15,17,.97);backdrop-filter:blur(12px);border-bottom:1px solid var(--pf-line)}
@@ -75,12 +75,14 @@ body.drawer-open .token-drawer>.drawer-top .overline{color:#a3a8b1;letter-spacin
 .pf-tab-panel{padding:0 16px 18px}.pf-tab-panel>.detail-section{border-top:1px solid #2a2c31}
 @media(max-width:1100px){
  .terminal-body{grid-template-columns:190px minmax(0,1fr)}
+ .trade-sidebar{display:none!important}
  .pf-coin-table-head,.pf-coin-feed .token-card{grid-template-columns:minmax(145px,1.4fr) .75fr .75fr minmax(110px,1fr);gap:8px}
  .pf-coin-table-head span:nth-child(4),.pf-coin-feed .token-stat:nth-of-type(4){display:none}
  .pf-coin-feed .research-chip{display:none}.pf-market-layout{grid-template-columns:minmax(0,1fr) 320px}
 }
 @media(min-width:761px) and (max-width:900px){
  .terminal-body{grid-template-columns:56px minmax(0,1fr)}
+ .trade-sidebar{display:none!important}
  .terminal-sidebar{padding:16px 5px}
  .terminal-sidebar .side-label,.terminal-sidebar .sidebar-bottom,.terminal-sidebar .sidebar-disclaimer{display:none}
  .terminal-sidebar .side-link{justify-content:center;gap:0;padding:9px 4px;font-size:0}
