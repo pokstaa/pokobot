@@ -113,3 +113,76 @@ body.drawer-open .token-drawer>.drawer-top{height:48px;min-height:48px;margin:0;
  #pfCoinFeed .token-stat span{font-size:8px!important}
  #pfCoinFeed .token-stat b{font-size:11px!important}
 }
+
+/* Live mobile reference pass — captured from Pump.fun Coins > New. */
+.terminal-main{padding-top:0!important}
+.terminal-heading,.specialist-workers-panel,.terminal-metrics{display:none!important}
+.scout-board-shell{margin:0!important;border:0!important;border-radius:0!important;background:#080808!important}
+.scout-board-toolbar{padding:12px 14px 0!important;gap:8px!important;border-bottom:1px solid #292929!important;background:#080808!important}
+.scout-board-toolbar>div:first-child{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;align-items:center!important;column-gap:12px!important}
+.scout-board-toolbar .overline{grid-column:1/-1!important;color:#858585!important;font-size:9px!important;letter-spacing:.08em!important}
+.scout-board-toolbar h2{font-size:19px!important;font-weight:750!important;letter-spacing:-.035em!important;margin:2px 0!important}
+.scout-board-toolbar p{font-size:10px!important;color:#888!important;line-height:1.35!important}
+.scout-board-toolbar .pair-feed-status{grid-column:2!important;grid-row:2/4!important;align-self:center!important;max-width:150px!important;padding:6px 8px!important;border-radius:5px!important;background:#111!important;border-color:#303030!important}
+.scout-board-toolbar .pair-feed-status b{font-size:8px!important;white-space:nowrap!important}
+.scout-board-toolbar .pair-feed-status span{font-size:8px!important;white-space:nowrap!important}
+.scout-board-toolbar .launch-tabs{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto!important;gap:0!important;padding:4px 0 0!important;border:0!important;border-radius:0!important;background:transparent!important}
+.scout-board-toolbar .launch-tabs .filter{flex:0 0 auto!important;padding:12px 13px 10px!important;border:0!important;border-bottom:2px solid transparent!important;border-radius:0!important;background:transparent!important;color:#a2a2a2!important;font-size:11px!important;font-weight:650!important}
+.scout-board-toolbar .launch-tabs .filter.active{border:0!important;border-bottom:2px solid #8fe39b!important;background:transparent!important;color:#f5f5f5!important}
+#tokenList.pf-coin-table{display:block!important;margin:0!important;border:0!important;border-radius:0!important;background:#080808!important}
+#tokenList .pf-coin-table-head{display:grid!important;grid-template-columns:minmax(180px,2fr) 90px 72px 90px 58px 100px minmax(105px,1fr)!important;gap:9px!important;padding:10px 14px!important;border:0!important;border-bottom:1px solid #2c2c2c!important;background:#111!important;color:#858585!important;font-size:9px!important;font-weight:650!important;letter-spacing:.04em!important;text-transform:none!important}
+#pfCoinFeed.pf-coin-feed{display:flex!important;flex-direction:column!important;gap:0!important;min-height:160px!important;background:#080808!important}
+#pfCoinFeed .token-card.pf-coin-row{display:grid!important;grid-template-columns:minmax(180px,2fr) 90px 72px 90px 58px 100px minmax(105px,1fr)!important;align-items:center!important;gap:9px!important;min-height:66px!important;width:100%!important;margin:0!important;padding:9px 14px!important;border:0!important;border-bottom:1px solid #242424!important;border-radius:0!important;background:#080808!important;box-shadow:none!important;cursor:pointer!important}
+#pfCoinFeed .token-card.pf-coin-row:hover{background:#141414!important}
+#pfCoinFeed .pf-row-coin{display:flex!important;align-items:center!important;gap:10px!important;min-width:0!important}
+#pfCoinFeed .pf-row-coin .token-avatar{width:42px!important;height:42px!important;flex:0 0 42px!important;object-fit:cover!important;border-radius:8px!important;background:#1a1a1a!important;border:1px solid #303030!important}
+#pfCoinFeed .pf-row-coin .token-title{display:flex!important;flex-direction:column!important;gap:3px!important;min-width:0!important}
+#pfCoinFeed .pf-row-coin .token-title>b{overflow:hidden!important;color:#f5f5f5!important;font-size:12px!important;font-weight:700!important;text-overflow:ellipsis!important;white-space:nowrap!important}
+#pfCoinFeed .pf-row-coin .token-title>small{overflow:hidden!important;color:#aaa!important;font-size:10px!important;text-overflow:ellipsis!important;white-space:nowrap!important}
+#pfCoinFeed .pf-row-coin .token-title>small strong{color:#f0f0f0!important;font-weight:650!important}
+#pfCoinFeed .pf-row-sub{overflow:hidden!important;color:#777!important;font-size:8px!important;text-overflow:ellipsis!important;white-space:nowrap!important}
+#pfCoinFeed .pf-row-metric{display:flex!important;flex-direction:column!important;gap:3px!important;min-width:0!important}
+#pfCoinFeed .pf-row-metric>span,#pfCoinFeed .pf-row-flow>span{display:none!important}
+#pfCoinFeed .pf-row-metric>b,#pfCoinFeed .pf-row-flow>b{color:#ededed!important;font-size:11px!important;font-weight:650!important;font-variant-numeric:tabular-nums!important;white-space:nowrap!important}
+#pfCoinFeed .pf-row-metric>b.positive{color:#8fe39b!important}
+#pfCoinFeed .pf-row-metric>b.negative{color:#ff7777!important}
+#pfCoinFeed .pf-row-flow{display:flex!important;flex-direction:column!important;gap:2px!important;min-width:0!important}
+#pfCoinFeed .pf-row-flow small{color:#888!important;font-size:8px!important;white-space:nowrap!important}
+#pfCoinFeed .pf-row-actions{display:flex!important;align-items:center!important;justify-content:flex-end!important;gap:5px!important;min-width:0!important;flex-wrap:nowrap!important}
+#pfCoinFeed .pf-row-actions .tag{padding:4px 5px!important;border-radius:4px!important;font-size:8px!important;white-space:nowrap!important}
+#pfCoinFeed .pf-row-intel{padding:4px 5px!important;border-radius:4px!important;background:#142319!important;color:#9ae7a5!important;font-size:8px!important;white-space:nowrap!important}
+#pfCoinFeed .pf-row-intel.research-risky{background:#301719!important;color:#ff9292!important}
+#pfCoinFeed .pf-row-actions .pf-card-copy{padding:5px 6px!important;font-size:8px!important}
+#pfCoinFeed .pf-row-actions .star-btn{flex:0 0 auto!important;width:24px!important;height:24px!important;padding:0!important;border:0!important;background:transparent!important;color:#aaa!important;font-size:16px!important}
+#pfCoinFeed .pf-empty{padding:28px 14px!important;color:#888!important;text-align:center!important}
+@media(max-width:760px){
+ .terminal-topbar{height:52px!important;min-height:52px!important;padding:0 10px!important;gap:8px!important}
+ .terminal-topbar .brand{gap:6px!important;flex:0 0 auto!important}
+ .terminal-topbar .brand-mark{width:25px!important;height:25px!important}
+ .terminal-topbar .brand small{display:none!important}
+ .reference-nav{display:flex!important;flex:1 1 auto!important;min-width:0!important;overflow-x:auto!important;gap:0!important;scrollbar-width:none!important}
+ .reference-nav::-webkit-scrollbar{display:none!important}
+ .reference-nav a{flex:0 0 auto!important;padding:8px 7px!important;font-size:9px!important}
+ .terminal-search{flex:0 0 30px!important;width:30px!important;min-width:30px!important;height:30px!important;margin:0!important;border:0!important;background:transparent!important}
+ .terminal-search>span{font-size:18px!important}
+ .terminal-search input{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important}
+ .wallet-connect{min-height:29px!important;padding:0 7px!important;font-size:8px!important;white-space:nowrap!important}
+ #refreshBtn{display:none!important}
+ .terminal-main{padding:0 0 76px!important}
+ .scout-board-toolbar{padding:10px 10px 0!important}
+ .scout-board-toolbar h2{font-size:18px!important}
+ .scout-board-toolbar p{font-size:9px!important}
+ .scout-board-toolbar .pair-feed-status{max-width:112px!important;padding:5px 6px!important}
+ .scout-board-toolbar .pair-feed-status span{display:none!important}
+ .scout-board-toolbar .launch-tabs .filter{padding:11px 11px 9px!important;font-size:10px!important}
+ #tokenList .pf-coin-table-head{grid-template-columns:minmax(0,1fr) 66px 54px!important;gap:7px!important;padding:9px 10px!important}
+ #tokenList .pf-coin-table-head span:nth-child(n+4){display:none!important}
+ #pfCoinFeed .token-card.pf-coin-row{grid-template-columns:minmax(0,1fr) 66px 54px!important;gap:7px!important;min-height:62px!important;padding:8px 10px!important}
+ #pfCoinFeed .pf-row-coin .token-avatar{width:38px!important;height:38px!important;flex-basis:38px!important;border-radius:7px!important}
+ #pfCoinFeed .pf-row-coin .token-title>b{font-size:11px!important}
+ #pfCoinFeed .pf-row-coin .token-title>small{font-size:9px!important}
+ #pfCoinFeed .pf-row-sub{font-size:7px!important}
+ #pfCoinFeed .pf-row-metric:nth-of-type(n+3),#pfCoinFeed .pf-row-flow,#pfCoinFeed .pf-row-actions{display:none!important}
+ #pfCoinFeed .pf-row-metric>b{font-size:10px!important}
+}
+@media(max-width:360px){.reference-nav a{padding-inline:5px!important;font-size:8px!important}.wallet-connect{font-size:7px!important}}
