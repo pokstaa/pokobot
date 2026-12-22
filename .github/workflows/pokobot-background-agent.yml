@@ -51,6 +51,7 @@ jobs:
           sudo chgrp -R pokobot "$GITHUB_WORKSPACE"
           sudo chmod -R g+rwX "$GITHUB_WORKSPACE"
           sudo find "$GITHUB_WORKSPACE" -type d -exec chmod g+s {} +
+          sudo -u pokobot env HOME=/home/pokobot git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
       - name: Install project dependencies as the unprivileged agent
         run: |
