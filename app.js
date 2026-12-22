@@ -459,7 +459,7 @@ async function flushDexBatch(){
  const started=performance.now();
  try{
   const mints=batch.map(([mint])=>mint),base=workerBase(),url=base?base+'/api/market/enrich?mints='+encodeURIComponent(mints.join(',')):ENDPOINTS.gecko+'/networks/solana/tokens/multi/'+mints.map(encodeURIComponent).join(',')+'?include=top_pools';
-  const response=await (base?fetch(url,{signal:AbortSignal.timeout(10000),headers:{},cache:'default'}:fetchGecko(url,{signal:AbortSignal.timeout(10000),headers:{accept:'application/json;version=20230203'},cache:'default'}));
+  const response=await (base?fetch(url,{signal:AbortSignal.timeout(10000),headers:{},cache:'default'}):fetchGecko(url,{signal:AbortSignal.timeout(10000),headers:{accept:'application/json;version=20230203'},cache:'default'}));
   if(!response.ok){const error=Error((base?'Market proxy':'GeckoTerminal multi-token')+' HTTP '+response.status);error.retryAfter=Number(response.headers.get('Retry-After'))||0;throw error}
   const payload=await response.json();if(!Array.isArray(payload.data))throw Error('Unexpected GeckoTerminal multi-token response');
   const byMint=new Map(payload.data.map(item=>[item.attributes?.address||String(item.id||'').replace(/^solana_/,'').toLowerCase(),item])),included=payload.included||[];let updated=0;
