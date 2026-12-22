@@ -66,4 +66,28 @@ jobs:
             | jq -e '.response | type == "string" and length > 0' >/dev/null
           npm install --global @opencode/cli
           opencode --version
-          timeout 180s opencode run --auto --model ollama/qwen3.5:4b "Reply with exactly POKOBOT_AGENT_READY."
+          mkdir -p "$HOME/.config/opencode"
+          cat > "$HOME/.config/opencode/opencode.json" <<'JSON'
+          {
+            "$schema": "https://opencode.ai/config.json",
+            "provider": {
+              "ollama": {
+                "npm": "@ai-sdk/openai-compatible",
+                "name": "Ollama (local)",
+                "options": {
+                  "baseURL": "http://127.0.0.1:11434/v1"
+                },
+                "models": {
+                  "qwen3.5-4b": {
+                    "name": "qwen3.5:4b"
+                  }
+                }
+              }
+            }
+          }
+          JSON
+          mkdir -p /tmp/pokobot-opencode-smoke
+          cd /tmp/pokobot-opencode-smoke
+          timeout 180s opencode run --auto --model ollama/qwen3.5-4b "Use your file-editing tool to create smoke.txt containing exactly POKOBOT_AGENT_READY. Do not just describe the file."
+          test "$(cat smoke.txt)" = "POKOBOT_AGENT_READY"
+          echo "OpenCode successfully used its local Ollama model and file-editing tool."
