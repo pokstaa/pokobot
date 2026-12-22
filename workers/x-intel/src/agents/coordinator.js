@@ -22,7 +22,7 @@ const AGENT_TASKS=[
  {id:"data-quality",role:"data-quality-sentinel",dependsOn:[],sharesWith:["market","wallet","narrative","risk","chart","new-pairs","crypto"]}
 ];
 export function runSpecialistWorkers(tokens,walletEvents,snapshots=[],now=Date.now()){
- const results=[runMarketWorker(tokens,now),runWalletWorker(walletEvents,now),runNarrativeWorker(tokens,now,snapshots),runRiskWorker(tokens,now),runMarketReplica(tokens,now),runRiskReplica(tokens,now),runCryptoWorker(tokens,now),runChartWorker(snapshots,now),runNewPairWorker(tokens,now,snapshots),runDataQualityWorker(tokens,walletEvents,snapshots,now)];
+ const results=[runMarketWorker(tokens,now),runWalletWorker(walletEvents,now),runNarrativeWorker(tokens,now,snapshots),runRiskWorker(tokens,now,walletEvents),runMarketReplica(tokens,now),runRiskReplica(tokens,now),runCryptoWorker(tokens,now),runChartWorker(snapshots,now),runNewPairWorker(tokens,now,snapshots),runDataQualityWorker(tokens,walletEvents,snapshots,now)];
  const primary=new Map(results[0].leaders.map(x=>[x.mint,x.score])),replica=new Map(results[4].leaders.map(x=>[x.mint,x.score]));
  const common=[...primary.keys()].filter(m=>replica.has(m));
  const riskPrimary=new Set(results[3].leaders.map(x=>x.mint)),riskReplica=new Set(results[5].leaders.map(x=>x.mint));
