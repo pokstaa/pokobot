@@ -126,7 +126,7 @@
   try{
    let tx=await getTransaction(item.signature);
    if(!tx){await new Promise(resolve=>setTimeout(resolve,350));tx=await getTransaction(item.signature)}
-   const event=parseTrade(tx,activeMint,item.logs,item.signature);
+   const event=parseTrade(tx,activeMint,item.logs,item.signature);window.__POKOBOT_FREE_PARSE_DIAG={event,logs:item.logs,tx:{hasMeta:!!tx?.meta,metaError:tx?.meta?.err||null,accountKeys:tx?.transaction?.message?.accountKeys?.map(k=>({pubkey:typeof k==='string'?k:k?.pubkey,signer:typeof k==='object'?k?.signer:null})),preTokenCount:tx?.meta?.preTokenBalances?.length||0,postTokenCount:tx?.meta?.postTokenBalances?.length||0,preBalances:tx?.meta?.preBalances,postBalances:tx?.meta?.postBalances}};
    if(event&&activeMint===event.mint&&typeof window.POKOBOT_RECORD_TRADE==='function'){
     window.POKOBOT_RECORD_TRADE(event,event.txType);
     status('LIVE · confirmed Solana DEX trade deltas · '+RPCS[providerIndex].name,'good');
