@@ -218,3 +218,5 @@ input,select,textarea{border-radius:7px}
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+.skip-link{position:fixed;left:12px;top:8px;z-index:2000;transform:translateY(-160%);padding:10px 13px;border:1px solid var(--accent);border-radius:7px;background:#171326;color:#fff;font-weight:650;text-decoration:none}.skip-link:focus{transform:translateY(0);outline:2px solid var(--accent-strong);outline-offset:2px}
