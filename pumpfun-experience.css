@@ -335,8 +335,15 @@ body:has(.pf-coin-page) #drawerContent{width:100%;max-width:100%}
 .pf-market-main .intel-opportunity small{display:block;color:#8a9c8e;font-size:8px;letter-spacing:.13em;font-weight:700}
 .pf-market-main .intel-opportunity strong{display:block;margin-top:5px;color:#dce9df;font:700 14px var(--mono);letter-spacing:.015em}
 .pf-market-main .intel-opportunity span{max-width:45%;color:#8a9a8d;font-size:9px;line-height:1.45;text-align:right}
-.pf-market-main .intel-opportunity[data-setup="BUY SETUP CANDIDATE"]{border-color:#4b9a61;background:linear-gradient(100deg,#102417,#0b130e);box-shadow:inset 3px 0 #74d98a,0 0 18px #48a85b18}
-.pf-market-main .intel-opportunity[data-setup="BUY SETUP CANDIDATE"] strong{color:#9af0aa}
+.pf-market-main .intel-opportunity[data-setup="RESEARCHED BUY CANDIDATE"]{border-color:#4b9a61;background:linear-gradient(100deg,#102417,#0b130e);box-shadow:inset 3px 0 #74d98a,0 0 18px #48a85b18}
+.pf-market-main .intel-opportunity[data-setup="RESEARCHED BUY CANDIDATE"] strong{color:#9af0aa}
+.pf-market-main .intel-opportunity[data-setup^="CHART CANDIDATE"]{border-color:#92723b;background:#19160e}
+.pf-market-main .intel-opportunity[data-setup^="CHART CANDIDATE"] strong{color:#e7c47d}
+.pf-market-main .intel-opportunity[data-setup^="ENTRY BLOCKED"]{border-color:#a34c4c;background:#211112}
+.pf-market-main .intel-opportunity[data-setup^="ENTRY BLOCKED"] strong{color:#ff9999}
+.pf-market-main .intel-opportunity span{display:block}
+.pf-market-main .intel-opportunity span b{display:block;color:#b9c9be;font-size:9px;letter-spacing:.08em}
+.pf-market-main .intel-opportunity span small{display:block;margin-top:4px;max-width:520px;color:#8a9a8d;font-size:8px;line-height:1.5;letter-spacing:0;text-align:right}
 .pf-market-main .intel-opportunity[data-setup="SETUP FORMING"]{border-color:#92723b;background:#19160e}
 .pf-market-main .intel-opportunity[data-setup="SETUP FORMING"] strong{color:#e7c47d}
 .pf-market-main .intel-opportunity[data-setup="NO CONFIRMED SETUP"] strong{color:#a9b4ab}
