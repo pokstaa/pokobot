@@ -23,8 +23,10 @@
   const fragment=document.createDocumentFragment();let count=0;
   for(const source of sources){
    for(const original of source.node.querySelectorAll(':scope > .token-card')){
+    const mint=original.dataset.mint||original.dataset.pfMint;if(!mint)continue;
+    original.dataset.pfMint=mint;original.removeAttribute('data-mint');
     if(!matches(original,source.kind))continue;
-    const card=original.cloneNode(true);card.dataset.pfStatus=source.kind;card.classList.add('pf-coin-row');
+    const card=original.cloneNode(true);card.dataset.mint=mint;card.dataset.pfStatus=source.kind;card.classList.add('pf-coin-row');
     fragment.append(card);count++;
    }
   }
