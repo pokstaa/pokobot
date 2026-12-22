@@ -101,3 +101,49 @@ input,select,textarea{min-width:0;border:1px solid #3b3b3b;border-radius:7px;bac
  .terminal-topbar{grid-template-columns:auto minmax(0,1fr) auto;gap:7px;padding:0 8px}.brand{gap:6px}.brand b{font-size:12px}.brand-mark{width:28px;height:28px;font-size:17px}.terminal-search input{min-width:0}.wallet-connect{padding:0 7px;font-size:7px}.terminal-main{padding-right:8px;padding-left:8px}.terminal-heading h1{font-size:21px}.terminal-heading p{font-size:9px}.terminal-metrics small{font-size:7px}.terminal-metrics b{font-size:14px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+/* Feed rows and coin workspace — match the real DOM emitted by app.js. */
+.token-card.pf-coin-row{
+ display:grid!important;grid-template-columns:minmax(190px,2.1fr) minmax(82px,.75fr) minmax(70px,.6fr) minmax(85px,.75fr) minmax(58px,.5fr) minmax(82px,.7fr) minmax(118px,1fr);
+ align-items:center;gap:10px;min-width:760px;min-height:72px;margin:0;padding:9px 15px;border:0;border-bottom:1px solid #2c2c2c;border-radius:0;background:#171717;box-shadow:none;cursor:pointer
+}
+.token-card.pf-coin-row:hover{background:#222}
+.token-card.pf-coin-row .token-main{display:flex;align-items:center;gap:11px;min-width:0}
+.token-card.pf-coin-row .token-avatar{width:43px;height:43px;flex:0 0 43px;border:1px solid #3b3b3b;border-radius:9px;background:#292929}
+.token-card.pf-coin-row .token-avatar img{width:100%;height:100%;object-fit:cover}
+.token-card.pf-coin-row .token-title{display:grid;gap:3px;min-width:0}
+.token-card.pf-coin-row .token-title>b{overflow:hidden;color:#f2f2f2;font-size:12px;font-weight:800;text-overflow:ellipsis;white-space:nowrap}
+.token-card.pf-coin-row .token-title small,.token-card.pf-coin-row .pf-row-sub{overflow:hidden;color:#888;font-size:9px;text-overflow:ellipsis;white-space:nowrap}
+.token-card.pf-coin-row .token-title small strong{color:#bbb}
+.token-card.pf-coin-row .token-stat,.token-card.pf-coin-row .pf-row-flow{display:grid;gap:4px;min-width:0}
+.token-card.pf-coin-row .token-stat>span,.token-card.pf-coin-row .pf-row-flow>span{color:#777;font-size:8px;font-weight:850;letter-spacing:.1em}
+.token-card.pf-coin-row .token-stat>b,.token-card.pf-coin-row .pf-row-flow>b{overflow:hidden;color:#e8e8e8;font-size:11px;font-weight:800;font-variant-numeric:tabular-nums;text-overflow:ellipsis;white-space:nowrap}
+.token-card.pf-coin-row .token-stat .positive{color:#8bdc6d}.token-card.pf-coin-row .token-stat .negative{color:#ff7777}
+.token-card.pf-coin-row .pf-row-flow small{overflow:hidden;color:#777;font-size:8px;text-overflow:ellipsis;white-space:nowrap}
+.token-card.pf-coin-row .token-card-foot{display:flex;align-items:center;justify-content:flex-end;gap:5px;min-width:0}
+.token-card.pf-coin-row .tag,.token-card.pf-coin-row .scan-pill,.token-card.pf-coin-row .research-chip{max-width:100%;overflow:hidden;padding:4px 6px;border:1px solid #3a3a3a;border-radius:5px;background:#202020;color:#bbb;font-size:8px;text-overflow:ellipsis;white-space:nowrap}
+.token-card.pf-coin-row .tag.lime{border-color:#657c22;color:var(--accent)}
+.token-card.pf-coin-row .star-btn{width:28px;height:28px;flex:0 0 28px;border:1px solid #3b3b3b;border-radius:6px;background:#202020;color:#aaa}
+.token-card.pf-coin-row .star-btn.saved{border-color:#687d26;color:var(--accent)}
+.pf-coin-page{width:100%;max-width:1450px;margin:0 auto}
+.pf-coin-head .detail-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
+.pf-market-layout{display:grid;grid-template-columns:minmax(0,1fr) 350px;align-items:start}
+.pf-market-main,.pf-market-side{min-width:0}
+.pf-market-main .chart-wrap{height:460px}
+.pf-market-side{position:sticky;top:80px;align-self:start}
+.pf-coin-lower{overflow:visible}
+.pf-coin-tabs{top:64px}
+@media(max-width:1100px){
+ .token-card.pf-coin-row{min-width:720px}
+ .pf-market-layout{grid-template-columns:minmax(0,1fr) 310px}
+}
+@media(max-width:760px){
+ .token-card.pf-coin-row{min-width:700px}
+ .pf-coin-head .detail-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .pf-market-layout{display:flex;flex-direction:column}
+ .pf-market-main,.pf-market-side{width:100%}
+ .pf-market-side{position:static}
+ .pf-market-main .chart-wrap{height:320px}
+ .pf-coin-tabs{top:58px;overflow-x:auto}
+ .pf-coin-tabs button{padding:12px 13px;white-space:nowrap}
+}
