@@ -20,6 +20,8 @@ jobs:
           node-version: 22
       - name: Parse app and verify core safety hooks
         run: node .github/scripts/check.mjs
+      - name: Run core runtime regression suite
+        run: npm run test:core
       - name: Test personal wallet forensic accounting parser
         run: npm run test:wallet
       - name: Test persistent wallet profiles and cross-launch clustering
