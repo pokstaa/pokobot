@@ -104,8 +104,14 @@ assert.equal(body.archive.sampleCount,4,'Historical comparison should expose cur
 
 response=await worker.fetch(request('/api/swap/order?inputMint='+mint+'&outputMint='+mint+'&amount=1000000&taker='+mint),{ALLOWED_ORIGINS:origin});
 assert.equal(response.status,400,'Swap proxy must reject identical input and output mints');
+response=await worker.fetch(request('/api/swap/order?inputMint='+mint+'&outputMint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&amount=1000000&taker='+mint),{ALLOWED_ORIGINS:origin});
+assert.equal(response.status,503,'Swap quote must fail closed before upstream access when the server Jupiter key is missing');
+body=await response.json();assert.equal(body.configured,false);
 response=await worker.fetch(new Request('https://worker.test/api/swap/execute',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:'{}'}),{ALLOWED_ORIGINS:origin});
 assert.equal(response.status,400,'Swap execution must reject missing signed transaction data');
+response=await worker.fetch(new Request('https://worker.test/api/swap/execute',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify({signedTransaction:'dGVzdC1zaWduZWQtdHJhbnNhY3Rpb24=',requestId:'request-test-123',lastValidBlockHeight:12345})}),{ALLOWED_ORIGINS:origin});
+assert.equal(response.status,503,'Swap execution must fail closed before upstream access when the server Jupiter key is missing');
+body=await response.json();assert.equal(body.configured,false);
 response=await worker.fetch(new Request('https://worker.test/api/coin-brief',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify({mint,name:'Test Coin'})}),{ALLOWED_ORIGINS:origin});
 assert.equal(response.status,503,'AI brief must fail closed when the free Workers AI binding is missing');
 
