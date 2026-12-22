@@ -46,7 +46,7 @@ jobs:
         env:
           OLLAMA_HOST: 127.0.0.1:11434
           OLLAMA_NO_CLOUD: '1'
-          OLLAMA_CONTEXT_LENGTH: '65536'
+          OLLAMA_CONTEXT_LENGTH: '8192'
           OLLAMA_KEEP_ALIVE: '-1'
         run: |
           set -euo pipefail
@@ -67,7 +67,7 @@ jobs:
             exit 1
           fi
           ollama pull qwen3.5:4b
-          curl --fail --silent --show-error http://127.0.0.1:11434/api/generate \
+          timeout 180s curl --fail --silent --show-error http://127.0.0.1:11434/api/generate \
             -H 'Content-Type: application/json' \
             -d '{"model":"qwen3.5:4b","prompt":"Reply with OK only.","stream":false}' \
             | jq -e '.response | type == "string" and length > 0' >/dev/null
