@@ -59,9 +59,10 @@
  const getSeen=t=>{if(!t.seen)t.seen=new Set();return t.seen};
  function addTrack(mint,pool){
   if(!mint)return null;let t=tracks.get(mint);
-  const addresses=[...new Set([pool,mint].filter(Boolean))];
   if(!t){t={mint,pool:pool||null,addresses:new Set(),subscribed:new Set(),seen:new Set(),trades:0,buys:0,sells:0,backfilled:0,backfillComplete:false,backfillQueued:false,firstSeen:Date.now()};tracks.set(mint,t)}
-  t.pool=pool||t.pool||null;
+  // Preserve a previously discovered pool when a later refresh has no pool value.
+  const effectivePool=pool||t.pool||null;t.pool=effectivePool;
+  const addresses=[...new Set([effectivePool,mint].filter(Boolean))];
   const next=new Set(addresses);
   for(const old of [...t.addresses])if(!next.has(old)){for(const [id,ref] of subToTrack)if(ref.mint===mint&&ref.address===old){send('logsUnsubscribe',[id]);subToTrack.delete(id)}t.addresses.delete(old);t.subscribed.delete(old)}
   const added=[];for(const address of next)if(!t.addresses.has(address)){t.addresses.add(address);added.push(address);if(socket?.readyState===1)subscribe(t,address)}
