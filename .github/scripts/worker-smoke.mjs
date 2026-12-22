@@ -359,7 +359,7 @@ globalThis.fetch=async url=>{
  if(u.includes("api.geckoterminal.com")){cooldownGeckoAttempts++;return new Response("rate limited",{status:429})}
  if(u.includes("api.dexscreener.com/token-profiles/latest/v1")){cooldownDexAttempts++;return new Response(JSON.stringify([{chainId:"solana",tokenAddress:retryMint}]),{status:200})}
  if(u.includes("api.dexscreener.com/tokens/v1/solana/"))return new Response("[]",{status:200})
- if(u.includes("api.dexpaprika.com")){cooldownPaprikaAttempts++;return new Response(JSON.stringify({results:[]}),{status:200})}
+ if(u.includes("api.dexpaprika.com")){cooldownPaprikaAttempts++;return new Response("subscription required",{status:402})}
  throw Error("Unexpected provider cooldown test upstream "+u)
 };
 try{
@@ -370,7 +370,7 @@ try{
  }
  assert.equal(cooldownGeckoAttempts,1,"A provider returning 429 without Retry-After is not hammered again during its cooldown");
  assert.equal(cooldownDexAttempts,2,"Healthy DexScreener discovery remains available during another provider cooldown");
- assert.equal(cooldownPaprikaAttempts,2,"Other healthy discovery providers remain available during one provider cooldown");
+ assert.equal(cooldownPaprikaAttempts,1,"A provider requiring paid access is not repeatedly queried after HTTP 402");
 }finally{globalThis.fetch=cooldownOriginalFetch}
 
 
