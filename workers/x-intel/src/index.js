@@ -229,7 +229,7 @@ export default {
     try{
       const lastRun=await env.DB.prepare("SELECT started_at,status FROM server_discovery_runs ORDER BY id DESC LIMIT 1").first();
       const refreshAge=lastRun?Date.now()-Number(lastRun.started_at):Infinity;
-      const refreshing=refreshAge>50000;
+      const refreshing=refreshAge>240000;
       if(refreshing&&!liveDiscoveryRefreshPromise&&ctx?.waitUntil){liveDiscoveryRefreshPromise=runDiscoveryCron(env,"live-client").catch(()=>{}).finally(()=>{liveDiscoveryRefreshPromise=null});ctx.waitUntil(liveDiscoveryRefreshPromise)}
       const limit=Math.min(100,Math.max(1,Number(url.searchParams.get("limit"))||50)),since=Date.now()-7*86400000;
       const result=await env.DB.prepare("SELECT t.mint,t.name,t.symbol,t.launchpad,t.first_seen_at,t.last_seen_at,t.sample_count,t.latest_price,t.latest_fdv,t.latest_liquidity,t.latest_volume1h,t.latest_volume24,t.latest_price_change1h,t.latest_buys1h,t.latest_sells1h,s.observed_at AS snapshot_at,s.age_seconds,s.source_json FROM history_tokens t LEFT JOIN history_snapshots s ON s.id=(SELECT id FROM history_snapshots WHERE mint=t.mint ORDER BY observed_at DESC LIMIT 1) WHERE t.last_seen_at>=? ORDER BY t.last_seen_at DESC LIMIT ?").bind(since,limit).all();
