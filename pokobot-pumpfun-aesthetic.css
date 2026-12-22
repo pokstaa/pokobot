@@ -40,7 +40,7 @@ body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,
 .terminal-heading-actions .outline-btn{padding:7px 10px!important;border-radius:5px!important}
 .terminal-heading-actions .network-tag{border:1px solid #363636!important;border-radius:5px!important;background:#1b1b1b!important;color:#aaa!important}
 .specialist-workers-panel{display:none!important}
-.terminal-metrics{display:none!important}
+.terminal-metrics{display:grid!important;gap:8px!important;margin:0 0 12px!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important}.terminal-metrics>*{border:1px solid #303030!important;border-radius:6px!important;background:#171717!important;box-shadow:none!important}
 .launch-panel{margin:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;overflow:visible!important}
 .scout-board-toolbar,.launch-toolbar{
   display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;align-items:center!important;
