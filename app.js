@@ -196,8 +196,8 @@ function bindDesk(){$('#addWallet')?.addEventListener('click',addTrackedWallet);
 
 function closeDrawer(){if(state.metered&&state.ws?.readyState===1&&state.selected)state.ws.send(JSON.stringify({method:'unsubscribeTokenTrade',keys:[state.selected]}));closeDrawerBase()}
 let renderTimer=null;function render(){if(renderTimer)return;renderTimer=setTimeout(()=>{renderTimer=null;renderBase();renderNarrativePulse();renderWalletRows();updateMiniPulse();if(state.selected){const selected=state.tokens.get(state.selected);renderCoinBrief(selected);renderLiveAgent(selected);if(workerBase()&&Date.now()-(state.coinAiAttemptAt.get(state.selected)||0)>=180000)runCoinAI(state.selected)}syncFreeTradeStatus()},220)}
-async function pollPools(){await pollPoolsBase();await pollServerDiscovery();pollServerSpecialists();renderNarrativePulse()}
-async function refresh(){await pollPoolsBase();for(const t of [...state.tokens.values()].slice(0,10))if(!t.dexChecked)enrichDex(t);renderNarrativePulse();toast('Public feeds refreshed')}
+async function pollPools(){if(workerBase())await pollServerDiscovery();else await pollPoolsBase();pollServerSpecialists();renderNarrativePulse()}
+async function refresh(){if(workerBase())await pollServerDiscovery();else await pollPoolsBase();for(const t of [...state.tokens.values()].slice(0,10))if(!t.dexChecked)enrichDex(t);renderNarrativePulse();toast('Public feeds refreshed')}
 $('#enableMetered').checked=state.metered;$('#pumpApiKey').value=state.pumpKey;renderMeteredUsage();$('#intelWorkerUrl').value=state.workerUrl;bindDesk();renderNarrativePulse();renderWalletRows();
 
 
@@ -433,15 +433,15 @@ async function flushDexBatch(){
  for(const [mint] of batch)state.dexBatchQueue.delete(mint);
  const started=performance.now();
  try{
-  const mints=batch.map(([mint])=>mint),url=ENDPOINTS.gecko+'/networks/solana/tokens/multi/'+mints.map(encodeURIComponent).join(',')+'?include=top_pools';
-  const response=await fetch(url,{signal:AbortSignal.timeout(10000),headers:{accept:'application/json;version=20230203'}});
-  if(!response.ok)throw Error('GeckoTerminal multi-token '+response.status);
+  const mints=batch.map(([mint])=>mint),base=workerBase(),url=base?base+'/api/market/enrich?mints='+encodeURIComponent(mints.join(',')):ENDPOINTS.gecko+'/networks/solana/tokens/multi/'+mints.map(encodeURIComponent).join(',')+'?include=top_pools';
+  const response=await fetch(url,{signal:AbortSignal.timeout(10000),headers:base?{}:{accept:'application/json;version=20230203'},cache:'default'});
+  if(!response.ok){const error=Error((base?'Market proxy':'GeckoTerminal multi-token')+' HTTP '+response.status);error.retryAfter=Number(response.headers.get('Retry-After'))||0;throw error}
   const payload=await response.json();if(!Array.isArray(payload.data))throw Error('Unexpected GeckoTerminal multi-token response');
   const byMint=new Map(payload.data.map(item=>[item.attributes?.address||String(item.id||'').replace(/^solana_/,'').toLowerCase(),item])),included=payload.included||[];let updated=0;
   for(const [mint,item] of batch){const token=byMint.get(mint)||byMint.get(mint.toLowerCase());if(token&&applyGeckoToken(item.token,token,included))updated++;else{item.token.dexRetryAt=Date.now()+60000;item.token.dexChecked=false}state.dexBusy.delete(mint);item.resolve(token?item.token:null)}
   state.dexBatchStats.requests++;state.dexBatchStats.tokens+=batch.length;state.dexBatchStats.lastMs=Math.round(performance.now()-started);
   setSource('dexStatus','GeckoTerminal · batched '+updated+'/'+batch.length+' tokens · '+state.dexBatchStats.lastMs+'ms','good');if(updated)render();
- }catch(error){for(const [mint,item] of batch){item.token.dexRetryAt=Date.now()+60000;state.dexBusy.delete(mint);item.resolve(null)}setSource('dexStatus','GeckoTerminal · batch retry scheduled','wait')}
+ }catch(error){const retryMs=Math.min(300000,Math.max(30000,(Number(error?.retryAfter)||60)*1000));for(const [mint,item] of batch){item.token.dexRetryAt=Date.now()+retryMs;state.dexBusy.delete(mint);item.resolve(null)}setSource('dexStatus','Market data · retry scheduled','wait')}
  finally{state.dexBatchRunning=false;state.dexNextRequestAt=Date.now()+8000;if(state.dexBatchQueue.size)scheduleDexBatch()}
 }
 function enrichDex(t,options={}){
