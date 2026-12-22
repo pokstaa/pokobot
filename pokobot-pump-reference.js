@@ -2,6 +2,7 @@
    Reuses the existing live card renderer and delegated wallet/watchlist actions. */
 (()=>{'use strict';
  const feed=document.getElementById('pfCoinFeed');
+ const reset=document.getElementById('pfResetFeed');
  const tabs=document.querySelector('.launch-tabs');
  const sources=[['new','newTokenCards'],['soon','migrationTokenCards'],['graduated','migratedTokenCards']]
   .map(([kind,id])=>({kind,node:document.getElementById(id)})).filter(x=>x.node);
@@ -32,7 +33,7 @@
  }
  tabs.addEventListener('click',event=>{
   const button=event.target.closest('[data-pf-filter]');if(!button)return;
-  event.preventDefault();active=button.dataset.pfFilter||'all';
+  event.preventDefault();reset?.click();active=button.dataset.pfFilter||'all';
   tabs.querySelectorAll('[data-pf-filter]').forEach(item=>item.classList.toggle('active',item===button));
   if(active==='movers'){
    const sort=document.getElementById('feedSort');
@@ -42,6 +43,7 @@
  });
  const observer=new MutationObserver(schedule);
  for(const source of sources)observer.observe(source.node,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
+ reset?.click();
  render();
  window.POKOBOT_PUMP_FEED={refresh:schedule};
 })();
