@@ -49,7 +49,7 @@ async function pollServerDiscovery(){
    mergeToken({mint:row.mint,name:old.name||row.name||row.mint,symbol:old.symbol||row.symbol||"—",launchpad,launchpadKey:key,
     price:serverNewer?(row.price??old.price):(old.price??row.price),fdv:serverNewer?(row.fdv??old.fdv):(old.fdv??row.fdv),liquidity:serverNewer?(row.liquidity??old.liquidity):(old.liquidity??row.liquidity),volume1h:serverNewer?(row.volume1h??old.volume1h):(old.volume1h??row.volume1h),volume24:serverNewer?(row.volume24??old.volume24):(old.volume24??row.volume24),priceChange1h:serverNewer?(row.priceChange1h??old.priceChange1h):(old.priceChange1h??row.priceChange1h),buys1h:serverNewer?(row.buys1h??old.buys1h):(old.buys1h??row.buys1h),sells1h:serverNewer?(row.sells1h??old.sells1h):(old.sells1h??row.sells1h),pool,
     poolCreatedAt:old.poolCreatedAt||row.pairCreatedAt||null,pairCreatedAt:old.pairCreatedAt||row.pairCreatedAt||null,firstSeenAt:old.firstSeenAt||row.firstSeenAt||row.lastSeenAt||Date.now(),createdAt:old.createdAt||row.pairCreatedAt||row.firstSeenAt||row.lastSeenAt||Date.now(),
-    source:old.source||"Cloudflare D1 live discovery archive",sources:["Cloudflare D1 live discovery archive"],serverObservedAt:row.lastSeenAt,serverSampleCount:row.sampleCount||0});
+    source:old.source||row.dataProvider||"Cloudflare D1 live discovery archive",sources:[...(Array.isArray(row.dataSources)?row.dataSources:row.dataProvider?[row.dataProvider]:[]),"Cloudflare D1 live discovery archive"],serverObservedAt:row.lastSeenAt,serverSampleCount:row.sampleCount||0});
    if(state.selected===row.mint&&pool&&pool!==old.pool)window.POKOBOT_FREE_STREAM?.start(row.mint,pool);
    merged++;
   }
