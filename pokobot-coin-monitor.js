@@ -35,7 +35,7 @@
  };
  function isSwapInstruction(logs){return(logs||[]).some(line=>/Program log: Instruction:\s*(?:buy|sell|swap|token[_]?buy|token[_]?sell)[a-z0-9_]*/i.test(line))}
  async function getTransaction(signature){
-  const r=await fetch(rpcHttp(),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method:'getTransaction',params:[signature,{encoding:'jsonParsed',commitment:'confirmed',maxSupportedTransactionVersion:0}]}),signal:AbortSignal.timeout(8500)});
+  const r=await fetch(rpcHttp(),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method:'getTransaction',params:[signature,{encoding:'jsonParsed',commitment:'confirmed',maxSupportedTransactionVersion:1}]}),signal:AbortSignal.timeout(8500)});
   if(!r.ok)throw Error('RPC '+r.status);const j=await r.json();if(j.error)throw Error(j.error.message||'getTransaction failed');return j.result;
  }
  function parseTrade(tx,mint,logs,signature){
