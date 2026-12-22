@@ -390,6 +390,10 @@ try{
 }finally{globalThis.fetch=cooldownOriginalFetch}
 
 
+response=await worker.fetch(new Request("https://worker.test/api/discovery/research?limit=10",{headers:{Origin:origin}}),{ALLOWED_ORIGINS:origin,DB:retryDb});
+body=await response.json();assert.equal(response.status,200,"Scheduled research API returns a structured result");assert.equal(body.ok,true);assert.ok(Array.isArray(body.tokens));assert.equal(body.source,"POKOBOT scheduled research bot");
+response=await worker.fetch(new Request("https://worker.test/api/discovery/research?category=INVALID",{headers:{Origin:origin}}),{ALLOWED_ORIGINS:origin,DB:retryDb});
+assert.equal(response.status,400,"Research API rejects unknown classification filters");
 const overviewDb={prepare(sql){let args=[];return{bind(...a){args=a;return this},all:async()=>sql.includes('FROM history_tokens')?{results:[{mint:'OverviewMint111111111111111111111111111111',name:'Overview Alpha',symbol:'OA',narrative:'AI Agents',first_seen_at:Date.now()-3600000,last_seen_at:Date.now(),latest_liquidity:60000,latest_volume1h:25000,latest_price_change1h:9,latest_buys1h:50,latest_sells1h:12}]}:sql.includes('FROM history_wallet_events')?{results:[{wallet:'WalletOverview1111111111111111111111111111',mint:'OverviewMint111111111111111111111111111111',trade_type:'buy',observed_at:Date.now(),sol_amount:1}]}:{results:[{mint:'OverviewMint111111111111111111111111111111',observed_at:Date.now()-60000,price:0.00001},{mint:'OverviewMint111111111111111111111111111111',observed_at:Date.now(),price:0.000012}]}}}};
 response=await worker.fetch(request('/api/intel/overview'),{ALLOWED_ORIGINS:origin,DB:overviewDb});
 body=await response.json();
