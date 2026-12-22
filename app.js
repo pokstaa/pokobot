@@ -698,7 +698,7 @@ async function pollGeckoNewPoolsFallback(){
  if(Date.now()-(state.lastGeckoFallbackPoll||0)<60000)return;
  state.lastGeckoFallbackPoll=Date.now();
  try{
-  const response=await fetch(ENDPOINTS.gecko+'/networks/solana/new_pools?include=base_token,quote_token,dex&page=2',{signal:AbortSignal.timeout(9000),headers:{accept:'application/json;version=20230203'}});
+  const response=await fetchGecko(ENDPOINTS.gecko+'/networks/solana/new_pools?include=base_token,quote_token,dex&page=2',{signal:AbortSignal.timeout(9000),headers:{accept:'application/json;version=20230203'}});
   if(!response.ok)throw Error('GeckoTerminal new-pools page 2 '+response.status);
   const payload=await response.json(),included=new Map((payload.included||[]).map(x=>[x.id,x]));let added=0;
   for(const pool of payload.data||[]){
