@@ -79,6 +79,16 @@ body.drawer-open .token-drawer>.drawer-top .overline{color:#a3a8b1;letter-spacin
  .pf-coin-table-head span:nth-child(4),.pf-coin-feed .token-stat:nth-of-type(4){display:none}
  .pf-coin-feed .research-chip{display:none}.pf-market-layout{grid-template-columns:minmax(0,1fr) 320px}
 }
+@media(min-width:761px) and (max-width:900px){
+ .terminal-body{grid-template-columns:56px minmax(0,1fr)}
+ .terminal-sidebar{padding:16px 5px}
+ .terminal-sidebar .side-label,.terminal-sidebar .sidebar-bottom,.terminal-sidebar .sidebar-disclaimer{display:none}
+ .terminal-sidebar .side-link{justify-content:center;gap:0;padding:9px 4px;font-size:0}
+ .terminal-sidebar .side-link span{width:auto;font-size:16px}
+ .terminal-topbar .reference-nav{display:none}
+ .terminal-search{margin:0 10px;max-width:none}
+ .pf-coin-table-head,.pf-coin-feed .token-card{grid-template-columns:minmax(135px,1.3fr) .7fr .7fr minmax(100px,1fr);gap:7px}
+}
 @media(max-width:760px){
  .terminal-topbar{height:56px;min-height:56px;padding:0 10px;gap:8px}.terminal-topbar .brand{gap:6px}
  .terminal-topbar .brand-mark{width:25px;height:25px}.terminal-topbar .brand small{display:none}
