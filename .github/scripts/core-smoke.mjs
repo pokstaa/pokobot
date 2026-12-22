@@ -67,7 +67,7 @@ assert.equal(unknown.grade,'INSUFFICIENT DATA');
 assert.equal(unknown.alerts.length,0);
 assert.ok(html.includes('sol-scout-core.js?v=2'),'core loads before app');
 assert.ok(html.includes('sol-scout-forensics.js?v=2'),'forensics engine is loaded');
-assert.ok(html.includes('pokobot-wallet-forensics.js?v=3')&&sw.includes('const cachePromise=caches.open(CACHE)')&&html.includes('pokobot-wallet-intelligence.js?v=4')&&sw.includes('const cachePromise=caches.open(CACHE)'),'wallet forensics and persistent wallet intelligence modules are loaded and cached');
+assert.ok(html.includes('pokobot-wallet-forensics.js?v=3')&&sw.includes('const cachePromise=caches.open(CACHE)')&&html.includes('pokobot-wallet-intelligence.js?v=5')&&sw.includes('const cachePromise=caches.open(CACHE)'),'wallet forensics and persistent wallet intelligence modules are loaded and cached');
 assert.ok(walletIntel.includes('sharedLaunches')&&walletIntel.includes('medianGapSeconds')&&walletIntel.includes('No shared funding or common control is established'),'Wallet cluster UI displays evidence-weighted co-buy findings and common-control caveat');
 assert.ok(walletIntel.includes('function observeFunding')&&walletIntel.includes('SHARED DIRECT FUNDER — REVIEW ONLY')&&app.includes('walletClusterIntel'),'Wallet cluster exposes cautious shared-funder evidence alongside observed co-buy patterns');
 assert.ok(html.includes('pokobot-historical-intelligence.js?v=1')&&sw.includes('const cachePromise=caches.open(CACHE)'),'historical intelligence archive module is loaded and cached');
