@@ -124,7 +124,7 @@ async function runDiscoveryCron(env,runType="scheduled"){
   const markSource=(mint,name)=>{if(!sourceByMint.has(mint))sourceByMint.set(mint,new Set());sourceByMint.get(mint).add(name)};
   const sourceFetches=await Promise.allSettled([
    fetchRespectingRetryAfter("https://api.dexscreener.com/token-profiles/latest/v1",{headers:{Accept:"application/json"}}),
-   fetch("https://api.geckoterminal.com/api/v2/networks/solana/new_pools?include=base_token,quote_token,dex&page=1",{headers:{Accept:"application/json;version=20230203"},signal:AbortSignal.timeout(10000)})
+   fetchRespectingRetryAfter("https://api.geckoterminal.com/api/v2/networks/solana/new_pools?include=base_token,quote_token,dex&page=1",{headers:{Accept:"application/json;version=20230203"}})
   ]);
   const dexResponse=sourceFetches[0].status==="fulfilled"?sourceFetches[0].value:null,geckoResponse=sourceFetches[1].status==="fulfilled"?sourceFetches[1].value:null;
   let dexCount=0,geckoCount=0,dexError=null,geckoError=null;
@@ -142,7 +142,7 @@ async function runDiscoveryCron(env,runType="scheduled"){
   const mints=[...new Set([...profileMints,...archiveMints])].slice(0,30),mintSet=new Set(mints);
   let pairs=[];
   if(mints.length){
-   try{const pairResponse=await fetch("https://api.dexscreener.com/tokens/v1/solana/"+mints.join(","),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(10000)});if(pairResponse.ok){const pairBody=await pairResponse.json();if(Array.isArray(pairBody))pairs=pairBody}}catch{}
+   try{const pairResponse=await fetchRespectingRetryAfter("https://api.dexscreener.com/tokens/v1/solana/"+mints.join(","),{headers:{Accept:"application/json"}});if(pairResponse.ok){const pairBody=await pairResponse.json();if(Array.isArray(pairBody))pairs=pairBody}}catch{}
   }
   const bestPairs=new Map();
   for(const pair of pairs){const mint=String(pair?.baseToken?.address||"");if(!mintSet.has(mint))continue;const prior=bestPairs.get(mint);if(!prior||(Number(pair?.liquidity?.usd)||0)>(Number(prior?.liquidity?.usd)||0))bestPairs.set(mint,pair)}
@@ -161,12 +161,12 @@ async function runDiscoveryCron(env,runType="scheduled"){
   }
   const providerErrors=Object.entries(sourceHealth).filter(([,v])=>v.status!=="OK").map(([name,v])=>name+": "+(v.error||"no usable records")).join(" | ")||null;
   runSource=dataSource+" ["+runType+"] · "+Object.entries(sourceHealth).map(([name,v])=>name+" "+v.status+" ("+v.records+")").join(", ");
-  const completedAt=Date.now();
+  const completedAt=Date.now(),discoveryStatus=tokens.length?(Object.values(sourceHealth).some(source=>source.status!=="OK")?"PARTIAL":"SUCCESS"):"ERROR";
   const results=statements.length?await env.DB.batch(statements):[];
   let tokensPersisted=0,snapshotsWritten=0;for(let i=0;i<tokens.length;i++){tokensPersisted+=Number(results?.[i*3]?.meta?.changes)||0;snapshotsWritten+=Number(results?.[i*3+1]?.meta?.changes)||0}
-  await env.DB.prepare("INSERT INTO server_discovery_runs (started_at,completed_at,status,pools_seen,unique_tokens,snapshots_written,source,error) VALUES (?,?,?,?,?,?,?,?)").bind(startedAt,completedAt,tokens.length?"SUCCESS":"ERROR",pairs.length+geckoCount,tokens.length,snapshotsWritten,runSource,tokens.length?providerErrors:"No usable external or archived Solana tokens; "+(providerErrors||"all sources returned empty data")).run();
+  await env.DB.prepare("INSERT INTO server_discovery_runs (started_at,completed_at,status,pools_seen,unique_tokens,snapshots_written,source,error) VALUES (?,?,?,?,?,?,?,?)").bind(startedAt,completedAt,discoveryStatus,pairs.length+geckoCount,tokens.length,snapshotsWritten,runSource,tokens.length?providerErrors:"No usable external or archived Solana tokens; "+(providerErrors||"all sources returned empty data")).run();
   recentDiscoveryCache={at:completedAt,tokens};
-  return{status:tokens.length?"SUCCESS":"ERROR",poolsSeen:pairs.length+geckoCount,uniqueTokens:tokens.length,tokensPersisted,snapshotsWritten,source:dataSource,sourceHealth,error:providerErrors,coverage:"Merged latest DexScreener Solana token profiles and GeckoTerminal new Solana pools, interleaved and deduplicated by mint; up to 20 fresh candidates plus up to 10 rotating D1 archive mints. PumpPortal remains the browser live launch/migration stream. This is broad multi-source discovery, not exhaustive chain-wide coverage."};
+  return{status:discoveryStatus,poolsSeen:pairs.length+geckoCount,uniqueTokens:tokens.length,tokensPersisted,snapshotsWritten,source:dataSource,sourceHealth,error:providerErrors,coverage:"Merged latest DexScreener Solana token profiles and GeckoTerminal new Solana pools, interleaved and deduplicated by mint; up to 20 fresh candidates plus up to 10 rotating D1 archive mints. PumpPortal remains the browser live launch/migration stream. This is broad multi-source discovery, not exhaustive chain-wide coverage."};
  }catch(error){
   recentDiscoveryCache=null;
   const message=String(error?.message||error).slice(0,180),completedAt=Date.now();
