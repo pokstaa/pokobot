@@ -52,6 +52,6 @@ assert.ok(pumpCss.includes('.pf-agent-panel')&&pumpCss.includes('.pf-agent-grid'
 
 assert.ok(app.includes('DATA PROVENANCE')&&app.includes('Server observation time unavailable')&&app.includes('serverSampleCount'),'Coin dossiers expose provider provenance, server observation freshness and archived sample count');
 assert.ok(app.includes('t.rugCheckEvidence||{status:"NOT_REQUESTED"')&&app.includes('status:"OBSERVED"')&&app.includes('await runCoinAI(mint,true)'),'Independent RugCheck findings and unavailable status are passed into refreshed coin AI analysis');
-assert.ok(historyWorker.includes('payload.rugCheckEvidence')&&historyWorker.includes('rugCheckEvidence')&&historyWorker.includes('rugCheckEvidence.checkedAt'),'Worker sanitizes independent RugCheck findings and keys AI cache by evidence freshness');
+assert.ok(historyWorker.includes('payload.rugCheckEvidence')&&historyWorker.includes('rugCheckEvidence')&&historyWorker.includes('rugEvidence.checkedAt'),'Worker sanitizes independent RugCheck findings and keys AI cache by evidence freshness');
 
 assert.ok(historyWorker.includes('safe(p.dataProvider||p.source||"PumpPortal",80)')&&historyWorker.includes('safe(p.poolAddress,64)')&&historyWorker.includes('safe(p.dexName,80)'),'Historical observations serialize source, pool and DEX provenance in the discovery archive schema');
