@@ -22,7 +22,7 @@ assert.equal(body.serverDiscovery.status,'SUCCESS','Health must expose the lates
 assert.equal(body.serverDiscovery.uniqueTokens,16,'Health must expose the unique token count from the latest discovery run');
 assert.ok(body.serverDiscovery.source.includes('[scheduled]'),'Health must identify scheduled cron runs separately from operator-triggered checks');
 
-const archiveRow={mint:'ArchiveMint1111111111111111111111111111111',name:'Archive Scout',symbol:'ARCH',launchpad:'Pump.fun',first_seen_at:1700000000000,last_seen_at:1700000100000,sample_count:4,latest_price:0.00002,latest_fdv:null,latest_liquidity:25000,latest_volume1h:12000,latest_volume24:45000,latest_price_change1h:8,latest_buys1h:32,latest_sells1h:11,snapshot_at:1700000100000,age_seconds:600,source_json:'["Pump.fun latest-launch API fallback","BondingCurve11111111111111111111111111111111","pumpfun"]'};
+const archiveRow={mint:'ArchiveMint1111111111111111111111111111111',name:'Archive Scout',symbol:'ARCH',launchpad:'Pump.fun',first_seen_at:1700000000000,last_seen_at:1700000100000,sample_count:4,latest_price:0.00002,latest_fdv:null,latest_liquidity:25000,latest_volume1h:12000,latest_volume24:45000,latest_price_change1h:8,latest_buys1h:32,latest_sells1h:11,snapshot_at:1700000100000,age_seconds:600,source_json:'["DexScreener + GeckoTerminal","BondingCurve11111111111111111111111111111111","pumpfun",["DexScreener","GeckoTerminal"]]'};
 let archiveBound=null;
 const archiveDb={prepare(sql){if(sql.includes('FROM server_discovery_runs'))return{first:async()=>({started_at:1700000000000,status:'SUCCESS'})};assert.ok(sql.includes('FROM history_tokens')&&sql.includes('FROM history_snapshots'),'Discovery archive must query persisted token and latest snapshot tables');return{bind(...args){archiveBound=args;return{all:async()=>({results:[archiveRow]})}}}}};
 response=await worker.fetch(request('/api/discovery/latest?limit=500'),{ALLOWED_ORIGINS:origin,DB:archiveDb});
@@ -36,6 +36,7 @@ assert.equal(body.tokens[0].mint,archiveRow.mint);
 assert.equal(body.tokens[0].sampleCount,4);
 assert.equal(body.tokens[0].fdv,null,'Unknown FDV remains null rather than being fabricated as zero');
 assert.equal(body.tokens[0].pairCreatedAt,1699999500000,'Pair age is reconstructed from the latest persisted snapshot');assert.equal(body.tokens[0].poolAddress,'BondingCurve11111111111111111111111111111111','Persisted pool or bonding-curve address is returned for live trade subscriptions');assert.equal(body.tokens[0].dataProvider,'Pump.fun latest-launch API fallback','Persisted discovery row exposes the actual upstream provider');
+assert.deepEqual(body.tokens[0].dataSources,['DexScreener','GeckoTerminal'],'Discovery archive exposes every contributing market-data provider');
 assert.equal(response.headers.get('cache-control'),'no-store','Live discovery responses are never held in a stale browser cache');
 response=await worker.fetch(request('/api/discovery/latest'),{ALLOWED_ORIGINS:origin});
 assert.equal(response.status,503,'Discovery archive reports unavailable when D1 is not configured');
