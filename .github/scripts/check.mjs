@@ -70,7 +70,7 @@ assert.ok(historyWorker.includes("/api/market/enrich")&&historyWorker.includes("
 assert.ok(historyWorker.includes('runTokenResearchCron(env)')&&historyWorker.includes('token_research_scores')&&historyWorker.includes('LIQUIDITY_DURABILITY_25M_PLUS'),'Scheduled research bot stores evidence-backed classifications in D1');
 
 assert.ok(html.includes('data-filter="diamond"')&&html.includes('data-filter="hot"')&&html.includes('data-filter="superhot"')&&html.includes('data-filter="risky"'),'Discovery board exposes four distinct research category tabs');
-assert.ok(app.includes('pollServerResearch')&&app.includes("researchCategory==='DIAMOND_HANDS'")&&app.includes("researchCategory==='SUPER_HOT'")&&app.includes('research-chip'),'Research bot classifications are polled, filtered and displayed on token cards');
+assert.ok(app.includes('pollServerResearch')&&app.includes("t.researchCategory!=='DIAMOND_HANDS'")&&app.includes("t.researchCategory!=='SUPER_HOT'")&&app.includes('research-chip'),'Research bot classifications are polled, filtered and displayed on token cards');
 assert.ok(css.includes('.research-diamond_hands')&&css.includes('.research-super_hot')&&css.includes('.research-risky'),'Research categories have distinct visual identities');
 
 assert.ok(app.includes('main.append(chart)')&&app.includes("['Overview',[agentPanel,brief]]"),'Coin chart is the primary market view; POKOBOT agent intelligence lives under Scout Intel');
