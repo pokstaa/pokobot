@@ -132,3 +132,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
  .pf-market-side{position:sticky;top:54px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+@media(max-width:900px) and (min-width:761px){.reference-nav{display:none}.terminal-search{max-width:none;min-width:90px}.mobile-nav{display:flex}}
+@media(max-width:760px){.pf-coin-table-head{top:56px}}
