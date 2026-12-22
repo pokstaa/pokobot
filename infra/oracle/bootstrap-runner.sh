@@ -32,7 +32,7 @@ apt-get install -y ca-certificates curl git gh jq sudo build-essential python3 \
   libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64 libatspi2.0-0 \
   libxshmfence1 libgtk-3-0 libdrm2 libx11-xcb1 libxcb-dri3-0 libxss1 \
   libxext6 libx11-6 libxrender1 libpango-1.0-0 libcairo2 libfontconfig1 \
-  libfreetype6 libglib2.0-0
+  libfreetype6 libglib2.0-0 libcups2 libdbus-1-3 libnspr4 libxcb1 fonts-liberation xdg-utils
 
 if ! command -v node >/dev/null || [[ "$(node -p 'Number(process.versions.node.split(".")[0])')" -lt 22 ]]; then
   curl -fsSL https://deb.nodesource.com/setup_22.x | bash -
@@ -86,6 +86,7 @@ usermod -aG pokobot "$RUNNER_USER"
 # Download the current official ARM64 runner package.
 mkdir -p "$RUNNER_DIR"
 chown "$RUNNER_USER:$RUNNER_USER" "$RUNNER_DIR"
+# shellcheck disable=SC2312
 RUNNER_URL="$(curl -fsSL https://api.github.com/repos/actions/runner/releases/latest | jq -r '.assets[] | select(.name | test("^actions-runner-linux-arm64-.*\\.tar\\.gz$")) | .browser_download_url' | head -n1)"
 if [[ -z "$RUNNER_URL" || "$RUNNER_URL" == "null" ]]; then
   echo "Could not resolve the latest GitHub ARM64 runner release." >&2
