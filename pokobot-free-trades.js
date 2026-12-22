@@ -39,7 +39,16 @@
   if(socket){const old=socket;socket=null;try{old.close()}catch{}}
  }
  function start(mint,pool=null,attempt=0){
-  const requestedPool=pool||null,requestedAddresses=[...new Set([requestedPool,mint].filter(Boolean))];if(mint&&activeMint===mint&&activePool===requestedPool&&socket?.readyState<=1&&requestedAddresses.length===activeAddresses.length&&requestedAddresses.every(address=>activeAddresses.includes(address)))return;
+  const requestedPool=pool||null,requestedAddresses=[...new Set([requestedPool,mint].filter(Boolean))];
+  if(mint&&activeMint===mint&&socket?.readyState===1){
+   activePool=requestedPool;
+   const missing=requestedAddresses.filter(address=>!activeAddresses.includes(address));
+   if(!missing.length)return;
+   for(const address of missing){activeAddresses.push(address);const id=++requestId;pendingSubscriptions.set(id,address);send('logsSubscribe',[{mentions:[address]},{commitment:'confirmed'}],id)}
+   backfillMint(mint,missing);
+   return;
+  }
+  if(mint&&activeMint===mint&&activePool===requestedPool&&socket?.readyState===0&&requestedAddresses.length===activeAddresses.length&&requestedAddresses.every(address=>activeAddresses.includes(address)))return;
   stop();if(!mint||!window.WebSocket)return;
   stopped=false;activeMint=mint;activePool=pool||null;activeAddresses=[...new Set([activePool,mint].filter(Boolean))];providerIndex=attempt%RPCS.length;seen.clear();dropped=0;backfillComplete=false;backfilled=0;
   status('Connecting free confirmed trade tape · '+RPCS[providerIndex].name+'…');
