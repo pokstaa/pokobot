@@ -348,3 +348,19 @@ body:has(.pf-coin-page) #drawerContent{width:100%;max-width:100%}
 .pf-market-main .intel-opportunity[data-setup="SETUP FORMING"] strong{color:#e7c47d}
 .pf-market-main .intel-opportunity[data-setup="NO CONFIRMED SETUP"] strong{color:#a9b4ab}
 @media(max-width:760px){.pf-market-main .intel-opportunity{align-items:flex-start;flex-direction:column;gap:6px;padding:11px}.pf-market-main .intel-opportunity span{max-width:none;text-align:left}}
+
+/* Research categories: distinct, consistent identities across feed tabs and cards. */
+.launch-tabs .filter[data-filter="diamond"],.research-side[data-filter="diamond"]{--research:#55aaff}
+.launch-tabs .filter[data-filter="hot"],.research-side[data-filter="hot"]{--research:#ff9b43}
+.launch-tabs .filter[data-filter="superhot"],.research-side[data-filter="superhot"]{--research:#d78cff}
+.launch-tabs .filter[data-filter="risky"],.research-side[data-filter="risky"]{--research:#ff5b62}
+.launch-tabs .filter[data-filter="diamond"],.launch-tabs .filter[data-filter="hot"],.launch-tabs .filter[data-filter="superhot"],.launch-tabs .filter[data-filter="risky"]{border-color:color-mix(in srgb,var(--research) 45%,#333);color:var(--research)}
+.launch-tabs .filter[data-filter="diamond"].active,.launch-tabs .filter[data-filter="hot"].active,.launch-tabs .filter[data-filter="superhot"].active,.launch-tabs .filter[data-filter="risky"].active{background:color-mix(in srgb,var(--research) 15%,#111);border-color:var(--research);box-shadow:inset 0 -2px var(--research)}
+.launch-tabs .filter small{margin-left:3px;font:8px var(--mono);opacity:.75}
+.research-chip{display:inline-flex;align-items:center;gap:4px;padding:3px 6px;border:1px solid currentColor;border-radius:4px;font:8px var(--mono);letter-spacing:.04em;white-space:nowrap}
+.research-diamond_hands{color:#55aaff;background:#101d2a;border-color:#2e6d9f}
+.research-hot{color:#ffad62;background:#28190e;border-color:#925324}
+.research-super_hot{color:#d78cff;background:#21142b;border-color:#7c4a9a}
+.research-risky{color:#ff777d;background:#2a1114;border-color:#8b3038}
+.research-side{font-size:10px}.research-side span{font-size:13px}
+@media(max-width:760px){.launch-tabs{overflow-x:auto;flex-wrap:nowrap;scrollbar-width:thin}.launch-tabs .filter{flex:0 0 auto}.research-chip{font-size:7px}}
