@@ -45,6 +45,7 @@ assert.ok(status.metrics.events>0);
 const html=readFileSync('index.html','utf8');
 const app=readFileSync('app.js','utf8');
 const walletIntel=readFileSync('pokobot-wallet-intelligence.js','utf8');
+assert.ok(app.includes("'4%+ holder concentration'")&&app.includes('holderThresholdCount')&&app.includes('holderAge<=15*60*1000'),'Fresh 4% holder concentration scans surface as high-severity token risk; stale scans remain unknown');
 const sw=readFileSync('sw.js','utf8');
 const forensicsSource=readFileSync('sol-scout-forensics.js','utf8');
 context.window=context;context.POKOBOT_STATE={tokens:new Map(),trades:[]};
