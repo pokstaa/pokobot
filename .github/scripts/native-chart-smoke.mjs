@@ -14,6 +14,8 @@ assert.equal(api.priceFromTrade({tokenAmount:0,solAmount:1}),null);
 const t=api.normalizeTrade({mint:'MintA',tokenAmount:20,solAmount:.5,blockTime:100,signature:'sig1'},'buy');
 assert.equal(t.time,100000);assert.equal(t.price,.025);
 assert.equal(api.normalizeTrade({mint:'MintA',tokenAmount:0,solAmount:1}),null);
+assert.equal(api.normalizeTrade({mint:'MintA',tokenAmount:20,solAmount:.5}),null,'missing block time must not be replaced with the current clock');
+assert.equal(api.normalizeTrade({mint:'MintA',tokenAmount:20,solAmount:.5,time:200000}),null);
 const bars=api.aggregate([{time:1000,price:2,solVolume:1},{time:2000,price:3,solVolume:2},{time:61000,price:1,solVolume:.5}],60);
 assert.equal(bars.length,2);
 assert.deepEqual(JSON.parse(JSON.stringify(bars[0])),{time:0,open:2,high:3,low:2,close:3,volume:3,trades:2,buys:0,sells:0});
