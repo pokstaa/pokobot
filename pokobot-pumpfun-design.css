@@ -150,17 +150,12 @@ input,select,textarea{min-width:0;border:1px solid #3b3b3b;border-radius:7px;bac
 
 /* Re-enable the desktop workspace sections hidden by the previous mobile-only shell. */
 .terminal-sidebar{display:flex!important}
-.trade-sidebar{display:block!important}
 .terminal-metrics{display:grid!important}
 .lower-terminal-grid{display:grid!important}
 .tool-deck{display:block!important}
 .terminal-footer{display:block!important}
 .reference-statusbar{display:flex!important}
-@media(max-width:1080px){
- .trade-sidebar{display:grid!important}
-}
 @media(max-width:760px){
  .terminal-sidebar{display:none!important}
- .trade-sidebar{display:flex!important;flex-direction:column}
  .reference-statusbar{display:none!important}
 }
