@@ -56,6 +56,7 @@ Environment="OLLAMA_NUM_PARALLEL=1"
 EOF
 systemctl daemon-reload
 systemctl enable --now ollama
+systemctl restart ollama
 ready=0
 for attempt in $(seq 1 60); do
   if curl -fsS http://127.0.0.1:11434/api/tags >/dev/null; then ready=1; break; fi
