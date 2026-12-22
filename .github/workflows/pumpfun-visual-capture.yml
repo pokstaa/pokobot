@@ -1,0 +1,56 @@
+name: Pump.fun visual feed capture
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pumpfun-visual-feed
+  cancel-in-progress: true
+
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Check out POKOBOT
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install browser collector
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Capture the rendered Pump.fun mobile feed
+        run: node .github/scripts/pumpfun-visual-collector.mjs
+        env:
+          COLLECT_DURATION_MS: "240000"
+          MAX_SCROLLS: "80"
+      - name: Publish latest visual-feed observations
+        run: |
+          git config user.name "pokobot-visual-collector"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/pumpfun-visual-feed.json
+          if git diff --cached --quiet; then
+            echo "No visual feed changes to publish."
+          else
+            git commit -m "chore: refresh Pump.fun visual feed [skip ci]"
+            git push origin HEAD:main
+          fi
+      - name: Upload browser recording and screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pumpfun-visual-capture-${{ github.run_id }}
+          path: artifacts/pumpfun-visual/
+          if-no-files-found: warn
+          retention-days: 3
