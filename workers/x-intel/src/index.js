@@ -5,6 +5,7 @@ const specialistCache = new Map();
 const specialistPending = new Map();
 const aiRateWindows = new Map();
 let liveDiscoveryRefreshPromise=null;
+let lastResearchBootstrapAt=0;
 
 function paperFeatureVector(t,now){
  const n=v=>v==null||v===""||!Number.isFinite(Number(v))?null:Number(v),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),liq=n(t.liquidity),vol=n(t.volume1h),buys=n(t.buys1h),sells=n(t.sells1h),change=n(t.priceChange1h),age=t.pairCreatedAt?Math.max(0,now-Number(t.pairCreatedAt)):null,theme=t.narrative&&t.narrative!=="UNCLASSIFIED";
@@ -281,10 +282,16 @@ export default {
       if(category&&!allowed.includes(category))return json({ok:false,error:"Unknown research category"},400,cors);
       const where=category?"WHERE r.category = ? AND r.expires_at > ?":"WHERE r.expires_at > ?";
       const query="SELECT r.mint,r.category,r.score,r.confidence,r.evidence_json,r.sample_count,r.researched_at,t.name,t.symbol,t.launchpad,t.latest_liquidity,t.latest_volume1h,t.latest_price_change1h FROM token_research_scores r LEFT JOIN history_tokens t ON t.mint=r.mint "+where+" ORDER BY r.score DESC,r.researched_at DESC LIMIT ?";
-      const result=category?await env.DB.prepare(query).bind(category,Date.now(),limit).all():await env.DB.prepare(query).bind(Date.now(),limit).all();
+      let result=category?await env.DB.prepare(query).bind(category,Date.now(),limit).all():await env.DB.prepare(query).bind(Date.now(),limit).all();
+      let bootstrap=null;
+      if(!category&&!(result.results||[]).length&&Date.now()-lastResearchBootstrapAt>60000){
+        lastResearchBootstrapAt=Date.now();
+        bootstrap=await runTokenResearchCron(env);
+        if(bootstrap.status==="SUCCESS")result=await env.DB.prepare(query).bind(Date.now(),limit).all();
+      }
       const tokens=(result.results||[]).map(row=>{let evidence={};try{evidence=JSON.parse(row.evidence_json||"{}")}catch{}return{mint:row.mint,category:row.category,score:Number(row.score)||0,confidence:row.confidence||"LOW",evidence,sampleCount:Number(row.sample_count)||0,researchedAt:Number(row.researched_at)||null,name:row.name||null,symbol:row.symbol||null,launchpad:row.launchpad||null,liquidity:row.latest_liquidity==null?null:Number(row.latest_liquidity),volume1h:row.latest_volume1h==null?null:Number(row.latest_volume1h),priceChange1h:row.latest_price_change1h==null?null:Number(row.latest_price_change1h)}});
       const counts=await env.DB.prepare("SELECT category,COUNT(*) AS count FROM token_research_scores WHERE expires_at > ? GROUP BY category").bind(Date.now()).all();
-      return json({ok:true,source:"POKOBOT scheduled research bot",method:"Evidence-scored market and D1 snapshot analysis; no unsupported holder or social claims",cadence:"5 minutes",researchedAt:tokens[0]?.researchedAt||null,counts:Object.fromEntries((counts.results||[]).map(x=>[x.category,Number(x.count)||0])),tokens},200,{...cors,"Cache-Control":"public, max-age=15, stale-while-revalidate=30"});
+      return json({ok:true,source:"POKOBOT scheduled research bot",method:"Evidence-scored market and D1 snapshot analysis; no unsupported holder or social claims",cadence:"5 minutes",bootstrap:bootstrap?{status:bootstrap.status,scanned:bootstrap.scanned??0,reason:bootstrap.reason||null}:null,researchedAt:tokens[0]?.researchedAt||null,counts:Object.fromEntries((counts.results||[]).map(x=>[x.category,Number(x.count)||0])),tokens},200,{...cors,"Cache-Control":"public, max-age=15, stale-while-revalidate=30"});
     }catch(error){return json({ok:false,error:"Research query failed: "+String(error?.message||error).slice(0,140)},503,cors)}
   }
   if (url.pathname === "/api/discovery/latest" && request.method === "GET") {
