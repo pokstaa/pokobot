@@ -86,3 +86,6 @@ assert.ok(sw.includes('if(cached)return cached')&&sw.includes('event.waitUntil(u
 assert.ok(sw.includes('staticAsset=/\\.(?:css|js|svg|webmanifest|png|jpe?g|webp|woff2?)(?:$)/i'),'static asset cache matcher is valid');
 assert.ok(sw.includes('const cachePromise=caches.open(CACHE)'),'static asset cache matcher is valid');
 console.log('SOL SCOUT CORE + FORENSICS tests passed: event bus, adapters, concurrent modules, job queue, evidence-aware risk, liquidity drain, sell dominance, cross-launch wallet cohorts, repeaters and unknown-data handling.');
+
+assert.ok(app.includes('pollServerResearch')&&app.includes("t.researchCategory!=='DIAMOND_HANDS'")&&app.includes("t.researchCategory!=='SUPER_HOT'")&&html.includes('id="researchBotStatus"'),'Scheduled research classifications drive Diamond Hands and Hot discovery filters');
+assert.equal((app.match(/render\(\);connectPump\(\);pollPools\(\)/g)||[]).length,1,'App startup and live polling are initialized once');
