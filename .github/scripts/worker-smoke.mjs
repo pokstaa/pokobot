@@ -66,9 +66,9 @@ assert.equal(response.status,503,'Historical compare must fail closed when D1 is
 response=await worker.fetch(new Request('https://worker.test/api/history/observe',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify({mint:'bad'})}),{ALLOWED_ORIGINS:origin,DB:{prepare(){throw Error('must not be called')}}});
 assert.equal(response.status,400,'Historical ingestion must reject invalid mint addresses before database access');
 
-const historySql=[];
+const historySql=[],historyBindings=[];
 const mockDb={
- prepare(sql){historySql.push(sql);return{bind(...args){return{
+ prepare(sql){historySql.push(sql);return{bind(...args){historyBindings.push({sql,args});return{
   run:async()=>({success:true,meta:{changes:1}}),
   first:async()=>({sample_count:4,first_seen_at:1700000000000,peak_fdv:125000,outcome:'UNKNOWN'}),
   all:async()=>({results:sql.includes('FROM history_wallet_events')?[]:[
@@ -80,11 +80,12 @@ const mockDb={
  async batch(statements){return statements.map(()=>({success:true,meta:{changes:1}}))}
 };
 const historyEnv={ALLOWED_ORIGINS:origin,DB:mockDb};
-response=await worker.fetch(new Request('https://worker.test/api/history/observe',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify({mint,name:'Test Coin',narrative:'AI AGENTS',market:{fdv:10000,liquidity:5000}})}),historyEnv);
+response=await worker.fetch(new Request('https://worker.test/api/history/observe',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify({mint,name:'Test Coin',narrative:'AI AGENTS',dataProvider:'PumpPortal',poolAddress:'BondingCurve11111111111111111111111111111111',dexName:'PumpSwap',dataSources:['PumpPortal','DexScreener'],market:{fdv:10000,liquidity:5000}})}),historyEnv);
 body=await response.json();
 assert.equal(response.status,200,'Historical market observations should persist to D1');
 assert.equal(body.ok,true);
 assert.equal(historySql.length,3,'A market observation must upsert identity, insert a deduplicated snapshot and update sample statistics');
+const snapshotBinding=historyBindings.find(x=>x.sql.includes('INSERT OR IGNORE INTO history_snapshots'));assert.ok(snapshotBinding,'Historical observation must prepare a D1 snapshot insert');assert.deepEqual(JSON.parse(snapshotBinding.args[12]),['PumpPortal','BondingCurve11111111111111111111111111111111','PumpSwap',['PumpPortal','DexScreener']],'Launch observations persist provider, pool, DEX and provider-list fields in the same schema used by discovery reads');
 response=await worker.fetch(new Request('https://worker.test/api/history/trade',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify({mint,wallet:mint,signature:'5'.repeat(64),type:'BUY',observedAt:1700000000000})}),historyEnv);
 assert.equal(response.status,200,'Confirmed wallet trade observations should persist to D1');
 response=await worker.fetch(new Request('https://worker.test/api/history/trades/batch',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify({events:[{mint,wallet:mint,signature:'6'.repeat(64),type:'BUY',observedAt:1700000000000,tokenAmount:1000,solAmount:0.2},{mint,wallet:'44444444444444444444444444444444',signature:'7'.repeat(64),type:'SELL',observedAt:1700000001000,tokenAmount:500,solAmount:0.1}]})}),historyEnv);body=await response.json();assert.equal(response.status,200,'Batched confirmed wallet trades should persist to D1');assert.equal(body.accepted,2,'Batch endpoint accepts the complete bounded event batch');assert.ok(historySql.filter(sql=>sql.includes('history_wallet_events')).length>=2,'Batch endpoint writes deduplicated wallet events through D1 batch');
