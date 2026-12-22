@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import vm from 'node:vm';
+const html=readFileSync('index.html','utf8'),js=readFileSync('restart.js','utf8'),css=readFileSync('restart.css','utf8'),sw=readFileSync('sw.js','utf8');
+new vm.Script(js,{filename:'restart.js'});
+assert.ok(html.includes('restart.js?v=1')&&html.includes('restart.css?v=1'),'New restart app is the active entry point');
+assert.ok(html.includes('data-filter="new"')&&html.includes('data-filter="migrated"')&&html.includes('data-filter="watchlist"'),'Core launchpad categories exist');
+assert.ok(html.includes('data-tab="holders"')&&html.includes('data-tab="trades"')&&html.includes('data-tab="intel"'),'Coin dossier tabs exist');
+assert.ok(js.includes("subscribeNewToken")&&js.includes("subscribeMigration")&&js.includes("subscribeTokenTrade"),'Launch, migration and selected-token trade streams are wired');
+assert.ok(js.includes("getTokenLargestAccounts")&&js.includes("getTokenSupply"),'Holder view uses read-only on-chain RPC');
+assert.ok(js.includes('No synthetic candles')&&js.includes('No placeholder tokens')&&js.includes('UNKNOWN'),'Missing data remains explicitly unknown');
+assert.ok(js.includes('SIMULATE BUY')&&js.includes('SIMULATE SELL')&&!js.includes('signTransaction')&&!js.includes('sendTransaction')&&!js.includes('trade-local'),'Trading is local paper simulation only');
+assert.ok(css.includes('@media(max-width:760px)')&&css.includes('prefers-reduced-motion')&&css.includes('focus-visible'),'Responsive and accessible presentation rules exist');
+assert.ok(sw.includes("pokobot-clean-v1")&&sw.includes("restart.js?v=1"),'Service worker caches the clean app assets');
+console.log('POKOBOT clean restart smoke checks passed');

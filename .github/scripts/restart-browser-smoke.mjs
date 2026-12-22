@@ -1,0 +1,32 @@
+import {createServer} from 'node:http';
+import {readFileSync,existsSync} from 'node:fs';
+import {extname,resolve,sep} from 'node:path';
+import {chromium} from 'playwright';
+import assert from 'node:assert/strict';
+const root=process.cwd(),mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.webmanifest':'application/manifest+json'};
+const server=createServer((req,res)=>{const pathname=decodeURIComponent(new URL(req.url,'http://localhost').pathname);const file=resolve(root,'.'+(pathname==='/'?'/index.html':pathname));if(!file.startsWith(root+sep)||!existsSync(file)){res.writeHead(404).end();return}res.writeHead(200,{'content-type':mime[extname(file)]||'text/plain'}).end(readFileSync(file))});
+await new Promise(resolve=>server.listen(4173,'127.0.0.1',resolve));
+const browser=await chromium.launch({headless:true});
+try{
+ const page=await browser.newPage({viewport:{width:390,height:844}}),errors=[],rpcMethods=[];
+ page.on('pageerror',e=>errors.push(e.stack||e.message));
+ await page.addInitScript(()=>{class MockSocket{constructor(url){this.url=url;this.readyState=0;setTimeout(()=>{this.readyState=1;this.onopen?.()},0)}send(raw){const msg=JSON.parse(raw);if(msg.method==='subscribeNewToken')setTimeout(()=>this.onmessage?.({data:JSON.stringify({txType:'create',mint:'TokenMint1111111111111111111111111111111111',name:'Restart Test Coin',symbol:'RTC',marketCapSol:42,uri:'https://metadata.invalid/rtc'})}),5);if(msg.method==='subscribeTokenTrade')setTimeout(()=>this.onmessage?.({data:JSON.stringify({txType:'buy',mint:'TokenMint1111111111111111111111111111111111',tokenAmount:1000000,solAmount:0.1,signature:'TradeSignature111111111111111111111111111111111111111111111111111111111111111111'})}),40)}close(){this.readyState=3;this.onclose?.()}}window.WebSocket=MockSocket;const realFetch=window.fetch.bind(window);window.fetch=async(url,options={})=>{const u=String(url);if(u.includes('solana-rpc.publicnode.com')){const request=JSON.parse(options.body||'{}');window.__rpcMethods=(window.__rpcMethods||[]).concat(request.method);if(request.method==='getTokenLargestAccounts')return new Response(JSON.stringify({jsonrpc:'2.0',result:{value:[{address:'Holder1111111111111111111111111111111111',uiAmountString:'25'}]}}),{status:200,headers:{'content-type':'application/json'}});if(request.method==='getTokenSupply')return new Response(JSON.stringify({jsonrpc:'2.0',result:{value:{uiAmountString:'1000',decimals:6}}}),{status:200,headers:{'content-type':'application/json'}});return new Response(JSON.stringify({jsonrpc:'2.0',result:null}),{status:200,headers:{'content-type':'application/json'}})}return realFetch(url,options)}});
+ await page.goto('http://127.0.0.1:4173/',{waitUntil:'domcontentloaded'});
+ await page.locator('.token-row').waitFor({state:'visible',timeout:10000});
+ assert.match(await page.locator('.token-row').innerText(),/Restart Test Coin/);
+ await page.locator('.token-row').click();
+ await page.locator('#coinView:not([hidden])').waitFor({timeout:5000});
+ await page.locator('.holder-table tbody tr').waitFor({timeout:5000});
+ assert.match(await page.locator('#tabPanel').innerText(),/Largest token accounts/);
+ await page.waitForFunction(()=>document.querySelector('#paperAction')&&!document.querySelector('#paperAction').disabled,{timeout:5000});
+ await page.locator('#paperAction').click();
+ assert.match(await page.locator('#paperBalance').innerText(),/9\.9/);
+ await page.locator('[data-tab="trades"]').click();
+ await page.locator('.trade-table tbody tr').waitFor({timeout:5000});
+ assert.match(await page.locator('#tabPanel').innerText(),/BUY/);
+ const methods=await page.evaluate(()=>window.__rpcMethods||[]);
+ assert.ok(methods.includes('getTokenLargestAccounts')&&methods.includes('getTokenSupply'),'Holder tab performs read-only RPC calls');
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),true,'Mobile layout has no horizontal page overflow');
+ assert.deepEqual(errors,[],'No browser runtime errors');
+ console.log('POKOBOT clean restart browser smoke passed: live feed fixture, coin workspace, holder RPC, trade tape, paper-only buy and mobile overflow.');
+}finally{await browser.close();await new Promise(resolve=>server.close(resolve))}
