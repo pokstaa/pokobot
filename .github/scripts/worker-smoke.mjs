@@ -357,14 +357,16 @@ const cooldownOriginalFetch=globalThis.fetch;
 globalThis.fetch=async url=>{
  const u=String(url);
  if(u.includes("api.geckoterminal.com")){cooldownGeckoAttempts++;return new Response("rate limited",{status:429})}
- if(u.includes("api.dexscreener.com/token-profiles/latest/v1")){cooldownDexAttempts++;return new Response("[]",{status:200})}
+ if(u.includes("api.dexscreener.com/token-profiles/latest/v1")){cooldownDexAttempts++;return new Response(JSON.stringify([{chainId:"solana",tokenAddress:retryMint}]),{status:200})}
+ if(u.includes("api.dexscreener.com/tokens/v1/solana/"))return new Response("[]",{status:200})
  if(u.includes("api.dexpaprika.com")){cooldownPaprikaAttempts++;return new Response(JSON.stringify({results:[]}),{status:200})}
  throw Error("Unexpected provider cooldown test upstream "+u)
 };
 try{
  for(let i=0;i<2;i++){
   response=await worker.fetch(new Request("https://worker.test/api/admin/discovery/tick",{method:"POST",headers:{Origin:origin,Authorization:"Bearer test-discovery-secret"}}),{ALLOWED_ORIGINS:origin,HISTORY_IMPORT_TOKEN:"test-discovery-secret",DB:retryDb});
-  assert.equal(response.status,200,"Discovery remains available while a secondary provider is cooling down");
+  assert.equal(response.status,200,"Partial discovery remains usable while a secondary provider is cooling down");
+  body=await response.json();assert.equal(body.discovery.status,"PARTIAL","Healthy primary-source data is retained when a secondary source is throttled");
  }
  assert.equal(cooldownGeckoAttempts,1,"A provider returning 429 without Retry-After is not hammered again during its cooldown");
  assert.equal(cooldownDexAttempts,2,"Healthy DexScreener discovery remains available during another provider cooldown");
