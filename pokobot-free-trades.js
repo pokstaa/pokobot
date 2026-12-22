@@ -128,10 +128,10 @@
    if(!tx){await new Promise(resolve=>setTimeout(resolve,350));tx=await getTransaction(item.signature)}
    const event=parseTrade(tx,activeMint,item.logs,item.signature);
    if(event&&activeMint===event.mint&&typeof window.POKOBOT_RECORD_TRADE==='function'){
-    recordTrade(event,event.txType);
+    window.POKOBOT_RECORD_TRADE(event,event.txType);
     status('LIVE · confirmed Solana DEX trade deltas · '+RPCS[providerIndex].name,'good');
     const chart=document.querySelector('#chartStatus');
-    if(chart&&state.chartRange==='1s')chart.textContent='LIVE · 1-SECOND TRADE CANDLES · SOL/token · confirmed on-chain balance deltas via free public RPC.';
+    if(chart&&window.POKOBOT_STATE?.chartRange==='1s')chart.textContent='LIVE · 1-SECOND TRADE CANDLES · SOL/token · confirmed on-chain balance deltas via free public RPC.';
    }
   }catch(e){status('Free RPC is rate-limited or unavailable · '+String(e.message||e).slice(0,72),'bad')}
   finally{busy=false;if(dropped)status('Free RPC backlog · '+dropped+' event(s) skipped by local queue limit','wait');if(queue.length)setTimeout(drain,120)}
