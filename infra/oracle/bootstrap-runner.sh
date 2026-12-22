@@ -105,7 +105,9 @@ if [[ -z "$RUNNER_TOKEN" ]]; then
   echo "No runner registration token supplied." >&2
   exit 1
 fi
-# The child bash must expand these variables; they are intentionally literal in this parent shell.\n# shellcheck disable=SC2016\nrunuser -u "$RUNNER_USER" -- env RUNNER_TOKEN="$RUNNER_TOKEN" bash -c '
+# The child bash must expand these variables; they are intentionally literal in this parent shell.
+# shellcheck disable=SC2016
+runuser -u "$RUNNER_USER" -- env RUNNER_TOKEN="$RUNNER_TOKEN" bash -c '
   cd /opt/pokobot-runner
   ./config.sh --unattended --url "$1" --token "$RUNNER_TOKEN" \
     --name "pokobot-oci-arm64" --labels "pokobot-local,ollama" --work "_work"
