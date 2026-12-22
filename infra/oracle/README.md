@@ -1,6 +1,6 @@
 # POKOBOT: free local-model background agent
 
-This setup replaces per-request hosted AI billing with a local model on an Oracle Cloud Infrastructure (OCI) Always Free ARM VM. GitHub Actions schedules work and receives pull requests from the runner; Ollama performs inference locally; OpenCode edits and tests the repository.
+This setup adds a local-model background agent on an Oracle Cloud Infrastructure (OCI) Always Free ARM VM. The repository also retains a separate manual Gemini workflow (`.github/workflows/pokobot-gemini-agent.yml`) for higher-capability hosted runs using the repository secret `GEMINI_API_KEY`. The local workflow is scheduled every six hours; the Gemini workflow is manual-only so it does not consume the Google free quota in the background. GitHub Actions coordinates work; Ollama performs local inference; OpenCode edits and tests the repository.
 
 ## What “unlimited” means here
 
@@ -10,6 +10,10 @@ This setup replaces per-request hosted AI billing with a local model on an Oracl
 - The free VM is limited to 2 OCPUs and 12 GB RAM. GitHub currently lists Linux ARM64 self-hosted runner support as public preview. CPU-only inference is slow and the Qwen3 4B model is materially less capable than larger hosted coding models.
 - OCI Always Free capacity is not guaranteed in every region, and Oracle may reclaim an idle VM under its published utilization rules. This is not guaranteed 24/7 compute or unlimited performance.
 - Keep the instance and boot volume within the Always Free limits. Do not upgrade to Pay As You Go or create paid resources for this setup.
+
+## Gemini option
+
+If `GEMINI_API_KEY` is already configured in repository Settings → Secrets and variables → Actions, the Gemini workflow can be run independently from GitHub Actions → **POKOBOT Gemini engineering agent** → Run workflow. It is manual-only and consumes Google's applicable free quota. It also opens tested pull requests; it never merges or deploys.
 
 ## 1. Create the free VM
 
