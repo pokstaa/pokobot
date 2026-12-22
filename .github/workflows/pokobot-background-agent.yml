@@ -85,7 +85,7 @@ jobs:
           npx playwright install --with-deps chromium
 
       - name: Verify OpenCode can discover local Ollama model
-        run: opencode models ollama | grep -F 'qwen3.5:4b'
+        run: opencode models | grep -F 'qwen3.5:4b'
 
       - name: Run baseline regression suite
         id: baseline
