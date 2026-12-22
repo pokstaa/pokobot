@@ -4,6 +4,7 @@ set -Eeuo pipefail
 REPO_URL="https://github.com/pokstaa/sol-scout-elite"
 RUNNER_DIR="/opt/pokobot-runner"
 RUNNER_USER="actions"
+AGENT_USER="pokobot"
 MODEL="qwen3:4b"
 
 if [[ "$(id -u)" -ne 0 ]]; then
@@ -65,6 +66,10 @@ curl -fsS http://127.0.0.1:11434/api/generate \
   -H 'Content-Type: application/json' \
   -d '{"model":"qwen3:4b","keep_alive":-1}' >/dev/null
 
+# Create an unprivileged identity for the model agent. It cannot read runner credentials.
+getent group pokobot >/dev/null || groupadd --system pokobot
+id "$AGENT_USER" >/dev/null 2>&1 || useradd --create-home --home-dir /home/pokobot --gid pokobot --shell /bin/bash "$AGENT_USER"
+
 # Install the OpenCode CLI. Inference remains on the local Ollama endpoint.
 npm install --global @opencode/cli
 command -v opencode
@@ -82,6 +87,7 @@ if [[ ! -d "$RUNNER_DIR/.runner" ]]; then
   tar -xzf /tmp/pokobot-actions-runner.tar.gz -C "$RUNNER_DIR"
   rm -f /tmp/pokobot-actions-runner.tar.gz
   chown -R "$RUNNER_USER:$RUNNER_USER" "$RUNNER_DIR"
+  usermod -aG pokobot "$RUNNER_USER"
   "$RUNNER_DIR/bin/installdependencies.sh"
   printf 'Paste the short-lived GitHub runner registration token (never paste it into chat): '
   read -r -s RUNNER_TOKEN </dev/tty
@@ -98,6 +104,19 @@ if [[ ! -d "$RUNNER_DIR/.runner" ]]; then
   ' _ "$REPO_URL"
   unset RUNNER_TOKEN
 fi
+
+# Share only the job workspace with the unprivileged agent; keep runner credentials private.
+usermod -aG pokobot "$RUNNER_USER"
+chgrp -R pokobot "$RUNNER_DIR"
+chmod 750 "$RUNNER_DIR"
+mkdir -p "$RUNNER_DIR/_work"
+chgrp pokobot "$RUNNER_DIR/_work"
+chmod 2770 "$RUNNER_DIR/_work"
+cat >/etc/sudoers.d/pokobot-runner <<'EOF'
+actions ALL=(root) NOPASSWD: /usr/bin/pkill, /usr/bin/chown, /usr/bin/chgrp, /usr/bin/chmod, /usr/bin/find
+EOF
+chmod 0440 /etc/sudoers.d/pokobot-runner
+visudo -cf /etc/sudoers.d/pokobot-runner
 
 # Install and start the runner service; no inbound Ollama port is opened.
 cd "$RUNNER_DIR"
