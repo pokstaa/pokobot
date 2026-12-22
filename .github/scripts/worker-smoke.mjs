@@ -35,7 +35,7 @@ assert.equal(body.count,1);
 assert.equal(body.tokens[0].mint,archiveRow.mint);
 assert.equal(body.tokens[0].sampleCount,4);
 assert.equal(body.tokens[0].fdv,null,'Unknown FDV remains null rather than being fabricated as zero');
-assert.equal(body.tokens[0].pairCreatedAt,1699999500000,'Pair age is reconstructed from the latest persisted snapshot');assert.equal(body.tokens[0].poolAddress,'BondingCurve11111111111111111111111111111111','Persisted pool or bonding-curve address is returned for live trade subscriptions');assert.equal(body.tokens[0].dataProvider,'Pump.fun latest-launch API fallback','Persisted discovery row exposes the actual upstream provider');
+assert.equal(body.tokens[0].pairCreatedAt,1699999500000,'Pair age is reconstructed from the latest persisted snapshot');assert.equal(body.tokens[0].poolAddress,'BondingCurve11111111111111111111111111111111','Persisted pool or bonding-curve address is returned for live trade subscriptions');assert.equal(body.tokens[0].dataProvider,'DexScreener + GeckoTerminal','Persisted discovery row exposes the combined upstream providers');
 assert.deepEqual(body.tokens[0].dataSources,['DexScreener','GeckoTerminal'],'Discovery archive exposes every contributing market-data provider');
 assert.equal(response.headers.get('cache-control'),'no-store','Live discovery responses are never held in a stale browser cache');
 response=await worker.fetch(request('/api/discovery/latest'),{ALLOWED_ORIGINS:origin});
