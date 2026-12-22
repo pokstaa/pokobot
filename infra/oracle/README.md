@@ -58,9 +58,9 @@ The first setup downloads several gigabytes and may take a while.
 ## Security and operational notes
 
 - The runner is dedicated to this repository. Do not add `pull_request` triggers from forks or run untrusted PR code on it.
-- The AI step does not receive the GitHub write token. A separate final workflow step receives the token only to publish a tested branch and PR.
+- The AI runs as a separate unprivileged `pokobot` Linux user. It cannot read the runner user's credentials or the GitHub write token. A separate trusted workflow step kills agent processes, takes back workspace ownership, and receives the token only to publish a tested branch and PR.
 - The agent cannot modify its own workflow, bootstrap script, or instruction files during an automated task; the publish step rejects those paths.
-- The runner requires outbound HTTPS to GitHub. Ollama binds to localhost only; no model API port needs public ingress.
+- The runner requires outbound HTTPS to GitHub. The agent runs as a separate Linux user with write access only to the job workspace; runner credentials remain owned by the `actions` user. Ollama binds to localhost only; no model API port needs public ingress.
 - Keep Ubuntu, the GitHub runner, Ollama and OpenCode updated. Review every agent PR before merging.
 - To stop the runner: `sudo /opt/pokobot-runner/svc.sh stop`. To remove it, use the runner's `config.sh remove` flow and a fresh removal token from GitHub.
 - To stop Ollama: `sudo systemctl stop ollama`.
