@@ -396,3 +396,10 @@ body:has(.pf-coin-page) #drawerContent{width:100%;max-width:100%}
 .pf-pool-info>a{display:inline-block;margin-top:10px;color:#a9e5b0;font:9px var(--mono)}
 @media(max-width:1050px){.pf-market-layout{grid-template-columns:minmax(0,1fr) 320px}}
 @media(max-width:760px){.pf-market-layout{grid-template-columns:minmax(0,1fr);gap:10px}.pf-market-main .chart-wrap{height:350px;min-height:300px}.pf-market-side{position:static;grid-row:auto;order:0}.pf-market-side>.trade-card{padding:12px}.pf-coin-tabs{top:0}.pf-pump-stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.research-bot-status{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;background:#101713;border-top:1px solid #27382d;color:#9db7a2;font:9px var(--mono);letter-spacing:.04em}
+.research-bot-status b{color:#c5e9d0;font-size:9px}
+.research-bot-status>span:last-child{color:#87988c}
+.research-bot-pulse{width:7px;height:7px;border-radius:50%;background:#e2a94d;box-shadow:0 0 8px #e2a94d}
+.research-bot-status[data-state="good"] .research-bot-pulse{background:#68d391;box-shadow:0 0 8px #68d391}
+.research-bot-status[data-state="bad"] .research-bot-pulse{background:#ef626a;box-shadow:0 0 8px #ef626a}
