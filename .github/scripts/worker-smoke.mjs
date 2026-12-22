@@ -315,8 +315,8 @@ try{
  body=await response.json();
  assert.equal(response.status,200,'Credentialed operator discovery run should complete: '+JSON.stringify(body.discovery||body));
  assert.equal(body.discovery.status,'SUCCESS');
- assert.equal(body.discovery.uniqueTokens,3,'Operator discovery run should persist two fresh profiles plus one eligible archived token while excluding quote assets');
-assert.equal(body.discovery.tokensPersisted,3,'Discovery verification must report actual D1 token upserts separately from deduplicated snapshots');
+ assert.equal(body.discovery.uniqueTokens,4,'Operator discovery run should persist two fresh profiles, one DexPaprika pool and one eligible archived token while excluding quote assets');
+assert.equal(body.discovery.tokensPersisted,4,'Discovery verification must report actual D1 token upserts separately from deduplicated snapshots');
 }finally{globalThis.fetch=originalDiscoveryFetch}
 
 
