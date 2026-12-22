@@ -104,7 +104,7 @@ Wallet records are only trades captured by POKOBOT while the feed was running. T
 ### Jupiter swaps
 
 - The website routes Jupiter order quotes and signed execution through this Worker; no Jupiter credential is stored in the browser.
-- Jupiter documents keyless access at 0.5 requests/second (30 requests/minute). The Worker applies a separate 30-requests/minute per-IP limiter to both order and execute routes. This is deliberately conservative; the provider remains authoritative for its own limits.
+- Jupiter documents keyless access at 0.5 requests/second (30 requests/minute). The Worker applies a separate 30-requests/minute per-IP, per-Cloudflare-location approximate limiter to both order and execute routes; it is abuse resistance, not a strict global quota. This is deliberately conservative; the provider remains authoritative for its own limits.
 - A Jupiter API key is optional. If you choose to add one for higher rate limits or usage monitoring, store it as a Worker secret, never in the website:
 
 ```sh
