@@ -1,5 +1,5 @@
 import {runSpecialistWorkers} from "./agents/coordinator.js";
-// v1.9.7: batched confirmed wallet-event ingestion and D1-backed coin AI wallet intelligence.
+// v1.9.8: merged multi-provider Solana discovery with per-token source provenance.
 const coinBriefCache = new Map();
 const specialistCache = new Map();
 const specialistPending = new Map();
@@ -115,7 +115,7 @@ async function fetchRespectingRetryAfter(url,init={},maxWaitMs=45000){
 }
 async function runDiscoveryCron(env,runType="scheduled"){
  if(!env.DB)return{status:"SKIPPED",reason:"D1 unavailable"};
- const startedAt=Date.now(),source="DexScreener latest Solana profiles + rotating D1 archive + batched pair enrichment";let runSource=source+" ["+runType+"]",dataSource=source;
+ const startedAt=Date.now(),source="DexScreener + GeckoTerminal multi-source discovery + rotating D1 archive";let runSource=source+" ["+runType+"]",dataSource=source;
  const num=v=>v==null||v===""||!Number.isFinite(Number(v))?null:Number(v);
  try{
   const recentRun=await env.DB.prepare("SELECT started_at,source FROM server_discovery_runs ORDER BY id DESC LIMIT 1").first();
@@ -181,7 +181,7 @@ export default {
   if (request.method === "OPTIONS") return new Response(null,{status:originAllowed?204:403,headers:cors});
   const url = new URL(request.url);
   if (!originAllowed) return json({error:"Origin not allowed"},403,cors);
-  if (url.pathname === "/" && request.method === "GET") return json({ok:true,service:"POKOBOT Intelligence",version:"1.9.7",status:"online",health:"/health",endpoints:["/api/admin/discovery/tick","/api/discovery/latest","/api/coin-brief","/api/history/observe","/api/history/trade","/api/history/compare","/api/history/import","/api/paper/status","/api/paper/control","/api/paper/model","/api/paper/learn","/api/intel/overview","/api/x-intel","/api/pump-callouts"]},200,{...cors,"Cache-Control":"no-store"});
+  if (url.pathname === "/" && request.method === "GET") return json({ok:true,service:"POKOBOT Intelligence",version:"1.9.8",status:"online",health:"/health",endpoints:["/api/admin/discovery/tick","/api/discovery/latest","/api/coin-brief","/api/history/observe","/api/history/trade","/api/history/compare","/api/history/import","/api/paper/status","/api/paper/control","/api/paper/model","/api/paper/learn","/api/intel/overview","/api/x-intel","/api/pump-callouts"]},200,{...cors,"Cache-Control":"no-store"});
   if((url.pathname.startsWith("/api/history/")&&url.pathname!=="/api/history/import"||url.pathname.startsWith("/api/paper/")||url.pathname.startsWith("/api/intel/")||url.pathname.startsWith("/api/discovery/"))&&env.HISTORY_RATE_LIMITER){
     const ip=request.headers.get("CF-Connecting-IP")||"unknown";
     const limited=await env.HISTORY_RATE_LIMITER.limit({key:ip+":"+url.pathname});
