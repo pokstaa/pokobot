@@ -83,17 +83,3 @@ jobs:
             Before creating a PR, check for an existing open PR for the same change to avoid duplicates. Include summary, rationale, changed files, test results, risks and remaining work in the PR body.
             Do not claim live provider coverage, production deployment, or performance improvements unless verified from evidence. Never expose secrets or print environment variables.
             If the baseline suite fails before your changes, investigate whether a focused safe fix is possible; do not conceal the original failure.
-          settings: |-
-            {
-              "model": {
-                "maxSessionTurns": 30
-              },
-              "tools": {
-                "core": [
-                  "run_shell_command",
-                  "read_file",
-                  "write_file",
-                  "edit"
-                ]
-              }
-            }
