@@ -44,7 +44,7 @@
   schedule();
  });
  const observer=new MutationObserver(schedule);
- for(const source of sources)observer.observe(source.node,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
+ for(const source of sources)observer.observe(source.node,{childList:true,subtree:true});
  reset?.click();
  render();
  window.POKOBOT_PUMP_FEED={refresh:schedule};
