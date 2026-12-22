@@ -10,7 +10,9 @@ const events=[
  {wallet:'WalletA111111111111111111111111111111111',mint:tokens[0].mint,trade_type:'buy',observed_at:now-30000,sol_amount:1},
  {wallet:'WalletA111111111111111111111111111111111',mint:tokens[1].mint,trade_type:'buy',observed_at:now-20000,sol_amount:2},
  {wallet:'WalletA111111111111111111111111111111111',mint:tokens[2].mint,trade_type:'buy',observed_at:now-10000,sol_amount:.5},
- {wallet:'WalletB111111111111111111111111111111111',mint:tokens[1].mint,trade_type:'sell',observed_at:now-5000,sol_amount:.2}
+ {wallet:'WalletB111111111111111111111111111111111',mint:tokens[1].mint,trade_type:'sell',observed_at:now-5000,sol_amount:.2},
+ {wallet:'WalletB111111111111111111111111111111111',mint:tokens[0].mint,trade_type:'buy',observed_at:now-25000,sol_amount:.4},
+ {wallet:'WalletB111111111111111111111111111111111',mint:tokens[1].mint,trade_type:'buy',observed_at:now-15000,sol_amount:.3}
 ];
 const snapshots=[{mint:tokens[0].mint,observed_at:now-60000,price:0.00001},{mint:tokens[0].mint,observed_at:now-30000,price:0.000012},{mint:tokens[0].mint,observed_at:now,price:0.000011},{mint:tokens[1].mint,observed_at:now-60000,price:0.00002},{mint:tokens[1].mint,observed_at:now,price:0.00001}];
 const result=runSpecialistWorkers(tokens,events,snapshots,now);
@@ -20,6 +22,10 @@ assert.equal(result.market.scanned,3);
 assert.equal(result.market.freshScanned,3,'Live market leaders only include observations within the 15-minute freshness window');
 assert.equal(result.wallets.uniqueWallets,2);
 assert.equal(result.wallets.repeatBuyers,1,'Repeated cross-token buyer is surfaced');
+assert.equal(result.wallets.repeatedCoBuyPairs.length,1,'Wallet radar detects two wallets repeatedly buying the same launches');
+assert.equal(result.wallets.repeatedCoBuyPairs[0].sharedLaunches,2,'Co-buy evidence requires two shared mints');
+assert.equal(result.wallets.repeatedCoBuyPairs[0].confidence,'LOW','Two shared launches remain a low-confidence research lead');
+assert.ok(result.wallets.repeatedCoBuyPairs[0].evidence.includes('does not establish shared funding'),'Co-buy correlation is not presented as proof of common control');
 assert.equal(result.narratives.trackedNarratives,1,'Unclassified tokens are not invented into narratives');
 assert.ok(result.risk.flaggedCount>=1,'Risk worker flags low liquidity and downside momentum');
 assert.equal(result.risk.leaders[0].mint,tokens[1].mint,'Primary risk findings are ordered by measured severity, not database recency');assert.ok(result.consensus.riskOverlap>=1,'Primary and independent risk replica compare severity-ranked findings');
