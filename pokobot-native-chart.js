@@ -23,7 +23,7 @@ function loadChart(t,r=range){if(!t?.mint)return;mint=t.mint;range=RANGES[r]?r:'
 function setRange(r){if(!RANGES[r])return;range=r;offset=0;const t=window.POKOBOT_STATE?.tokens?.get?.(window.POKOBOT_STATE?.selected);if(t)loadChart(t,r);else draw()}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-chart-range]');if(b){e.preventDefault();setRange(b.dataset.chartRange)}const z=e.target.closest('[data-chart-zoom]');if(z){if(['fit','reset'].includes(z.dataset.chartZoom)){visible=90;offset=0}else visible=Math.max(12,Math.min(500,Math.round(visible*(z.dataset.chartZoom==='in'?.72:1.38))));draw()}});
 if(typeof ResizeObserver!=='undefined')resize=new ResizeObserver(()=>draw());
-setInterval(()=>{if(!mint||range==='1s')return;const t=window.POKOBOT_STATE?.tokens?.get?.(mint);if(t&&Date.now()-(historyAt.get(mint+'|'+range)||0)>=60000)loadHistory(t,range)},60000);
+if(typeof setInterval==='function')setInterval(()=>{if(!mint||range==='1s')return;const t=window.POKOBOT_STATE?.tokens?.get?.(mint);if(t&&Date.now()-(historyAt.get(mint+'|'+range)||0)>=60000)loadHistory(t,range)},60000);
 const oldOpen=window.openDrawer;if(typeof oldOpen==='function')window.openDrawer=function(m){const v=oldOpen(m),t=window.POKOBOT_STATE?.tokens?.get?.(m);if(t){host=$('#priceChart');resize?.disconnect();if(host)resize?.observe(host);loadChart(t,range)}return v};
 window.loadChart=loadChart;window.pushLiveChartTick=ingest;window.setChartRange=setRange;window.POKOBOT_NATIVE_CHART={ingest,aggregate,normalizeTrade,priceFromTrade,loadChart,setRange,get selectedMint(){return mint},getCandles:(m=mint,r=range)=>candlesFor(m,r),get status(){return{mint,range,samples:samples.get(mint)?.length||0,visible,offset}}};restore();restoreHistory();
 })();
