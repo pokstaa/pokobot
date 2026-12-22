@@ -506,3 +506,8 @@ body.drawer-open .token-drawer>.drawer-top .overline{color:#a5e77b;letter-spacin
 @media(min-width:761px) and (orientation:landscape){
  .pf-market-main .chart-wrap{height:min(58vh,620px)}
 }
+
+/* Keep the fullscreen coin drawer above its backdrop, including ID-based legacy layers. */
+body.drawer-open .drawer-backdrop{z-index:90!important;pointer-events:auto!important}
+body.drawer-open .token-drawer{z-index:120!important;pointer-events:auto!important}
+body.drawer-open .token-drawer *{pointer-events:auto}
