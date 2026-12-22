@@ -54,9 +54,10 @@
   const button=event.target.closest('[data-pf-filter]');if(!button)return;
   event.preventDefault();reset?.click();active=button.dataset.pfFilter||'all';
   tabs.querySelectorAll('[data-pf-filter]').forEach(item=>item.classList.toggle('active',item===button));
-  if(active==='movers'){
+  if(active==='movers'||active==='oldest'||active==='all'){
    const sort=document.getElementById('feedSort');
-   if(sort&&sort.value!=='momentum'){sort.value='momentum';sort.dispatchEvent(new Event('change',{bubbles:true}))}
+   const mode=active==='movers'?'momentum':active==='oldest'?'oldest':'radar';
+   if(sort&&sort.value!==mode){sort.value=mode;sort.dispatchEvent(new Event('change',{bubbles:true}))}
   }
   schedule();
  });
