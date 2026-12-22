@@ -47,7 +47,9 @@ mkdir -p /etc/systemd/system/ollama.service.d
 cat >/etc/systemd/system/ollama.service.d/pokobot.conf <<'EOF'
 [Service]
 Environment="OLLAMA_NO_CLOUD=1"
-Environment="OLLAMA_CONTEXT_LENGTH=8192"
+Environment="OLLAMA_CONTEXT_LENGTH=32768"
+Environment="OLLAMA_KV_CACHE_TYPE=q8_0"
+Environment="OLLAMA_FLASH_ATTENTION=1"
 Environment="OLLAMA_KEEP_ALIVE=-1"
 Environment="OLLAMA_MAX_LOADED_MODELS=1"
 Environment="OLLAMA_NUM_PARALLEL=1"
