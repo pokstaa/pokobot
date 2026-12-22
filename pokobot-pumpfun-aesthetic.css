@@ -129,7 +129,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
  .terminal-search input{font-size:10px!important}
  .wallet-connect{min-height:31px!important;padding:0 9px!important;font-size:8px!important;white-space:nowrap!important}
  .icon-btn{display:none!important}
- .terminal-body{grid-template-columns:minmax(0,1fr)!important}\n .terminal-sidebar{display:none!important}\n .terminal-main{padding:10px 9px 82px!important}
+ .terminal-body{display:block!important;grid-template-columns:none!important}\n .terminal-sidebar{display:none!important}\n .terminal-main{padding:10px 9px 82px!important}
  .terminal-heading{margin-bottom:8px!important;padding-bottom:9px!important}
  .terminal-heading h1{font-size:19px!important}
  .terminal-heading p{font-size:9px!important}
