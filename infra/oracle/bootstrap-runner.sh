@@ -60,6 +60,7 @@ systemctl restart ollama
 ready=0
 for attempt in $(seq 1 60); do
   if curl -fsS http://127.0.0.1:11434/api/tags >/dev/null; then ready=1; break; fi
+  if (( attempt % 10 == 0 )); then echo "Waiting for Ollama ($attempt/60)..."; fi
   sleep 2
 done
 if [[ "$ready" -ne 1 ]]; then
