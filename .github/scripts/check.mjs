@@ -66,3 +66,5 @@ assert.ok(pumpCss.includes('.pf-market-main .chart-wrap{height:clamp(400px,42vw,
 
 assert.ok(app.includes("if(workerBase())await pollServerDiscovery();else await pollPoolsBase()")&&app.includes("/api/market/enrich?mints="),"Configured Worker replaces duplicate direct browser discovery and proxies batched enrichment");
 assert.ok(historyWorker.includes("/api/market/enrich")&&historyWorker.includes("fetchRespectingRetryAfter(upstreamUrl")&&historyWorker.includes("mints.length>30"),"Batched market enrichment is routed through the shared provider circuit breaker");
+
+assert.ok(historyWorker.includes('runTokenResearchCron(env)')&&historyWorker.includes('token_research_scores')&&historyWorker.includes('LIQUIDITY_DURABILITY_25M_PLUS'),'Scheduled research bot stores evidence-backed classifications in D1');
