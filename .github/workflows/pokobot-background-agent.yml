@@ -38,6 +38,12 @@ jobs:
         with:
           node-version: 22
 
+      - name: Cache local Qwen model
+        uses: actions/cache@v4
+        with:
+          path: ~/.ollama/models
+          key: ${{ runner.os }}-ollama-qwen3.5-4b-v1
+
       - name: Install and start local Ollama
         env:
           OLLAMA_HOST: 127.0.0.1:11434
@@ -49,6 +55,7 @@ jobs:
         run: |
           set -euo pipefail
           curl -fsSL https://ollama.com/install.sh | sh
+          sudo systemctl stop ollama || true
           ollama serve > /tmp/pokobot-ollama.log 2>&1 &
           ready=0
           for attempt in $(seq 1 60); do
