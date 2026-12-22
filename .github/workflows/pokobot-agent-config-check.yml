@@ -1,0 +1,35 @@
+name: POKOBOT agent setup validation
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/pokobot-*.yml'
+      - 'infra/oracle/**'
+      - 'AGENTS.md'
+      - 'GEMINI.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate shell syntax
+        run: bash -n infra/oracle/bootstrap-runner.sh
+      - name: Run ShellCheck
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y shellcheck
+          shellcheck --severity=warning infra/oracle/bootstrap-runner.sh
+      - name: Validate workflow YAML syntax
+        run: |
+          ruby -e 'require "yaml"; ARGV.each { |path| YAML.parse_file(path); puts "Valid YAML: #{path}" }' \
+            .github/workflows/pokobot-background-agent.yml \
+            .github/workflows/pokobot-gemini-agent.yml \
+            .github/workflows/pokobot-agent-config-check.yml
+      - name: Check whitespace errors
+        run: git diff --check
