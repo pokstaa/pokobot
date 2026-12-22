@@ -85,11 +85,11 @@
    <label class="feed-sort" for="feedSort"><span>SORT</span><select id="feedSort" aria-label="Sort token feed"><option value="newest">Newest</option><option value="radar">Radar fit</option><option value="liquidity">Liquidity</option><option value="volume">1h volume</option><option value="momentum">Momentum</option><option value="risk">Lowest risk</option></select></label>
    <div class="launch-meta"><span id="feedCount">Waiting for feed…</span><span id="lastUpdated">—</span></div><div class="research-bot-status" id="researchBotStatus" data-state="wait"><span class="research-bot-pulse"></span><b>SCOUT RESEARCH BOT</b><span>Waiting for first scheduled scan · every 5 minutes</span></div>
   </div>
-  <div class="pf-coin-table" aria-label="Live coin feed">
+  <div class="pf-coin-table" id="tokenList" aria-label="Live coin feed">
    <div class="pf-coin-table-head"><span>Coin</span><span>Liquidity</span><span>Market cap</span><span>Volume 1h</span><span>Buys / sells</span><span>Age</span><span>POKOBOT intel</span></div>
    <div class="pf-coin-feed" id="pfCoinFeed" aria-live="polite"><div class="board-empty">Waiting for observed launches…</div></div>
   </div>
-  <div class="token-board" id="tokenList" aria-live="polite">
+  <div class="token-board" id="legacyTokenBoard" aria-live="polite">
    <section class="board-column"><header class="board-column-head"><div><span class="board-live"></span><b>New Pairs</b></div><span class="board-count" id="newCount">0</span></header><div class="board-cards" id="newTokenCards"><div class="board-empty">Waiting for observed launches…</div></div></section>
    <section class="board-column"><header class="board-column-head"><div><span class="board-live migration"></span><b>Final Stretch</b></div><span class="board-count" id="migrationCount">0</span></header><div class="board-cards" id="migrationTokenCards"><div class="board-empty">Migration progress is shown only when the feed supplies a verifiable progress signal.</div></div></section>
    <section class="board-column"><header class="board-column-head"><div><span class="board-live migrated"></span><b>Migrated</b></div><span class="board-count" id="migratedCount">0</span></header><div class="board-cards" id="migratedTokenCards"><div class="board-empty">Waiting for confirmed migration events…</div></div></section>
