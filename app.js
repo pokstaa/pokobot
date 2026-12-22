@@ -10,7 +10,7 @@ let geckoPublicNextAt=0,geckoPublicQueue=Promise.resolve();
 function fetchGecko(url,options={}){
  const run=async()=>{
   let persisted=0;try{persisted=Number(localStorage.getItem('pokobot_gecko_public_next_at'))||0}catch{}
-  const wait=Math.max(0,geckoPublicNextAt,persisted-Date.now());
+  const wait=Math.max(0,Math.max(geckoPublicNextAt,persisted)-Date.now());
   if(wait)await new Promise(resolve=>setTimeout(resolve,wait));
   geckoPublicNextAt=Date.now()+GECKO_PUBLIC_MIN_INTERVAL_MS;
   try{localStorage.setItem('pokobot_gecko_public_next_at',String(geckoPublicNextAt))}catch{}
