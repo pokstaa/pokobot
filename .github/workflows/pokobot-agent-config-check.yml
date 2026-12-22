@@ -30,7 +30,7 @@ jobs:
 
   local-model-smoke:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     steps:
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -46,7 +46,8 @@ jobs:
         env:
           OLLAMA_HOST: 127.0.0.1:11434
           OLLAMA_NO_CLOUD: '1'
-          OLLAMA_CONTEXT_LENGTH: '8192'
+          # OpenCode's Ollama integration requires at least 64k context.
+          OLLAMA_CONTEXT_LENGTH: '65536'
           OLLAMA_KEEP_ALIVE: '-1'
         run: |
           set -euo pipefail
@@ -67,7 +68,7 @@ jobs:
             exit 1
           fi
           ollama pull qwen3.5:4b
-          timeout 180s curl --fail --silent --show-error http://127.0.0.1:11434/api/generate \
+          timeout 300s curl --fail --silent --show-error http://127.0.0.1:11434/api/generate \
             -H 'Content-Type: application/json' \
             -d '{"model":"qwen3.5:4b","prompt":"Reply with OK only.","stream":false}' \
             | jq -e '.response | type == "string" and length > 0' >/dev/null
@@ -76,6 +77,6 @@ jobs:
           # OpenCode discovers the locally served Ollama model through /api/tags.
           mkdir -p /tmp/pokobot-opencode-smoke
           cd /tmp/pokobot-opencode-smoke
-          timeout 180s opencode run --auto --model ollama/qwen3.5:4b "Use your file-editing tool to create smoke.txt containing exactly POKOBOT_AGENT_READY. Do not just describe the file."
+          timeout 600s opencode run --auto --model ollama/qwen3.5:4b "Use your file-editing tool to create smoke.txt containing exactly POKOBOT_AGENT_READY. Do not just describe the file."
           test "$(cat smoke.txt)" = "POKOBOT_AGENT_READY"
           echo "OpenCode successfully used its local Ollama model and file-editing tool."
