@@ -94,10 +94,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          git diff --quiet && git diff --cached --quiet && {
+          if [[ -z "$(git status --porcelain)" ]]; then
             echo "No changes to publish."
             exit 0
-          }
+          fi
 
           # Never allow an agent run to alter its own automation, bootstrap, or policy.
           CHANGED="$(git status --short | sed -E 's/^...//')"
