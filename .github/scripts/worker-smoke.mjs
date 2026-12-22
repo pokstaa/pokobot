@@ -104,14 +104,14 @@ assert.equal(body.archive.sampleCount,4,'Historical comparison should expose cur
 
 response=await worker.fetch(request('/api/swap/order?inputMint='+mint+'&outputMint='+mint+'&amount=1000000&taker='+mint),{ALLOWED_ORIGINS:origin});
 assert.equal(response.status,400,'Swap proxy must reject identical input and output mints');
+const originalJupiterFetch=globalThis.fetch;let jupiterRequests=[];
+globalThis.fetch=async(url,options={})=>{jupiterRequests.push({url:String(url),headers:options.headers||{},method:options.method||'GET'});if(String(url).includes('/swap/v2/order'))return new Response(JSON.stringify({outAmount:'12345',transaction:'dGVzdA==',requestId:'request-test-123'}),{status:200,headers:{'content-type':'application/json'}});if(String(url).includes('/swap/v2/execute'))return new Response(JSON.stringify({status:'Success',signature:'TestSwapSignature111111111111111111111111111111111111111111111111111111111111111'}),{status:200,headers:{'content-type':'application/json'}});throw new Error('Unexpected Jupiter upstream '+url)};
+try{
 response=await worker.fetch(request('/api/swap/order?inputMint='+mint+'&outputMint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&amount=1000000&taker='+mint),{ALLOWED_ORIGINS:origin});
-assert.equal(response.status,503,'Swap quote must fail closed before upstream access when the server Jupiter key is missing');
-body=await response.json();assert.equal(body.configured,false);
-response=await worker.fetch(new Request('https://worker.test/api/swap/execute',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:'{}'}),{ALLOWED_ORIGINS:origin});
-assert.equal(response.status,400,'Swap execution must reject missing signed transaction data');
-response=await worker.fetch(new Request('https://worker.test/api/swap/execute',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify({signedTransaction:'dGVzdC1zaWduZWQtdHJhbnNhY3Rpb24=',requestId:'request-test-123',lastValidBlockHeight:12345})}),{ALLOWED_ORIGINS:origin});
-assert.equal(response.status,503,'Swap execution must fail closed before upstream access when the server Jupiter key is missing');
-body=await response.json();assert.equal(body.configured,false);
+assert.equal(response.status,200,'Jupiter free keyless quote should be available through the Worker');body=await response.json();assert.equal(body.outAmount,'12345');assert.ok(!jupiterRequests[0].headers['x-api-key'],'Jupiter keyless requests must not fabricate or expose credentials');
+response=await worker.fetch(new Request('https://worker.test/api/swap/execute',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:'{}'}),{ALLOWED_ORIGINS:origin});assert.equal(response.status,400,'Swap execution must reject missing signed transaction data');
+response=await worker.fetch(new Request('https://worker.test/api/swap/execute',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify({signedTransaction:'dGVzdC1zaWduZWQtdHJhbnNhY3Rpb24=',requestId:'request-test-123',lastValidBlockHeight:12345})}),{ALLOWED_ORIGINS:origin});assert.equal(response.status,200,'Jupiter keyless execute should be forwarded through the Worker');body=await response.json();assert.equal(body.status,'Success');assert.ok(!jupiterRequests[1].headers['x-api-key'],'Jupiter keyless execute must not fabricate or expose credentials');
+}finally{globalThis.fetch=originalJupiterFetch}
 response=await worker.fetch(new Request('https://worker.test/api/coin-brief',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify({mint,name:'Test Coin'})}),{ALLOWED_ORIGINS:origin});
 assert.equal(response.status,503,'AI brief must fail closed when the free Workers AI binding is missing');
 
