@@ -42,7 +42,7 @@ assert.equal(result.charts.leaders.find(x=>x.mint===tokens[0].mint).trend,'UP','
 assert.equal(result.newPairs.newWithin24h,3,'New-pair agent ranks first-observed launches');
 const aged=runSpecialistWorkers([{mint:'OldPool111111111111111111111111111111111',name:'Old Pool',first_seen_at:now-60000,last_seen_at:now,latest_liquidity:50000,latest_volume1h:1000}],[ ],[{mint:'OldPool111111111111111111111111111111111',observed_at:now,age_seconds:172800}],now);assert.equal(aged.newPairs.leaders[0].ageBasis,'PAIR_CREATED','New-pair agent prefers observed pool creation age over first-seen time');assert.equal(aged.newPairs.leaders[0].stage,'ESTABLISHED','Recently indexed older pools must not be mislabeled as fresh launches');
 assert.equal(result.coverage.tokenRows,3);
-assert.equal(result.coverage.chartSnapshotRows,5);
+assert.equal(result.coverage.chartSnapshotRows,9);
 assert.equal(result.dataQuality.tokenRows,3,'Data-quality sentinel audits the shared token set');assert.equal(result.workers.find(x=>x.role==='data-quality-sentinel').scanned,3,'Server agent telemetry reports data-quality token scans');assert.equal(result.replicas.risk.scanned,3,'Risk replica telemetry reports the full token sample scanned');
 assert.ok(result.dataQuality.metricCompletenessPct>0,'Data-quality sentinel reports observed field completeness');
 assert.match(result.architecture,/without keeping one million processes alive, without duplicate provider polling, or multiplying provider requests/);
