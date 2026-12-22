@@ -118,6 +118,7 @@ async function fetchRespectingRetryAfter(url,init={},maxWaitMs=45000){
  if(cooldown)providerCooldownUntil.delete(host);
  const attempt=()=>fetch(url,{...init,signal:AbortSignal.timeout(10000)});
  let response=await attempt();
+ if(response.status===402||response.status===401||response.status===403){setProviderCooldown(host,86400000);return response}
  if(response.status!==429){if(response.ok){providerCooldownUntil.delete(host);providerRateFailures.delete(host)}return response}
  const retryAfter=response.headers.get("Retry-After")||"",seconds=Number(retryAfter),date=Date.parse(retryAfter);
  const waitMs=retryAfter.trim()?(Number.isFinite(seconds)?Math.max(0,seconds*1000):Number.isFinite(date)?Math.max(0,date-Date.now()):Infinity):Infinity;
