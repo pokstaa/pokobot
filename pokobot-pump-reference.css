@@ -74,7 +74,7 @@ html,body{background:var(--pf-bg);color:var(--pf-text);font-family:Inter,Geist,s
 .pf-coin-feed .token-trail{min-width:0;gap:5px;flex-wrap:wrap;justify-content:flex-start}
 .pf-coin-feed .research-chip,.pf-coin-feed .tag,.pf-coin-feed .scan-pill{font-size:8px}
 .pf-coin-feed .star-btn{margin-left:auto;flex:0 0 auto}
-#tokenList{display:none!important}
+#legacyTokenBoard{display:none!important}
 .launch-panel>.feed-footer{display:flex;align-items:center;justify-content:space-between;padding:10px 2px;color:#888e98;font:9px Inter,system-ui,sans-serif}
 .terminal-metrics{margin:22px 0 0}
 .terminal-metrics>div,.terminal-card,.specialist-workers-panel{background:#141518;border:1px solid var(--pf-line);border-radius:8px;box-shadow:none}
