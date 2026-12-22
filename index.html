@@ -7,7 +7,7 @@
 <link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="manifest" href="./manifest.webmanifest">
 
 <link rel="preconnect" href="https://dweb.link" crossorigin><link rel="preconnect" href="https://arweave.net" crossorigin><link rel="preconnect" href="https://ipfs.io" crossorigin><link rel="preconnect" href="https://api.geckoterminal.com" crossorigin><link rel="preconnect" href="https://api.mainnet-beta.solana.com" crossorigin><link rel="dns-prefetch" href="//pumpportal.fun">
-<link rel="stylesheet" href="./styles.css?v=54"><link rel="stylesheet" href="./pumpfun-experience.css?v=16"><link rel="stylesheet" href="./design-system.css?v=1">
+<link rel="stylesheet" href="./styles.css?v=54"><link rel="stylesheet" href="./pumpfun-experience.css?v=16"><link rel="stylesheet" href="./design-system.css?v=1"><link rel="stylesheet" href="./pokobot-pump-reference.css?v=1">
 
 </head>
 <body>
@@ -15,7 +15,7 @@
 <div class="terminal-app">
 <header class="terminal-topbar">
  <a class="brand" href="./" aria-label="POKOBOT home"><span class="brand-mark">P</span><span><b>POKOBOT</b><small>ON-CHAIN INTELLIGENCE</small></span></a>
- <nav class="reference-nav" aria-label="Terminal navigation"><a class="active" href="#tokenList">Markets</a><a href="#tokenList">Discover</a><a href="#wallet-cluster">Wallets</a><a href="#creator-research">Research</a></nav>
+ <nav class="reference-nav" aria-label="Main navigation"><a class="active" href="#tokenList">Home</a><a href="#tokenList">Coins</a><a href="#paperBotPanel">Perps</a><a href="#narrativeList">Predict</a><a href="#wallet-cluster">Packs</a></nav>
  <div class="terminal-search"><span>⌕</span><input id="searchInput" type="search" placeholder="Search name, ticker or mint address…" autocomplete="off"></div>
  <div class="top-status"><span class="live-dot" id="globalDot"></span><span id="globalStatus">CONNECTING</span><span class="network-tag">SOLANA</span></div>
  <button class="wallet-connect" id="walletConnectBtn">CONNECT WALLET</button>
@@ -47,7 +47,7 @@
 </aside>
 <main class="terminal-main" id="main-content" tabindex="-1">
  <section class="terminal-heading">
-  <div><div class="overline">POKOBOT / SOLANA INTELLIGENCE</div><h1>New pairs</h1><p>Live Solana launches, migrated pools, real-time charts and token intelligence.</p></div>
+  <div><div class="overline">POKOBOT / SOLANA</div><h1>Coins</h1><p>Discover new launches, track movers and inspect every token with live on-chain intelligence.</p></div>
   <div class="terminal-heading-actions"><span class="network-tag">MAINNET BETA</span><button class="outline-btn" id="exportBtn">↓ CSV</button></div>
  </section>
  <section class="specialist-workers-panel" id="specialistWorkersPanel" aria-label="Specialist intelligence workers">
@@ -76,14 +76,18 @@
  </section>
  <section class="launch-panel scout-board-shell">
   <div class="launch-toolbar scout-board-toolbar">
-   <div><div class="overline">PUMP.FUN · SOLANA MARKETS</div><h2>New pairs</h2><p>Fresh launches, bonding-curve progress and migrated pools. Open any coin for its full trading workspace.</p>
+   <div><div class="overline">PUMP.FUN · SOLANA MARKETS</div><h2>Trending coins</h2><p>Fresh launches, bonding-curve progress and migrated pools. Open any coin for its full trading workspace.</p>
    <div class="pair-feed-status" id="pairFeedStatus" data-state="wait"><i></i><b>CONNECTING LIVE FEED</b><span>Waiting for PumpPortal launch stream</span></div></div>
    <div class="launch-tabs" role="group" aria-label="Token feed filters">
-    <button class="filter active" data-filter="all">All</button><button class="filter" data-filter="fresh">Fresh</button><button class="filter" data-filter="liquid">Liquid</button><button class="filter" data-filter="watch">Watchlist</button><button class="filter" data-filter="diamond" title="Observed liquidity durability">💎 Diamond Hands <small data-research-count="DIAMOND_HANDS">0</small></button><button class="filter" data-filter="hot" title="Positive momentum and buy pressure">🔥 Hot <small data-research-count="HOT">0</small></button><button class="filter" data-filter="superhot" title="Stronger verified momentum and volume">⚡ Super Hot <small data-research-count="SUPER_HOT">0</small></button><button class="filter" data-filter="risky" title="Material market-risk evidence">🚨 Risky <small data-research-count="RISKY">0</small></button>
+    <button class="filter active" data-filter="all">Trending</button><button class="filter" data-feed-sort="momentum">Movers</button><button class="filter" data-filter="fresh">New</button><button class="filter" data-filter="watch">Watchlist</button><button class="filter" data-filter="soon">Soon</button><button class="filter" data-filter="graduated">Graduated</button><button class="filter" data-filter="diamond" title="Observed liquidity durability">💎 Diamond Hands <small data-research-count="DIAMOND_HANDS">0</small></button><button class="filter" data-filter="hot" title="Positive momentum and buy pressure">🔥 Hot <small data-research-count="HOT">0</small></button><button class="filter" data-filter="superhot" title="Stronger verified momentum and volume">⚡ Super Hot <small data-research-count="SUPER_HOT">0</small></button><button class="filter" data-filter="risky" title="Material market-risk evidence">🚨 Risky <small data-research-count="RISKY">0</small></button>
    </div>
    <label class="feed-sort" for="launchpadFilter"><span>LAUNCHPAD</span><select id="launchpadFilter" aria-label="Filter by launchpad"><option value="all">All ecosystems</option><option value="pumpfun">Pump.fun</option><option value="raydium_launchlab">Raydium LaunchLab</option><option value="meteora_dbc">Meteora DBC</option><option value="letsbonk">LetsBonk</option><option value="moonshot">Moonshot</option><option value="boop">Boop.fun</option><option value="moonit">Moonit</option><option value="orca_wavebreak">Orca Wavebreak</option><option value="token_mill">Token Mill</option><option value="heaven">Heaven</option><option value="virtuals">Virtuals</option><option value="bags">Bags</option><option value="believe">Believe</option><option value="juppad">Juppad</option><option value="jupiter_studio">Jupiter Studio</option></select></label>
    <label class="feed-sort" for="feedSort"><span>SORT</span><select id="feedSort" aria-label="Sort token feed"><option value="newest">Newest</option><option value="radar">Radar fit</option><option value="liquidity">Liquidity</option><option value="volume">1h volume</option><option value="momentum">Momentum</option><option value="risk">Lowest risk</option></select></label>
    <div class="launch-meta"><span id="feedCount">Waiting for feed…</span><span id="lastUpdated">—</span></div><div class="research-bot-status" id="researchBotStatus" data-state="wait"><span class="research-bot-pulse"></span><b>SCOUT RESEARCH BOT</b><span>Waiting for first scheduled scan · every 5 minutes</span></div>
+  </div>
+  <div class="pf-coin-table" aria-label="Live coin feed">
+   <div class="pf-coin-table-head"><span>Coin</span><span>Liquidity</span><span>Market cap</span><span>Volume 1h</span><span>Buys / sells</span><span>Age</span><span>POKOBOT intel</span></div>
+   <div class="pf-coin-feed" id="pfCoinFeed" aria-live="polite"><div class="board-empty">Waiting for observed launches…</div></div>
   </div>
   <div class="token-board" id="tokenList" aria-live="polite">
    <section class="board-column"><header class="board-column-head"><div><span class="board-live"></span><b>New Pairs</b></div><span class="board-count" id="newCount">0</span></header><div class="board-cards" id="newTokenCards"><div class="board-empty">Waiting for observed launches…</div></div></section>
