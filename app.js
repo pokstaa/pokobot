@@ -19,6 +19,7 @@ function fetchGecko(url,options={}){
  geckoPublicQueue=pending.catch(()=>{});
  return pending;
 }
+window.POKOBOT_FETCH_GECKO=fetchGecko;
 let rpcEndpointIndex=0;
 const rpcCooldowns=new Map();
 async function rpcRequest(method,params,timeoutMs=10000){
