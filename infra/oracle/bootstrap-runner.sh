@@ -112,6 +112,11 @@ chmod 750 "$RUNNER_DIR"
 mkdir -p "$RUNNER_DIR/_work"
 chgrp pokobot "$RUNNER_DIR/_work"
 chmod 2770 "$RUNNER_DIR/_work"
+for private_file in .credentials .credentials_rsaparams; do
+  if [[ -f "$RUNNER_DIR/$private_file" ]]; then
+    chmod 600 "$RUNNER_DIR/$private_file"
+  fi
+fi
 cat >/etc/sudoers.d/pokobot-runner <<'EOF'
 actions ALL=(root) NOPASSWD: /usr/bin/pkill, /usr/bin/chown, /usr/bin/chgrp, /usr/bin/chmod, /usr/bin/find
 EOF
@@ -123,6 +128,7 @@ cd "$RUNNER_DIR"
 if ! systemctl list-unit-files | grep -q '^actions.runner.*pokobot'; then
   ./svc.sh install "$RUNNER_USER"
 fi
+./svc.sh stop || true
 ./svc.sh start
 
 echo
