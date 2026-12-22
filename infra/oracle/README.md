@@ -7,7 +7,7 @@ This setup replaces per-request hosted AI billing with a local model on an Oracl
 - No Gemini/OpenAI/Anthropic API key, token meter or per-request inference bill.
 - The local model can be called repeatedly while the VM is running.
 - Work is scheduled four times per day (GitHub may delay scheduled starts), plus manual runs.
-- The free VM is limited to 2 OCPUs and 12 GB RAM. CPU-only inference is slow and the Qwen3 4B model is materially less capable than larger hosted coding models.
+- The free VM is limited to 2 OCPUs and 12 GB RAM. GitHub currently lists Linux ARM64 self-hosted runner support as public preview. CPU-only inference is slow and the Qwen3 4B model is materially less capable than larger hosted coding models.
 - OCI Always Free capacity is not guaranteed in every region, and Oracle may reclaim an idle VM under its published utilization rules. This is not guaranteed 24/7 compute or unlimited performance.
 - Keep the instance and boot volume within the Always Free limits. Do not upgrade to Pay As You Go or create paid resources for this setup.
 
