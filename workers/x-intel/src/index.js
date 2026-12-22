@@ -140,12 +140,7 @@ async function runDiscoveryCron(env,runType="scheduled"){
   const mints=[...profileMints,...archiveMints.filter(mint=>!profileByMint.has(mint))].slice(0,30),mintSet=new Set(mints);
   let pairs=[];
   if(mints.length){
-   if(fallbackPairs.size){pairs=[...fallbackPairs.values()]}
-   else{
-    const pairResponse=await fetchRespectingRetryAfter("https://api.dexscreener.com/tokens/v1/solana/"+mints.join(","),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(10000)});
-    if(!pairResponse.ok){const retry=pairResponse.headers.get("Retry-After");throw Error("DexScreener batched Solana pair lookup HTTP "+pairResponse.status+(retry?" · Retry-After "+retry:""))}
-    const pairBody=await pairResponse.json();if(!Array.isArray(pairBody))throw Error("DexScreener pair response did not contain an array");pairs=pairBody;
-   }
+   try{const pairResponse=await fetch("https://api.dexscreener.com/tokens/v1/solana/"+mints.join(","),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(10000)});if(pairResponse.ok){const pairBody=await pairResponse.json();if(Array.isArray(pairBody))pairs=pairBody}}catch{}
   }
   const bestPairs=new Map();
   for(const pair of pairs){const mint=String(pair?.baseToken?.address||"");if(!mintSet.has(mint))continue;const prior=bestPairs.get(mint);if(!prior||(Number(pair?.liquidity?.usd)||0)>(Number(prior?.liquidity?.usd)||0))bestPairs.set(mint,pair)}
