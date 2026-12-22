@@ -80,11 +80,12 @@ const mockDb={
  async batch(statements){return statements.map(()=>({success:true,meta:{changes:1}}))}
 };
 const historyEnv={ALLOWED_ORIGINS:origin,DB:mockDb};
-response=await worker.fetch(new Request('https://worker.test/api/history/observe',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify({mint,name:'Test Coin',narrative:'AI AGENTS',dataProvider:'PumpPortal',poolAddress:'BondingCurve11111111111111111111111111111111',dexName:'PumpSwap',dataSources:['PumpPortal','DexScreener'],market:{fdv:10000,liquidity:5000}})}),historyEnv);
+response=await worker.fetch(new Request('https://worker.test/api/history/observe',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify({mint,name:'Test Coin',creator:'Creator111111111111111111111111111111111',narrative:'AI AGENTS',dataProvider:'PumpPortal',poolAddress:'BondingCurve11111111111111111111111111111111',dexName:'PumpSwap',dataSources:['PumpPortal','DexScreener'],market:{fdv:10000,liquidity:5000}})}),historyEnv);
 body=await response.json();
 assert.equal(response.status,200,'Historical market observations should persist to D1');
 assert.equal(body.ok,true);
 assert.equal(historySql.length,3,'A market observation must upsert identity, insert a deduplicated snapshot and update sample statistics');
+const creatorBinding=historyBindings.find(x=>x.sql.includes('INSERT INTO history_tokens'));assert.equal(creatorBinding.args[7],'Creator111111111111111111111111111111111','PumpPortal creator address is persisted with the token identity');
 const snapshotBinding=historyBindings.find(x=>x.sql.includes('INSERT OR IGNORE INTO history_snapshots'));assert.ok(snapshotBinding,'Historical observation must prepare a D1 snapshot insert');assert.deepEqual(JSON.parse(snapshotBinding.args[12]),['PumpPortal','BondingCurve11111111111111111111111111111111','PumpSwap',['PumpPortal','DexScreener']],'Launch observations persist provider, pool, DEX and provider-list fields in the same schema used by discovery reads');
 response=await worker.fetch(new Request('https://worker.test/api/history/trade',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify({mint,wallet:mint,signature:'5'.repeat(64),type:'BUY',observedAt:1700000000000})}),historyEnv);
 assert.equal(response.status,200,'Confirmed wallet trade observations should persist to D1');
@@ -120,7 +121,7 @@ assert.equal(response.status,503,'AI brief must fail closed when the free Worker
 
 let aiCalls=0,aiPrompt='';
 const aiResult={response:JSON.stringify({summary:'Liquidity is modest and activity is early.',marketRead:'Thin depth increases exit fragility.',historicalComparison:'Three archived AI-agent launches provide a small comparison cohort.',strengths:['Recent buy activity'],risks:['Liquidity below threshold'],missing:['Holder distribution'],nextChecks:['Scan top holders'],confidence:'MEDIUM',riskLevel:'MEDIUM'})};
-const aiHistoryDb={prepare(sql){return{bind(){return{first:async()=>({sample_count:3,first_seen_at:1700000000000,peak_fdv:125000,outcome:'UNKNOWN'}),all:async()=>({results:sql.includes('history_research_examples')?[
+const aiHistoryDb={prepare(sql){return{bind(){return{first:async()=>({sample_count:3,first_seen_at:1700000000000,peak_fdv:125000,outcome:'UNKNOWN',creator_address:'Creator111111111111111111111111111111111'}),all:async()=>({results:sql.includes('history_research_examples')?[
  {sample_id:'sample-a',mint:'44444444444444444444444444444444',time_since_launch_sec:300,liquidity_usd:5000,market_cap_usd:10000,max_return_24h:1.5,max_return_3d:1.8,reaches_2x:0},
  {sample_id:'sample-a-duplicate',mint:'44444444444444444444444444444444',time_since_launch_sec:300,liquidity_usd:5000,market_cap_usd:10000,max_return_24h:99,max_return_3d:120,reaches_2x:1},
  {sample_id:'sample-b',mint:'55555555555555555555555555555555',time_since_launch_sec:360,liquidity_usd:6000,market_cap_usd:12000,max_return_24h:2.5,max_return_3d:3.2,reaches_2x:1},
@@ -135,7 +136,10 @@ const aiHistoryDb={prepare(sql){return{bind(){return{first:async()=>({sample_cou
  {wallet:'WalletB111111111111111111111111111111111',mint,trade_type:'BUY',observed_at:Date.now()-3000,sol_amount:0.8},
  {wallet:'WalletB111111111111111111111111111111111',mint:'PeerMint111111111111111111111111111111111',trade_type:'BUY',observed_at:Date.now()-2000,sol_amount:0.9},
  {wallet:'Creator111111111111111111111111111111111',mint,trade_type:'SELL',observed_at:Date.now()-1000,sol_amount:0.1}
-]):[
+]):sql.includes('WHERE creator_address=?')?[
+ {mint:'CreatorMint1111111111111111111111111111111',name:'Creator Launch A',symbol:'CLA',launchpad:'Pump.fun',first_seen_at:1699000000000,last_seen_at:1699000100000},
+ {mint:'CreatorMint2222222222222222222222222222222',name:'Creator Launch B',symbol:'CLB',launchpad:'Pump.fun',first_seen_at:1698000000000,last_seen_at:1698000100000}
+]:[
  {mint:'11111111111111111111111111111111',name:'Peer A',symbol:'PA',narrative:'AI agents',sample_count:5,peak_fdv:200000,outcome:'UNKNOWN'},
  {mint:'22222222222222222222222222222222',name:'Peer B',symbol:'PB',narrative:'AI agents',sample_count:4,peak_fdv:150000,outcome:'UNKNOWN'},
  {mint:'33333333333333333333333333333333',name:'Peer C',symbol:'PC',narrative:'AI agents',sample_count:3,peak_fdv:100000,outcome:'UNKNOWN'}
@@ -154,6 +158,8 @@ assert.equal(body.evidence.serverWalletEvidence.uniqueWallets,3,'D1 wallet evide
 console.log('D1_SERVER_WALLET_EVIDENCE',JSON.stringify(body.evidence.serverWalletEvidence));assert.equal(body.evidence.serverWalletEvidence.crossLaunchWallets,2,'D1 wallet evidence measures cross-launch wallet reuse');
 assert.equal(body.evidence.serverWalletEvidence.repeatedCoBuyPairs[0].sharedTokens,2,'D1 co-buy clusters require repeated overlap across at least two observed mints');
 assert.equal(body.evidence.serverWalletEvidence.creatorProfile.distinctTokens,1,'Creator profile is based on persisted address-level observations');
+assert.equal(body.evidence.creatorEvidence.archivedLaunchHistory.launchCount,2,'AI dossier includes prior creator launches persisted from PumpPortal observations');
+assert.equal(body.evidence.creatorEvidence.archivedLaunchHistory.status,'PRIOR_LAUNCHES_OBSERVED','Creator history is explicitly identified as observed prior launches');
 assert.ok(aiPrompt.includes('COMPARABLE_COHORT_AVAILABLE'),'AI prompt must include the D1 historical cohort when available');
 assert.ok(aiPrompt.includes('ian05012/solana-memecoin-dataset'),'AI prompt must receive the imported historical research dataset');
 assert.ok(aiPrompt.includes('matchedSamples'),'AI prompt must receive the matched research sample size');
