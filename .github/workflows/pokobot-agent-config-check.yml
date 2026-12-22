@@ -76,6 +76,6 @@ jobs:
           # OpenCode discovers the locally served Ollama model through /api/tags.
           mkdir -p /tmp/pokobot-opencode-smoke
           cd /tmp/pokobot-opencode-smoke
-          timeout 180s opencode run --auto --model ollama/qwen3.5-4b "Use your file-editing tool to create smoke.txt containing exactly POKOBOT_AGENT_READY. Do not just describe the file."
+          timeout 180s opencode run --auto --model ollama/qwen3.5:4b "Use your file-editing tool to create smoke.txt containing exactly POKOBOT_AGENT_READY. Do not just describe the file."
           test "$(cat smoke.txt)" = "POKOBOT_AGENT_READY"
           echo "OpenCode successfully used its local Ollama model and file-editing tool."
