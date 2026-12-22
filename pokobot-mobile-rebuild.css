@@ -80,3 +80,19 @@ body.drawer-open #drawerContent{width:100%;max-width:1100px;margin:0 auto}
  .feed-footer{padding-inline:10px}
 }
 @media(max-width:360px){.terminal-topbar{gap:6px;padding-inline:7px}.brand-mark{width:26px;height:26px}.terminal-topbar .brand b{font-size:11px}.wallet-connect{padding-inline:7px}.terminal-search{min-width:55px}}
+
+/* Compatibility for cards produced by the legacy source lanes before the unified feed clone runs. */
+.pf-coin-feed .token-card:has(.token-card-top){display:flex;flex-direction:column;align-items:stretch;gap:7px}
+.pf-coin-feed .token-card-top{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+.pf-coin-feed .token-card-top .token-main{display:flex;align-items:center;gap:9px;min-width:0}
+.pf-coin-feed .token-card-top .token-avatar{width:40px;height:40px;flex:0 0 40px;object-fit:cover;border-radius:8px}
+.pf-coin-feed .token-card-top .token-title{display:flex;flex-direction:column;gap:3px;min-width:0}
+.pf-coin-feed .token-card-top .token-title>b{overflow:hidden;color:#f3f4f5;font-size:11px;text-overflow:ellipsis;white-space:nowrap}
+.pf-coin-feed .token-card-top .token-title>small{color:#9298a2;font-size:9px}
+.pf-coin-feed .token-cap{display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex:0 0 auto}
+.pf-coin-feed .token-cap small{color:#858b95;font-size:8px}.pf-coin-feed .token-cap b{color:#f3f4f5;font-size:10px}
+.pf-coin-feed .token-card-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding-left:49px}
+.pf-coin-feed .token-card-stats>div{display:flex;justify-content:space-between;gap:5px;min-width:0}
+.pf-coin-feed .token-card-stats small{color:#858b95;font-size:8px}.pf-coin-feed .token-card-stats b{color:#e9ebed;font-size:9px}
+.pf-coin-feed .token-card-foot{display:none!important}
+@media(min-width:761px){.pf-coin-feed .token-card:has(.token-card-top){display:grid;grid-template-columns:minmax(0,1fr) 100px 90px 90px 70px 100px 110px}.pf-coin-feed .token-card-stats{grid-template-columns:repeat(4,minmax(0,1fr));padding-left:0}}
