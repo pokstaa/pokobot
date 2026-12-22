@@ -19,7 +19,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .network-tag{border:1px solid #393939;border-radius:6px;background:#202020;color:#bbb;padding:5px 8px;font-size:8px;font-weight:850;letter-spacing:.1em}
 .wallet-connect{align-self:center;min-height:36px;padding:0 14px;border:1px solid var(--accent);border-radius:8px;background:var(--accent);color:#111;font-size:10px;font-weight:950;letter-spacing:.04em}.wallet-connect:hover{background:#d9ff58}
 .icon-btn{width:36px;height:36px;border:1px solid #393939;border-radius:8px;background:#1b1b1b;color:#ddd;font-size:19px}
-.terminal-body{display:grid;grid-template-columns:202px minmax(0,1fr) 310px;gap:0;align-items:start;max-width:1920px;margin:0 auto}
+.terminal-body{display:grid;grid-template-columns:202px minmax(0,1fr);gap:0;align-items:start;max-width:1920px;margin:0 auto}
 .terminal-sidebar{position:sticky;top:64px;height:calc(100vh - 64px);min-height:620px;display:flex;flex-direction:column;gap:4px;padding:18px 12px 16px;border:0;border-right:1px solid #292929;background:#121212;overflow-y:auto}
 .side-label{padding:12px 10px 6px;color:#737373;font-size:9px;font-weight:900;letter-spacing:.14em}.side-gap{margin-top:14px}
 .side-link{width:100%;display:flex;align-items:center;gap:11px;padding:10px 11px;border:0;border-radius:8px;background:transparent;color:#aaa;text-align:left;text-decoration:none;font-size:12px;font-weight:650}.side-link span{width:17px;color:#8b8b8b;text-align:center;font-size:15px}.side-link:hover{background:#222;color:#fff}.side-link.active{background:#292929;color:#fff}.side-link.active span{color:var(--accent)}
@@ -80,7 +80,7 @@ input,select,textarea{min-width:0;border:1px solid #3b3b3b;border-radius:7px;bac
 .mobile-nav{display:none}
 .toast{border:1px solid #444;border-radius:8px;background:#242424;color:#fff;box-shadow:0 8px 35px #0008}
 @media(max-width:1320px){
- .terminal-body{grid-template-columns:184px minmax(0,1fr) 286px}.terminal-main{padding:20px 16px 45px}.terminal-topbar{grid-template-columns:150px auto minmax(180px,1fr) auto auto auto;gap:10px;padding:0 14px}.reference-nav a{padding:8px}.trade-sidebar{padding:14px 10px}
+ .terminal-body{grid-template-columns:184px minmax(0,1fr)}.terminal-main{padding:20px 16px 45px}.terminal-topbar{grid-template-columns:150px auto minmax(180px,1fr) auto auto auto;gap:10px;padding:0 14px}.reference-nav a{padding:8px}.trade-sidebar{padding:14px 10px}
 }
 @media(max-width:1080px){
  .terminal-body{grid-template-columns:170px minmax(0,1fr)}.trade-sidebar{grid-column:2;position:relative;top:auto;height:auto;min-height:0;border-left:0;border-top:1px solid #292929;display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,.8fr);gap:12px}.trade-sidebar .mini-watch{margin:0}.terminal-topbar{grid-template-columns:150px minmax(0,1fr) auto auto}.reference-nav{display:none}.terminal-search{max-width:none}
