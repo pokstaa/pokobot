@@ -1,6 +1,6 @@
 /* First-party on-chain OHLC chart. No chart-data API or external chart library. */
 (()=>{'use strict';
-const KEY='pokobot_native_chart_v1',HISTORY_KEY='pokobot_chart_ohlcv_v1',MAX=2400,RANGES={'1s':1,'1m':60,'5m':300,'15m':900,'1h':3600,'4h':14400,'1d':86400},samples=new Map(),historyBars=new Map(),historyAt=new Map(),historyState=new Map(),historyInflight=new Map();
+const KEY='pokobot_native_chart_v1',HISTORY_KEY='pokobot_chart_ohlcv_v1',MAX=2400,RANGES={'1s':1,'1m':60,'5m':300,'15m':900,'30m':1800,'1h':3600,'4h':14400,'1d':86400},samples=new Map(),historyBars=new Map(),historyAt=new Map(),historyState=new Map(),historyInflight=new Map();
 let mint='',range='1m',visible=90,offset=0,canvas=null,ctx=null,host=null,resize=null,drag=null,crosshair=null,lastHistoryRequest=0;
 const $=s=>document.querySelector(s),num=v=>{const n=Number(v);return Number.isFinite(n)?n:null};
 function priceFromTrade(e){const t=num(e?.tokenAmount),s=num(e?.solAmount);return t>0&&s>0?s/t:null}
