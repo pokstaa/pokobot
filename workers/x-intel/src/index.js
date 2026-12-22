@@ -123,7 +123,7 @@ async function runDiscoveryCron(env,runType="scheduled"){
   const profileByMint=new Map(),fallbackPairs=new Map(),sourceByMint=new Map(),excludedMints=new Set(["So11111111111111111111111111111111111111112","EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v","Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB"]);
   const markSource=(mint,name)=>{if(!sourceByMint.has(mint))sourceByMint.set(mint,new Set());sourceByMint.get(mint).add(name)};
   const sourceFetches=await Promise.allSettled([
-   fetch("https://api.dexscreener.com/token-profiles/latest/v1",{headers:{Accept:"application/json"},signal:AbortSignal.timeout(10000)}),
+   fetchRespectingRetryAfter("https://api.dexscreener.com/token-profiles/latest/v1",{headers:{Accept:"application/json"}}),
    fetch("https://api.geckoterminal.com/api/v2/networks/solana/new_pools?include=base_token,quote_token,dex&page=1",{headers:{Accept:"application/json;version=20230203"},signal:AbortSignal.timeout(10000)})
   ]);
   const dexResponse=sourceFetches[0].status==="fulfilled"?sourceFetches[0].value:null,geckoResponse=sourceFetches[1].status==="fulfilled"?sourceFetches[1].value:null;
