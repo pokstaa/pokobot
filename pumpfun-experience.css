@@ -251,3 +251,13 @@ body:has(.pf-coin-page) #drawerContent{width:100%;max-width:100%}
 .launch-panel.scout-board-shell{margin-top:8px}
 @media(max-width:1050px){body:has(.pf-coin-page) .token-drawer{width:100vw;max-width:100vw;padding:16px 18px 48px}.pf-market-layout{grid-template-columns:minmax(0,1fr) 320px}}
 @media(max-width:760px){body:has(.pf-coin-page) .token-drawer{width:100vw;max-width:100vw;padding:12px 12px 44px}.pf-market-layout{grid-template-columns:minmax(0,1fr);gap:12px}.pf-market-main .chart-wrap{height:340px;min-height:300px}.pf-market-side{position:static;grid-row:2}.pf-coin-head .detail-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.pf-coin-tabs{top:0}}
+
+/* Flatten the three launch stages into one continuous Pump-style live pair tape. */
+.scout-board-shell .token-board{display:grid;grid-template-columns:minmax(0,1fr);gap:0;border:1px solid #292929;border-radius:7px;overflow:hidden;background:#101010}
+.scout-board-shell .token-board>.board-column{display:contents}
+.scout-board-shell .board-column-head{display:none!important}
+.scout-board-shell .board-cards{display:contents}
+.scout-board-shell .token-card{border:0;border-bottom:1px solid #242424;border-radius:0;background:#101010;padding:13px 15px}
+.scout-board-shell .token-card:hover{background:#171b17;border-color:#3a4b34}
+.scout-board-shell .token-card:last-child{border-bottom:0}
+@media(max-width:760px){.scout-board-shell .token-card{grid-template-columns:minmax(0,1fr) auto;gap:7px;padding:12px}.scout-board-shell .token-card .token-stat:nth-of-type(n+3){display:none}.scout-board-shell .token-card .token-trail{grid-column:2;grid-row:1}.scout-board-shell .token-card .token-main{grid-column:1;grid-row:1}.scout-board-shell .token-card .token-stat{grid-column:1;display:flex;gap:7px;align-items:center}.scout-board-shell .token-card .token-stat span,.scout-board-shell .token-card .token-stat b{display:inline;margin:0}}
