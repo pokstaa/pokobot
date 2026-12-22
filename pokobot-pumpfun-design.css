@@ -80,7 +80,7 @@ input,select,textarea{min-width:0;border:1px solid #3b3b3b;border-radius:7px;bac
 .mobile-nav{display:none}
 .toast{border:1px solid #444;border-radius:8px;background:#242424;color:#fff;box-shadow:0 8px 35px #0008}
 @media(max-width:1320px){
- .terminal-body{grid-template-columns:184px minmax(0,1fr) 286px}.terminal-main{padding:20px 16px 45px}.terminal-topbar{grid-template-columns:170px minmax(180px,1fr) auto auto auto;gap:10px;padding:0 14px}.reference-nav a{padding:8px}.trade-sidebar{padding:14px 10px}
+ .terminal-body{grid-template-columns:184px minmax(0,1fr) 286px}.terminal-main{padding:20px 16px 45px}.terminal-topbar{grid-template-columns:150px auto minmax(180px,1fr) auto auto auto;gap:10px;padding:0 14px}.reference-nav a{padding:8px}.trade-sidebar{padding:14px 10px}
 }
 @media(max-width:1080px){
  .terminal-body{grid-template-columns:170px minmax(0,1fr)}.trade-sidebar{grid-column:2;position:relative;top:auto;height:auto;min-height:0;border-left:0;border-top:1px solid #292929;display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,.8fr);gap:12px}.trade-sidebar .mini-watch{margin:0}.terminal-topbar{grid-template-columns:150px minmax(0,1fr) auto auto}.reference-nav{display:none}.terminal-search{max-width:none}
