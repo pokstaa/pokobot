@@ -284,3 +284,48 @@ body:has(.pf-coin-page) #drawerContent{width:100%;max-width:100%}
 #specialistWorkersPanel .specialist-server-status span{font-size:9px;}
 @media(max-width:900px){#specialistWorkersPanel .specialist-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;}}
 @media(max-width:620px){#specialistWorkersPanel{padding:10px!important;}#specialistWorkersPanel .specialist-head{display:block;}#specialistWorkersPanel .specialist-status{margin-top:7px;text-align:left;}#specialistWorkersPanel .specialist-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;}#specialistWorkersPanel .specialist-mesh-strip{grid-template-columns:1fr;}#specialistWorkersPanel .specialist-foot{flex-direction:column;gap:3px;}}
+
+
+/* POKOBOT token workspace — chart-first hierarchy, clean execution rail, mobile-safe controls. */
+.pf-coin-head{padding:18px 0 13px;border-bottom:1px solid #28312a}
+.pf-coin-head .drawer-hero h2{font-size:25px;letter-spacing:-.055em}
+.pf-coin-head .detail-grid{margin-top:12px;overflow:hidden;border-color:#29342c;background:#0e130f}
+.pf-coin-head .detail-metric{min-width:0;padding:12px 13px;border-right:1px solid #263129}
+.pf-coin-head .detail-metric span{display:block;margin-bottom:6px;color:#7f9183;font-size:8px;letter-spacing:.09em}
+.pf-coin-head .detail-metric b{display:block;overflow-wrap:anywhere;color:#e5eee7;font-size:14px;font-weight:650}
+.pf-market-layout{gap:14px;align-items:start}
+.pf-market-main{display:flex;flex-direction:column;gap:10px;min-width:0}
+.pf-market-main>.pf-agent-panel{margin:0;padding:12px 14px;border:1px solid #29352d;border-radius:8px;background:linear-gradient(135deg,#111a13,#0d110e)}
+.pf-market-main>.detail-section{padding:13px 14px;border:1px solid #28312a;border-radius:8px;background:#0d110e}
+.pf-market-main .chart-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0;padding:2px 0 10px;border-bottom:1px solid #242e27}
+.pf-market-main .chart-heading h3{margin:0;color:#e6eee8;font-size:14px;letter-spacing:-.02em}
+.pf-market-main .chart-wrap{height:clamp(400px,42vw,590px);min-height:400px;margin-top:8px;overflow:hidden;border:1px solid #222d25;border-radius:6px;background:#080b09}
+.pf-market-main .chart-zoom-tools{display:flex;align-items:center;gap:5px;margin:8px 0 0;padding:0 1px}
+.pf-market-main .chart-zoom-tools span{margin-right:auto;color:#829186;font:8px var(--mono);letter-spacing:.1em}
+.pf-market-main .chart-zoom-tools button{min-width:31px;height:27px;padding:0 8px;border:1px solid #2b382f;border-radius:5px;background:#111812;color:#c4d1c7;font:9px var(--mono)}
+.pf-market-main .chart-zoom-tools button:hover{border-color:#83c98e;color:#a7ecad}
+.pf-market-main #chartStatus,.pf-market-main #freeStreamStatus{margin:6px 0 0;color:#849287;font-size:9px;line-height:1.45}
+.pf-market-main .live-chart-intel{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:10px;padding:10px;border:1px solid #253128;border-radius:7px;background:#0a100c}
+.pf-market-main .live-chart-intel .intel-stat{min-width:0;padding:8px;border:1px solid #202b23;border-radius:5px;background:#0e1510}
+.pf-market-main .live-chart-intel .intel-stat small{display:block;color:#7e9183;font-size:8px;letter-spacing:.07em}
+.pf-market-main .live-chart-intel .intel-stat b{display:block;margin-top:5px;overflow-wrap:anywhere;color:#d9e8dc;font:600 12px var(--mono)}
+.pf-market-main .live-chart-intel>p{grid-column:1/-1;margin:1px 0 0;color:#748378;font-size:9px;line-height:1.5}
+.pf-market-side{position:sticky;top:12px;align-self:start}
+.pf-market-side>.trade-card{padding:15px;border:1px solid #304034;border-radius:9px;background:linear-gradient(180deg,#111812,#0d110e);box-shadow:0 12px 34px #0005}
+.pf-market-side .trade-card-head{margin-bottom:12px}
+.pf-market-side .trade-card-head h2{color:#edf4ee;font-size:17px;letter-spacing:-.035em}
+.pf-market-side .trade-side-tabs{padding:3px;border:1px solid #29342c;border-radius:7px;background:#090e0b}
+.pf-market-side .trade-side-tabs button{min-height:34px;border-radius:5px;font-size:10px;font-weight:700}
+.pf-market-side .trade-side-tabs button.active[data-trade-side=buy]{background:#183421;color:#9be7ad}
+.pf-market-side .trade-side-tabs button.active[data-trade-side=sell]{background:#3a2023;color:#ff9ba2}
+.pf-market-side #executeSwapBtn{min-height:43px;border:1px solid #65c77c;border-radius:6px;background:#72d38a;color:#07130a;font-size:11px;font-weight:800;letter-spacing:.025em}
+.pf-market-side #executeSwapBtn:disabled{border-color:#303b32;background:#222a24;color:#7f8b81}
+.pf-market-side .trade-footnote,.pf-market-side .tool-note{color:#829086;font-size:9px;line-height:1.5}
+.pf-coin-lower{margin-top:14px;border:1px solid #28312a;border-radius:8px;background:#0d110e;overflow:hidden}
+.pf-coin-tabs{background:#0e140f;border-bottom:1px solid #29332c}
+.pf-coin-tabs button{font-size:11px;letter-spacing:.015em}
+.pf-coin-tabs button.active{color:#c9f3ce;border-bottom-color:#8ee19b}
+.pf-tab-panel{padding:0 15px 16px}
+.pf-tab-panel>.detail-section{border-top-color:#253029}
+@media(max-width:1050px){.pf-market-layout{grid-template-columns:minmax(0,1fr) 320px;gap:11px}.pf-market-main .chart-wrap{height:430px;min-height:360px}}
+@media(max-width:760px){.pf-coin-head{padding-top:10px}.pf-coin-head .drawer-hero h2{font-size:21px}.pf-coin-head .detail-metric{padding:9px 10px}.pf-coin-head .detail-metric b{font-size:12px}.pf-market-layout{grid-template-columns:minmax(0,1fr);gap:10px}.pf-market-main{gap:9px}.pf-market-main .chart-wrap{height:350px;min-height:300px}.pf-market-main .live-chart-intel{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;padding:7px}.pf-market-main .live-chart-intel .intel-stat{padding:7px}.pf-market-side{position:static;grid-row:2;order:0}.pf-market-side>.trade-card{padding:12px}.pf-market-side #executeSwapBtn{min-height:46px}.pf-coin-lower{margin-top:10px}.pf-coin-tabs{position:sticky;top:0;z-index:12;overflow-x:auto}.pf-coin-tabs button{white-space:nowrap;padding:12px 13px}.pf-tab-panel{padding:0 10px 12px}}
