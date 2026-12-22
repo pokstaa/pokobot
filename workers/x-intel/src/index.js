@@ -1,5 +1,5 @@
 import {runSpecialistWorkers} from "./agents/coordinator.js";
-// v1.9.10: independent RugCheck evidence is included in coin AI and cache invalidates on new evidence.
+// v1.9.11: independent RugCheck evidence is included in coin AI and cache invalidates on new evidence.
 const coinBriefCache = new Map();
 const specialistCache = new Map();
 const specialistPending = new Map();
@@ -104,13 +104,35 @@ function trainPaperModel(rows){
 
 
 let recentDiscoveryCache=null;
+const providerCooldownUntil=new Map(),providerRateFailures=new Map();
+function setProviderCooldown(host,delayMs){
+ const now=Date.now(),failures=(providerRateFailures.get(host)||0)+1;
+ providerRateFailures.set(host,failures);
+ const bounded=Math.max(60000,Math.min(3600000,Number(delayMs)||Math.min(3600000,300000*2**Math.min(3,failures-1))));
+ providerCooldownUntil.set(host,now+bounded);
+ if(providerCooldownUntil.size>16){for(const [key,until] of providerCooldownUntil){if(until<=now)providerCooldownUntil.delete(key)}}
+}
 async function fetchRespectingRetryAfter(url,init={},maxWaitMs=45000){
+ const host=new URL(url).host,now=Date.now(),cooldown=providerCooldownUntil.get(host)||0;
+ if(cooldown>now)return new Response("Provider cooldown active",{status:429,headers:{"Retry-After":String(Math.ceil((cooldown-now)/1000))}});
+ if(cooldown)providerCooldownUntil.delete(host);
  const attempt=()=>fetch(url,{...init,signal:AbortSignal.timeout(10000)});
  let response=await attempt();
- if(response.status!==429)return response;
- const header=response.headers.get("Retry-After")||"",seconds=Number(header),date=Date.parse(header);
- const waitMs=header.trim()?(Number.isFinite(seconds)?Math.max(0,seconds*1000):Number.isFinite(date)?Math.max(0,date-Date.now()):Infinity):Infinity;
- if(waitMs<=maxWaitMs){await new Promise(resolve=>setTimeout(resolve,waitMs+250));response=await attempt()}
+ if(response.status!==429){if(response.ok){providerCooldownUntil.delete(host);providerRateFailures.delete(host)}return response}
+ const retryAfter=response.headers.get("Retry-After")||"",seconds=Number(retryAfter),date=Date.parse(retryAfter);
+ const waitMs=retryAfter.trim()?(Number.isFinite(seconds)?Math.max(0,seconds*1000):Number.isFinite(date)?Math.max(0,date-Date.now()):Infinity):Infinity;
+ if(waitMs<=maxWaitMs){
+  await new Promise(resolve=>setTimeout(resolve,waitMs+250));
+  response=await attempt();
+  if(response.ok){providerCooldownUntil.delete(host);providerRateFailures.delete(host);return response}
+  if(response.status===429){
+   const nextHeader=response.headers.get("Retry-After")||"",nextSeconds=Number(nextHeader),nextDate=Date.parse(nextHeader);
+   const nextWait=nextHeader.trim()?(Number.isFinite(nextSeconds)?Math.max(0,nextSeconds*1000):Number.isFinite(nextDate)?Math.max(0,nextDate-Date.now()):0):0;
+   setProviderCooldown(host,Math.max(nextWait,300000));
+  }
+  return response;
+ }
+ setProviderCooldown(host,Number.isFinite(waitMs)?waitMs:300000);
  return response;
 }
 async function runDiscoveryCron(env,runType="scheduled"){
