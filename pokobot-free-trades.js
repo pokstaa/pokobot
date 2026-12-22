@@ -141,5 +141,7 @@
  const originalCloseDrawer=closeDrawer;
  closeDrawer=function(){stop();return originalCloseDrawer()};
  window.addEventListener('beforeunload',stop);
+ const poolReconcileTimer=setInterval(()=>{if(stopped||!activeMint)return;const appState=window.POKOBOT_STATE,selected=appState?.tokens?.get?.(activeMint),pool=selected?.pool||null;if(pool&&(!activeAddresses.includes(pool)||activePool!==pool))start(activeMint,pool)},1500);
+ window.addEventListener('beforeunload',()=>clearInterval(poolReconcileTimer));
  window.POKOBOT_FREE_STREAM={start,stop,isSwapInstruction,get status(){return{connected:socket?.readyState===1,mint:activeMint,pool:activePool,addresses:[...activeAddresses],subscriptions:subscriptions.size,provider:RPCS[providerIndex].name,queued:queue.length,dropped,backfillComplete,backfilled}}};
 })();
