@@ -299,3 +299,10 @@ body.drawer-open .token-drawer>.drawer-top{position:sticky;top:0;z-index:30;back
  .pf-coin-table{max-width:100%;overflow-x:auto}
  .pf-coin-table-head,.pf-coin-feed .token-card{min-width:690px}
 }
+
+/* Compact header at small laptop/tablet widths; the left rail remains the nav. */
+@media(min-width:761px) and (max-width:900px){
+ .reference-nav{display:none}
+ .terminal-topbar{gap:10px;padding:0 12px}
+ .terminal-search{max-width:none;margin-left:auto}
+}
