@@ -79,7 +79,7 @@ assert.ok(app.includes('pf-market-stats')&&app.includes('pf-market-audit')&&app.
 
 assert.ok(chart.includes("'30m':1800")&&chart.includes("'30m':['minute',15]")&&chart.includes("if(r==='30m')"),'30-minute interval is selectable and aggregates real 15-minute OHLCV candles');
 
-assert.ok((app.split('render();connectPump();pollPools();').length-1)===1&&app.includes('setInterval(pollServerResearch,30000)')&&app.includes('setInterval(pollPools,15000)')&&app.includes('state.selected===t.mint||state.watch.has(t.mint)'),'Single app startup, scheduled research polling and bounded selected-token refresh are wired');
+assert.ok((app.split('render();connectPump();pollPools();').length-1)===1&&app.includes('setInterval(pollServerResearch,30000)')&&app.includes('setInterval(pollPools,60000)')&&app.includes('state.selected===t.mint||state.watch.has(t.mint)'),'Single app startup, scheduled research polling and bounded selected-token refresh are wired');
 assert.ok(app.includes('pollServerResearch')&&html.includes('id="researchBotStatus"')&&historyWorker.includes('lastResearchBootstrapAt'),'Scheduled Scout Research bot is polled, surfaced and bootstrapped when no classifications exist');
 
 assert.ok(historyWorker.includes('liquidity,price_change1h,buys1h,sells1h,volume1h')&&!historyWorker.includes('liquidity,price_change_1h,buys1h'),'Scheduled research scanner uses the existing D1 history_snapshots column names');
