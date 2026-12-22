@@ -293,3 +293,9 @@ body.drawer-open .token-drawer>.drawer-top{position:sticky;top:0;z-index:30;back
  body.drawer-open .drawer-backdrop{inset:56px 0 0}
  body.drawer-open .token-drawer{left:0;top:56px;width:100vw;height:calc(100dvh - 56px)}
 }
+
+/* Keep dense desktop coin columns scrollable inside the feed at tablet widths. */
+@media(min-width:761px) and (max-width:1050px){
+ .pf-coin-table{max-width:100%;overflow-x:auto}
+ .pf-coin-table-head,.pf-coin-feed .token-card{min-width:690px}
+}
