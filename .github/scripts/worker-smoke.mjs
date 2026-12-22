@@ -352,6 +352,15 @@ try{
 }finally{globalThis.fetch=retryOriginalFetch}
 
 
+let proxyEnrichAttempts=0;const proxyOriginalFetch=globalThis.fetch;
+globalThis.fetch=async url=>{if(String(url).includes('/tokens/multi/')){proxyEnrichAttempts++;return new Response(JSON.stringify({data:[],included:[]}),{status:200})}throw Error('Unexpected market proxy upstream '+url)};
+try{
+ response=await worker.fetch(new Request('https://worker.test/api/market/enrich?mints='+retryMint,{headers:{Origin:origin}}),{ALLOWED_ORIGINS:origin,DB:retryDb});
+ body=await response.json();assert.equal(response.status,200,'Batched market enrichment proxy returns GeckoTerminal data');assert.equal(body.ok,true);assert.ok(Array.isArray(body.data));assert.equal(proxyEnrichAttempts,1,'Market enrichment uses one batched upstream request');
+ response=await worker.fetch(new Request('https://worker.test/api/market/enrich?mints=invalid',{headers:{Origin:origin}}),{ALLOWED_ORIGINS:origin,DB:retryDb});
+ assert.equal(response.status,400,'Market enrichment rejects invalid mint input before calling the provider');
+}finally{globalThis.fetch=proxyOriginalFetch}
+
 let cooldownGeckoAttempts=0,cooldownDexAttempts=0,cooldownPaprikaAttempts=0;
 const cooldownOriginalFetch=globalThis.fetch;
 globalThis.fetch=async url=>{
@@ -374,6 +383,10 @@ try{
  assert.ok(persistedProviderStates.get("api.geckoterminal.com")?.cooldown_until>Date.now(),"429 cooldown is persisted in D1 beyond the current Worker isolate");
  assert.equal(persistedProviderStates.get("api.dexpaprika.com")?.last_status,402,"Paid-provider state and status are persisted in D1");
  assert.ok(providerDbReads.includes("api.geckoterminal.com"),"Provider circuit breaker reads the shared D1 cooldown before issuing upstream requests");
+ const upstreamBeforeProxy=cooldownGeckoAttempts;
+ response=await worker.fetch(new Request("https://worker.test/api/market/enrich?mints="+retryMint,{headers:{Origin:origin}}),{ALLOWED_ORIGINS:origin,DB:retryDb});
+ assert.equal(response.status,429,"Market enrichment proxy respects the shared GeckoTerminal cooldown");
+ assert.equal(cooldownGeckoAttempts,upstreamBeforeProxy,"Blocked market enrichment does not call the throttled upstream provider again");
 }finally{globalThis.fetch=cooldownOriginalFetch}
 
 
