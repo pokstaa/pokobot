@@ -34,7 +34,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
 
       - name: Verify local model and coding agent
         run: |
@@ -57,7 +56,7 @@ jobs:
         run: |
           set -euo pipefail
           sudo -u pokobot env HOME=/home/pokobot GITHUB_WORKSPACE="$GITHUB_WORKSPACE" \
-            bash -c 'cd "$GITHUB_WORKSPACE" && npm ci'
+            bash -c 'cd "$GITHUB_WORKSPACE" && npm install --no-audit --no-fund'
           sudo -u pokobot env HOME=/home/pokobot GITHUB_WORKSPACE="$GITHUB_WORKSPACE" \
             bash -c 'cd "$GITHUB_WORKSPACE" && npx playwright install chromium'
 
