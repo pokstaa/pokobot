@@ -68,3 +68,7 @@ assert.ok(app.includes("if(workerBase())await pollServerDiscovery();else await p
 assert.ok(historyWorker.includes("/api/market/enrich")&&historyWorker.includes("fetchRespectingRetryAfter(upstreamUrl")&&historyWorker.includes("mints.length>30"),"Batched market enrichment is routed through the shared provider circuit breaker");
 
 assert.ok(historyWorker.includes('runTokenResearchCron(env)')&&historyWorker.includes('token_research_scores')&&historyWorker.includes('LIQUIDITY_DURABILITY_25M_PLUS'),'Scheduled research bot stores evidence-backed classifications in D1');
+
+assert.ok(html.includes('data-filter="diamond"')&&html.includes('data-filter="hot"')&&html.includes('data-filter="superhot"')&&html.includes('data-filter="risky"'),'Discovery board exposes four distinct research category tabs');
+assert.ok(app.includes('pollServerResearch')&&app.includes("researchCategory==='DIAMOND_HANDS'")&&app.includes("researchCategory==='SUPER_HOT'")&&app.includes('research-chip'),'Research bot classifications are polled, filtered and displayed on token cards');
+assert.ok(css.includes('.research-diamond_hands')&&css.includes('.research-super_hot')&&css.includes('.research-risky'),'Research categories have distinct visual identities');
