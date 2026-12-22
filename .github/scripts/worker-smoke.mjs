@@ -9,6 +9,7 @@ let body=await response.json();
 assert.equal(response.status,200);
 assert.equal(body.pumpCalloutsConfigured,false,'Health must disclose an unconfigured Pump.fun key');
 assert.equal(body.jupiterConfigured,false,'Health must disclose when no server-side Jupiter key is configured');
+assert.equal(body.jupiterKeylessAvailable,true,'Health must disclose that Jupiter free keyless access is available');
 assert.equal(body.aiConfigured,false,'Health must disclose when the free Workers AI binding is not configured');
 assert.equal(body.historyConfigured,false,'Health must disclose when D1 history is not configured');
 assert.equal(body.serverDiscoveryConfigured,false,'Health must disclose when server-side discovery is not configured');
