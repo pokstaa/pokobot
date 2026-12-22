@@ -660,7 +660,7 @@ async function runTokenResearchCron(env){
   const rows=recent.results||[],mints=rows.map(x=>x.mint).filter(Boolean);
   if(!mints.length)return{status:"EMPTY",scanned:0};
   const placeholders=mints.map(()=>"?").join(",");
-  const snapshots=await env.DB.prepare("SELECT mint,observed_at,liquidity,price_change_1h,buys1h,sells1h,volume1h FROM history_snapshots WHERE mint IN ("+placeholders+") AND observed_at>=? ORDER BY observed_at DESC LIMIT 1200").bind(...mints,now-6*3600000).all();
+  const snapshots=await env.DB.prepare("SELECT mint,observed_at,liquidity,price_change1h,buys1h,sells1h,volume1h FROM history_snapshots WHERE mint IN ("+placeholders+") AND observed_at>=? ORDER BY observed_at DESC LIMIT 1200").bind(...mints,now-6*3600000).all();
   const byMint=new Map();
   for(const row of snapshots.results||[]){if(!byMint.has(row.mint))byMint.set(row.mint,[]);byMint.get(row.mint).push(row)}
   const statements=[];
