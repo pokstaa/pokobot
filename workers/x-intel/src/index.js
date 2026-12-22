@@ -112,28 +112,37 @@ function setProviderCooldown(host,delayMs){
  providerCooldownUntil.set(host,now+bounded);
  if(providerCooldownUntil.size>16){for(const [key,until] of providerCooldownUntil){if(until<=now)providerCooldownUntil.delete(key)}}
 }
-async function fetchRespectingRetryAfter(url,init={},maxWaitMs=45000){
- const host=new URL(url).host,now=Date.now(),cooldown=providerCooldownUntil.get(host)||0;
- if(cooldown>now)return new Response("Provider cooldown active",{status:429,headers:{"Retry-After":String(Math.ceil((cooldown-now)/1000))}});
- if(cooldown)providerCooldownUntil.delete(host);
+async function fetchRespectingRetryAfter(url,init={},maxWaitMs=45000,db=null){
+ const host=new URL(url).host,now=Date.now();
+ let persisted=null;
+ if(db){try{persisted=await db.prepare("SELECT cooldown_until FROM provider_circuit_breakers WHERE host = ?").bind(host).first()}catch{}}
+ const cooldown=Math.max(providerCooldownUntil.get(host)||0,Number(persisted?.cooldown_until)||0);
+ if(cooldown>now){providerCooldownUntil.set(host,cooldown);return new Response("Provider cooldown active",{status:429,headers:{"Retry-After":String(Math.ceil((cooldown-now)/1000))}})}
+ if(cooldown){providerCooldownUntil.delete(host);if(persisted&&db){try{await db.prepare("DELETE FROM provider_circuit_breakers WHERE host = ? AND cooldown_until <= ?").bind(host,now).run()}catch{}}}
+ const persist=async(status,delayMs)=>{
+  const failures=(providerRateFailures.get(host)||0)+1;setProviderCooldown(host,delayMs);
+  const until=Date.now()+Math.max(60000,Math.min(86400000,Number(delayMs)||Math.min(3600000,300000*2**Math.min(3,failures-1))));
+  if(db){try{await db.prepare("INSERT INTO provider_circuit_breakers (host,cooldown_until,failure_count,last_status,updated_at) VALUES (?,?,?,?,?) ON CONFLICT(host) DO UPDATE SET cooldown_until=excluded.cooldown_until,failure_count=provider_circuit_breakers.failure_count+1,last_status=excluded.last_status,updated_at=excluded.updated_at").bind(host,until,failures,status,Date.now()).run()}catch{}}
+ };
+ const clear=async()=>{providerCooldownUntil.delete(host);providerRateFailures.delete(host);if(persisted&&db){try{await db.prepare("DELETE FROM provider_circuit_breakers WHERE host = ?").bind(host).run()}catch{}}};
  const attempt=()=>fetch(url,{...init,signal:AbortSignal.timeout(10000)});
  let response=await attempt();
- if(response.status===402||response.status===401||response.status===403){setProviderCooldown(host,86400000);return response}
- if(response.status!==429){if(response.ok){providerCooldownUntil.delete(host);providerRateFailures.delete(host)}return response}
+ if(response.status===402||response.status===401||response.status===403){await persist(response.status,86400000);return response}
+ if(response.status!==429){if(response.ok)await clear();return response}
  const retryAfter=response.headers.get("Retry-After")||"",seconds=Number(retryAfter),date=Date.parse(retryAfter);
  const waitMs=retryAfter.trim()?(Number.isFinite(seconds)?Math.max(0,seconds*1000):Number.isFinite(date)?Math.max(0,date-Date.now()):Infinity):Infinity;
  if(waitMs<=maxWaitMs){
   await new Promise(resolve=>setTimeout(resolve,waitMs+250));
   response=await attempt();
-  if(response.ok){providerCooldownUntil.delete(host);providerRateFailures.delete(host);return response}
+  if(response.ok){await clear();return response}
   if(response.status===429){
    const nextHeader=response.headers.get("Retry-After")||"",nextSeconds=Number(nextHeader),nextDate=Date.parse(nextHeader);
    const nextWait=nextHeader.trim()?(Number.isFinite(nextSeconds)?Math.max(0,nextSeconds*1000):Number.isFinite(nextDate)?Math.max(0,nextDate-Date.now()):0):0;
-   setProviderCooldown(host,Math.max(nextWait,300000));
-  }
+   await persist(429,Math.max(nextWait,300000));
+  }else if(response.status===402||response.status===401||response.status===403)await persist(response.status,86400000);
   return response;
  }
- setProviderCooldown(host,Number.isFinite(waitMs)?waitMs:300000);
+ await persist(429,Number.isFinite(waitMs)?Math.max(waitMs,300000):300000);
  return response;
 }
 async function runDiscoveryCron(env,runType="scheduled"){
@@ -146,9 +155,9 @@ async function runDiscoveryCron(env,runType="scheduled"){
   const profileByMint=new Map(),fallbackPairs=new Map(),sourceByMint=new Map(),excludedMints=new Set(["So11111111111111111111111111111111111111112","EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v","Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB"]);
   const markSource=(mint,name)=>{if(!sourceByMint.has(mint))sourceByMint.set(mint,new Set());sourceByMint.get(mint).add(name)};
   const sourceFetches=await Promise.allSettled([
-   fetchRespectingRetryAfter("https://api.dexscreener.com/token-profiles/latest/v1",{headers:{Accept:"application/json"}}),
-   fetchRespectingRetryAfter("https://api.geckoterminal.com/api/v2/networks/solana/new_pools?include=base_token,quote_token,dex&page=1",{headers:{Accept:"application/json;version=20230203"}}),
-   fetchRespectingRetryAfter("https://api.dexpaprika.com/networks/solana/pools/search?order_by=created_at&sort=desc&limit=50&detailed=true",{headers:{Accept:"application/json"}})
+   fetchRespectingRetryAfter("https://api.dexscreener.com/token-profiles/latest/v1",{headers:{Accept:"application/json"}},45000,env.DB),
+   fetchRespectingRetryAfter("https://api.geckoterminal.com/api/v2/networks/solana/new_pools?include=base_token,quote_token,dex&page=1",{headers:{Accept:"application/json;version=20230203"}},45000,env.DB),
+   fetchRespectingRetryAfter("https://api.dexpaprika.com/networks/solana/pools/search?order_by=created_at&sort=desc&limit=50&detailed=true",{headers:{Accept:"application/json"}},45000,env.DB)
   ]);
   const dexResponse=sourceFetches[0].status==="fulfilled"?sourceFetches[0].value:null,geckoResponse=sourceFetches[1].status==="fulfilled"?sourceFetches[1].value:null,paprikaResponse=sourceFetches[2].status==="fulfilled"?sourceFetches[2].value:null;
   let dexCount=0,geckoCount=0,paprikaCount=0,dexError=null,geckoError=null,paprikaError=null;
@@ -167,7 +176,7 @@ async function runDiscoveryCron(env,runType="scheduled"){
   const mints=[...new Set([...profileMints,...archiveMints])].slice(0,30),mintSet=new Set(mints);
   let pairs=[];
   if(mints.length){
-   try{const pairResponse=await fetchRespectingRetryAfter("https://api.dexscreener.com/tokens/v1/solana/"+mints.join(","),{headers:{Accept:"application/json"}});if(pairResponse.ok){const pairBody=await pairResponse.json();if(Array.isArray(pairBody))pairs=pairBody}}catch{}
+   try{const pairResponse=await fetchRespectingRetryAfter("https://api.dexscreener.com/tokens/v1/solana/"+mints.join(","),{headers:{Accept:"application/json"}},45000,env.DB);if(pairResponse.ok){const pairBody=await pairResponse.json();if(Array.isArray(pairBody))pairs=pairBody}}catch{}
   }
   const bestPairs=new Map();
   for(const pair of pairs){const mint=String(pair?.baseToken?.address||"");if(!mintSet.has(mint))continue;const prior=bestPairs.get(mint);if(!prior||(Number(pair?.liquidity?.usd)||0)>(Number(prior?.liquidity?.usd)||0))bestPairs.set(mint,pair)}
