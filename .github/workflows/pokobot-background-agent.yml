@@ -120,8 +120,13 @@ jobs:
 
           # Rebuild the origin URL and disable local hooks before the only credentialed step.
           git remote set-url origin https://github.com/pokstaa/sol-scout-elite.git
-          gh auth setup-git
-          git -c core.hooksPath=/dev/null push --set-upstream origin "$BRANCH"
+          AUTH_HEADER="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          GIT_CONFIG_COUNT=2 \
+          GIT_CONFIG_KEY_0=http.https://github.com/.extraheader \
+          GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $AUTH_HEADER" \
+          GIT_CONFIG_KEY_1=credential.helper \
+          GIT_CONFIG_VALUE_1= \
+            git -c core.hooksPath=/dev/null push --set-upstream origin "$BRANCH"
           gh pr create             --repo pokstaa/sol-scout-elite             --base main             --head "$BRANCH"             --title "POKOBOT: automated engineering improvement"             --body "## Summary
           Automated local-model engineering pass.
 
