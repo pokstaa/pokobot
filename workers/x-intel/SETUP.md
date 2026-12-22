@@ -99,8 +99,42 @@ Wallet records are only trades captured by POKOBOT while the feed was running. T
 - Missing or stale fields remain unknown. No outcome is inferred from a single price drop or market-cap snapshot.
 - Historical comparison is observational, not a prediction or trading instruction.
 
-## Optional paid sources
+## Optional provider integrations and cost controls
 
-- X API retrieval requires an authorised X bearer token and may be usage-priced.
-- Official Pump.fun callouts require an authorised Pump.fun Developer API key and appropriate scope.
-- The free Workers AI route does not fetch tweets and does not bypass provider limits.
+### Jupiter swaps
+
+- The website routes Jupiter order quotes and signed execution through this Worker; no Jupiter credential is stored in the browser.
+- Jupiter documents keyless access at 0.5 requests/second (30 requests/minute). The Worker applies a separate 30-requests/minute per-IP limiter to both order and execute routes. This is deliberately conservative; the provider remains authoritative for its own limits.
+- A Jupiter API key is optional. If you choose to add one for higher rate limits or usage monitoring, store it as a Worker secret, never in the website:
+
+```sh
+npx wrangler secret put JUPITER_API_KEY
+```
+
+- Official docs: [Jupiter plans and pricing](https://developers.jup.ag/docs/portal/pricing) and [API keys](https://developers.jup.ag/docs/portal/api-keys).
+
+### X post and creator intelligence
+
+- Automated X search requires an authorised bearer token. X currently documents pay-per-use access; it is not a guaranteed free public search feed.
+- Add a token only if you choose to enable this provider:
+
+```sh
+npx wrangler secret put X_BEARER_TOKEN
+```
+
+- Keep X retrieval disabled when no token is configured. Public X search links in the UI are not equivalent to retrieved posts or verified creator history.
+- Official docs: [X Developer Platform](https://developer.x.com/en/docs/x-api).
+
+### Pump.fun callouts and profiles
+
+- Official Pump.fun Developer API access is currently listed at USD $10/month per organisation. Callouts require the `content.read` scope; wallet profile reads require `profiles.read`.
+- If you choose to enable it, add the key only as a Worker secret:
+
+```sh
+npx wrangler secret put PUMP_API_KEY
+```
+
+- Never put Pump.fun API keys in browser code or client storage. Pump.fun says exposed client-side keys may be revoked.
+- Official docs: [Pump.fun Developer API](https://docs.pump.fun/), [scopes](https://docs.pump.fun/scopes/), and [API terms](https://docs.pump.fun/terms/).
+
+The free Workers AI route does not fetch X posts or bypass third-party provider limits. Missing providers remain explicitly unavailable; no social evidence is inferred.
