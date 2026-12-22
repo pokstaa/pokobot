@@ -28,7 +28,7 @@
  <button class="side-link" data-filter="fresh"><span>✳</span> New launches</button>
  <button class="side-link" data-filter="liquid"><span>↗</span> Liquid pairs</button>
  <a class="side-link" href="#narrativeList"><span>⌁</span> Narratives</a>
- <button class="side-link" data-filter="watch"><span>☆</span> Watchlist</button>
+ <button class="side-link" data-filter="watch"><span>☆</span> Watchlist</button><button class="side-link research-side" data-filter="diamond"><span>💎</span> Diamond Hands</button><button class="side-link research-side" data-filter="hot"><span>🔥</span> Hot</button><button class="side-link research-side" data-filter="superhot"><span>⚡</span> Super Hot</button><button class="side-link research-side" data-filter="risky"><span>🚨</span> Risky</button>
  <div class="side-label side-gap">INTELLIGENCE</div>
  <a class="side-link" href="#wallet-cluster"><span>⌘</span> Wallet radar</a>
  <a class="side-link" href="#creator-research"><span>◎</span> Creator research</a>
@@ -79,7 +79,7 @@
    <div><div class="overline">PUMP.FUN · SOLANA MARKETS</div><h2>New pairs</h2><p>Fresh launches, bonding-curve progress and migrated pools. Open any coin for its full trading workspace.</p>
    <div class="pair-feed-status" id="pairFeedStatus" data-state="wait"><i></i><b>CONNECTING LIVE FEED</b><span>Waiting for PumpPortal launch stream</span></div></div>
    <div class="launch-tabs" role="group" aria-label="Token feed filters">
-    <button class="filter active" data-filter="all">All</button><button class="filter" data-filter="fresh">Fresh</button><button class="filter" data-filter="liquid">Liquid</button><button class="filter" data-filter="watch">Watchlist</button>
+    <button class="filter active" data-filter="all">All</button><button class="filter" data-filter="fresh">Fresh</button><button class="filter" data-filter="liquid">Liquid</button><button class="filter" data-filter="watch">Watchlist</button><button class="filter" data-filter="diamond" title="Observed liquidity durability">💎 Diamond Hands <small data-research-count="DIAMOND_HANDS">0</small></button><button class="filter" data-filter="hot" title="Positive momentum and buy pressure">🔥 Hot <small data-research-count="HOT">0</small></button><button class="filter" data-filter="superhot" title="Stronger verified momentum and volume">⚡ Super Hot <small data-research-count="SUPER_HOT">0</small></button><button class="filter" data-filter="risky" title="Material market-risk evidence">🚨 Risky <small data-research-count="RISKY">0</small></button>
    </div>
    <label class="feed-sort" for="launchpadFilter"><span>LAUNCHPAD</span><select id="launchpadFilter" aria-label="Filter by launchpad"><option value="all">All ecosystems</option><option value="pumpfun">Pump.fun</option><option value="raydium_launchlab">Raydium LaunchLab</option><option value="meteora_dbc">Meteora DBC</option><option value="letsbonk">LetsBonk</option><option value="moonshot">Moonshot</option><option value="boop">Boop.fun</option><option value="moonit">Moonit</option><option value="orca_wavebreak">Orca Wavebreak</option><option value="token_mill">Token Mill</option><option value="heaven">Heaven</option><option value="virtuals">Virtuals</option><option value="bags">Bags</option><option value="believe">Believe</option><option value="juppad">Juppad</option><option value="jupiter_studio">Jupiter Studio</option></select></label>
    <label class="feed-sort" for="feedSort"><span>SORT</span><select id="feedSort" aria-label="Sort token feed"><option value="newest">Newest</option><option value="radar">Radar fit</option><option value="liquidity">Liquidity</option><option value="volume">1h volume</option><option value="momentum">Momentum</option><option value="risk">Lowest risk</option></select></label>
@@ -187,7 +187,7 @@
 <div class="reference-statusbar"><span><i></i> SOLANA MAINNET</span><a class="statusbar-attribution" href="https://www.coingecko.com/" target="_blank" rel="noopener noreferrer">MARKET DATA: COINGECKO</a><span>CHART: ON-CHAIN RPC</span><span>UNKNOWN ≠ SAFE</span><span id="coreRuntimeStatus">CORE STARTING</span><span class="statusbar-right">POKOBOT</span></div>
 <nav class="mobile-nav" aria-label="Quick navigation"><a class="active" href="#tokenList">⌁<span>Explore</span></a><a href="#narrativeList">◈<span>Signals</span></a><a href="#intelTools">⌘<span>Intel</span></a><button id="mobileRefresh">↻<span>Refresh</span></button></nav>
 <script src="./sol-scout-core.js?v=2" defer></script>
-<script src="./app.js?v=116" defer></script>
+<script src="./app.js?v=117" defer></script>
 <script src="./pokobot-native-chart.js?v=8" defer></script>
 <script src="./pokobot-live-chart-intelligence.js?v=4" defer></script>
 <script src="./sol-scout-forensics.js?v=2" defer></script>
