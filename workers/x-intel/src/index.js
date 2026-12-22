@@ -401,7 +401,7 @@ export default {
     if(!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(mint))return json({error:"A valid Solana mint is required"},400,cors);
     const now=Date.now();
     // Serve cached evidence before rate accounting: cache hits consume no model inference budget.
-    const cacheEvidence=payload.chainEvidence&&typeof payload.chainEvidence==="object"?payload.chainEvidence:{},rugEvidence=payload.rugCheckEvidence&&typeof payload.rugCheckEvidence==="object"?payload.rugCheckEvidence:{},cacheKey=mint+":"+[safeText(cacheEvidence.holderScanAt,24),safeText(rugEvidence.checkedAt,24),safeText(payload.market?.liquidity,32),safeText(payload.market?.volume1h,32),safeText(payload.market?.priceChange1h,32)].join("|");
+    const cacheEvidence=payload.chainEvidence&&typeof payload.chainEvidence==="object"?payload.chainEvidence:{},rugEvidence=payload.rugCheckEvidence&&typeof payload.rugCheckEvidence==="object"?payload.rugCheckEvidence:{},cacheKey=mint+":"+[cacheEvidence.holderScanAt??"",rugEvidence.checkedAt??"",payload.market?.liquidity??"",payload.market?.volume1h??"",payload.market?.priceChange1h??""].join("|");
     const cached=coinBriefCache.get(cacheKey);if(cached&&now-cached.time<180000)return json({...cached.body,cached:true},200,{...cors,"Cache-Control":"private, max-age=30"});
     const ip=request.headers.get("CF-Connecting-IP")||"unknown",window=(aiRateWindows.get(ip)||[]).filter(t=>now-t<60000);
     if(window.length>=20)return json({ok:false,error:"AI brief rate limit reached. Try again shortly."},429,{...cors,"Retry-After":"60"});
