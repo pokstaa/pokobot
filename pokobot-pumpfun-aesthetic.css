@@ -29,8 +29,8 @@ body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,
 .top-status{display:none!important}
 .wallet-connect{min-height:34px!important;padding:0 14px!important;border:1px solid var(--poko-accent)!important;border-radius:6px!important;background:var(--poko-accent)!important;color:#101010!important;font-size:9px!important;font-weight:900!important;letter-spacing:.04em!important}
 .icon-btn{width:34px!important;height:34px!important;border:1px solid #363636!important;border-radius:6px!important;background:#1b1b1b!important;color:#eee!important}
-.terminal-body{display:grid!important;grid-template-columns:minmax(0,1fr)!important;width:100%!important;max-width:none!important;margin:0!important}
-.terminal-sidebar{display:none!important}
+.terminal-body{display:grid!important;grid-template-columns:168px minmax(0,1fr)!important;width:100%!important;max-width:none!important;margin:0!important}
+.terminal-sidebar{display:block!important;width:168px!important;min-width:0!important;padding:14px 10px!important;border:0!important;border-right:1px solid #292929!important;border-radius:0!important;background:#121212!important;box-shadow:none!important}
 .terminal-main{width:100%!important;max-width:1540px!important;margin:0 auto!important;padding:18px clamp(12px,2.2vw,34px) 70px!important}
 .terminal-heading{display:flex!important;align-items:center!important;justify-content:space-between!important;margin:0 0 13px!important;padding:0 0 12px!important;border-bottom:1px solid #292929!important}
 .terminal-heading .overline{color:#888!important;font-size:8px!important;letter-spacing:.16em!important}
@@ -129,7 +129,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
  .terminal-search input{font-size:10px!important}
  .wallet-connect{min-height:31px!important;padding:0 9px!important;font-size:8px!important;white-space:nowrap!important}
  .icon-btn{display:none!important}
- .terminal-main{padding:10px 9px 82px!important}
+ .terminal-body{grid-template-columns:minmax(0,1fr)!important}\n .terminal-sidebar{display:none!important}\n .terminal-main{padding:10px 9px 82px!important}
  .terminal-heading{margin-bottom:8px!important;padding-bottom:9px!important}
  .terminal-heading h1{font-size:19px!important}
  .terminal-heading p{font-size:9px!important}
