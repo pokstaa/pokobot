@@ -322,3 +322,6 @@ body.drawer-open .token-drawer>.drawer-top{position:sticky;top:0;z-index:30;back
  .trade-sidebar{display:none!important}
 }
 @media(max-width:760px){.trade-sidebar{display:none!important}}
+
+/* Keep the quick-trade rail mounted and visible to the shell while the coin view is open. */
+@media(min-width:901px){body.drawer-open .trade-sidebar{display:block!important}body.drawer-open .terminal-body{grid-template-columns:208px minmax(0,1fr) 310px}}
