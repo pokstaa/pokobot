@@ -5,6 +5,12 @@
 
 POKOBOT is a mobile-first Solana market-intelligence terminal. The token dossier is the command centre; global tools support wallet monitoring, narrative analysis and risk research.
 
+## Autonomous engineering agent
+
+POKOBOT includes a local-model coding agent scheduled every six hours, with manual task runs available from GitHub Actions. Each run uses a fresh standard GitHub-hosted runner, downloads Ollama and the Qwen3 4B model, and performs inference locally. Because this repository is public, standard GitHub-hosted runners are free. No Gemini API key, Oracle account, self-hosted runner, or paid inference service is required. Hosted runs are temporary rather than a persistent always-on machine. The agent has no GitHub write token while editing, runs the complete regression suite, and can publish tested changes only as a pull request for human review; it never merges or deploys.
+
+To start a manual run, open [GitHub Actions](https://github.com/pokstaa/pokobot/actions), choose **POKOBOT local background development agent**, select **Run workflow**, and optionally provide one specific task.
+
 ## Release 1.4.0 — consolidated wallet intelligence overhaul
 
 ### Transaction evidence ledger
