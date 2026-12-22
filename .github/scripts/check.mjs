@@ -87,3 +87,5 @@ assert.ok(historyWorker.includes('liquidity,price_change1h,buys1h,sells1h,volume
 assert.ok(app.includes("$$('[data-research-count]').forEach")&&app.includes('state.researchBotCounts||'),'Research tab badges use server-side category totals');
 
 // Research category counts are a multi-node NodeList; use $$ (querySelectorAll), not $ (querySelector).
+
+assert.ok(html.includes('pokobot-pump-reference.css?v=2')&&sw.includes("const CACHE='pokobot-v176'"),'Pump.fun reference stylesheet v2 and service-worker cache v176 are wired');
