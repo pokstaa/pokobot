@@ -1,6 +1,6 @@
 -- POKOBOT historical intelligence archive. Outcomes remain UNKNOWN unless independently established.
 CREATE TABLE IF NOT EXISTS history_tokens (
- mint TEXT PRIMARY KEY,name TEXT,symbol TEXT,launchpad TEXT,narrative TEXT,
+ mint TEXT PRIMARY KEY,name TEXT,symbol TEXT,launchpad TEXT,narrative TEXT,creator_address TEXT,
  first_seen_at INTEGER NOT NULL,last_seen_at INTEGER NOT NULL,sample_count INTEGER NOT NULL DEFAULT 0,
  peak_fdv REAL,peak_liquidity REAL,latest_price REAL,latest_fdv REAL,latest_liquidity REAL,
  latest_volume1h REAL,latest_volume24 REAL,latest_price_change1h REAL,latest_buys1h INTEGER,latest_sells1h INTEGER,
