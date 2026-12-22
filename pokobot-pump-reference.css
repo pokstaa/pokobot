@@ -122,3 +122,14 @@ body.drawer-open .token-drawer>.drawer-top .overline{color:#a3a8b1;letter-spacin
  .reference-statusbar{display:none}
 }
 @media(min-width:761px) and (orientation:landscape){.pf-market-main .chart-wrap{height:min(62vh,680px)}}
+
+/* Tablet-width containment: keep the 56px discovery rail and prevent wide legacy panels from widening the document. */
+@media(min-width:761px) and (max-width:900px){
+ html,body{width:100%;max-width:100%;overflow-x:clip}
+ .terminal-topbar,.terminal-body,.terminal-main,#main-content,.launch-panel,.pf-coin-table,.pf-coin-feed{width:100%;max-width:100%;min-width:0;box-sizing:border-box}
+ .terminal-body{overflow-x:clip}
+ .terminal-main{overflow-x:clip;padding-left:14px;padding-right:14px}
+ .terminal-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .lower-terminal-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .pf-coin-feed .token-card{min-width:0;max-width:100%;box-sizing:border-box}
+}
