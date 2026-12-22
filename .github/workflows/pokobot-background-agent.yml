@@ -84,29 +84,8 @@ jobs:
           npm install --no-save --no-package-lock --no-audit --no-fund
           npx playwright install --with-deps chromium
 
-      - name: Configure OpenCode to use local Ollama
-        run: |
-          set -euo pipefail
-          mkdir -p "$HOME/.config/opencode"
-          cat > "$HOME/.config/opencode/opencode.json" <<'JSON'
-          {
-            "$schema": "https://opencode.ai/config.json",
-            "provider": {
-              "ollama": {
-                "npm": "@ai-sdk/openai-compatible",
-                "name": "Ollama (local)",
-                "options": {
-                  "baseURL": "http://127.0.0.1:11434/v1"
-                },
-                "models": {
-                  "qwen3.5-4b": {
-                    "name": "qwen3.5:4b"
-                  }
-                }
-              }
-            }
-          }
-          JSON
+      - name: Verify OpenCode can discover local Ollama model
+        run: opencode models ollama | grep -F 'qwen3.5:4b'
 
       - name: Run baseline regression suite
         id: baseline
