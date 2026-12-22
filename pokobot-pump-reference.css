@@ -306,3 +306,19 @@ body.drawer-open .token-drawer>.drawer-top{position:sticky;top:0;z-index:30;back
  .terminal-topbar{gap:10px;padding:0 12px}
  .terminal-search{max-width:none;margin-left:auto}
 }
+
+/* Preserve the quick-trade rail on desktop; the coin page takes ownership when opened. */
+@media(min-width:901px){
+ .terminal-body{display:grid;grid-template-columns:208px minmax(0,1fr) 310px}
+ .terminal-main{grid-column:2;min-width:0}
+ .trade-sidebar{display:block!important;grid-column:3;position:sticky;top:58px;height:calc(100vh - 58px);min-height:0;overflow-y:auto;background:#0e0f11;border-left:1px solid #292929;padding:16px 12px}
+ .trade-sidebar>.trade-card{position:static;border:1px solid #303030;border-radius:7px;background:#141518}
+ body.drawer-open .trade-sidebar{display:none!important}
+ body.drawer-open .terminal-body{grid-template-columns:208px minmax(0,1fr)}
+}
+@media(min-width:761px) and (max-width:900px){
+ .terminal-body{display:grid;grid-template-columns:208px minmax(0,1fr)}
+ .terminal-main{grid-column:2}
+ .trade-sidebar{display:none!important}
+}
+@media(max-width:760px){.trade-sidebar{display:none!important}}
