@@ -329,3 +329,15 @@ body:has(.pf-coin-page) #drawerContent{width:100%;max-width:100%}
 .pf-tab-panel>.detail-section{border-top-color:#253029}
 @media(max-width:1050px){.pf-market-layout{grid-template-columns:minmax(0,1fr) 320px;gap:11px}.pf-market-main .chart-wrap{height:430px;min-height:360px}}
 @media(max-width:760px){.pf-coin-head{padding-top:10px}.pf-coin-head .drawer-hero h2{font-size:21px}.pf-coin-head .detail-metric{padding:9px 10px}.pf-coin-head .detail-metric b{font-size:12px}.pf-market-layout{grid-template-columns:minmax(0,1fr);gap:10px}.pf-market-main{gap:9px}.pf-market-main .chart-wrap{height:350px;min-height:300px}.pf-market-main .live-chart-intel{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;padding:7px}.pf-market-main .live-chart-intel .intel-stat{padding:7px}.pf-market-side{position:static;grid-row:2;order:0}.pf-market-side>.trade-card{padding:12px}.pf-market-side #executeSwapBtn{min-height:46px}.pf-coin-lower{margin-top:10px}.pf-coin-tabs{position:sticky;top:0;z-index:12;overflow-x:auto}.pf-coin-tabs button{white-space:nowrap;padding:12px 13px}.pf-tab-panel{padding:0 10px 12px}}
+
+/* Entry radar: prominent, evidence-led chart candidate; never a blind buy signal. */
+.pf-market-main .intel-opportunity{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 15px;border:1px solid #344438;border-radius:7px;background:linear-gradient(100deg,#111b14,#0b100d)}
+.pf-market-main .intel-opportunity small{display:block;color:#8a9c8e;font-size:8px;letter-spacing:.13em;font-weight:700}
+.pf-market-main .intel-opportunity strong{display:block;margin-top:5px;color:#dce9df;font:700 14px var(--mono);letter-spacing:.015em}
+.pf-market-main .intel-opportunity span{max-width:45%;color:#8a9a8d;font-size:9px;line-height:1.45;text-align:right}
+.pf-market-main .intel-opportunity[data-setup="BUY SETUP CANDIDATE"]{border-color:#4b9a61;background:linear-gradient(100deg,#102417,#0b130e);box-shadow:inset 3px 0 #74d98a,0 0 18px #48a85b18}
+.pf-market-main .intel-opportunity[data-setup="BUY SETUP CANDIDATE"] strong{color:#9af0aa}
+.pf-market-main .intel-opportunity[data-setup="SETUP FORMING"]{border-color:#92723b;background:#19160e}
+.pf-market-main .intel-opportunity[data-setup="SETUP FORMING"] strong{color:#e7c47d}
+.pf-market-main .intel-opportunity[data-setup="NO CONFIRMED SETUP"] strong{color:#a9b4ab}
+@media(max-width:760px){.pf-market-main .intel-opportunity{align-items:flex-start;flex-direction:column;gap:6px;padding:11px}.pf-market-main .intel-opportunity span{max-width:none;text-align:left}}
