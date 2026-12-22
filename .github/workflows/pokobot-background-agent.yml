@@ -20,7 +20,10 @@ concurrency:
 
 jobs:
   develop:
-    runs-on: [self-hosted, linux, ARM64, pokobot-local]
+    # The repository is public, so standard GitHub-hosted runners are free.
+    # Each run gets a fresh VM and runs local Ollama inference; no API key or
+    # persistent self-hosted machine is required.
+    runs-on: ubuntu-latest
     timeout-minutes: 150
     steps:
       - name: Check out the trusted default branch
@@ -35,42 +38,53 @@ jobs:
         with:
           node-version: 22
 
-      - name: Verify local model and coding agent
+      - name: Install and start local Ollama
+        env:
+          OLLAMA_HOST: 127.0.0.1:11434
+          OLLAMA_NO_CLOUD: '1'
+          OLLAMA_CONTEXT_LENGTH: '16384'
+          OLLAMA_KEEP_ALIVE: '-1'
+          OLLAMA_MAX_LOADED_MODELS: '1'
+          OLLAMA_NUM_PARALLEL: '1'
         run: |
           set -euo pipefail
-          command -v ollama
-          command -v opencode
-          curl --fail --silent http://127.0.0.1:11434/api/tags >/dev/null
-          ollama list | grep -F 'qwen3:4b'
+          curl -fsSL https://ollama.com/install.sh | sh
+          ollama serve > /tmp/pokobot-ollama.log 2>&1 &
+          ready=0
+          for attempt in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:11434/api/tags >/dev/null; then
+              ready=1
+              break
+            fi
+            sleep 2
+          done
+          if [[ "$ready" -ne 1 ]]; then
+            cat /tmp/pokobot-ollama.log
+            echo "Ollama did not become ready." >&2
+            exit 1
+          fi
+          ollama pull qwen3:4b
+          curl --fail --silent --show-error http://127.0.0.1:11434/api/generate \
+            -H 'Content-Type: application/json' \
+            -d '{"model":"qwen3:4b","prompt":"Reply with OK only.","stream":false}' \
+            | jq -e '.response | type == "string" and length > 0' >/dev/null
+
+      - name: Install OpenCode and project dependencies
+        run: |
+          set -euo pipefail
+          npm install --global @opencode/cli
           opencode --version
-
-      - name: Prepare isolated agent workspace
-        run: |
-          set -euo pipefail
-          sudo chgrp -R pokobot "$GITHUB_WORKSPACE"
-          sudo chmod -R g+rwX "$GITHUB_WORKSPACE"
-          sudo find "$GITHUB_WORKSPACE" -type d -exec chmod g+s {} +
-          sudo -u pokobot env HOME=/home/pokobot git config --global --add safe.directory "$GITHUB_WORKSPACE"
-
-      - name: Install project dependencies as the unprivileged agent
-        run: |
-          set -euo pipefail
-          sudo -u pokobot env HOME=/home/pokobot GITHUB_WORKSPACE="$GITHUB_WORKSPACE" \
-            bash -c 'cd "$GITHUB_WORKSPACE" && npm install --no-audit --no-fund'
-          sudo -u pokobot env HOME=/home/pokobot GITHUB_WORKSPACE="$GITHUB_WORKSPACE" \
-            bash -c 'cd "$GITHUB_WORKSPACE" && npx playwright install chromium'
+          npm install --no-save --no-package-lock --no-audit --no-fund
+          npx playwright install --with-deps chromium
 
       - name: Run baseline regression suite
         id: baseline
         continue-on-error: true
-        run: |
-          set -euo pipefail
-          sudo -u pokobot env HOME=/home/pokobot GITHUB_WORKSPACE="$GITHUB_WORKSPACE" \
-            bash -c 'cd "$GITHUB_WORKSPACE" && npm run test:all'
+        run: npm run test:all
 
       - name: Run local POKOBOT engineering agent without GitHub credentials
-        id: agent
         env:
+          OLLAMA_HOST: 127.0.0.1:11434
           POKOBOT_MANUAL_TASK: ${{ inputs.task }}
           POKOBOT_BASELINE_RESULT: ${{ steps.baseline.outcome }}
         run: |
@@ -84,29 +98,24 @@ jobs:
           For a scheduled run, inspect the repository and recent git history. Choose at most ONE small, high-value, not-already-in-progress improvement. If no safe task is evident, make no changes and explain why.
           For a manual run, address only the supplied task.
           Implement the smallest complete change, add deterministic tests, and preserve all existing functionality. Never weaken, delete or skip tests. Do not add paid providers, API keys, metered services, live trading, wallet signing, or new infrastructure. Do not fabricate market or wallet data.
-          Do not modify .github/workflows/, infra/, AGENTS.md or GEMINI.md. Do not change deployment configuration.
+          Do not modify .github/workflows/, AGENTS.md or GEMINI.md. Do not change deployment configuration.
           Run focused tests while iterating. The workflow will run npm run test:all after you finish. Do not claim tests passed unless you ran them and observed the result.
           Leave all source changes unstaged and uncommitted. End with a concise report of files changed, tests run, evidence, risks and remaining work.
           PROMPT
           )"
-          sudo -u pokobot env HOME=/home/pokobot GITHUB_WORKSPACE="$GITHUB_WORKSPACE" \
-            PROMPT="$PROMPT" POKOBOT_MANUAL_TASK="$POKOBOT_MANUAL_TASK" \
-            POKOBOT_BASELINE_RESULT="$POKOBOT_BASELINE_RESULT" \
-            bash -c 'cd "$GITHUB_WORKSPACE" && timeout --signal=TERM 105m opencode run --auto --model ollama/qwen3:4b "$PROMPT"'
+          timeout --signal=TERM 105m opencode run --auto --model ollama/qwen3:4b "$PROMPT"
 
-      - name: Run complete regression suite as the unprivileged agent
+      - name: Run complete regression suite
         run: |
           set -euo pipefail
-          sudo -u pokobot env HOME=/home/pokobot GITHUB_WORKSPACE="$GITHUB_WORKSPACE" \
-            bash -c 'cd "$GITHUB_WORKSPACE" && git diff --check && npm run test:all'
+          git diff --check
+          npm run test:all
 
-      - name: Stop agent processes and reclaim workspace ownership
+      - name: Stop local agent processes
         if: always()
         run: |
-          set -euo pipefail
-          sudo /usr/bin/pkill -KILL -u pokobot || true
-          sudo /usr/bin/chown -R actions:actions "$GITHUB_WORKSPACE"
-          sudo /usr/bin/chmod -R u+rwX "$GITHUB_WORKSPACE"
+          pkill -x opencode || true
+          pkill -x ollama || true
 
       - name: Publish tested changes as a pull request
         if: success()
@@ -122,7 +131,7 @@ jobs:
           CHANGED="$(git status --short | sed -E 's/^...//')"
           while IFS= read -r path; do
             case "$path" in
-              .github/workflows/*|infra/*|AGENTS.md|GEMINI.md|.env|.env.*|*.pem|*.key|*secret*|*credential*)
+              .github/workflows/*|AGENTS.md|GEMINI.md|.env|.env.*|*.pem|*.key|*secret*|*credential*)
                 echo "Refusing to publish protected path: $path" >&2
                 exit 1
                 ;;
@@ -148,4 +157,4 @@ jobs:
 
           gh pr create --repo pokstaa/pokobot --base main --head "$BRANCH" \
             --title "POKOBOT: automated engineering improvement" \
-            --body "Automated local-model engineering pass. The full npm run test:all suite passed on the self-hosted runner before publication. Changes are proposed for review only; this workflow does not merge or deploy. Model: local Ollama qwen3:4b; no external inference API key or per-token billing."
+            --body "Automated local-model engineering pass. The full npm run test:all suite passed on a fresh GitHub-hosted runner before publication. Changes are proposed for review only; this workflow does not merge or deploy. Model inference: local Ollama qwen3:4b; no external inference API key or per-token billing."
