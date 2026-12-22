@@ -81,3 +81,5 @@ assert.ok(chart.includes("'30m':1800")&&chart.includes("'30m':['minute',15]")&&c
 
 assert.ok((app.match(/render\(\);connectPump\(\);pollPools\(\)/g)||[]).length===1&&(app.match(/setInterval\(\(\)=>\{const now=Date\.now\(\),tokens=\[\.\.\.state\.tokens\.values\(\)\]/g)||[]).length===1),'Duplicate app startup and duplicate market refresh polling are removed');
 assert.ok(app.includes('pollServerResearch')&&html.includes('id="researchBotStatus"')&&historyWorker.includes('lastResearchBootstrapAt'),'Scheduled Scout Research bot is polled, surfaced and bootstrapped when no classifications exist');
+
+assert.ok(historyWorker.includes('liquidity,price_change1h,buys1h,sells1h,volume1h')&&!historyWorker.includes('liquidity,price_change_1h,buys1h'),'Scheduled research scanner uses the existing D1 history_snapshots column names');
