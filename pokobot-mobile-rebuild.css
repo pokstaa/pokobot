@@ -65,3 +65,18 @@ body.drawer-open #drawerContent{width:100%;max-width:1100px;margin:0 auto}
 .pump-browser-shell{display:none!important}
 @media(min-width:761px){.terminal-main{padding:0 28px 70px}.scout-board-toolbar>div:first-child{grid-template-columns:minmax(0,1fr) auto}.pf-coin-table-head,.pf-coin-feed .token-card{grid-template-columns:minmax(0,1fr) 100px 90px 90px 70px 100px 110px}.pf-coin-table-head span:nth-child(n+4){display:block}.pf-row-flow,.pf-row-actions{display:flex!important}.pf-market-layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;align-items:start}.pf-market-side{position:sticky;top:52px}.pf-market-main .chart-wrap{height:480px;max-height:none}.pf-coin-head .detail-grid{grid-template-columns:repeat(6,minmax(0,1fr))}}
 @media(max-width:380px){.terminal-topbar{gap:8px;padding:0 9px}.terminal-topbar .brand small,.reference-nav,.top-status,.terminal-search{display:none}.terminal-topbar .brand{margin-right:auto}.wallet-connect{font-size:8px}.pf-coin-feed .token-card{grid-template-columns:minmax(0,1fr) 66px 62px;gap:5px;padding-inline:7px}.pf-coin-table-head{grid-template-columns:minmax(0,1fr) 66px 62px;padding-inline:7px}}
+
+@media(max-width:760px){
+ .terminal-topbar{gap:8px;padding:0 10px}
+ .terminal-topbar .brand small{display:none}
+ .reference-nav,.top-status{display:none}
+ .terminal-search{flex:1 1 auto;max-width:none;min-width:70px;height:32px}
+ .terminal-search input{font-size:10px}
+ #refreshBtn{display:none}
+ .terminal-main{padding:0 0 78px}
+ .terminal-heading{padding:12px 10px 8px}
+ .scout-board-toolbar{padding-inline:10px}
+ .pf-coin-table-head{padding-inline:10px}
+ .feed-footer{padding-inline:10px}
+}
+@media(max-width:360px){.terminal-topbar{gap:6px;padding-inline:7px}.brand-mark{width:26px;height:26px}.terminal-topbar .brand b{font-size:11px}.wallet-connect{padding-inline:7px}.terminal-search{min-width:55px}}
