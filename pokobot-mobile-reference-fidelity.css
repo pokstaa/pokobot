@@ -1,0 +1,80 @@
+/* POKOBOT mobile reference fidelity pass.
+   Visual only: uses the supplied Pump.fun mobile screenshots as the layout reference.
+   Existing data, chart, wallet, and trade behaviour is untouched. */
+:root{
+  --p-bg:#080808;
+  --p-panel:#111213;
+  --p-line:#202223;
+  --p-text:#f5f5f5;
+  --p-muted:#a0a2a5;
+  --p-green:#83edaa;
+  --p-red:#ff696f;
+}
+@media(max-width:760px){
+  html,body,.terminal-app,.terminal-main{background:#080808!important;color:#f5f5f5!important}
+  .terminal-topbar{background:#080808!important;border-bottom:1px solid #1d1f20!important}
+  .terminal-topbar .brand-mark{background:#83edaa!important;color:#07110b!important}
+  .wallet-connect{background:#83edaa!important;border-color:#83edaa!important;color:#07110b!important;border-radius:7px!important}
+  .terminal-heading{padding:8px 10px 5px!important}
+  .terminal-heading h1{font-size:20px!important;letter-spacing:-.035em!important}
+  .terminal-heading .overline,.terminal-heading p,.terminal-heading-actions{display:none!important}
+  .scout-board-toolbar{padding:7px 0 5px!important}
+  .scout-board-toolbar>div:first-child{gap:2px 8px!important}
+  .scout-board-toolbar .overline{color:#777!important;font-size:8px!important;letter-spacing:.1em!important}
+  .scout-board-toolbar h2{font-size:17px!important;font-weight:750!important}
+  .scout-board-toolbar p{display:none!important}
+  .pair-feed-status{display:none!important}
+  .launch-tabs{margin:0 -9px!important;padding:0 9px!important;gap:5px!important;border-bottom:1px solid #202223!important}
+  .launch-tabs .filter{padding:11px 13px 9px!important;border:0!important;border-bottom:2px solid transparent!important;border-radius:0!important;background:transparent!important;color:#a2a3a5!important;font-size:11px!important;font-weight:650!important}
+  .launch-tabs .filter.active{border-bottom-color:#83edaa!important;background:transparent!important;color:#fff!important}
+  .launch-tabs .filter small{background:#202223!important;color:#b9bbbd!important}
+  .launch-meta{padding:6px 1px!important;color:#727578!important}
+  .pf-coin-table{margin:0 -9px!important;border:0!important;border-radius:0!important;background:transparent!important}
+  .pf-coin-table-head{position:static!important;top:auto!important;padding:7px 10px!important;border-bottom:1px solid #202223!important;background:#0b0b0b!important;color:#7f8284!important}
+  .pf-coin-feed .token-card,.pf-coin-feed .token-card.pf-coin-row,.pf-coin-feed .pf-coin-row{
+    min-height:88px!important;
+    padding:10px 10px!important;
+    border:0!important;
+    border-bottom:1px solid #1c1e1f!important;
+    border-radius:0!important;
+    background:#080808!important;
+    box-shadow:none!important;
+  }
+  .pf-coin-feed .token-card:active,.pf-coin-feed .token-card:hover{background:#111313!important}
+  .pf-row-coin{gap:10px!important}
+  .pf-row-coin .token-avatar{width:54px!important;height:54px!important;flex:0 0 54px!important;border:1px solid #347c59!important;border-radius:11px!important;background:#101312!important;object-fit:cover!important}
+  .pf-row-coin .token-title{gap:4px!important}
+  .pf-row-coin .token-title>b{font-size:12px!important;font-weight:730!important;line-height:1.2!important;color:#f6f6f6!important}
+  .pf-row-coin .token-title>small{font-size:10px!important;color:#a1a3a5!important}
+  .pf-row-sub{font-size:8px!important;color:#747779!important}
+  .pf-row-metric{gap:4px!important;align-items:flex-end!important;text-align:right!important}
+  .pf-row-metric>span{font-size:8px!important;color:#a0a2a4!important}
+  .pf-row-metric>b{font-size:11px!important;font-weight:720!important;color:#f5f5f5!important}
+  .pf-row-metric>b.positive{color:#83edaa!important}
+  .pf-row-metric>b.negative{color:#ff696f!important}
+  .pf-row-flow{color:#83edaa!important}
+  .pf-row-actions{gap:5px!important}
+  .pf-coin-feed .research-chip,.pf-coin-feed .tag,.pf-coin-feed .scan-pill{border-radius:5px!important}
+  .feed-footer{border-top:1px solid #202223!important;background:#080808!important}
+  .mobile-nav{background:rgba(9,10,10,.97)!important;border-top:1px solid #242626!important;backdrop-filter:blur(18px)!important}
+  .mobile-nav a.active,.mobile-nav button.active{color:#83edaa!important}
+  body.drawer-open .token-drawer{background:#080808!important}
+  body.drawer-open .token-drawer>.drawer-top{height:48px!important;min-height:48px!important;border-bottom:1px solid #202223!important;background:rgba(8,8,8,.98)!important}
+  .pf-coin-page{gap:0!important}
+  .pf-coin-head{padding:12px 0 10px!important;border-bottom:1px solid #202223!important}
+  .pf-coin-head .drawer-hero{gap:12px!important}
+  .pf-coin-head .drawer-hero .token-avatar,.pf-coin-head .drawer-hero img{width:66px!important;height:66px!important;border:2px solid #83edaa!important;border-radius:12px!important}
+  .pf-coin-head .drawer-hero h2{font-size:18px!important;font-weight:760!important;letter-spacing:-.035em!important}
+  .pf-coin-head .drawer-hero p{color:#a0a2a5!important;font-size:12px!important}
+  .pf-coin-head .detail-grid{gap:5px!important;border:0!important;background:transparent!important}
+  .pf-coin-head .detail-grid>div{padding:8px!important;border:1px solid #242626!important;border-radius:7px!important;background:#111313!important}
+  .pf-coin-head .detail-grid small,.pf-coin-head .detail-grid span{color:#9a9d9f!important}
+  .pf-market-layout{gap:0!important;padding-top:0!important}
+  .pf-market-main .chart-wrap{height:43vh!important;min-height:300px!important;max-height:500px!important;border:0!important;border-radius:0!important;background:#080808!important}
+  .pf-market-side .trade-card{border:1px solid #242626!important;border-radius:10px!important;background:#111313!important}
+  .pf-market-side #executeSwapBtn{min-height:48px!important;border-radius:8px!important;background:#83edaa!important;color:#07110b!important}
+  .pf-coin-tabs{top:48px!important;border-bottom:1px solid #242626!important;background:rgba(8,8,8,.98)!important}
+  .pf-coin-tabs button{padding:14px 16px!important;color:#a1a3a5!important;font-size:12px!important;font-weight:650!important}
+  .pf-coin-tabs button.active{border-bottom:2px solid #fff!important;color:#fff!important}
+  .pf-coin-lower,.pf-coin-panels .detail-section,.pf-coin-lower .detail-section{border-color:#242626!important;border-radius:10px!important;background:#111313!important}
+}
