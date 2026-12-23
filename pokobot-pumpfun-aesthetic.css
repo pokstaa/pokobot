@@ -63,13 +63,13 @@ body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,
 .feed-sort select{height:31px!important;min-width:100px!important;padding:0 25px 0 9px!important;border:1px solid #373737!important;border-radius:5px!important;background:#1b1b1b!important;color:#ddd!important;font-size:10px!important}
 .launch-meta{display:flex!important;grid-column:1/-1!important;justify-content:space-between!important;color:#777!important;font-size:9px!important}
 .research-bot-status{display:none!important}
-.token-card{scroll-margin-top:120px!important;pointer-events:auto!important;position:relative!important;z-index:75!important}
+.token-card{scroll-margin-top:88px!important;pointer-events:auto!important;position:relative!important;z-index:1!important}
 .pf-coin-table{width:100%!important;margin-top:7px!important;overflow-x:auto!important;border:1px solid #303030!important;border-radius:7px!important;background:#141414!important;box-shadow:none!important}
 .pf-coin-table-head,.pf-coin-row{
   min-width:680px!important;display:grid!important;grid-template-columns:minmax(190px,2.2fr) minmax(85px,.8fr) minmax(70px,.65fr) minmax(85px,.8fr) minmax(65px,.55fr) minmax(90px,.8fr) minmax(95px,.8fr)!important;
   align-items:center!important;gap:9px!important
 }
-.pf-coin-table-head{position:sticky!important;top:64px!important;z-index:8!important;padding:10px 13px!important;border-bottom:1px solid #303030!important;background:#191919!important;color:#777!important;font-size:8px!important;font-weight:850!important;letter-spacing:.1em!important;text-transform:uppercase!important}
+.pf-coin-table-head{position:static!important;top:auto!important;z-index:8!important;padding:10px 13px!important;border-bottom:1px solid #303030!important;background:#191919!important;color:#777!important;font-size:8px!important;font-weight:850!important;letter-spacing:.1em!important;text-transform:uppercase!important}
 .pf-coin-feed{min-height:100px!important}
 .pf-coin-feed .token-card,.pf-coin-row{
   min-height:67px!important;padding:9px 13px!important;border:0!important;border-bottom:1px solid #272727!important;border-radius:0!important;
