@@ -309,7 +309,7 @@ async function holderProfile(request,env,cors){
  try{
   const data=quick?await holderQuick(mint):await holderFull(mint);cache.set(mint,{at:Date.now(),data});
   if(cache.size>200)cache.delete(cache.keys().next().value);
-  return json(data,200,{...cors,"Cache-Control":"public, max-age":15, stale-while-revalidate=30});
+  return json(data,200,{...cors,"Cache-Control":"public, max-age=15, stale-while-revalidate=30"});
  }catch(error){return json({success:false,error:quick?"Quick holder sample is temporarily unavailable.":"Complete holder scan could not finish. No partial totals were returned.",detail:String(error?.message||"Public RPC unavailable").slice(0,180)},503,cors)}
 }
 
