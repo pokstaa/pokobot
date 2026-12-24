@@ -21,7 +21,7 @@ export default {
     const limited=await env.HISTORY_RATE_LIMITER.limit({key:ip+":"+url.pathname});
     if(!limited.success)return json({ok:false,error:"Historical API rate limit reached; retry shortly"},429,{...cors,"Retry-After":"60"});
   }
-  if (url.pathname === "/health") return json({ok:true,service:"POKOBOT Intelligence",xConfigured:!!env.X_BEARER_TOKEN,aiConfigured:!!env.AI,historyConfigured:!!env.DB,openAIConfigured:!!env.OPENAI_API_KEY,pumpCalloutsConfigured:!!env.PUMP_API_KEY,jupiterConfigured:!!env.JUPITER_API_KEY,shrineConfigured:!!env.SHRINE_API_KEY,heliusConfigured:!!env.HELIUS_API_KEY,birdeyeConfigured:!!env.BIRDEYE_API_KEY,solscanConfigured:!!env.SOLSCAN_API_KEY,rugcheckKeyConfigured:!!env.RUGCHECK_API_KEY,watchtowerConfigured:!!env.DB},200,cors);
+  if (url.pathname === "/health") return json({ok:true,service:"POKOBOT Intelligence",xConfigured:!!env.X_BEARER_TOKEN,aiConfigured:!!env.AI,historyConfigured:!!env.DB,openAIConfigured:!!env.OPENAI_API_KEY,pumpCalloutsConfigured:!!env.PUMP_API_KEY,jupiterConfigured:!!env.JUPITER_API_KEY,shrineConfigured:!!env.SHRINE_API_KEY,solanaRpcConfigured:!!env.SOLANA_RPC_URL||!!env.HELIUS_API_KEY,heliusConfigured:!!env.HELIUS_API_KEY,birdeyeConfigured:!!env.BIRDEYE_API_KEY,solscanConfigured:!!env.SOLSCAN_API_KEY,rugcheckKeyConfigured:!!env.RUGCHECK_API_KEY,watchtowerConfigured:!!env.DB},200,cors);
   if (url.pathname === "/api/history/import" && request.method === "POST") {
     if(!env.DB)return json({ok:false,configured:false,error:"Historical D1 database binding is not configured"},503,cors);
     if(!env.HISTORY_IMPORT_TOKEN||request.headers.get("Authorization")!=="Bearer "+env.HISTORY_IMPORT_TOKEN)return json({ok:false,error:"Valid dataset import credential required"},401,cors);
@@ -257,7 +257,8 @@ const holderProfileRate = new Map();
 const HOLDER_TOKEN_PROGRAMS = ["TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA","TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"];
 const HOLDER_RPC_ENDPOINTS = ["https://solana-mainnet.g.alchemy.com/v2/demo","https://public-solana-mainnet.rpcnode.dev","https://solana-rpc.publicnode.com","https://api.mainnet.solana.com"];
 async function holderRpc(method,params,timeout=12000,env){
- const endpoints=[env?.SOLANA_RPC_URL,...HOLDER_RPC_ENDPOINTS].filter((url,index,all)=>typeof url==="string"&&url.startsWith("https://")&&all.indexOf(url)===index);
+ const heliusRpc=env?.HELIUS_API_KEY?"https://mainnet.helius-rpc.com/?api-key="+encodeURIComponent(env.HELIUS_API_KEY):null;
+ const endpoints=[env?.SOLANA_RPC_URL,heliusRpc,...HOLDER_RPC_ENDPOINTS].filter((url,index,all)=>typeof url==="string"&&url.startsWith("https://")&&all.indexOf(url)===index);
  const failures=[];
  for(const endpoint of endpoints){
   try{
