@@ -65,7 +65,7 @@ jobs:
           for feature in ['getProgramAccountsV2','paginationKey','DEFAULT_PAGE_SIZE=10_000','DEFAULT_MAX_PAGES=50','fetchProgramAccountsV2Page']:
               if feature not in pagination.replace(' ', ''):
                   raise SystemExit("Missing Helius paginated holder-scan safeguard: "+feature)
-          if 'mode=page' not in source or 'holderProfilePage' not in source:
+          if 'searchParams.get("mode")==="page"' not in source or 'holderProfilePage' not in source:
               raise SystemExit("Missing paged holder endpoint for Free-tier subrequest limits")
           print("Static assets, Worker routes, edge rate limits and paged holder scanning validated.")
           PY
