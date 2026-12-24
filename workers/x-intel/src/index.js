@@ -362,7 +362,7 @@ async function tokenIntelligence(request,env,cors){
  let creatorActivity=null;
  if(creator&&env.HELIUS_API_KEY){
   try{
-   const tx=await timedFetch("https://mainnet.helius-rpc.com/?api-key="+encodeURIComponent(env.HELIUS_API_KEY),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:"pokobot-creator-activity",method:"getTransactionsForAddress",params:{address:creator,options:{limit:100,sortOrder:"desc",tokenAccounts:"balanceChanged"}}})},9000);
+   const tx=await timedFetch("https://mainnet.helius-rpc.com/?api-key="+encodeURIComponent(env.HELIUS_API_KEY),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:"pokobot-creator-activity",method:"getTransactionsForAddress",params:[creator,{transactionDetails:"full",limit:100,sortOrder:"desc",filters:{tokenAccounts:"balanceChanged"}}]})},9000);
    if(!tx.error)creatorActivity=Array.isArray(tx.result)?tx.result:null;
    else providers.helius.activityError=String(tx.error.message||"Creator activity unavailable").slice(0,120);
   }catch(e){providers.helius.activityError=String(e.message||e).slice(0,120)}
