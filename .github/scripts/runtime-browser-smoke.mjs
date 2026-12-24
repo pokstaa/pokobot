@@ -82,6 +82,12 @@ try {
     await page.locator('[data-detail-tab="'+tab+'"]').click();
     const panel = page.locator('[data-detail-panel="'+tab+'"]');
     if (!(await panel.isVisible())) throw new Error("Coin detail tab did not display its panel: "+tab);
+    if (tab === "Holders") {
+      await page.waitForFunction(() => {
+        const text = document.querySelector('[data-detail-panel="Holders"]')?.textContent || "";
+        return text.includes("Unique holders") || /200,000-account safety limit|Too many subrequests|Holder page could not be fetched|page request limit reached/i.test(text);
+      }, null, { timeout: 120000 });
+    }
   }
   await page.locator('[data-detail-tab="Overview"]').click();
   // Every chart timeframe control must respond and remain selected.
@@ -116,25 +122,23 @@ try {
     if (item.status !== 200) return false;
     try {
       const data = JSON.parse(item.body);
-      const holders = data.complete === true ? data.top_holders : data.sample_holders;
-      const count = data.complete === true ? data.scanned_accounts : data.sample_account_count;
-      return data.success === true && Array.isArray(holders) && holders.length > 0 && Number(count) > 0;
+      return (data.success === true && (
+        (Array.isArray(data.sample_holders) && data.sample_holders.length > 0 && data.sample_account_count > 0) ||
+        (Array.isArray(data.holders) && data.holders.length > 0 && data.account_count > 0)
+      ));
     } catch { return false; }
   });
+  if (!hasRealHolderSample) throw new Error("Live holder endpoint returned no verified non-empty on-chain sample or page: " + JSON.stringify(holderDiagnostics));
+  const holderPanelText = await page.locator('[data-detail-panel="Holders"]').evaluate(node => node.textContent || "");
+  const hasCompleteHolderScan = holderPanelText.includes("Unique holders") && holderPanelText.includes("Top 10 supply");
   const knownLegacyLimit = process.env.POKOBOT_ALLOW_LEGACY_HOLDER_LIMIT === "true" &&
-    holderDiagnostics.some(item => item.status === 503 && /200,000-account safety limit/.test(item.detail || ""));
-  if (!hasRealHolderSample && knownLegacyLimit) {
-    console.warn("The currently deployed Worker still has the documented 200,000-account cap; PR unit tests cover the new 500,000-account streaming implementation. Production push validation must pass after Worker deployment.");
-  } else if (!hasRealHolderSample) {
-    throw new Error("Live holder endpoint returned no verified non-empty on-chain sample: " + JSON.stringify(holderDiagnostics));
+    (holderDiagnostics.some(item => item.status === 503 && /200,000-account safety limit|Too many subrequests/.test(item.detail || "")) ||
+     /200,000-account safety limit|Too many subrequests/.test(holderPanelText));
+  if (!hasCompleteHolderScan && knownLegacyLimit) {
+    console.warn("PR validation observed the pre-deploy Worker limitation. The new paged endpoint is covered by syntax/unit checks; post-deploy validation must render the complete holder summary.");
+  } else if (!hasCompleteHolderScan && process.env.POKOBOT_REQUIRE_FULL_HOLDER_SCAN === "true") {
+    throw new Error("Complete paginated holder scan did not render a complete holder summary: " + holderPanelText.slice(0, 500));
   }
-  const hasCompleteHolderScan = holderResults.some(item => {
-    if (item.status !== 200) return false;
-    try {
-      const data = JSON.parse(item.body);
-      return data.success === true && data.complete === true && Number(data.holder_count) > 0 && Array.isArray(data.top_holders) && data.top_holders.length > 0;
-    } catch { return false; }
-  });
   if (process.env.POKOBOT_REQUIRE_FULL_HOLDER_SCAN === "true") {
     if (!hasCompleteHolderScan) throw new Error("Complete holder scan failed; full holder tab is not verified: " + JSON.stringify(holderDiagnostics));
     console.log("Live quick holder sample and complete holder distribution both verified.");
