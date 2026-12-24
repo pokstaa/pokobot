@@ -65,8 +65,8 @@ try {
 
   const beforeManual = writes.length;
   const manual = await worker.fetch(new Request("https://worker.test/api/watchtower", {
-    method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ watchId, action: "scan" })
+    method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + watchId },
+    body: JSON.stringify({ action: "scan" })
   }), env, {});
   const manualBody = await manual.json();
   assert.equal(manual.status, 200);
