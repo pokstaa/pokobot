@@ -58,3 +58,11 @@ jobs:
           npx playwright install --list
       - name: Run browser smoke test with simulated public-data feeds
         run: npm run test:browser
+      - name: Upload rendered POKOBOT screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pokobot-reference-rebuild-screenshots
+          path: artifacts/screenshots/*.png
+          if-no-files-found: warn
+          retention-days: 7
