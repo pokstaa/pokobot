@@ -178,6 +178,29 @@ try {
     console.log("Quick holder sample verified; full holder scan diagnostics recorded for the post-deploy check.");
   }
 
+  // Validate desktop and landscape layouts after the mobile interaction pass.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.waitForTimeout(300);
+  const desktopLayout = await page.evaluate(() => ({
+    viewport: window.innerWidth,
+    documentWidth: document.documentElement.scrollWidth,
+    detailActive: document.querySelector("#detailScreen")?.classList.contains("active") === true,
+    visibleRows: document.querySelectorAll("#detailScreen .coin-row").length
+  }));
+  if (desktopLayout.documentWidth > desktopLayout.viewport + 2 || !desktopLayout.detailActive) {
+    throw new Error("Desktop detail layout failed: " + JSON.stringify(desktopLayout));
+  }
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.waitForTimeout(300);
+  const landscapeLayout = await page.evaluate(() => ({
+    viewport: window.innerWidth,
+    documentWidth: document.documentElement.scrollWidth,
+    detailActive: document.querySelector("#detailScreen")?.classList.contains("active") === true
+  }));
+  if (landscapeLayout.documentWidth > landscapeLayout.viewport + 2 || !landscapeLayout.detailActive) {
+    throw new Error("Landscape detail layout failed: " + JSON.stringify(landscapeLayout));
+  }
+  console.log("Responsive layouts verified:", JSON.stringify({ desktopLayout, landscapeLayout }));
   // Deterministic regression: New and Trending must remain isolated.
   const feedPage = await browser.newPage({ viewport: { width: 390, height: 844 } });
   const makePool = (mint, pool, symbol, created) => ({
