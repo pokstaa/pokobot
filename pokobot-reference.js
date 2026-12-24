@@ -55,7 +55,7 @@ const WATCH_KEY='pokobot.watchtower.v1';
 const WATCH_POLL_MS=3600000;
 let watchItems=(()=>{try{return JSON.parse(localStorage.getItem(WATCH_KEY)||'[]').slice(0,5)}catch{return []}})();
 let watchBusy=false,watchIntelCache=new Map();
-function saveWatchItems(){try{localStorage.setItem(WATCH_KEY,JSON.stringify(watchItems.slice(0,20)))}catch{}}
+function saveWatchItems(){try{localStorage.setItem(WATCH_KEY,JSON.stringify(watchItems.slice(0,WATCH_MAX)))}catch{}}
 function providerStateLabel(p){return p?.status==='available'?'LIVE':p?.status==='not_configured'?'KEY NEEDED':p?.status==='error'?'ERROR':'—'}
 async function loadTokenIntelligence(c,force=false,includeActivity=false,cursor=''){
  if(!c?.mint)return null;
@@ -121,7 +121,7 @@ function toggleWatchToken(){
  if(existing>=0)watchItems.splice(existing,1);
  else{if(watchItems.length>=5){const status=$('#watchtowerTokenStatus');if(status)status.textContent='Watchtower is capped at 5 tokens to control provider API usage. Remove one before adding another.';return}watchItems.unshift({mint:selected.mint,name:selected.name,symbol:selected.symbol,addedAt:new Date().toISOString(),lastChecked:null,last:null,alerts:[]})}
  saveWatchItems();renderWatchtower();
- if(existing<0)pollWatchtower(true);
+ if(existing<0)pollWatchtower(false);
 }
 async function analyseWatchAlert(c,snapshot,alert){
  try{
@@ -134,9 +134,10 @@ async function analyseWatchAlert(c,snapshot,alert){
 async function pollWatchtower(force=false){
  if(watchBusy||!watchItems.length||document.visibilityState!=='visible')return;
  if(!force&&watchItems.every(x=>x.lastChecked&&Date.now()-new Date(x.lastChecked).getTime()<WATCH_POLL_MS))return;
+ const dueItems=force?watchItems.slice():watchItems.filter(x=>!x.lastChecked||Date.now()-new Date(x.lastChecked).getTime()>=WATCH_POLL_MS);if(!dueItems.length)return;
  watchBusy=true;
  try{
-  for(const item of watchItems.slice()){
+  for(const item of dueItems){
    const response=await fetch(INTEL_API_BASE+'/api/token-intelligence?mode=watch&mint='+encodeURIComponent(item.mint)+(force?'&refresh=1':''),{signal:AbortSignal.timeout(12000)});
    const body=await response.json().catch(()=>({}));if(!response.ok||!body.ok)continue;
    const current={risk:Number.isFinite(Number(body.rugcheck?.scoreNormalised))?Number(body.rugcheck.scoreNormalised):null,liquidity:Number.isFinite(Number(body.birdeye?.liquidity))?Number(body.birdeye.liquidity):null,volume:Number.isFinite(Number(body.birdeye?.volume24h))?Number(body.birdeye.volume24h):null,price:Number.isFinite(Number(body.birdeye?.price))?Number(body.birdeye.price):null};
