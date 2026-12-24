@@ -21,11 +21,15 @@ try {
   });
   const holderResponses = [];
   const holderRequests = [];
+  const ohlcvResponses = [];
+  const ohlcvRequests = [];
   page.on("request", request => {
     if (request.url().includes("/api/holder-profile")) holderRequests.push(request.url());
+    if (request.url().includes("/ohlcv/")) ohlcvRequests.push(request.url());
   });
   page.on("response", response => {
     if (response.url().includes("/api/holder-profile")) holderResponses.push({ status: response.status(), body: response.text().then(text => text.slice(0, 700)) });
+    if (response.url().includes("/ohlcv/")) ohlcvResponses.push({ status: response.status(), url: response.url(), body: response.text().then(text => text.slice(0, 1800)) });
   });
   page.on("pageerror", error => failures.push("pageerror: " + (error.stack || error.message)));
   page.on("requestfailed", request => failures.push("requestfailed: " + request.url() + " · " + (request.failure()?.errorText || "unknown")));
@@ -52,6 +56,11 @@ try {
   await page.waitForFunction(() => document.querySelector("#detailScreen")?.classList.contains("active"), null, { timeout: 12000 });
   const detailTitle = (await page.locator("#detailTitle").innerText()).trim();
   if (!detailTitle) throw new Error("Coin detail page did not render a token title");
+  await page.locator('[data-range="1h"]').click();
+  await page.waitForTimeout(10000);
+  const historicalChart = await page.locator(".chart-placeholder").first().evaluate(node => ({ html: node.innerHTML.slice(0, 1600), hasSvg: !!node.querySelector("svg"), readout: node.querySelector(".chart-readout")?.innerText || "" }));
+  console.log(JSON.stringify({ historicalRange: "1h", historicalChart, ohlcvRequests, ohlcvResponses: await Promise.all(ohlcvResponses.map(async item => ({ status: item.status, url: item.url, body: await item.body }))) }, null, 2));
+  if (!historicalChart.hasSvg) throw new Error("Historical 1h chart rendered no SVG candles; inspect GeckoTerminal request/response diagnostics above");
   await page.locator('[data-range="1s"]').click();
   await page.waitForTimeout(16000);
   console.log(JSON.stringify({ mobileViewport: "390x844", detailTitle, shrineSocketOpened, shrineFramesReceived, shrineFrames: shrineFrames.slice(0, 8), holderRequests, holderResponses, failures: failures.slice(-30) }, null, 2));
