@@ -111,7 +111,7 @@ html,body{background:var(--poko-bg);color:#f5f5f5}
   .pf-coin-head .drawer-hero{display:grid;grid-template-columns:48px minmax(0,1fr) auto auto;align-items:center;gap:9px;min-width:0}
   .pf-coin-head .drawer-hero .token-avatar{width:48px;height:48px;border:1px solid #387b59;border-radius:9px;object-fit:cover}
   .pf-coin-head .drawer-hero h2{margin:0;color:#fff;font-size:16px;font-weight:760;line-height:1.15}
-   .pf-coin-head .drawer-hero p{margin:3px 0 0;color:#9999a0;font-size:9px}\n  .pf-coin-head .drawer-hero #detailWatch{grid-column:4;justify-self:end;min-height:31px;padding:0 8px;border:1px solid #2b2b30;border-radius:8px;background:#151517;color:#f4f4f5;font-size:8px;font-weight:750;white-space:nowrap}
+   .pf-coin-head .drawer-hero p{margin:3px 0 0;color:#9999a0;font-size:9px}\n  .pf-coin-head .drawer-hero #detailWatch{grid-column:3;justify-self:end;min-height:31px;padding:0 8px;border:1px solid #2b2b30;border-radius:8px;background:#151517;color:#f4f4f5;font-size:8px;font-weight:750;white-space:nowrap}
   .pf-market-cap{display:flex;flex-direction:column;gap:3px;min-width:72px;margin-left:auto;padding:5px 7px;border:0;border-radius:0;background:transparent;text-align:right}
   .pf-market-cap span{color:#85858d;font-size:7px;letter-spacing:.07em}
   .pf-market-cap b{color:#f1f1f4;font-size:13px;font-weight:750}
