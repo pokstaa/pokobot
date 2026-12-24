@@ -71,7 +71,6 @@ jobs:
             HISTORY_IMPORT_TOKEN
             HELIUS_API_KEY
       - name: Deploy Worker with dedicated Solana RPC secret
-        if: ${{ env.SOLANA_RPC_URL != '' }}
         uses: cloudflare/wrangler-action@v4
         env:
           SOLANA_RPC_URL: ${{ secrets.SOLANA_RPC_URL }}
