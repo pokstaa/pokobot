@@ -250,7 +250,7 @@ const holderProfileCache = new Map();
 const holderProfileQuickCache = new Map();
 const holderProfileRate = new Map();
 const HOLDER_TOKEN_PROGRAMS = ["TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA","TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"];
-const HOLDER_RPC_ENDPOINTS = ["https://solana-rpc.publicnode.com","https://api.mainnet-beta.solana.com"];
+const HOLDER_RPC_ENDPOINTS = ["https://public-solana-mainnet.rpcnode.dev","https://solana-rpc.publicnode.com","https://api.mainnet.solana.com"];
 async function holderRpc(method,params,timeout=12000){
  let last;
  for(const endpoint of HOLDER_RPC_ENDPOINTS){
