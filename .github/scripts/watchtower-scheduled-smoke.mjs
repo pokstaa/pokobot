@@ -4,7 +4,8 @@ import { readFile } from "node:fs/promises";
 const source = await readFile(new URL("../../workers/x-intel/src/index.js", import.meta.url), "utf8");
 const { default: worker } = await import("data:text/javascript;base64," + Buffer.from(source).toString("base64"));
 const mint = "So11111111111111111111111111111111111111112";
-const watchId = "a".repeat(64);\nconst secondWatchId = "b".repeat(64);
+const watchId = "a".repeat(64);
+const secondWatchId = "b".repeat(64);
 const writes = [];
 const aiCalls = [];
 const originalFetch = globalThis.fetch;
@@ -20,7 +21,10 @@ const db = {
       bind(...values) { args = values; return this; },
       async all() {
         if (sql.includes("SELECT mint,MAX(name)")) return { results: [{ mint, name: "Fixture", symbol: "FIX" }] };
-        if (sql.includes("SELECT * FROM watchtower_items")) {\n          const selectedWatchId = sql.includes("watch_id=?") ? args[1] : null;\n          return { results: [item, secondItem].filter(row => !selectedWatchId || row.watch_id === selectedWatchId) };\n        }
+        if (sql.includes("SELECT * FROM watchtower_items")) {
+          const selectedWatchId = sql.includes("watch_id=?") ? args[1] : null;
+          return { results: [item, secondItem].filter(row => !selectedWatchId || row.watch_id === selectedWatchId) };
+        }
         return { results: [] };
       },
       async first() { return null; },
