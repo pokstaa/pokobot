@@ -1,7 +1,7 @@
 (()=>{'use strict';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const API='https://api.dexscreener.com',GT='https://api.geckoterminal.com/api/v2';
-const CACHE_KEY='pokobot.livefeed.v2',POLL_MARKET=30000,POLL_POOLS=60000;
+const CACHE_KEY='pokobot.livefeed.v2',POLL_MARKET=20000,POLL_POOLS=60000;
 const renderedSignatures=new WeakMap();
 let cacheWriteTimer=null;
 let coins=[],activeFeed='Trending',activeScreen='coins',selected=null,lastMarketAt=0,lastPoolsAt=0,marketBusy=false,poolsBusy=false,chartBusy=false,chartRequest=0,chartRange='1h',chartTimer=null,chartSocket=null,liveCandles=[],livePool=null,liveReconnectTimer=null,liveReconnectDelay=1000,liveHistoryAt=0,poolCache=[],newPoolCache=[],trendingPoolCache=[],holderRequest=0;
