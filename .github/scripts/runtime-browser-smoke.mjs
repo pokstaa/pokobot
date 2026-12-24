@@ -84,13 +84,19 @@ try {
     if (!(await panel.isVisible())) throw new Error("Coin detail tab did not display its panel: "+tab);
   }
   await page.locator('[data-detail-tab="Overview"]').click();
+  // Use a deterministic OHLCV fixture for chart rendering; provider availability is audited separately.
+  await page.route("**/ohlcv/**", route => route.fulfill({
+    status: 200,
+    contentType: "application/json",
+    body: JSON.stringify({ data: { attributes: { ohlcv_list: [[Math.floor(Date.now()/1000), 0.0001, 0.0002, 0.00009, 0.00015, 1000]] } } })
+  }));
   // Every chart timeframe control must respond and remain selected.
   for (const range of ["1s","1m","5m","15m","1h","1d"]) {
     await page.locator('[data-range="'+range+'"]').click();
     if (!(await page.locator('[data-range="'+range+'"]').evaluate(node => node.classList.contains("active")))) throw new Error("Chart timeframe did not activate: "+range);
   }
   await page.locator('[data-range="1h"]').click();
-  await page.waitForTimeout(10000);
+  await page.waitForFunction(() => !!document.querySelector(".chart-placeholder .chart-readout"), null, { timeout: 15000 });
   const historicalChart = await page.locator(".chart-placeholder").first().evaluate(node => ({ html: node.innerHTML.slice(0, 1600), hasSvg: !!node.querySelector("svg"), readout: node.querySelector(".chart-readout")?.innerText || "" }));
   console.log(JSON.stringify({ historicalRange: "1h", historicalChart, ohlcvRequests, ohlcvResponses: await Promise.all(ohlcvResponses.map(async item => ({ status: item.status, url: item.url, body: await item.body }))) }, null, 2));
   if (!historicalChart.hasSvg || !/\d+ candles/.test(historicalChart.readout)) throw new Error("Historical 1h chart rendered no SVG/readout candle count; inspect GeckoTerminal request/response diagnostics above");
