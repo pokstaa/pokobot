@@ -1,5 +1,10 @@
 const coinBriefCache = new Map();
 const aiRateWindows = new Map();
+async function edgeRateLimit(binding, key) {
+ if (!binding || typeof binding.limit !== "function") return null;
+ const result = await binding.limit({key});
+ return result?.success === true;
+}
 
 export default {
  async fetch(request, env, ctx) {
@@ -90,9 +95,15 @@ export default {
     let payload;try{payload=await request.json()}catch{return json({error:"Valid JSON request body required"},400,cors)}
     const mint=String(payload?.mint||"").trim();
     if(!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(mint))return json({error:"A valid Solana mint is required"},400,cors);
-    const ip=request.headers.get("CF-Connecting-IP")||"unknown",now=Date.now(),window=(aiRateWindows.get(ip)||[]).filter(t=>now-t<60000);
-    if(window.length>=20)return json({ok:false,error:"AI brief rate limit reached. Try again shortly."},429,cors);
-    window.push(now);aiRateWindows.set(ip,window);
+    const ip=request.headers.get("CF-Connecting-IP")||"unknown",now=Date.now();
+    if(env.AI_RATE_LIMITER){
+      const allowed=await edgeRateLimit(env.AI_RATE_LIMITER,ip);
+      if(!allowed)return json({ok:false,error:"AI brief rate limit reached. Try again shortly."},429,{...cors,"Retry-After":"60"});
+    }else{
+      const window=(aiRateWindows.get(ip)||[]).filter(t=>now-t<60000);
+      if(window.length>=10)return json({ok:false,error:"AI brief rate limit reached. Try again shortly."},429,{...cors,"Retry-After":"60"});
+      window.push(now);aiRateWindows.set(ip,window);
+    }
     const cached=coinBriefCache.get(mint);if(cached&&now-cached.time<180000)return json({...cached.body,cached:true},200,{...cors,"Cache-Control":"private, max-age=30"});
     const safeText=(v,max=180)=>String(v??"").replace(/[\u0000-\u001f]/g," ").replace(/\s+/g," ").trim().slice(0,max);
     const source=payload.market&&typeof payload.market==="object"?payload.market:{};
@@ -135,12 +146,18 @@ export default {
     const inputMint=(url.searchParams.get("inputMint")||"").trim(),outputMint=(url.searchParams.get("outputMint")||"").trim(),amount=(url.searchParams.get("amount")||"").trim(),taker=(url.searchParams.get("taker")||"").trim();
     const validAddress=value=>/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(value);
     if(!validAddress(inputMint)||!validAddress(outputMint)||!validAddress(taker)||inputMint===outputMint||!/^[1-9][0-9]{0,19}$/.test(amount))return json({error:"Valid input mint, output mint, positive base-unit amount and taker wallet are required"},400,cors);
+    if(!env.JUPITER_ORDER_RATE_LIMITER)return json({error:"Swap order protection is not configured"},503,cors);
+    const ip=request.headers.get("CF-Connecting-IP")||"unknown";
+    if(!await edgeRateLimit(env.JUPITER_ORDER_RATE_LIMITER,ip))return json({error:"Swap quote rate limit reached. Retry shortly."},429,{...cors,"Retry-After":"60"});
     const upstreamUrl=new URL("https://api.jup.ag/swap/v2/order");url.searchParams.forEach((value,key)=>upstreamUrl.searchParams.set(key,value));
     try{const headers={Accept:"application/json"};if(env.JUPITER_API_KEY)headers["x-api-key"]=env.JUPITER_API_KEY;const upstream=await fetch(upstreamUrl.toString(),{headers});const body=await upstream.json().catch(()=>({}));return json(body,upstream.status,{...cors,"Cache-Control":"no-store"});}catch(e){return json({error:"Jupiter order service unavailable: "+String(e.message||e).slice(0,160)},502,cors)}
   }
   if (url.pathname === "/api/swap/execute" && request.method === "POST") {
     let payload;try{payload=await request.json()}catch{return json({error:"Valid JSON request body required"},400,cors)}
     if(!payload||typeof payload.signedTransaction!=="string"||payload.signedTransaction.length<20||payload.signedTransaction.length>180000||typeof payload.requestId!=="string"||payload.requestId.length<4||payload.requestId.length>160)return json({error:"A valid signed transaction and Jupiter request ID are required"},400,cors);
+    if(!env.JUPITER_EXECUTE_RATE_LIMITER)return json({error:"Swap execution protection is not configured"},503,cors);
+    const ip=request.headers.get("CF-Connecting-IP")||"unknown";
+    if(!await edgeRateLimit(env.JUPITER_EXECUTE_RATE_LIMITER,ip))return json({error:"Swap execution rate limit reached. Retry shortly."},429,{...cors,"Retry-After":"60"});
     try{const headers={"Content-Type":"application/json",Accept:"application/json"};if(env.JUPITER_API_KEY)headers["x-api-key"]=env.JUPITER_API_KEY;const upstream=await fetch("https://api.jup.ag/swap/v2/execute",{method:"POST",headers,body:JSON.stringify({signedTransaction:payload.signedTransaction,requestId:payload.requestId,lastValidBlockHeight:payload.lastValidBlockHeight})});const body=await upstream.json().catch(()=>({}));return json(body,upstream.status,{...cors,"Cache-Control":"no-store"});}catch(e){return json({error:"Jupiter execution service unavailable: "+String(e.message||e).slice(0,160)},502,cors)}
   }
   if (url.pathname === "/api/pump-profile" && request.method === "GET") {

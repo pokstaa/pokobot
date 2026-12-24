@@ -49,5 +49,12 @@ jobs:
           for route in ['/api/shrine-stream/socket.io','/api/holder-profile']:
               if route not in source:
                   raise SystemExit("Missing Worker route: "+route)
-          print("Static asset references and Worker routes validated.")
+          # Swap and AI endpoints must fail closed unless Cloudflare edge limiters are bound.
+          for binding in ['name = "AI_RATE_LIMITER"','name = "JUPITER_ORDER_RATE_LIMITER"','name = "JUPITER_EXECUTE_RATE_LIMITER"']:
+              if binding not in config:
+                  raise SystemExit("Missing Worker rate-limit binding: "+binding)
+          for guard in ['env.AI_RATE_LIMITER','env.JUPITER_ORDER_RATE_LIMITER','env.JUPITER_EXECUTE_RATE_LIMITER']:
+              if guard not in source:
+                  raise SystemExit("Missing Worker rate-limit enforcement: "+guard)
+          print("Static asset references, Worker routes and edge rate limits validated.")
           PY

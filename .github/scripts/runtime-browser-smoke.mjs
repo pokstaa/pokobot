@@ -28,7 +28,7 @@ try {
     if (request.url().includes("/ohlcv/")) ohlcvRequests.push(request.url());
   });
   page.on("response", response => {
-    if (response.url().includes("/api/holder-profile")) holderResponses.push({ status: response.status(), body: response.text().then(text => text.slice(0, 700)) });
+    if (response.url().includes("/api/holder-profile")) holderResponses.push({ status: response.status(), body: response.text() });
     if (response.url().includes("/ohlcv/")) ohlcvResponses.push({ status: response.status(), url: response.url(), body: response.text().then(text => text.slice(0, 1800)) });
   });
   page.on("pageerror", error => failures.push("pageerror: " + (error.stack || error.message)));
@@ -52,10 +52,43 @@ try {
   if (status === "Solana markets" || status.includes("Connecting")) throw new Error("Feed startup did not progress beyond its initial state");
   if (!rows) throw new Error("No live Solana token rows rendered; feed status: " + status);
   if (images.total && !images.loaded) throw new Error("Token images failed to load; image stats: " + JSON.stringify(images));
+  // Exercise every primary navigation destination and ensure each screen really opens.
+  for (const [screen, selector] of [["trending",'[data-screen="trending"]'],["standings",'[data-screen="standings"]'],["callouts",'[data-screen="callouts"]'],["perps",'[data-screen="perps"]'],["coins",'[data-screen="coins"]']]) {
+    await page.locator(selector).last().click();
+    await page.waitForFunction(id => document.querySelector("#"+id+"Screen")?.classList.contains("active"), screen, { timeout: 5000 });
+  }
+  // Exercise every live discovery and standings ranking filter.
+  for (const [scope, labels, host] of [["trending",["Trending","New","Movers","Most holders"],"#trendingRows"],["standings",["Movers","Trending","Most holders","New"],"#standingsRows"]]) {
+    await page.locator('[data-screen="'+(scope==="trending"?"trending":"standings")+'"]').last().click();
+    for (const label of labels) {
+      await page.locator('[data-sort-scope="'+scope+'"] [data-local-sort="'+label+'"]').click();
+      if (!(await page.locator('[data-sort-scope="'+scope+'"] [data-local-sort="'+label+'"]').evaluate(node => node.classList.contains("active")))) throw new Error(scope+" sort tab did not activate: "+label);
+      if (!(await page.locator(host+" .coin-row").count())) throw new Error(scope+" sort tab returned no live rows: "+label);
+    }
+  }
+  await page.locator('[data-screen="coins"]').last().click();
+  // Exercise every live coin-feed filter.
+  for (const label of ["New","Trending","Movers","Most holders","Recently launched"]) {
+    await page.locator('[data-feed-tab="'+label+'"]').click();
+    if (!(await page.locator('[data-feed-tab="'+label+'"]').evaluate(node => node.classList.contains("active")))) throw new Error("Coin feed tab did not activate: "+label);
+    if (!(await page.locator("#coinRows .coin-row").count())) throw new Error("Coin feed tab returned no live rows: "+label);
+  }
   await page.locator("#coinRows .coin-row").first().click();
   await page.waitForFunction(() => document.querySelector("#detailScreen")?.classList.contains("active"), null, { timeout: 12000 });
   const detailTitle = (await page.locator("#detailTitle").innerText()).trim();
   if (!detailTitle) throw new Error("Coin detail page did not render a token title");
+  // Every coin-detail tab must switch to its corresponding panel.
+  for (const tab of ["Overview","Callouts","Holders","About","Pairs"]) {
+    await page.locator('[data-detail-tab="'+tab+'"]').click();
+    const panel = page.locator('[data-detail-panel="'+tab+'"]');
+    if (!(await panel.isVisible())) throw new Error("Coin detail tab did not display its panel: "+tab);
+  }
+  await page.locator('[data-detail-tab="Overview"]').click();
+  // Every chart timeframe control must respond and remain selected.
+  for (const range of ["1s","1m","5m","15m","1h","1d"]) {
+    await page.locator('[data-range="'+range+'"]').click();
+    if (!(await page.locator('[data-range="'+range+'"]').evaluate(node => node.classList.contains("active")))) throw new Error("Chart timeframe did not activate: "+range);
+  }
   await page.locator('[data-range="1h"]').click();
   await page.waitForTimeout(10000);
   const historicalChart = await page.locator(".chart-placeholder").first().evaluate(node => ({ html: node.innerHTML.slice(0, 1600), hasSvg: !!node.querySelector("svg"), readout: node.querySelector(".chart-readout")?.innerText || "" }));

@@ -23,3 +23,28 @@ namespace_id = "2026122101"
 [ratelimits.simple]
 limit = 120
 period = 60
+
+
+# Per-client edge protection for paid/limited upstream services.
+# Cloudflare limits are approximate per location; strict global provider quotas
+# require a Durable Object-backed limiter before high-volume public launch.
+[[ratelimits]]
+name = "AI_RATE_LIMITER"
+namespace_id = "2026122501"
+[ratelimits.simple]
+limit = 10
+period = 60
+
+[[ratelimits]]
+name = "JUPITER_ORDER_RATE_LIMITER"
+namespace_id = "2026122502"
+[ratelimits.simple]
+limit = 10
+period = 60
+
+[[ratelimits]]
+name = "JUPITER_EXECUTE_RATE_LIMITER"
+namespace_id = "2026122503"
+[ratelimits.simple]
+limit = 3
+period = 60
