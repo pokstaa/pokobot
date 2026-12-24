@@ -56,7 +56,16 @@ try {
   assert.equal(watchBody.providers.helius.status, "skipped");
   assert.equal(watchBody.providers.solscan.status, "skipped");
   assert.ok(!calls.some(x => x.host === "mainnet.helius-rpc.com" || x.host === "pro-api.solscan.io"));
-  console.log(JSON.stringify({ providerAdapterSmoke: "passed", fullProviderCalls: 6, watchModeCalls: calls.length, checks: 14 }, null, 2));
+
+  calls.length = 0;
+  const unconfigured = await worker.fetch(new Request("https://worker.test/api/token-intelligence?mint=11111111111111111111111111111111"), {}, {});
+  const unconfiguredBody = await unconfigured.json();
+  assert.equal(unconfiguredBody.providers.rugcheck.status, "available");
+  assert.equal(unconfiguredBody.providers.helius.status, "not_configured");
+  assert.equal(unconfiguredBody.providers.birdeye.status, "not_configured");
+  assert.equal(unconfiguredBody.providers.solscan.status, "not_configured");
+  assert.equal(calls.length, 1);
+  console.log(JSON.stringify({ providerAdapterSmoke: "passed", fullProviderCalls: 6, watchModeCalls: 2, missingKeyCalls: calls.length, checks: 21 }, null, 2));
 } finally {
   globalThis.fetch = originalFetch;
 }
