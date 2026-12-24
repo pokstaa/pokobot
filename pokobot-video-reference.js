@@ -27,6 +27,8 @@
    if(infoTab&&infoTab.textContent.trim()!=='About')infoTab.textContent='About';
    const poolInfo=infoPanel?.querySelector('.pf-pool-info');
    if(poolInfo&&poolInfo.parentElement!==pairs.panel)pairs.panel.append(poolInfo);
+   const actions=page.querySelector('.drawer-actions'),watchButton=actions?.querySelector('#detailWatch')||page.querySelector('#detailWatch'),hero=page.querySelector('.pf-coin-head .drawer-hero');
+   if(watchButton&&hero&&watchButton.parentElement!==hero)hero.append(watchButton);
    const tradeCard=side?.querySelector(':scope > .trade-card')||page.querySelector('.pf-tab-panel .trade-card');
    if(tradeCard&&tradesPanel&&tradeCard.parentElement!==tradesPanel)tradesPanel.prepend(tradeCard);
    if(!page.dataset.videoDefaultTabApplied){const holderTab=byTab(tabs,'Holders'),holderPanel=byPanel(panels,'Holders');if(holderTab&&holderPanel){tabs.querySelectorAll('button').forEach(b=>b.classList.toggle('active',b===holderTab));panels.querySelectorAll('.pf-tab-panel').forEach(p=>p.classList.toggle('active',p===holderPanel));page.dataset.videoDefaultTabApplied='1'}}
@@ -45,6 +47,8 @@
    const infoPanel=byPanel(panels,'Coin Info');
    const poolInfo=pairsPanel?.querySelector('.pf-pool-info');
    if(poolInfo&&infoPanel)infoPanel.append(poolInfo);
+   const actions=page.querySelector('.drawer-actions'),watchButton=page.querySelector('#detailWatch');
+   if(watchButton&&actions&&watchButton.parentElement!==actions)actions.prepend(watchButton);
    const tradesPanel=byPanel(panels,'Trades'),tradeCard=tradesPanel?.querySelector('.trade-card');
    if(tradeCard&&side&&tradeCard.parentElement!==side)side.append(tradeCard);
    pairsPanel?.remove();pairsTab?.remove();
