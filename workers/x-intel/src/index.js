@@ -303,7 +303,7 @@ async function holderProfile(request,env,cors){
  const url=new URL(request.url),mint=String(url.searchParams.get("token_address")||"");
  if(!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(mint))return json({error:"A valid Solana token_address is required"},400,cors);
  const quick=url.searchParams.get("mode")==="quick",now=Date.now(),cache=quick?holderProfileQuickCache:holderProfileCache,ttl=quick?20000:60000,cached=cache.get(mint);
- if(cached&&now-cached.at<ttl)return json(cached.data,200,{...cors,"Cache-Control":"public, max-age":15","X-POKOBOT-Cache":"HIT"});
+ if(cached&&now-cached.at<ttl)return json(cached.data,200,{...cors,"Cache-Control":"public, max-age=15","X-POKOBOT-Cache":"HIT"});
  const ip=request.headers.get("CF-Connecting-IP")||"unknown";
  if(!holderAllowed(ip,quick,now))return json({error:"Holder request limit reached. Retry shortly."},429,{...cors,"Retry-After":"60"});
  try{
