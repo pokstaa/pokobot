@@ -86,7 +86,7 @@ try {
   assert.ok(state.alerts.some(x=>x.title==="RugCheck risk score increased"));
   assert.ok(state.alerts.every(x=>x.ai_summary?.includes("AI interpretation")));
   assert.equal(aiCalls.length,1,"one AI call should summarize all signals for the token scan");
-  const result = await worker.fetch(new Request("https://worker.test/api/watchtower?watchId="+watchId,{headers:{Origin:origin}}),env,{});
+  const result = await worker.fetch(new Request("https://worker.test/api/watchtower",{headers:{Origin:origin,Authorization:"Bearer "+watchId}}),env,{});
   const data = await result.json();
   assert.equal(data.items.length,1);
   assert.ok(data.alerts.length>=2);
