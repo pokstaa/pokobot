@@ -105,6 +105,13 @@ try {
   if (shrineFreeLimit) console.warn("Shrine relay is healthy; the single Free-plan live-candle socket is already in use.");
   const holderResults = await Promise.all(holderResponses.map(async item => ({ status: item.status, body: await item.body })));
   if (!holderResults.length) throw new Error("Quick holder snapshot request did not reach the Worker");
+  const holderDiagnostics = holderResults.map(item => {
+    try {
+      const data = JSON.parse(item.body);
+      return {status:item.status,success:data.success===true,mode:data.mode||"full",complete:data.complete===true,error:data.error||null,detail:data.detail||null,sample_accounts:data.sample_account_count||null,sample_wallets:data.sample_wallet_count||null,full_holders:data.holder_count??null,top_holders:Array.isArray(data.top_holders)?data.top_holders.length:null};
+    } catch { return {status:item.status,body:"non-JSON response"}; }
+  });
+  console.log("Holder endpoint diagnostics:", JSON.stringify(holderDiagnostics));
   const hasRealHolderSample = holderResults.some(item => {
     if (item.status !== 200) return false;
     try {
