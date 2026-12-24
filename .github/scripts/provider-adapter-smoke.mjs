@@ -56,7 +56,7 @@ try {
   assert.equal(watchBody.providers.helius.status, "skipped");
   assert.equal(watchBody.providers.solscan.status, "skipped");
   assert.ok(!calls.some(x => x.host === "mainnet.helius-rpc.com" || x.host === "pro-api.solscan.io"));
-  console.log(JSON.stringify({ providerAdapterSmoke: "passed", fullProviderCalls: 5, watchModeCalls: calls.length, checks: 14 }, null, 2));
+  console.log(JSON.stringify({ providerAdapterSmoke: "passed", fullProviderCalls: 6, watchModeCalls: calls.length, checks: 14 }, null, 2));
 } finally {
   globalThis.fetch = originalFetch;
 }
