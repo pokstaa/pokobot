@@ -24,7 +24,7 @@
    const c=ensureCallouts(tabs,panels,scoutPanel);
    let pairsPanel=byPanel(panels,'Pairs');
    if(tradeTab&&tradePanel){tradeTab.textContent='Pairs';tradeTab.dataset.pfTab='Pairs';tradePanel.dataset.pfPanel='Pairs';pairsPanel=tradePanel}
-   if(infoTab&&infoPanel){infoTab.textContent='About';infoTab.dataset.pfTab='About';infoPanel.dataset.pfPanel='About'}
+   if(infoTab&&infoPanel){infoTab.textContent='About'}
    const aboutPanel=byPanel(panels,'About')||infoPanel;
    const poolInfo=aboutPanel?.querySelector('.pf-pool-info');
    if(poolInfo&&pairsPanel&&poolInfo.parentElement!==pairsPanel)pairsPanel.append(poolInfo);
@@ -50,8 +50,8 @@
    const poolInfo=pairsPanel?.querySelector('.pf-pool-info');
    if(poolInfo&&aboutPanel)aboutPanel.append(poolInfo);
    if(pairsTab&&pairsPanel){pairsTab.textContent='Trades';pairsTab.dataset.pfTab='Trades';pairsPanel.dataset.pfPanel='Trades'}
-   const aboutTab=byTab(tabs,'About');
-   if(aboutTab&&aboutPanel){aboutTab.textContent='Coin Info';aboutTab.dataset.pfTab='Coin Info';aboutPanel.dataset.pfPanel='Coin Info'}
+   const aboutTab=byTab(tabs,'Coin Info');
+   if(aboutTab&&aboutPanel)aboutTab.textContent='Coin Info';
    page.querySelector('.pf-mobile-trade-cta')?.remove();
    document.body.classList.remove('pf-mobile-trade-open');
    delete page.dataset.videoReferenceApplied;
@@ -60,6 +60,5 @@
  if(drawer)new MutationObserver(apply).observe(drawer,{childList:true,subtree:true});
  mobile.addEventListener?.('change',apply);
  document.addEventListener('click',e=>{if(e.target.closest('.pf-coin-tabs button'))document.body.classList.remove('pf-mobile-trade-open')});
- document.querySelector('#mobileSearch')?.addEventListener('click',()=>{document.body.classList.remove('show-intel');const input=document.querySelector('#searchInput');input?.focus();window.scrollTo({top:0,behavior:'smooth'})});
  apply();
 })();
