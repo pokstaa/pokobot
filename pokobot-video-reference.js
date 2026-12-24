@@ -24,7 +24,7 @@
    const c=ensureCallouts(tabs,panels,scoutPanel);
    let pairsPanel=byPanel(panels,'Pairs');
    if(tradeTab&&tradePanel){tradeTab.textContent='Pairs';tradeTab.dataset.pfTab='Pairs';tradePanel.dataset.pfPanel='Pairs';pairsPanel=tradePanel}
-   if(infoTab&&infoPanel){infoTab.textContent='About'}
+   if(infoTab&&infoPanel&&infoTab.textContent.trim()!=='About'){infoTab.textContent='About'}
    const aboutPanel=byPanel(panels,'About')||infoPanel;
    const poolInfo=aboutPanel?.querySelector('.pf-pool-info');
    if(poolInfo&&pairsPanel&&poolInfo.parentElement!==pairsPanel)pairsPanel.append(poolInfo);
@@ -51,7 +51,7 @@
    if(poolInfo&&aboutPanel)aboutPanel.append(poolInfo);
    if(pairsTab&&pairsPanel){pairsTab.textContent='Trades';pairsTab.dataset.pfTab='Trades';pairsPanel.dataset.pfPanel='Trades'}
    const aboutTab=byTab(tabs,'Coin Info');
-   if(aboutTab&&aboutPanel)aboutTab.textContent='Coin Info';
+   if(aboutTab&&aboutPanel&&aboutTab.textContent.trim()!=='Coin Info')aboutTab.textContent='Coin Info';
    page.querySelector('.pf-mobile-trade-cta')?.remove();
    document.body.classList.remove('pf-mobile-trade-open');
    delete page.dataset.videoReferenceApplied;
