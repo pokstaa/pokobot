@@ -392,25 +392,29 @@ async function runWatchtowerSchedule(env,scheduledTime,options={}){
      volume:snapshot.birdeye?.volume24h==null?null:Number(snapshot.birdeye.volume24h)
     };
     const rows=watchId?await env.DB.prepare("SELECT * FROM watchtower_items WHERE mint=? AND watch_id=?").bind(token.mint,watchId).all():await env.DB.prepare("SELECT * FROM watchtower_items WHERE mint=?").bind(token.mint).all();
-    for(const item of rows.results||[]){
+    const evaluations=(rows.results||[]).map(item=>{
      const previous={risk:item.last_risk,liquidity:item.last_liquidity,price:item.last_price,volume:item.last_volume24};
      const alerts=[];
      if(current.risk!=null&&previous.risk!=null&&current.risk-previous.risk>=15)alerts.push({title:"RugCheck risk score increased",detail:"Normalized risk score increased from "+previous.risk+" to "+current.risk+". Review the updated report.",severity:current.risk>=40?"critical":"warning"});
      if(current.liquidity!=null&&previous.liquidity>0&&current.liquidity<=previous.liquidity*.75)alerts.push({title:"Liquidity dropped materially",detail:"Birdeye liquidity fell from $"+Math.round(previous.liquidity).toLocaleString()+" to $"+Math.round(current.liquidity).toLocaleString()+".",severity:"critical"});
      if(current.price!=null&&previous.price>0&&current.price<=previous.price*.8)alerts.push({title:"Price drawdown detected",detail:"Birdeye price fell "+((1-current.price/previous.price)*100).toFixed(1)+"% since the previous background scan.",severity:"warning"});
      if(current.volume!=null&&previous.volume>0&&current.volume>=previous.volume*3)alerts.push({title:"Unusual 24h volume expansion",detail:"Birdeye 24h volume increased at least 3×. This is a change signal, not proof of organic demand.",severity:"warning"});
-     let aiSummary=null;
-     if(alerts.some(signal=>signal.severity==="critical")&&env.AI&&typeof env.AI.run==="function"){
-      try{
-       const result=await env.AI.run(env.AI_MODEL||"@cf/zai-org/glm-4.7-flash",{messages:[
-        {role:"system",content:"You are POKOBOT Watchtower. Interpret only the supplied provider observations. Be concise, neutral and evidence-led. Never predict price, infer intent, or give trading instructions. Mention uncertainty and that provider data can lag."},
-        {role:"user",content:JSON.stringify({token:token.symbol||token.mint,signals:alerts,previous,current,sources:["RugCheck","Birdeye"]})}
-       ],max_tokens:180,temperature:0.1});
-       aiSummary=String(typeof result==="string"?result:result?.response||result?.result?.response||"").trim().slice(0,500)||null;
-      }catch{}
-     }
+     return {item,previous,alerts};
+    });
+    const critical=evaluations.flatMap(({item,previous,alerts})=>alerts.filter(signal=>signal.severity==="critical").map(signal=>({signal,previous})));
+    let aiSummary=null;
+    if(critical.length&&env.AI&&typeof env.AI.run==="function"){
+     try{
+      const result=await env.AI.run(env.AI_MODEL||"@cf/zai-org/glm-4.7-flash",{messages:[
+       {role:"system",content:"You are POKOBOT Watchtower. Interpret only the supplied provider observations. Be concise, neutral and evidence-led. Never predict price, infer intent, or give trading instructions. Mention uncertainty and that provider data can lag."},
+       {role:"user",content:JSON.stringify({token:token.symbol||token.mint,signals:evaluations.flatMap(({previous,alerts})=>alerts.map(signal=>({title:signal.title,detail:signal.detail,severity:signal.severity,previous}))),current,sources:["RugCheck","Birdeye"]})}
+      ],max_tokens:180,temperature:0.1});
+      aiSummary=String(typeof result==="string"?result:result?.response||result?.result?.response||"").trim().slice(0,500)||null;
+     }catch{}
+    }
+    for(const {item,alerts} of evaluations){
      for(const signal of alerts){
-      await env.DB.prepare("INSERT INTO watchtower_alerts(watch_id,mint,created_at,severity,title,detail,ai_summary,evidence_json) VALUES(?,?,?,?,?,?,?,?)").bind(item.watch_id,token.mint,now,signal.severity,signal.title,signal.detail,aiSummary,JSON.stringify({previous,current,sources:snapshot.providers||{},fetchedAt:snapshot.fetchedAt})).run();
+      await env.DB.prepare("INSERT INTO watchtower_alerts(watch_id,mint,created_at,severity,title,detail,ai_summary,evidence_json) VALUES(?,?,?,?,?,?,?,?)").bind(item.watch_id,token.mint,now,signal.severity,signal.title,signal.detail,aiSummary,JSON.stringify({previous: item.last_risk==null&&item.last_liquidity==null&&item.last_price==null&&item.last_volume24==null?null:{risk:item.last_risk,liquidity:item.last_liquidity,price:item.last_price,volume:item.last_volume24},current,sources:snapshot.providers||{},fetchedAt:snapshot.fetchedAt})).run();
      }
      await env.DB.prepare("UPDATE watchtower_items SET last_checked_at=?,last_risk=COALESCE(?,last_risk),last_liquidity=COALESCE(?,last_liquidity),last_price=COALESCE(?,last_price),last_volume24=COALESCE(?,last_volume24) WHERE watch_id=? AND mint=?").bind(now,Number.isFinite(current.risk)?current.risk:null,Number.isFinite(current.liquidity)?current.liquidity:null,Number.isFinite(current.price)?current.price:null,Number.isFinite(current.volume)?current.volume:null,item.watch_id,token.mint).run();
     }
@@ -419,7 +423,6 @@ async function runWatchtowerSchedule(env,scheduledTime,options={}){
   await env.DB.prepare("DELETE FROM watchtower_alerts WHERE created_at<?").bind(now-90*24*60*60*1000).run();
  }catch(e){console.warn("POKOBOT Watchtower scheduled scan failed",String(e?.message||e).slice(0,180))}
 }
-
 async function tokenIntelligence(request,env,cors){
  if(request.method!=="GET")return json({ok:false,error:"Method not allowed"},405,{...cors,"Allow":"GET"});
  const url=new URL(request.url),mint=String(url.searchParams.get("mint")||"").trim(),watchMode=url.searchParams.get("mode")==="watch",includeActivity=url.searchParams.get("activity")==="1",activityCursor=String(url.searchParams.get("cursor")||"").slice(0,40);
