@@ -20,18 +20,27 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Wait for the deployed Pages site
+      - name: Wait for the deployed Pages site and chart fix
         env:
           POKOBOT_BASE_URL: https://pokstaa.github.io/pokobot/
+          EXPECTED_CHART_MARKER: "Newly launched pools can legitimately have one hourly OHLCV bucket."
         run: |
-          for attempt in $(seq 1 18); do
-            if curl -fsS "$POKOBOT_BASE_URL" -o /tmp/pokobot-live-index.html; then
-              break
+          deployed=0
+          for attempt in $(seq 1 30); do
+            if curl -fsS "${POKOBOT_BASE_URL}?verify=${GITHUB_SHA}" -o /tmp/pokobot-live-index.html; then
+              if grep -q 'pokobot-reference.js?v=13' /tmp/pokobot-live-index.html && grep -q 'POKOBOT' /tmp/pokobot-live-index.html; then
+                if curl -fsS "${POKOBOT_BASE_URL}pokobot-reference.js?v=13&verify=${GITHUB_SHA}" -o /tmp/pokobot-live-js.js && grep -Fq "$EXPECTED_CHART_MARKER" /tmp/pokobot-live-js.js; then
+                  deployed=1
+                  break
+                fi
+              fi
             fi
             sleep 5
           done
-          grep -q 'pokobot-reference.js?v=' /tmp/pokobot-live-index.html
-          grep -q 'POKOBOT' /tmp/pokobot-live-index.html
+          if [ "$deployed" -ne 1 ]; then
+            echo "The latest chart fix was not visible on GitHub Pages before timeout."
+            exit 1
+          fi
       - name: Run browser smoke test against deployed site and live data
         env:
           POKOBOT_BASE_URL: https://pokstaa.github.io/pokobot/
