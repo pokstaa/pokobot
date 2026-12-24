@@ -54,7 +54,7 @@ try {
   if (images.total && !images.loaded) throw new Error("Token images failed to load; image stats: " + JSON.stringify(images));
   // Exercise every primary navigation destination and ensure each screen really opens.
   for (const [screen, selector] of [["trending",'[data-screen="trending"]'],["standings",'[data-screen="standings"]'],["callouts",'[data-screen="callouts"]'],["perps",'[data-screen="perps"]'],["coins",'[data-screen="coins"]']]) {
-    await page.locator(selector).last().click();
+    await page.locator(selector + ":visible").first().click();
     await page.waitForFunction(id => document.querySelector("#"+id+"Screen")?.classList.contains("active"), screen, { timeout: 5000 });
   }
   // Exercise every live discovery and standings ranking filter.
@@ -82,6 +82,12 @@ try {
     await page.locator('[data-detail-tab="'+tab+'"]').click();
     const panel = page.locator('[data-detail-panel="'+tab+'"]');
     if (!(await panel.isVisible())) throw new Error("Coin detail tab did not display its panel: "+tab);
+    if (tab === "Callouts") {
+      await page.waitForFunction(() => {
+        const text = document.querySelector('[data-detail-panel="Callouts"]')?.textContent || "";
+        return text.includes("Pump.fun") && (text.includes("X mentions") || text.includes("X search unavailable"));
+      }, null, { timeout: 15000 });
+    }
     if (tab === "Holders") {
       try {
         await page.waitForFunction(() => {

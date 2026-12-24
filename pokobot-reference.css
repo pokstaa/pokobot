@@ -12,3 +12,20 @@ body{background:#08090a}.app{max-width:none;min-height:100dvh;background:#08090a
 @media(min-width:901px){.bottom-nav{display:none}.page{padding-bottom:35px}.launch-layout{padding-top:22px}.detail-layout{display:block}.detail-tabs{margin-bottom:0}.detail-primary .mobile-chart{display:none}.desktop-side{display:block}}
 @media(max-width:390px){.top{gap:8px}.brand{font-size:14px}.brand-mark{width:25px;height:25px}.top-market{max-width:115px;overflow:hidden;white-space:nowrap}.deposit-button{padding:0 11px}.notification-button{display:none}.page{padding-left:11px;padding-right:11px}.launch-main .section-tabs button{padding:8px 10px}.coin-row{grid-template-columns:minmax(0,1fr) minmax(100px,36%);gap:6px}.coin-main{gap:8px}.coin-image{width:40px;height:40px;flex-basis:40px}.coin-name{font-size:11px}.coin-extra{gap:5px}.coin-capline{gap:4px;font-size:8px}.coin-native{font-size:9px}}
 @media(orientation:landscape) and (max-height:560px){.top{height:48px}.market-switch{height:36px}.page{padding-bottom:78px}.launch-layout{padding-top:8px}.bottom-nav{height:52px;bottom:5px}.coin-row{min-height:64px}.detail-top{padding:7px 0}.detail-tabs{padding-top:9px}.detail-content{padding:10px 0}.mobile-chart .chart-placeholder{height:125px}}
+
+.callout-feed{display:grid;gap:12px;min-width:0}
+.callout-token-head,.callout-section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #29292e}
+.callout-token-head{flex-wrap:wrap}
+.callout-token-head b,.callout-section-head b{color:#f4f4f5;font-size:13px}
+.callout-token-head small,.callout-section-head strong{color:#9a9aa3;font-size:11px}
+.callout-section-head strong{font-variant-numeric:tabular-nums}
+.callout-post,.integration-state,.callout-ai{min-width:0;padding:12px;border:1px solid #29292e;border-radius:12px;background:#101013}
+.callout-post-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.callout-post-head b{font-size:12px;color:#e7e7eb}
+.callout-post-head span,.callout-post small,.callout-source-note{font-size:10px;color:#888891}
+.callout-post p,.integration-state p,.callout-ai p{margin:8px 0;color:#c7c7ce;font-size:12px;line-height:1.55;overflow-wrap:anywhere}
+.callout-post a{display:inline-block;margin-top:8px;color:#8ec5ff;font-size:11px;text-decoration:none}
+.callout-post a:hover{text-decoration:underline}
+.integration-state b,.callout-ai b{font-size:12px;color:#e8e8ed}
+.callout-source-note{margin:4px 0 0;line-height:1.5}
+.callout-ai small{color:#a4a4ae;font-size:10px}
