@@ -118,16 +118,16 @@ try {
     async batch(statements) { for (const statement of statements) await statement.run(); return []; }
   };
   const watchId = "a".repeat(64);
-  const addWatch = async tokenMint => worker.fetch(new Request("https://worker.test/api/watchtower", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ watchId, action: "add", mint: tokenMint, name: "Fixture", symbol: "FIX" }) }), { DB: fakeDB }, {});
+  const addWatch = async tokenMint => worker.fetch(new Request("https://worker.test/api/watchtower", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + watchId }, body: JSON.stringify({ action: "add", mint: tokenMint, name: "Fixture", symbol: "FIX" }) }), { DB: fakeDB }, {});
   const addFirst = await addWatch(mint);
   assert.equal(addFirst.status, 200);
   for (const prefix of ["1", "2", "3", "4"]) assert.equal((await addWatch(prefix.repeat(32))).status, 200);
   assert.equal((await addWatch("6".repeat(32))).status, 409);
-  const cloudList = await worker.fetch(new Request("https://worker.test/api/watchtower?watchId=" + watchId), { DB: fakeDB }, {});
+  const cloudList = await worker.fetch(new Request("https://worker.test/api/watchtower", { headers: { Authorization: "Bearer " + watchId } }), { DB: fakeDB }, {});
   const cloudBody = await cloudList.json();
   assert.equal(cloudBody.items.length, 5);
   assert.equal(cloudBody.configured, true);
-  const remove = await worker.fetch(new Request("https://worker.test/api/watchtower", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ watchId, action: "remove", mint }) }), { DB: fakeDB }, {});
+  const remove = await worker.fetch(new Request("https://worker.test/api/watchtower", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + watchId }, body: JSON.stringify({ action: "remove", mint }) }), { DB: fakeDB }, {});
   assert.equal(remove.status, 200);
   const noDb = await worker.fetch(new Request("https://worker.test/api/watchtower?watchId=" + watchId), {}, {});
   assert.equal(noDb.status, 503);
