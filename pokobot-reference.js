@@ -63,7 +63,7 @@ async function loadTokenIntelligence(c,force=false){
  if(cached&&!force&&Date.now()-cached.at<90000){renderTokenIntel(c,cached.body);return cached.body}
  const host=$('#coinIntelSources');if(host&&selected?.mint===c.mint)host.innerHTML='<div class="empty-note">Checking RugCheck, Helius, Birdeye and Solscan…</div>';
  try{
-  const response=await fetch(INTEL_API_BASE+'/api/token-intelligence?mint='+encodeURIComponent(c.mint),{signal:AbortSignal.timeout(18000)});
+  const response=await fetch(INTEL_API_BASE+'/api/token-intelligence?mint='+encodeURIComponent(c.mint)+(force?'&refresh=1':''),{signal:AbortSignal.timeout(18000)});
   const body=await response.json().catch(()=>({}));
   if(!response.ok||body.ok!==true)throw Error(body.error||'Token intelligence unavailable');
   watchIntelCache.set(c.mint,{at:Date.now(),body});c.intel=body;
@@ -133,7 +133,7 @@ async function pollWatchtower(force=false){
  watchBusy=true;
  try{
   for(const item of watchItems.slice()){
-   const response=await fetch(INTEL_API_BASE+'/api/token-intelligence?mode=watch&mint='+encodeURIComponent(item.mint),{signal:AbortSignal.timeout(12000)});
+   const response=await fetch(INTEL_API_BASE+'/api/token-intelligence?mode=watch&mint='+encodeURIComponent(item.mint)+(force?'&refresh=1':''),{signal:AbortSignal.timeout(12000)});
    const body=await response.json().catch(()=>({}));if(!response.ok||!body.ok)continue;
    const current={risk:Number.isFinite(Number(body.rugcheck?.scoreNormalised))?Number(body.rugcheck.scoreNormalised):null,liquidity:Number.isFinite(Number(body.birdeye?.liquidity))?Number(body.birdeye.liquidity):null,volume:Number.isFinite(Number(body.birdeye?.volume24h))?Number(body.birdeye.volume24h):null,price:Number.isFinite(Number(body.birdeye?.price))?Number(body.birdeye.price):null};
    const previous=item.last||{},alerts=[];
