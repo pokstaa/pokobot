@@ -344,16 +344,16 @@ async function tokenIntelligence(request,env,cors){
  const status=(configured)=>({status:configured?"pending":"not_configured",configured});
  const providers={rugcheck:{...status(true)},helius:{...status(!!env.HELIUS_API_KEY)},birdeye:{...status(!!env.BIRDEYE_API_KEY)},solscan:{...status(!!env.SOLSCAN_API_KEY)}};
  const [rugResult,heliusAsset,birdeye,solscanMeta,solscanHolders]=await Promise.allSettled([
-  timedFetch("https://api.rugcheck.xyz/v1/tokens/"+encodeURIComponent(mint)+"/report/summary",{headers:{Accept:"application/json"}}),
+  timedFetch("https://api.rugcheck.xyz/v1/tokens/"+encodeURIComponent(mint)+"/report/summary",{headers:{Accept:"application/json",...(env.RUGCHECK_API_KEY?{"X-API-KEY":env.RUGCHECK_API_KEY}:{})}}),
   watchMode?Promise.reject(Error("Not requested for periodic Watchtower scans")):(env.HELIUS_API_KEY?timedFetch("https://mainnet.helius-rpc.com/?api-key="+encodeURIComponent(env.HELIUS_API_KEY),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:"pokobot-token-intel",method:"getAsset",params:{id:mint}})}):Promise.reject(Error("HELIUS_API_KEY is not configured"))),
   env.BIRDEYE_API_KEY?timedFetch("https://public-api.birdeye.so/defi/token_overview?address="+encodeURIComponent(mint),{headers:{"X-API-KEY":env.BIRDEYE_API_KEY,"x-chain":"solana","accept":"application/json"}}):Promise.reject(Error("BIRDEYE_API_KEY is not configured")),
   watchMode?Promise.reject(Error("Not requested for periodic Watchtower scans")):(env.SOLSCAN_API_KEY?timedFetch("https://pro-api.solscan.io/v2.0/token/meta?address="+encodeURIComponent(mint),{headers:{token:env.SOLSCAN_API_KEY,Accept:"application/json"}}):Promise.reject(Error("SOLSCAN_API_KEY is not configured"))),
   watchMode?Promise.reject(Error("Not requested for periodic Watchtower scans")):(env.SOLSCAN_API_KEY?timedFetch("https://pro-api.solscan.io/v2.0/token/holders?address="+encodeURIComponent(mint)+"&page=1&page_size=20",{headers:{token:env.SOLSCAN_API_KEY,Accept:"application/json"}}):Promise.reject(Error("SOLSCAN_API_KEY is not configured")))
  ]);
- const take=(result,key)=>{if(result.status==="fulfilled"){providers[key].status="available";return result.value}providers[key].status=providers[key].configured?"error":"not_configured";providers[key].error=String(result.reason?.message||"Provider unavailable").slice(0,150);return null};
+ const take=(result,key)=>{if(result.status==="fulfilled"){providers[key].status="available";return result.value}const message=String(result.reason?.message||"Provider unavailable");if(watchMode&&message.includes("Not requested")){providers[key].status="skipped";return null}providers[key].status=providers[key].configured?"error":"not_configured";providers[key].error=message.slice(0,150);return null};
  const rug=take(rugResult,"rugcheck"),assetBody=take(heliusAsset,"helius"),birdBody=take(birdeye,"birdeye"),solMeta=take(solscanMeta,"solscan"),solHolders=take(solscanHolders,"solscan");
  const rugData=rug?.data||rug,asset=assetBody?.result||assetBody?.asset||null,bird=birdBody?.data||null,meta=solMeta?.data||solMeta||null,holderData=solHolders?.data||null;
- const creator=String(rug?.creator||rug?.token?.creator||asset?.creators?.find(x=>x.verified)?.address||asset?.creators?.[0]?.address||"");
+ const creator=String(rug?.creator||rug?.token?.creator||asset?.creators?.find(x=>x.verified)?.address||"");
  let creatorActivity=null;
  if(creator&&env.HELIUS_API_KEY){
   try{
