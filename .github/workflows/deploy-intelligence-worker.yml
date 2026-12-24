@@ -14,6 +14,8 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    env:
+      SOLANA_RPC_URL: ${{ secrets.SOLANA_RPC_URL }}
     timeout-minutes: 30
     steps:
       - name: Checkout
@@ -76,6 +78,19 @@ jobs:
             SOLSCAN_API_KEY
             JUPITER_API_KEY
             RUGCHECK_API_KEY
+      - name: Deploy Worker with dedicated Solana RPC secret
+        if: ${{ env.SOLANA_RPC_URL != '' }}
+        uses: cloudflare/wrangler-action@v4
+        env:
+          SOLANA_RPC_URL: ${{ secrets.SOLANA_RPC_URL }}
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "4"
+          workingDirectory: workers/x-intel
+          command: deploy
+          secrets: |
+            SOLANA_RPC_URL
       - name: Verify Worker health, holder route and Shrine handshake
         env:
           WORKER_URL: https://pokobot-intel.calebpoko12.workers.dev
