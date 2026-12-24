@@ -80,6 +80,7 @@ try {
   pending=null;
   await worker.scheduled({scheduledTime:Date.now()+61*60*1000},env,{waitUntil(p){pending=p}});
   await pending;
+  console.log("watchtower scheduler debug",JSON.stringify({items:state.items,alerts:state.alerts}));
   assert.ok(state.alerts.some(x=>x.title==="Liquidity dropped materially"));
   assert.ok(state.alerts.some(x=>x.title==="RugCheck risk score increased"));
   assert.ok(state.alerts.every(x=>x.ai_summary?.includes("AI interpretation")));
