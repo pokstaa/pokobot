@@ -15,6 +15,9 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     env:
+      X_BEARER_TOKEN: ${{ secrets.X_BEARER_TOKEN }}
+      PUMP_API_KEY: ${{ secrets.PUMP_API_KEY }}
+      JUPITER_API_KEY: ${{ secrets.JUPITER_API_KEY }}
       SOLANA_RPC_URL: ${{ secrets.SOLANA_RPC_URL != '' && secrets.SOLANA_RPC_URL || (secrets.HELIUS_API_KEY != '' && format('https://mainnet.helius-rpc.com/?api-key={0}', secrets.HELIUS_API_KEY) || '') }}
     timeout-minutes: 30
     steps:
@@ -80,6 +83,39 @@ jobs:
           command: deploy
           secrets: |
             SOLANA_RPC_URL
+      - name: Deploy optional X API secret when configured
+        if: env.X_BEARER_TOKEN != ''
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "4"
+          workingDirectory: workers/x-intel
+          command: deploy
+          secrets: |
+            X_BEARER_TOKEN
+      - name: Deploy optional Pump.fun API secret when configured
+        if: env.PUMP_API_KEY != ''
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "4"
+          workingDirectory: workers/x-intel
+          command: deploy
+          secrets: |
+            PUMP_API_KEY
+      - name: Deploy optional Jupiter API secret when configured
+        if: env.JUPITER_API_KEY != ''
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "4"
+          workingDirectory: workers/x-intel
+          command: deploy
+          secrets: |
+            JUPITER_API_KEY
       - name: Verify Worker health, holder route and Shrine handshake
         env:
           WORKER_URL: https://pokobot-intel.calebpoko12.workers.dev
@@ -94,7 +130,7 @@ jobs:
           health=json.loads(Path("/tmp/pokobot-health.json").read_text())
           if health.get("ok") is not True or health.get("shrineConfigured") is not True:
               raise SystemExit("Worker health failed or Shrine API secret is missing: "+json.dumps(health))
-          print("Worker health OK; Shrine secret configured.")
+          print("Worker health OK; provider configuration: "+json.dumps({key:health.get(key,False) for key in ("xConfigured","pumpCalloutsConfigured","jupiterConfigured","aiConfigured","shrineConfigured")}))
           PY
           code=$(curl -sS -o /tmp/pokobot-holder.json -w "%{http_code}" "$WORKER_URL/api/holder-profile?token_address=invalid")
           test "$code" = "400" || { cat /tmp/pokobot-holder.json; exit 1; }
