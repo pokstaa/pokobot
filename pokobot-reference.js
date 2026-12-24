@@ -53,6 +53,7 @@ function showCoin(mint){const c=coins.find(x=>x.mint===mint);if(!c)return;select
 
 const WATCH_KEY='pokobot.watchtower.v1';
 const WATCH_POLL_MS=3600000;
+const WATCH_MAX=5;
 let watchItems=(()=>{try{return JSON.parse(localStorage.getItem(WATCH_KEY)||'[]').slice(0,5)}catch{return []}})();
 let watchBusy=false,watchIntelCache=new Map();
 function saveWatchItems(){try{localStorage.setItem(WATCH_KEY,JSON.stringify(watchItems.slice(0,WATCH_MAX)))}catch{}}
