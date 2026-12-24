@@ -165,7 +165,7 @@ function setLocalSort(scope,mode){
  else if(mode==='New')list.sort((a,b)=>new Date(b.created||0)-new Date(a.created||0));
  const host=scope==='standings'?$('#standingsRows'):$('#trendingRows');
  const nav=$('[data-sort-scope="'+scope+'"]');
- if(nav)$('button[data-local-sort]',nav).forEach(b=>b.classList.toggle('active',b.dataset.localSort===mode));
+ if(nav)nav.querySelectorAll('button[data-local-sort]').forEach(b=>b.classList.toggle('active',b.dataset.localSort===mode));
  renderList(host,list);
 }
 function setFeed(tab){$$('[data-feed-tab]').forEach(x=>x.classList.toggle('active',x===tab));$('#feedTitle').textContent=tab.dataset.feedTab==='New'?'New pairs':tab.dataset.feedTab;const mode=tab.dataset.feedTab,list=[...coins];if(mode==='Trending')list.sort((a,b)=>(b.volume||0)-(a.volume||0));else if(mode==='Movers')list.sort((a,b)=>(b.change||-999)-(a.change||-999));else if(mode==='Most holders')list.sort((a,b)=>(b.holders||0)-(a.holders||0));else if(mode==='Recently launched')list.sort((a,b)=>new Date(b.created||0)-new Date(a.created||0));renderList($('#coinRows'),list)}
