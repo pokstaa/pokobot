@@ -9,7 +9,24 @@ let browser;
 try {
   if (server) await new Promise(resolve => setTimeout(resolve, 800));
   browser = await chromium.launch({ headless: true });
-  const page = await browser.newPage();
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  let shrineSocketOpened = false;
+  let shrineFramesReceived = 0;
+  const shrineFrames = [];
+  page.on("websocket", socket => {
+    if (socket.url().includes("/api/shrine-stream/socket.io/")) {
+      shrineSocketOpened = true;
+      socket.on("framereceived", frame => { shrineFramesReceived++; shrineFrames.push(String(frame.payload || "")); });
+    }
+  });
+  const holderResponses = [];
+  const holderRequests = [];
+  page.on("request", request => {
+    if (request.url().includes("/api/holder-profile")) holderRequests.push(request.url());
+  });
+  page.on("response", response => {
+    if (response.url().includes("/api/holder-profile")) holderResponses.push({ status: response.status(), body: response.text().then(text => text.slice(0, 700)) });
+  });
   page.on("pageerror", error => failures.push("pageerror: " + (error.stack || error.message)));
   page.on("requestfailed", request => failures.push("requestfailed: " + request.url() + " · " + (request.failure()?.errorText || "unknown")));
   await page.goto(target, { waitUntil: "domcontentloaded" });
@@ -31,6 +48,17 @@ try {
   if (status === "Solana markets" || status.includes("Connecting")) throw new Error("Feed startup did not progress beyond its initial state");
   if (!rows) throw new Error("No live Solana token rows rendered; feed status: " + status);
   if (images.total && !images.loaded) throw new Error("Token images failed to load; image stats: " + JSON.stringify(images));
+  await page.locator("#coinRows .coin-row").first().click();
+  await page.waitForFunction(() => document.querySelector("#detailScreen")?.classList.contains("active"), null, { timeout: 12000 });
+  const detailTitle = (await page.locator("#detailTitle").innerText()).trim();
+  if (!detailTitle) throw new Error("Coin detail page did not render a token title");
+  await page.locator('[data-range="1s"]').click();
+  await page.waitForTimeout(15000);
+  console.log(JSON.stringify({ mobileViewport: "390x844", detailTitle, shrineSocketOpened, shrineFramesReceived, shrineFrames: shrineFrames.slice(0, 8), holderRequests, holderResponses, failures: failures.slice(-30) }, null, 2));
+  if (!shrineSocketOpened) throw new Error("Coin detail did not open the Shrine one-second WebSocket");
+  if (shrineFramesReceived < 2) throw new Error("Shrine Socket.IO handshake returned no server frames: " + JSON.stringify(shrineFrames));
+  const holderResults = await Promise.all(holderResponses.map(async item => ({ status: item.status, body: await item.body })));
+  if (!holderResults.some(item => item.status === 200)) throw new Error("Quick holder snapshot API did not return HTTP 200: " + JSON.stringify(holderResults));
 } finally {
   if (browser) await browser.close();
   if (server) server.kill("SIGTERM");
