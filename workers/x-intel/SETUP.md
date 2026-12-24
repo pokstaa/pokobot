@@ -115,3 +115,12 @@ The shared public Solana RPC endpoints may return HTTP 403 when called from Clou
 4. Redeploy the Worker.
 
 The Worker tries `SOLANA_RPC_URL` first, then independent public fallbacks. Keep the URL private; do not put it in frontend JavaScript or commit it to the repository. Holder results remain read-only and are returned only when the RPC calls succeed.
+
+
+### Automatic deployment of the RPC secret
+
+For automatic deployment, add a GitHub repository Actions secret named `SOLANA_RPC_URL` under **Settings → Secrets and variables → Actions**. The Worker deployment workflow uploads it as a Cloudflare Worker secret; it is never embedded in the website. Helius mainnet URLs use this format:
+
+`https://mainnet.helius-rpc.com/?api-key=YOUR_API_KEY`
+
+Helius lists a Free plan with 1 million monthly credits and 10 RPC requests per second. The holder feature is read-only; monitor usage in the Helius dashboard. If no `SOLANA_RPC_URL` secret is present, the Worker continues trying its public fallback endpoints.
