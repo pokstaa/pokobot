@@ -70,9 +70,9 @@ try {
   const aiCalls = [];
   const env = { DB:db, BIRDEYE_API_KEY:"fixture-birdeye", AI_MODEL:"fixture-model", AI:{ async run(model,input){ aiCalls.push({model,input}); return { response:"AI interpretation: liquidity and risk deteriorated in the supplied provider observations; verify source freshness." }; } } };
   const origin = "https://pokstaa.github.io";
-  const add = await worker.fetch(new Request("https://worker.test/api/watchtower", { method:"POST", headers:{Origin:origin,"Content-Type":"application/json"}, body:JSON.stringify({watchId,action:"add",mint,name:"Fixture",symbol:"FIX"}) }), env, {});
+  const add = await worker.fetch(new Request("https://worker.test/api/watchtower", { method:"POST", headers:{Origin:origin,"Content-Type":"application/json",Authorization:"Bearer "+watchId}, body:JSON.stringify({action:"add",mint,name:"Fixture",symbol:"FIX"}) }), env, {});
   assert.equal(add.status,200);
-  const initial = await worker.fetch(new Request("https://worker.test/api/watchtower?watchId="+watchId,{headers:{Origin:origin}}),env,{});
+  const initial = await worker.fetch(new Request("https://worker.test/api/watchtower",{headers:{Origin:origin,Authorization:"Bearer "+watchId}}),env,{});
   assert.equal((await initial.json()).items.length,1);
   let pending;
   await worker.scheduled({scheduledTime:Date.now()},env,{waitUntil(p){pending=p}});
