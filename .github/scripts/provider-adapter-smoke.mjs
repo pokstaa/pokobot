@@ -20,7 +20,20 @@ globalThis.fetch = async (input, init = {}) => {
     else if (request.method === "getTransactionsForAddress") payload = { result: { data: [{ signature: "5".repeat(88), blockTime: 1760000000, type: "SWAP", source: "JUPITER", meta: { fee: 5000 } }], paginationToken: "100:1" } };
     else if (request.method === "getTokenLargestAccounts") payload = { result: { value: [{ address: creator, amount: "1000", decimals: 6, uiAmountString: "0.001" }] } };
     else if (request.method === "getTokenSupply") payload = { result: { value: { amount: "1000000", decimals: 6 } } };
-    else if (request.method === "getMultipleAccounts") payload = { result: { value: [{ data: { parsed: { info: { owner: creator, tokenAmount: { amount: "1000" } } } }] } };
+    else if (request.method === "getMultipleAccounts") payload = {
+      result: {
+        value: [{
+          data: {
+            parsed: {
+              info: {
+                owner: creator,
+                tokenAmount: { amount: "1000" }
+              }
+            }
+          }
+        }]
+      }
+    };
     else throw new Error("Unexpected Helius method: " + request.method);
   } else if (url.host === "public-api.birdeye.so") {
     payload = { data: { price: 0.00001, priceChange24hPercent: 8, v24hUSD: 50000, mc: 200000, fdv: 250000, liquidity: 100000, holder: 1500 } };
