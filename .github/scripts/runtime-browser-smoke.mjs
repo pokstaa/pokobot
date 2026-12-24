@@ -100,9 +100,9 @@ try {
   if (!shrineSocketOpened) throw new Error("Coin detail did not open the Shrine one-second WebSocket");
   const shrineAck = shrineFrames.find(frame => frame.startsWith("43")) || "";
   const shrineHasCandles = shrineFrames.some(frame => frame.includes('"ohlcv"'));
-  const shrineFreeLimit = shrineFrames.some(frame => frame.includes('"limit_exceeded"') && frame.includes("Live candles: 1 socket per key on Free"));
-  if (shrineFramesReceived < 2 || !shrineAck || (!shrineHasCandles && !shrineFreeLimit)) throw new Error("Shrine returned neither live OHLCV nor the documented Free-plan socket-limit acknowledgement: " + JSON.stringify(shrineFrames));
-  if (shrineFreeLimit) console.warn("Shrine relay is healthy; the single Free-plan live-candle socket is already in use.");
+  const shrineFreeLimit = shrineFrames.some(frame => frame.includes('"limit_exceeded"') && frame.includes('"plan":"free"'));
+  if (shrineFramesReceived < 2 || !shrineAck || (!shrineHasCandles && !shrineFreeLimit)) throw new Error("Shrine returned neither live OHLCV nor a documented Free-plan socket-limit acknowledgement: " + JSON.stringify(shrineFrames));
+  if (shrineFreeLimit) console.warn("Shrine relay is responding, but the Free-plan shared socket quota is currently occupied; live candles are unavailable until the existing subscription releases it.");
   const holderResults = await Promise.all(holderResponses.map(async item => ({ status: item.status, body: await item.body })));
   if (!holderResults.length) throw new Error("Quick holder snapshot request did not reach the Worker");
   const holderDiagnostics = holderResults.map(item => {
