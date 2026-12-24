@@ -73,6 +73,7 @@ try {
   assert.equal(manualBody.action, "scan");
   assert.equal(writes.filter(x => x.sql.includes("INSERT INTO watchtower_alerts")).length, 8);
   assert.ok(writes.length > beforeManual);
+  assert.ok(writes.some(x => x.sql.includes("DELETE FROM watchtower_alerts WHERE created_at<?")), "old Watchtower alerts should be pruned");
   console.log(JSON.stringify({ watchtowerScheduleSmoke: "passed", scheduledAlerts: inserts.length, aiInterpretations: aiCalls.length, manualScan: "passed", checks: 12 }, null, 2));
 } finally {
   globalThis.fetch = originalFetch;
