@@ -80,3 +80,17 @@ input,select,textarea{background:#071b10;color:var(--white);border:1px solid #28
 .watch-item small{display:block;color:#91aa99;font-size:9px;margin-top:4px}
 .watch-empty{padding:15px;border:1px dashed #28583b;border-radius:9px;color:#91aa99;font-size:11px}
 @media(max-width:520px){.intel-grid{grid-template-columns:1fr 1fr}.watchtower-head{align-items:stretch;flex-direction:column}.watchtower-head .primary-action{align-self:flex-start}}
+
+/* Bring the remaining legacy surfaces into the forest-green palette. */
+.app,.desktop-side{background:#071a10}
+.detail-avatar{background:linear-gradient(145deg,#1d5835,#0c2517);border:1px solid #28583b;color:#eaffef}
+.chip{background:#102b1b;border:1px solid #214832;color:#cde8d5}
+.section-tabs{border-color:#1b3b29}
+.detail-top{border-color:#1b3b29}
+.detail-tabs button.active{border-bottom-color:#69e99b}
+.stats-head{border-color:#1b3b29}
+.audit-card span,.stats-head,.holder-summary span,.holder-tag{color:#a9c5b1}
+.coin-capline b{color:#b9e5c5}
+.coin-age{color:#a8e7b9}
+.market-switch button.active:after{background:#69e99b}
+@media(min-width:800px){.desktop-side{border:1px solid #1b3b29}}
