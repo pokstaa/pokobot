@@ -44,9 +44,17 @@ try {
   assert.equal(body.rugcheck.scoreNormalised, 24);
   assert.equal(body.birdeye.liquidity, 100000);
   assert.equal(body.solscan.holders.items[0].owner, creator);
-  assert.equal(body.helius.creatorActivity[0].type, "SWAP");
+  assert.equal(body.helius.activityStatus, "not_requested");
+  assert.equal(body.helius.creatorActivity, null);
+  assert.ok(!calls.some(x => x.host === "mainnet.helius-rpc.com" && x.body.method === "getTransactionsForAddress"), "Default token detail must not spend Helius history credits");
+
+  calls.length = 0;
+  const activity = await worker.fetch(new Request("https://worker.test/api/token-intelligence?activity=1&mint=" + mint), env, {});
+  const activityBody = await activity.json();
+  assert.equal(activityBody.helius.activityStatus, "available");
+  assert.equal(activityBody.helius.creatorActivity[0].type, "SWAP");
   const heliusHistoryCall = calls.find(x => x.host === "mainnet.helius-rpc.com" && x.body.method === "getTransactionsForAddress");
-  assert.ok(heliusHistoryCall, "Helius creator history call should be made");
+  assert.ok(heliusHistoryCall, "Opt-in Helius creator history call should be made");
   assert.ok(Array.isArray(heliusHistoryCall.body.params), "Helius getTransactionsForAddress params must be an array");
   assert.equal(heliusHistoryCall.body.params[0], creator);
   assert.equal(heliusHistoryCall.body.params[1].limit, 100);
@@ -70,7 +78,7 @@ try {
   assert.equal(unconfiguredBody.providers.birdeye.status, "not_configured");
   assert.equal(unconfiguredBody.providers.solscan.status, "not_configured");
   assert.equal(calls.length, 1);
-  console.log(JSON.stringify({ providerAdapterSmoke: "passed", fullProviderCalls: 6, watchModeCalls: 2, missingKeyCalls: calls.length, checks: 22 }, null, 2));
+  console.log(JSON.stringify({ providerAdapterSmoke: "passed", fullProviderCalls: 5, optInHistoryCalls: 6, watchModeCalls: 2, missingKeyCalls: calls.length, checks: 26 }, null, 2));
 } finally {
   globalThis.fetch = originalFetch;
 }
