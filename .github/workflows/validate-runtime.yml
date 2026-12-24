@@ -17,6 +17,8 @@ jobs:
         run: |
           node --check pokobot-reference.js
           node --check workers/x-intel/src/index.js
+          node --check workers/x-intel/src/holder-pagination.mjs
+          node --test workers/x-intel/src/holder-pagination.test.mjs
       - name: Run browser smoke test against live data providers
         run: |
           npm install --no-save playwright
