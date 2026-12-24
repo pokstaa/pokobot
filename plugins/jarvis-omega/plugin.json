@@ -1,0 +1,33 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "jarvis-omega-pokobot",
+  "version": "0.1.0",
+  "description": "Chat with JARVIS OMEGA about the POKOBOT website. Inspect the live site, review open pull requests, and read public website source.",
+  "author": {
+    "name": "PokoBot",
+    "url": "https://github.com/pokstaa/pokobot"
+  },
+  "homepage": "https://pokstaa.github.io/pokobot/",
+  "repository": "https://github.com/pokstaa/pokobot",
+  "license": "MIT",
+  "keywords": ["pokobot", "solana", "website", "engineering", "github", "site-audit"],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "JARVIS OMEGA",
+        "shortDescription": "Your POKOBOT website engineering assistant.",
+        "longDescription": "Ask JARVIS OMEGA to inspect the live POKOBOT site, review public pull requests, read public website source, and explain issues. This public directory edition is read-only. Website changes are not made from this app.",
+        "developerName": "PokoBot",
+        "category": "Developer Tools",
+        "capabilities": ["Read"],
+        "websiteURL": "https://pokstaa.github.io/pokobot/",
+        "privacyPolicyURL": "https://github.com/pokstaa/pokobot/blob/main/plugins/jarvis-omega/privacy.md",
+        "defaultPrompt": [
+          "Use JARVIS OMEGA to audit the live POKOBOT website and report what is working or broken.",
+          "Use JARVIS OMEGA to inspect the POKOBOT repository and explain the safest fix for this issue."
+        ],
+        "brandColor": "#111111"
+      }
+    }
+  }
+}
