@@ -47,6 +47,20 @@ try {
       ai: { summary: "AI smoke analysis based only on supplied test evidence.", marketRead: "Fixture market data only.", historicalComparison: "Insufficient archive history.", strengths: ["Test fixture"], risks: ["Test fixture"], missing: ["Live provider credentials"], nextChecks: ["Verify real provider response"], confidence: "LOW", riskLevel: "UNKNOWN" }
     }) });
   });
+  const cloudWatchItems = new Map();
+  await page.route("**/api/watchtower**", async route => {
+    const request = route.request();
+    if (request.method() === "POST") {
+      const payload = request.postDataJSON();
+      if (payload.action === "add") cloudWatchItems.set(payload.mint, { mint: payload.mint, name: payload.name, symbol: payload.symbol, added_at: Date.now(), last_checked_at: Date.now(), last_risk: 18, last_liquidity: 80000, last_price: 0.000009, last_volume24: 200000 });
+      if (payload.action === "remove") cloudWatchItems.delete(payload.mint);
+      await route.fulfill({ status: 200, contentType: "application/json", headers: { "Access-Control-Allow-Origin": "*" }, body: JSON.stringify({ ok: true, action: payload.action }) });
+      return;
+    }
+    const items = [...cloudWatchItems.values()];
+    const alerts = items.map(item => ({ id: 1, mint: item.mint, created_at: Date.now(), severity: "critical", title: "Liquidity dropped materially", detail: "Fixture liquidity change detected by the scheduled Watchtower.", ai_summary: "AI interpretation: liquidity has materially declined in the fixture evidence; verify the pool and source freshness." }));
+    await route.fulfill({ status: 200, contentType: "application/json", headers: { "Access-Control-Allow-Origin": "*" }, body: JSON.stringify({ ok: true, configured: true, items, alerts }) });
+  });
   let watchScanCount = 0;
   await page.route("**/api/token-intelligence**", async route => {
     const requestUrl = new URL(route.request().url());
