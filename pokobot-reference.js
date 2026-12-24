@@ -140,7 +140,7 @@ function toggleWatchToken(){
  if(!selected)return;const existing=watchItems.findIndex(x=>x.mint===selected.mint);let action,item;
  if(existing>=0){item=watchItems.splice(existing,1)[0];action='remove'}
  else{if(watchItems.length>=5){const status=$('#watchtowerTokenStatus');if(status)status.textContent='Watchtower is capped at 5 tokens to control provider API usage. Remove one before adding another.';return}item={mint:selected.mint,name:selected.name,symbol:selected.symbol,addedAt:new Date().toISOString(),lastChecked:null,last:null,alerts:[]};watchItems.unshift(item);action='add'}
- saveWatchItems();renderWatchtower();syncWatchtowerServer(action,item);if(existing<0&&!watchtowerCloudReady)pollWatchtower(false);
+ saveWatchItems();renderWatchtower();syncWatchtowerServer(action,item).then(ok=>{if(existing<0&&!ok)pollWatchtower(false)});
 }
 async function analyseWatchAlert(c,snapshot,alert){
  try{
