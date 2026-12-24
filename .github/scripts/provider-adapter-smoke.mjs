@@ -84,7 +84,57 @@ try {
   assert.equal(unconfiguredBody.providers.birdeye.status, "not_configured");
   assert.equal(unconfiguredBody.providers.solscan.status, "not_configured");
   assert.equal(calls.length, 1);
-  console.log(JSON.stringify({ providerAdapterSmoke: "passed", fullProviderCalls: 5, optInHistoryCalls: 6, watchModeCalls: 2, missingKeyCalls: calls.length, checks: 33 }, null, 2));
+
+  const fakeDB = {
+    items: [], alerts: [],
+    prepare(sql) {
+      const statement = { sql, args: [], bind(...args) { this.args = args; return this; },
+        async all() {
+          if (this.sql.includes("FROM watchtower_items WHERE watch_id")) return { results: fakeDB.items.filter(x => x.watch_id === this.args[0]) };
+          if (this.sql.includes("FROM watchtower_alerts WHERE watch_id")) return { results: fakeDB.alerts.filter(x => x.watch_id === this.args[0]) };
+          return { results: [] };
+        },
+        async first() {
+          if (this.sql.includes("COUNT(*) AS count")) return { count: fakeDB.items.filter(x => x.watch_id === this.args[0]).length };
+          if (this.sql.includes("SELECT 1 AS found")) return fakeDB.items.some(x => x.watch_id === this.args[0] && x.mint === this.args[1]) ? { found: 1 } : null;
+          return null;
+        },
+        async run() {
+          const a = this.args;
+          if (this.sql.startsWith("INSERT INTO watchtower_items")) {
+            const existing = fakeDB.items.find(x => x.watch_id === a[0] && x.mint === a[1]);
+            if (existing) { existing.name = a[2]; existing.symbol = a[3]; }
+            else fakeDB.items.push({ watch_id: a[0], mint: a[1], name: a[2], symbol: a[3], added_at: a[4], last_checked_at: null, last_risk: null, last_liquidity: null, last_price: null, last_volume24: null });
+          } else if (this.sql.startsWith("DELETE FROM watchtower_items")) {
+            fakeDB.items = fakeDB.items.filter(x => x.watch_id !== a[0] || x.mint !== a[1]);
+          } else if (this.sql.startsWith("DELETE FROM watchtower_alerts")) {
+            fakeDB.alerts = fakeDB.alerts.filter(x => x.watch_id !== a[0] || x.mint !== a[1]);
+          }
+          return { success: true };
+        }
+      };
+      return statement;
+    },
+    async batch(statements) { for (const statement of statements) await statement.run(); return []; }
+  };
+  const watchId = "a".repeat(64);
+  const addWatch = async tokenMint => worker.fetch(new Request("https://worker.test/api/watchtower", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ watchId, action: "add", mint: tokenMint, name: "Fixture", symbol: "FIX" }) }), { DB: fakeDB }, {});
+  const addFirst = await addWatch(mint);
+  assert.equal(addFirst.status, 200);
+  for (const prefix of ["1", "2", "3", "4"]) assert.equal((await addWatch(prefix.repeat(32))).status, 200);
+  assert.equal((await addWatch("6".repeat(32))).status, 409);
+  const cloudList = await worker.fetch(new Request("https://worker.test/api/watchtower?watchId=" + watchId), { DB: fakeDB }, {});
+  const cloudBody = await cloudList.json();
+  assert.equal(cloudBody.items.length, 5);
+  assert.equal(cloudBody.configured, true);
+  const remove = await worker.fetch(new Request("https://worker.test/api/watchtower", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ watchId, action: "remove", mint }) }), { DB: fakeDB }, {});
+  assert.equal(remove.status, 200);
+  const noDb = await worker.fetch(new Request("https://worker.test/api/watchtower?watchId=" + watchId), {}, {});
+  assert.equal(noDb.status, 503);
+  let scheduledPromise;
+  worker.scheduled({ scheduledTime: Date.now() }, {}, { waitUntil(promise) { scheduledPromise = promise; } });
+  await scheduledPromise;
+  console.log(JSON.stringify({ providerAdapterSmoke: "passed", fullProviderCalls: 5, optInHistoryCalls: 6, watchModeCalls: 2, missingKeyCalls: 1, persistentWatchtower: "CRUD and five-token cap passed", checks: 42 }, null, 2));
 } finally {
   globalThis.fetch = originalFetch;
 }
