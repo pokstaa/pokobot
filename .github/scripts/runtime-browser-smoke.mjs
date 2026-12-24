@@ -8,7 +8,7 @@ try {
   await new Promise(resolve => setTimeout(resolve, 800));
   browser = await chromium.launch({ headless: true });
   const page = await browser.newPage();
-  page.on("pageerror", error => failures.push("pageerror: " + error.message));
+  page.on("pageerror", error => failures.push("pageerror: " + (error.stack || error.message)));
   page.on("requestfailed", request => failures.push("requestfailed: " + request.url() + " · " + (request.failure()?.errorText || "unknown")));
   await page.goto("http://127.0.0.1:4173/", { waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => {
