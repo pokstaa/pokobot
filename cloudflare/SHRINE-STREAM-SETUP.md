@@ -1,15 +1,22 @@
 # POKOBOT Shrine 1-second chart relay
 
-This Worker keeps the Shrine free API key server-side. The browser connects to this Worker; it never receives the Shrine key.
+This is a route helper for the **existing** `pokobot-intel` Cloudflare Worker. Do not create another Worker or replace the existing Worker.
 
-## Deploy
-1. In Cloudflare Dashboard, open Workers & Pages and create a Worker named `pokobot-shrine-stream`.
-2. Paste the contents of `shrine-stream-worker.js` and deploy.
-3. In Worker Settings → Variables and Secrets, add secret `SHRINE_API_KEY` with your free Shrine dashboard key.
-4. Optional: add text variable `ALLOWED_ORIGIN` set to the exact POKOBOT Vercel preview origin.
-5. Open `https://YOUR-WORKER.YOUR-SUBDOMAIN.workers.dev/health`; expect `{"ok":true,"service":"pokobot-shrine-relay"}`.
+## What it does
+- Proxies Socket.IO WebSocket traffic to `https://sol.shrine.trade`.
+- Injects the Shrine API key into the Socket.IO auth handshake server-side.
+- Keeps the key out of POKOBOT's public JavaScript.
+- Restricts origins to Vercel deployments by default; optionally set `ALLOWED_ORIGIN` to the exact preview origin.
 
-## Connect the POKOBOT frontend
-Set `window.POKOBOT_SHRINE_STREAM_URL` to the Worker WebSocket URL, e.g. `wss://pokobot-shrine-stream.YOUR-SUBDOMAIN.workers.dev`, before `pokobot-reference.js` loads. Do not put the Shrine API key in this file or in frontend environment variables.
+## Integrate with the existing Worker
+1. Import `handleShrineStream` from this helper in the existing `pokobot-intel` Worker entrypoint.
+2. Before the existing route handling, route `/api/shrine-stream/socket.io` and `/api/shrine-stream/socket.io/` to `handleShrineStream(request, env)`.
+3. Add a Worker secret named `SHRINE_API_KEY` containing your free Shrine dashboard key. Do not put it in GitHub or frontend code.
+4. Deploy the existing Worker using its established GitHub Actions deployment workflow.
+5. The frontend defaults to `wss://pokobot-intel.calebpoko12.workers.dev/api/shrine-stream`.
 
-Free Shrine candles allow one token at a time. The free history request is limited to once per minute per IP. The frontend uses the history request to seed the 1s chart, then streams live candle updates. It reconnects and resubscribes automatically.
+## Free-tier limits
+- One live candle token at a time.
+- 1-second live OHLCV stream requires a free Shrine dashboard key.
+- One-shot 1-second history is keyless but limited to once per minute per IP.
+- On reconnect, subscriptions are restored. Historical reseeding is throttled to respect the free history limit.
