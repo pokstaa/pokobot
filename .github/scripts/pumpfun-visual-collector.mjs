@@ -19,7 +19,7 @@ const seen = new Map();
 const snapshots = [];
 const startedAt = Date.now();
 const mintPattern = /[1-9A-HJ-NP-Za-km-z]{32,44}/;
-const normalize = (s='') => s.replace(/\\s+/g, ' ').trim().slice(0, 220);
+const normalize = (s='') => s.replace(/\s+/g, ' ').trim().slice(0, 220);
 
 try {
   await page.goto(base, { waitUntil: 'domcontentloaded', timeout: 60000 });
@@ -29,11 +29,11 @@ try {
       const anchors = [...document.querySelectorAll('a[href]')];
       const candidates = anchors.map(a => {
         const card = a.closest('tr,[data-testid],article,[class*="coin"],[class*="token"],[class*="row"]') || a;
-        const text = (card.innerText || a.innerText || '').replace(/\\s+/g, ' ').trim();
+        const text = (card.innerText || a.innerText || '').replace(/\s+/g, ' ').trim();
         const href = a.href || '';
         const img = card.querySelector('img');
         return { href, text: text.slice(0, 220), image: img?.currentSrc || img?.src || '' };
-      }).filter(x => /\\/(coin|token)\\//i.test(x.href) || /pump\\.fun\\/[A-Za-z0-9]{32,44}/i.test(x.href));
+      }).filter(x => /\/(coin|token)\//i.test(x.href) || /pump\.fun\/[A-Za-z0-9]{32,44}/i.test(x.href));
       return candidates;
     });
     const now = new Date().toISOString();
