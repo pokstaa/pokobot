@@ -338,7 +338,7 @@ async function watchtowerApi(request,env,cors){
  if(!env.DB)return json({ok:false,configured:false,error:"Persistent Watchtower requires the pokobot-history D1 database binding."},503,cors);
  if(env.HISTORY_RATE_LIMITER){const ip=request.headers.get("CF-Connecting-IP")||"unknown",limited=await env.HISTORY_RATE_LIMITER.limit({key:ip+":watchtower"});if(!limited.success)return json({ok:false,error:"Watchtower request limit reached. Retry shortly."},429,{...cors,"Retry-After":"60"})}
  if(request.method==="GET"){
-  const watchId=String(new URL(request.url).searchParams.get("watchId")||"");
+  const watchId=String(request.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"");
   if(!/^[A-Za-z0-9_-]{32,64}$/.test(watchId))return json({ok:false,error:"A valid Watchtower device key is required."},400,cors);
   try{
    const [items,alerts]=await Promise.all([
@@ -350,7 +350,7 @@ async function watchtowerApi(request,env,cors){
  }
  if(request.method==="POST"){
   let p;try{p=await request.json()}catch{return json({ok:false,error:"Valid JSON required."},400,cors)}
-  const watchId=String(p?.watchId||""),action=String(p?.action||""),mint=String(p?.mint||"").trim();
+  const watchId=String(request.headers.get("Authorization")||"").replace(/^Bearer\s+/i,""),action=String(p?.action||""),mint=String(p?.mint||"").trim();
   if(!/^[A-Za-z0-9_-]{32,64}$/.test(watchId))return json({ok:false,error:"A valid Watchtower device key is required."},400,cors);
   if(action==="scan"){
    try{await runWatchtowerSchedule(env,Date.now(),{force:true,watchId});return json({ok:true,action:"scan"},200,cors)}
