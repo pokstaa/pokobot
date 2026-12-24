@@ -34,7 +34,7 @@ Secrets are stored in the Cloudflare Worker environment, not in this repository.
 
 ## Data and cost safeguards
 
-- Token-intelligence full responses are cached for 90 seconds in Worker memory; watch snapshots are cached separately.
+- Token-intelligence full responses are cached for 90 seconds in Worker memory; watch snapshots are cached separately. Manual refresh and Helius history pages bypass or key the cache explicitly.
 - Provider failures are isolated and do not break market feed or wallet trading.
 - No paid service is enabled automatically. Configure only the keys and plans you explicitly choose.
 - Do not treat metadata creators as verified launch developers, or cached risk scores as live guarantees.
