@@ -255,17 +255,18 @@ const holderProfileCache = new Map();
 const holderProfileQuickCache = new Map();
 const holderProfileRate = new Map();
 const HOLDER_TOKEN_PROGRAMS = ["TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA","TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"];
-const HOLDER_RPC_ENDPOINTS = ["https://solana-rpc.publicnode.com","https://api.mainnet-beta.solana.com"];
-async function holderRpc(method,params,timeout=12000){
- let last;
- for(const endpoint of HOLDER_RPC_ENDPOINTS){
+const HOLDER_RPC_ENDPOINTS = ["https://solana-mainnet.g.alchemy.com/v2/demo","https://public-solana-mainnet.rpcnode.dev","https://solana-rpc.publicnode.com","https://api.mainnet.solana.com"];
+async function holderRpc(method,params,timeout=12000,env){
+ const endpoints=[env?.SOLANA_RPC_URL,...HOLDER_RPC_ENDPOINTS].filter((url,index,all)=>typeof url==="string"&&url.startsWith("https://")&&all.indexOf(url)===index);
+ const failures=[];
+ for(const endpoint of endpoints){
   try{
    const response=await fetch(endpoint,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:1,method,params}),signal:AbortSignal.timeout(timeout)});
-   if(!response.ok)throw Error("RPC HTTP "+response.status);
-   const payload=await response.json();if(payload.error)throw Error(payload.error.message||"RPC error");return payload.result;
-  }catch(error){last=error}
+   if(!response.ok)throw Error("HTTP "+response.status+" ("+new URL(endpoint).host+")");
+   const payload=await response.json();if(payload.error)throw Error((payload.error.message||"RPC error")+" ("+new URL(endpoint).host+")");return payload.result;
+  }catch(error){failures.push(String(error?.message||error))}
  }
- throw last||Error("All public Solana RPC endpoints failed");
+ throw Error(failures.length?failures.join("; "):"No valid Solana RPC endpoint configured");
 }
 function holderBase58(bytes){
  const alphabet="123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";let zeros=0;
@@ -312,7 +313,7 @@ async function holderProfile(request,env,cors){
  const ip=request.headers.get("CF-Connecting-IP")||"unknown";
  if(!holderAllowed(ip,quick,now))return json({error:"Holder request limit reached. Retry shortly."},429,{...cors,"Retry-After":"60"});
  try{
-  const data=quick?await holderQuick(mint):await holderFull(mint);cache.set(mint,{at:Date.now(),data});
+  const data=quick?await holderQuick(mint,env):await holderFull(mint,env);cache.set(mint,{at:Date.now(),data});
   if(cache.size>200)cache.delete(cache.keys().next().value);
   return json(data,200,{...cors,"Cache-Control":"public, max-age=15, stale-while-revalidate=30"});
  }catch(error){return json({success:false,error:quick?"Quick holder sample is temporarily unavailable.":"Complete holder scan could not finish. No partial totals were returned.",detail:String(error?.message||"Public RPC unavailable").slice(0,180)},503,cors)}
