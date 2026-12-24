@@ -72,8 +72,6 @@ jobs:
             HELIUS_API_KEY
       - name: Deploy Worker with dedicated Solana RPC secret
         uses: cloudflare/wrangler-action@v4
-        env:
-          SOLANA_RPC_URL: ${{ secrets.SOLANA_RPC_URL }}
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
