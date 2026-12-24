@@ -56,5 +56,8 @@ jobs:
           for guard in ['env.AI_RATE_LIMITER','env.JUPITER_ORDER_RATE_LIMITER','env.JUPITER_EXECUTE_RATE_LIMITER']:
               if guard not in source:
                   raise SystemExit("Missing Worker rate-limit enforcement: "+guard)
-          print("Static asset references, Worker routes and edge rate limits validated.")
+          for feature in ['getProgramAccountsV2','paginationKey','limit:10000','page<20']:
+              if feature not in source.replace(' ', ''):
+                  raise SystemExit("Missing Helius paginated holder-scan safeguard: "+feature)
+          print("Static assets, Worker routes, edge rate limits and Helius holder pagination validated.")
           PY
