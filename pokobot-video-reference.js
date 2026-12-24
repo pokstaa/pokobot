@@ -29,6 +29,7 @@
    if(poolInfo&&poolInfo.parentElement!==pairs.panel)pairs.panel.append(poolInfo);
    const tradeCard=side?.querySelector(':scope > .trade-card')||page.querySelector('.pf-tab-panel .trade-card');
    if(tradeCard&&tradesPanel&&tradeCard.parentElement!==tradesPanel)tradesPanel.prepend(tradeCard);
+   if(!page.dataset.videoDefaultTabApplied){const holderTab=byTab(tabs,'Holders'),holderPanel=byPanel(panels,'Holders');if(holderTab&&holderPanel){tabs.querySelectorAll('button').forEach(b=>b.classList.toggle('active',b===holderTab));panels.querySelectorAll('.pf-tab-panel').forEach(p=>p.classList.toggle('active',p===holderPanel));page.dataset.videoDefaultTabApplied='1'}}
    if(!page.querySelector('.pf-mobile-trade-cta')){
     const b=document.createElement('button');b.type='button';b.className='pf-mobile-trade-cta';b.textContent='OPEN TRADING PANEL';
     b.addEventListener('click',()=>{tradesTab?.click();setTimeout(()=>tradesPanel?.scrollIntoView({behavior:'smooth',block:'start'}),30)});
