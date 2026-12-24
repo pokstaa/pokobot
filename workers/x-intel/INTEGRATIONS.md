@@ -34,16 +34,9 @@ Secrets are stored in the Cloudflare Worker environment, not in this repository.
 
 ## Enable persistent background monitoring
 
-The `wrangler.toml` contains the D1 binding template. The Worker deployment workflow injects the repository variable `HISTORY_DATABASE_ID`, applies all pending migrations, then deploys. Do not trigger that deployment until the feature has passed release tests and is approved:
+The repository's `.github/workflows/deploy-intelligence-worker.yml` reads the real D1 UUID from the GitHub repository variable `HISTORY_DATABASE_ID`, enables the `DB` binding in the deployment copy of `wrangler.toml`, applies migrations remotely, then deploys the Worker. Keep the placeholder in the committed `wrangler.toml`; do not hardcode the database ID in source.
 
-```sh
-# Deployment workflow performs these steps after release approval:
-# 1. Inject HISTORY_DATABASE_ID as the DB binding.
-# 2. Apply migrations with `wrangler d1 migrations apply pokobot-history --remote`.
-# 3. Deploy the Worker and verify /health.
-```
-
-Migration `0003_watchtower.sql` creates the device-scoped watchlist and alert tables. Check the Worker `/health` response for `watchtowerConfigured: true` after deployment. Without the D1 binding and migration, the UI stays in local-only mode and scheduled scans safely no-op. The D1 binding is not enabled by this feature branch.
+Migration `0003_watchtower.sql` creates the device-scoped watchlist and alert tables. The deployment workflow verifies `watchtowerConfigured: true` in Worker health before completing. No production migration or deployment should run until the complete feature test gate passes.
 
 ## Data and cost safeguards
 
