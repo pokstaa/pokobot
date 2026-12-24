@@ -398,17 +398,17 @@ async function runWatchtowerSchedule(env,scheduledTime,options={}){
      if(current.liquidity!=null&&previous.liquidity>0&&current.liquidity<=previous.liquidity*.75)alerts.push({title:"Liquidity dropped materially",detail:"Birdeye liquidity fell from $"+Math.round(previous.liquidity).toLocaleString()+" to $"+Math.round(current.liquidity).toLocaleString()+".",severity:"critical"});
      if(current.price!=null&&previous.price>0&&current.price<=previous.price*.8)alerts.push({title:"Price drawdown detected",detail:"Birdeye price fell "+((1-current.price/previous.price)*100).toFixed(1)+"% since the previous background scan.",severity:"warning"});
      if(current.volume!=null&&previous.volume>0&&current.volume>=previous.volume*3)alerts.push({title:"Unusual 24h volume expansion",detail:"Birdeye 24h volume increased at least 3×. This is a change signal, not proof of organic demand.",severity:"warning"});
+     let aiSummary=null;
+     if(alerts.some(signal=>signal.severity==="critical")&&env.AI&&typeof env.AI.run==="function"){
+      try{
+       const result=await env.AI.run(env.AI_MODEL||"@cf/zai-org/glm-4.7-flash",{messages:[
+        {role:"system",content:"You are POKOBOT Watchtower. Interpret only the supplied provider observations. Be concise, neutral and evidence-led. Never predict price, infer intent, or give trading instructions. Mention uncertainty and that provider data can lag."},
+        {role:"user",content:JSON.stringify({token:token.symbol||token.mint,signals:alerts,previous,current,sources:["RugCheck","Birdeye"]})}
+       ],max_tokens:180,temperature:0.1});
+       aiSummary=String(typeof result==="string"?result:result?.response||result?.result?.response||"").trim().slice(0,500)||null;
+      }catch{}
+     }
      for(const signal of alerts){
-      let aiSummary=null;
-      if(env.AI&&typeof env.AI.run==="function"){
-       try{
-        const result=await env.AI.run(env.AI_MODEL||"@cf/zai-org/glm-4.7-flash",{messages:[
-         {role:"system",content:"You are POKOBOT Watchtower. Interpret only the supplied provider observations. Be concise, neutral and evidence-led. Never predict price, infer intent, or give trading instructions. Mention uncertainty and that provider data can lag."},
-         {role:"user",content:JSON.stringify({token:token.symbol||token.mint,signal,previous,current,sources:["RugCheck","Birdeye"]})}
-        ],max_tokens:120,temperature:0.1});
-        aiSummary=String(typeof result==="string"?result:result?.response||result?.result?.response||"").trim().slice(0,500)||null;
-       }catch{}
-      }
       await env.DB.prepare("INSERT INTO watchtower_alerts(watch_id,mint,created_at,severity,title,detail,ai_summary,evidence_json) VALUES(?,?,?,?,?,?,?,?)").bind(item.watch_id,token.mint,now,signal.severity,signal.title,signal.detail,aiSummary,JSON.stringify({previous,current,sources:snapshot.providers||{},fetchedAt:snapshot.fetchedAt})).run();
      }
      await env.DB.prepare("UPDATE watchtower_items SET last_checked_at=?,last_risk=COALESCE(?,last_risk),last_liquidity=COALESCE(?,last_liquidity),last_price=COALESCE(?,last_price),last_volume24=COALESCE(?,last_volume24) WHERE watch_id=? AND mint=?").bind(now,Number.isFinite(current.risk)?current.risk:null,Number.isFinite(current.liquidity)?current.liquidity:null,Number.isFinite(current.price)?current.price:null,Number.isFinite(current.volume)?current.volume:null,item.watch_id,token.mint).run();
