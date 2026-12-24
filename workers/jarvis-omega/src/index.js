@@ -67,6 +67,7 @@ const openapi={openapi:"3.1.0",info:{title:"JARVIS OMEGA for POKOBOT",version:"0
 export default {async fetch(request,env){
  const h=cors(request,env);if(request.method==="OPTIONS")return new Response(null,{status:204,headers:h});
  const u=new URL(request.url);
+ if((u.pathname==="/v1/chat"||u.pathname==="/mcp")&&env.JARVIS_RATE_LIMITER){const rate=await env.JARVIS_RATE_LIMITER.limit({key:request.headers.get("CF-Connecting-IP")||"unknown"});if(!rate.success)return json({error:"Rate limit reached. Please wait before retrying."},429,h);}
  if(u.pathname==="/health")return json({ok:true,service:"jarvis-omega",configured:Boolean(env.OPENAI_API_KEY&&env.OPENAI_MODEL&&env.JARVIS_ACCESS_TOKEN),githubConfigured:Boolean(env.GITHUB_TOKEN)},200,h);
  if(u.pathname==="/openapi.json")return json({...openapi,servers:[{url:new URL(request.url).origin}]},200,h);
  if(u.pathname==="/mcp"&&request.method==="POST"){try{return await mcp(request,env);}catch(e){return json({error:String(e).slice(0,800)},500,h);}}
