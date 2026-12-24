@@ -169,7 +169,7 @@ html,body{background:var(--poko-bg);color:#f5f5f5}
 /* Compact Coins / Intel market switch shown beneath the wallet/search header. */
 .mobile-market-nav{display:none}
 @media(max-width:760px){
- .mobile-market-nav{display:flex;align-items:center;gap:24px;height:42px;padding:0 14px;border-bottom:1px solid #202024;background:#080808}
+ .mobile-market-nav{position:sticky;top:56px;z-index:490;display:flex;align-items:center;gap:24px;height:42px;padding:0 14px;border-bottom:1px solid #202024;background:#080808}
  .mobile-market-nav a{display:flex;align-items:center;height:100%;padding:0 3px;border-bottom:2px solid transparent;color:#9999a1;text-decoration:none;font-size:11px;font-weight:700}
  .mobile-market-nav a.active{border-bottom-color:#f2f2f2;color:#fff}
  body.drawer-open .mobile-market-nav{display:none!important}
