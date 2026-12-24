@@ -1,0 +1,32 @@
+name: Validate JARVIS OMEGA
+on:
+  pull_request:
+    paths:
+      - 'workers/jarvis-omega/**'
+      - 'jarvis/**'
+  push:
+    branches: [feature/jarvis-omega-agent-console]
+    paths:
+      - 'workers/jarvis-omega/**'
+      - 'jarvis/**'
+permissions:
+  contents: read
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript syntax
+        run: |
+          node --check workers/jarvis-omega/src/index.js
+          node --check jarvis/app.js
+      - name: Check required files and endpoint wiring
+        run: |
+          test -s jarvis/index.html
+          test -s jarvis/app.css
+          grep -q 'u.pathname==="/mcp"' workers/jarvis-omega/src/index.js
+          grep -q 'u.pathname==="/v1/chat"' workers/jarvis-omega/src/index.js
+          grep -q 'create_pokobot_draft_pr' workers/jarvis-omega/src/index.js
