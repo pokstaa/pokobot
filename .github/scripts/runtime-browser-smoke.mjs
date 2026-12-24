@@ -72,7 +72,15 @@ try {
   if (shrineFreeLimit) console.warn("Shrine relay is healthy; the single Free-plan live-candle socket is already in use.");
   const holderResults = await Promise.all(holderResponses.map(async item => ({ status: item.status, body: await item.body })));
   if (!holderResults.length) throw new Error("Quick holder snapshot request did not reach the Worker");
-  if (!holderResults.some(item => item.status === 200)) console.warn("Holder snapshot is reachable but unavailable until a dedicated RPC URL is configured: " + JSON.stringify(holderResults));
+  const hasRealHolderSample = holderResults.some(item => {
+    if (item.status !== 200) return false;
+    try {
+      const data = JSON.parse(item.body);
+      return data.success === true && Array.isArray(data.sample_holders) && data.sample_holders.length > 0 && data.sample_account_count > 0;
+    } catch { return false; }
+  });
+  if (!hasRealHolderSample) throw new Error("Live holder endpoint returned no verified non-empty on-chain sample: " + JSON.stringify(holderResults));
+  console.log("Live holder sample verified: non-empty on-chain wallet records returned.");
 } finally {
   if (browser) await browser.close();
   if (server) server.kill("SIGTERM");
