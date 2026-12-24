@@ -47,13 +47,16 @@ try {
       ai: { summary: "AI smoke analysis based only on supplied test evidence.", marketRead: "Fixture market data only.", historicalComparison: "Insufficient archive history.", strengths: ["Test fixture"], risks: ["Test fixture"], missing: ["Live provider credentials"], nextChecks: ["Verify real provider response"], confidence: "LOW", riskLevel: "UNKNOWN" }
     }) });
   });
+  let watchScanCount = 0;
   await page.route("**/api/token-intelligence**", async route => {
     const watch = new URL(route.request().url()).searchParams.get("mode") === "watch";
+    if (watch) watchScanCount++;
+    const changed = watch && watchScanCount > 1;
     await route.fulfill({ status: 200, contentType: "application/json", headers: { "Access-Control-Allow-Origin": "*" }, body: JSON.stringify({
       ok: true, mint: "So11111111111111111111111111111111111111112", fetchedAt: new Date().toISOString(),
       providers: { rugcheck: { status: "available", configured: true }, helius: { status: watch ? "skipped" : "not_configured", configured: false }, birdeye: { status: "available", configured: true }, solscan: { status: watch ? "skipped" : "not_configured", configured: false } },
-      rugcheck: { score: 900, scoreNormalised: 18, lpLockedPct: 100, risks: [{ name: "Low Liquidity", level: "warn", description: "Fixture-only risk report", score: 400 }] },
-      helius: null, birdeye: { price: 0.000012, liquidity: 125000, volume24h: 48000, fdv: 250000, holder: 1200 }, solscan: null
+      rugcheck: { score: changed ? 4500 : 900, scoreNormalised: changed ? 45 : 18, lpLockedPct: 100, risks: [{ name: changed ? "Elevated Risk" : "Low Liquidity", level: "warn", description: "Fixture-only risk report", score: 400 }] },
+      helius: null, birdeye: { price: changed ? 0.000009 : 0.000012, liquidity: changed ? 80000 : 125000, volume24h: changed ? 200000 : 48000, fdv: 250000, holder: 1200 }, solscan: null
     }) });
   });
   await page.route("**/solana-rpc.publicnode.com**", async route => {
@@ -103,6 +106,11 @@ try {
   await page.waitForFunction(() => document.querySelector("#watchToggle")?.textContent.includes("Remove"));
   const watchCount = await page.evaluate(() => JSON.parse(localStorage.getItem("pokobot.watchtower.v1") || "[]").length);
   if (!watchCount) throw new Error("Watchtower did not persist the local watchlist");
+  await page.waitForFunction(() => (document.querySelector("#watchtowerTokenStatus")?.innerText || "").includes("Last scan:"));
+  await page.locator("#watchCheckNow").click();
+  await page.waitForFunction(() => (document.querySelector("#watchtowerFeed")?.innerText || "").includes("AI interpretation:"), null, { timeout: 20000 });
+  const watchAlerts = await page.locator("#watchtowerFeed").innerText();
+  if (!watchAlerts.includes("Liquidity dropped materially")) throw new Error("Watchtower did not detect the fixture liquidity drop");
   await page.locator('[data-detail-tab="Trade"]').click();
   await page.locator("#tradeConnect").click();
   await page.waitForFunction(() => (document.querySelector("#coinTradePanel")?.innerText || "").includes("Test Wallet Standard"));
@@ -111,7 +119,7 @@ try {
   await page.waitForFunction(() => (document.querySelector("#tradeQuote")?.innerText || "").includes("Live quote"));
   await page.locator("#executeTrade").click();
   await page.waitForFunction(() => (document.querySelector("#coinTradePanel")?.innerText || "").includes("Swap confirmed by Jupiter"));
-  console.log(JSON.stringify({ integrationSmoke: { intelCards: await page.locator("#coinIntelSources .intel-card").count(), watchlistCount: watchCount, walletStandardConnected: true, aiBriefRendered: true, quoteRendered: true, mockedSignAndExecuteFlow: true } }, null, 2));
+  console.log(JSON.stringify({ integrationSmoke: { intelCards: await page.locator("#coinIntelSources .intel-card").count(), watchlistCount: watchCount, walletStandardConnected: true, aiBriefRendered: true, watchtowerAlerts: true, quoteRendered: true, mockedSignAndExecuteFlow: true } }, null, 2));
 } finally {
   if (browser) await browser.close();
   if (server) server.kill("SIGTERM");
