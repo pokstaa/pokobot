@@ -413,7 +413,7 @@ async function runWatchtowerSchedule(env,scheduledTime,options={}){
      }
      await env.DB.prepare("UPDATE watchtower_items SET last_checked_at=?,last_risk=COALESCE(?,last_risk),last_liquidity=COALESCE(?,last_liquidity),last_price=COALESCE(?,last_price),last_volume24=COALESCE(?,last_volume24) WHERE watch_id=? AND mint=?").bind(now,Number.isFinite(current.risk)?current.risk:null,Number.isFinite(current.liquidity)?current.liquidity:null,Number.isFinite(current.price)?current.price:null,Number.isFinite(current.volume)?current.volume:null,item.watch_id,token.mint).run();
     }
-   }catch(e){/* Keep the scheduled batch moving; next cron retries this mint. */}
+   }catch(e){console.warn("POKOBOT Watchtower mint scan failed",token.mint,String(e?.message||e).slice(0,180))}
   }
  }catch(e){console.warn("POKOBOT Watchtower scheduled scan failed",String(e?.message||e).slice(0,180))}
 }
