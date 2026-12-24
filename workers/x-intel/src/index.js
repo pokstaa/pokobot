@@ -351,6 +351,10 @@ async function watchtowerApi(request,env,cors){
   let p;try{p=await request.json()}catch{return json({ok:false,error:"Valid JSON required."},400,cors)}
   const watchId=String(p?.watchId||""),action=String(p?.action||""),mint=String(p?.mint||"").trim();
   if(!/^[A-Za-z0-9_-]{32,64}$/.test(watchId))return json({ok:false,error:"A valid Watchtower device key is required."},400,cors);
+  if(action==="scan"){
+   try{await runWatchtowerSchedule(env,Date.now(),{force:true,watchId});return json({ok:true,action:"scan"},200,cors)}
+   catch(e){return json({ok:false,error:"Watchtower scan failed: "+String(e.message||e).slice(0,140)},503,cors)}
+  }
   if(!["add","remove"].includes(action)||!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(mint))return json({ok:false,error:"A valid add/remove action and Solana mint are required."},400,cors);
   try{
    if(action==="remove"){
@@ -370,11 +374,11 @@ async function watchtowerApi(request,env,cors){
  return json({ok:false,error:"Method not allowed."},405,{...cors,"Allow":"GET, POST"});
 }
 
-async function runWatchtowerSchedule(env,scheduledTime){
+async function runWatchtowerSchedule(env,scheduledTime,options={}){
  if(!env.DB)return;
- const now=Number(scheduledTime)||Date.now(),cutoff=now-9*60*1000;
+ const now=Number(scheduledTime)||Date.now(),cutoff=now-59*60*1000,force=options.force===true,watchId=options.watchId||null;
  try{
-  const due=await env.DB.prepare("SELECT mint,MAX(name) AS name,MAX(symbol) AS symbol FROM watchtower_items WHERE last_checked_at IS NULL OR last_checked_at<=? GROUP BY mint ORDER BY MIN(COALESCE(last_checked_at,0)) ASC LIMIT 10").bind(cutoff).all();
+  const due=watchId?await env.DB.prepare(force?"SELECT mint,MAX(name) AS name,MAX(symbol) AS symbol FROM watchtower_items WHERE watch_id=? GROUP BY mint ORDER BY MIN(COALESCE(last_checked_at,0)) ASC LIMIT 5":"SELECT mint,MAX(name) AS name,MAX(symbol) AS symbol FROM watchtower_items WHERE watch_id=? AND (last_checked_at IS NULL OR last_checked_at<=?) GROUP BY mint ORDER BY MIN(COALESCE(last_checked_at,0)) ASC LIMIT 5").bind(...(force?[watchId]:[watchId,cutoff])).all():await env.DB.prepare("SELECT mint,MAX(name) AS name,MAX(symbol) AS symbol FROM watchtower_items WHERE last_checked_at IS NULL OR last_checked_at<=? GROUP BY mint ORDER BY MIN(COALESCE(last_checked_at,0)) ASC LIMIT 10").bind(cutoff).all();
   for(const token of due.results||[]){
    try{
     const response=await tokenIntelligence(new Request("https://watchtower.internal/api/token-intelligence?mode=watch&refresh=1&mint="+encodeURIComponent(token.mint)),env,{});
@@ -385,7 +389,7 @@ async function runWatchtowerSchedule(env,scheduledTime){
      price:snapshot.birdeye?.price==null?null:Number(snapshot.birdeye.price),
      volume:snapshot.birdeye?.volume24h==null?null:Number(snapshot.birdeye.volume24h)
     };
-    const rows=await env.DB.prepare("SELECT * FROM watchtower_items WHERE mint=?").bind(token.mint).all();
+    const rows=watchId?await env.DB.prepare("SELECT * FROM watchtower_items WHERE mint=? AND watch_id=?").bind(token.mint,watchId).all():await env.DB.prepare("SELECT * FROM watchtower_items WHERE mint=?").bind(token.mint).all();
     for(const item of rows.results||[]){
      const previous={risk:item.last_risk,liquidity:item.last_liquidity,price:item.last_price,volume:item.last_volume24};
      const alerts=[];
