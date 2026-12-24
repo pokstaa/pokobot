@@ -4,7 +4,7 @@ const aiRateWindows = new Map();
 export default {
  async fetch(request, env, ctx) {
   const origin = request.headers.get("Origin") || "";
-  const allowedOrigins = (env.ALLOWED_ORIGINS || env.ALLOWED_ORIGIN || "https://sol-scout-elite.vercel.app,https://pokstaa.github.io").split(",").map(x=>x.trim()).filter(Boolean);
+  const allowedOrigins = [...new Set(["https://pokstaa.github.io","https://sol-scout-elite.vercel.app",...(env.ALLOWED_ORIGINS || env.ALLOWED_ORIGIN || "").split(",").map(x=>x.trim()).filter(Boolean)])];
   const originAllowed = !origin || allowedOrigins.includes(origin);
   const cors = {"Access-Control-Allow-Origin": origin && originAllowed ? origin : (allowedOrigins[0] || "*"), "Access-Control-Allow-Methods":"GET, POST, OPTIONS", "Access-Control-Allow-Headers":"Content-Type, Authorization", "Vary":"Origin"};
   if (request.method === "OPTIONS") return new Response(null,{status:originAllowed?204:403,headers:cors});
@@ -250,7 +250,7 @@ const holderProfileCache = new Map();
 const holderProfileQuickCache = new Map();
 const holderProfileRate = new Map();
 const HOLDER_TOKEN_PROGRAMS = ["TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA","TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"];
-const HOLDER_RPC_ENDPOINTS = ["https://solana-rpc.publicnode.com","https://api.mainnet.solana.com"];
+const HOLDER_RPC_ENDPOINTS = ["https://solana-rpc.publicnode.com","https://api.mainnet-beta.solana.com"];
 async function holderRpc(method,params,timeout=12000){
  let last;
  for(const endpoint of HOLDER_RPC_ENDPOINTS){
