@@ -302,8 +302,26 @@ async function holderQuick(mint,env){
  const supply=BigInt(supplyInfo.amount),ranked=[...wallets.entries()].sort((a,b)=>a[1]===b[1]?0:a[1]>b[1]?-1:1),top10=ranked.slice(0,10).reduce((sum,x)=>sum+x[1],0n);
  return {success:true,mode:"quick",complete:false,source:"Solana public RPC · largest-account sample",sample_account_count:accounts.length,sample_wallet_count:wallets.size,sample_top10_percent:holderPct(top10,supply),decimals:supplyInfo.decimals,sample_holders:ranked.slice(0,20).map(([owner,amount])=>({owner,amount:holderUiAmount(amount.toString(),supplyInfo.decimals),percent_of_supply:holderPct(amount,supply)})),fetched_at:new Date().toISOString()};
 }
+async function holderProgramAccountsFull(program,mint,env){
+ const endpoint=env?.SOLANA_RPC_URL||(env?.HELIUS_API_KEY?"https://mainnet.helius-rpc.com/?api-key="+env.HELIUS_API_KEY:null);
+ if(!endpoint||!endpoint.startsWith("https://"))throw Error("Complete holder scans require a configured Helius RPC endpoint with getProgramAccountsV2 pagination");
+ const accounts=[];let paginationKey=null,pages=0;
+ do{
+  if(pages>=100)throw Error("Complete holder scan exceeded the 100-page safety limit; no partial totals were returned");
+  const config={commitment:"confirmed",encoding:"base64",dataSlice:{offset:32,length:40},filters:[{memcmp:{offset:0,bytes:mint}}],limit:1000};
+  if(paginationKey)config.paginationKey=paginationKey;
+  const response=await fetch(endpoint,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:1,method:"getProgramAccountsV2",params:[program,config]}),signal:AbortSignal.timeout(25000)});
+  if(!response.ok)throw Error("Paginated token-account RPC HTTP "+response.status);
+  const payload=await response.json();
+  if(payload.error)throw Error("Paginated token-account RPC: "+String(payload.error.message||"RPC error").slice(0,160));
+  const page=payload.result;
+  if(!page||!Array.isArray(page.accounts))throw Error("RPC getProgramAccountsV2 returned an invalid page");
+  accounts.push(...page.accounts);paginationKey=page.paginationKey||null;pages++;
+ }while(paginationKey);
+ return accounts;
+}
 async function holderFull(mint,env){
- const [classic,token2022,supplyResult]=await Promise.all([...HOLDER_TOKEN_PROGRAMS.map(program=>holderRpc("getProgramAccounts",[program,{commitment:"confirmed",encoding:"base64",dataSlice:{offset:32,length:40},filters:[{memcmp:{offset:0,bytes:mint}}]}],20000,env)),holderRpc("getTokenSupply",[mint,{commitment:"confirmed"}],12000,env)]);
+ const [classic,token2022,supplyResult]=await Promise.all([...HOLDER_TOKEN_PROGRAMS.map(program=>holderProgramAccountsFull(program,mint,env)),holderRpc("getTokenSupply",[mint,{commitment:"confirmed"}],12000,env)]);
  if(!Array.isArray(classic)||!Array.isArray(token2022))throw Error("RPC did not return complete token-account scans");
  const supplyInfo=supplyResult?.value;if(!supplyInfo?.amount||!Number.isInteger(supplyInfo.decimals))throw Error("Token supply unavailable");
  const wallets=new Map();let scannedAccounts=0;
