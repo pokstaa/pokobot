@@ -34,7 +34,7 @@ Secrets are stored in the Cloudflare Worker environment, not in this repository.
 
 ## Enable persistent background monitoring
 
-The D1 binding is intentionally not hardcoded. After confirming the `pokobot-history` database exists, copy its real ID into the `[[d1_databases]]` section in `wrangler.toml` (binding `DB`, migrations directory `migrations`), then apply migrations remotely:
+The verified `pokobot-history` D1 binding is configured in `wrangler.toml` (binding `DB`, migrations directory `migrations`). Apply the new Watchtower migration remotely before deploying:
 
 ```sh
 npx wrangler d1 migrations apply pokobot-history --remote
