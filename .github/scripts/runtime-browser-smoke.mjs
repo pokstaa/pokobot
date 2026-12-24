@@ -60,7 +60,7 @@ try {
   await page.waitForTimeout(10000);
   const historicalChart = await page.locator(".chart-placeholder").first().evaluate(node => ({ html: node.innerHTML.slice(0, 1600), hasSvg: !!node.querySelector("svg"), readout: node.querySelector(".chart-readout")?.innerText || "" }));
   console.log(JSON.stringify({ historicalRange: "1h", historicalChart, ohlcvRequests, ohlcvResponses: await Promise.all(ohlcvResponses.map(async item => ({ status: item.status, url: item.url, body: await item.body }))) }, null, 2));
-  if (!historicalChart.hasSvg) throw new Error("Historical 1h chart rendered no SVG candles; inspect GeckoTerminal request/response diagnostics above");
+  if (!historicalChart.hasSvg || !/\d+ candles/.test(historicalChart.readout)) throw new Error("Historical 1h chart rendered no SVG/readout candle count; inspect GeckoTerminal request/response diagnostics above");
   await page.locator('[data-range="1s"]').click();
   await page.waitForTimeout(16000);
   console.log(JSON.stringify({ mobileViewport: "390x844", detailTitle, shrineSocketOpened, shrineFramesReceived, shrineFrames: shrineFrames.slice(0, 8), holderRequests, holderResponses, failures: failures.slice(-30) }, null, 2));
