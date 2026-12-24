@@ -122,7 +122,7 @@ function toggleWatchToken(){
 async function analyseWatchAlert(c,snapshot,alert){
  try{
   const riskFlags=[alert.title+': '+alert.detail,...(snapshot.rugcheck?.risks||[]).slice(0,5).map(x=>x.name+': '+(x.description||x.value||''))];
-  const response=await fetch(INTEL_API_BASE+'/api/coin-brief',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mint:c.mint,name:c.name,symbol:c.symbol,description:c.description||'',launchpad:c.dex||c.source||'Solana',narrative:'UNCLASSIFIED',narrativeEvidence:'No independently verified narrative evidence supplied.',market:{price:snapshot.birdeye?.price??c.price??null,fdv:snapshot.birdeye?.fdv??c.fdv??null,liquidity:snapshot.birdeye?.liquidity??null,volume24:snapshot.birdeye?.volume24h??null,supply:null},riskFlags,dataSources:['RugCheck','Birdeye','POKOBOT Watchtower'].filter(Boolean)}),signal:AbortSignal.timeout(25000)});
+  const response=await fetch(INTEL_API_BASE+'/api/coin-brief',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mint:c.mint,watchAlertId:alert.id,name:c.name,symbol:c.symbol,description:c.description||'',launchpad:c.dex||c.source||'Solana',narrative:'UNCLASSIFIED',narrativeEvidence:'No independently verified narrative evidence supplied.',market:{price:snapshot.birdeye?.price??c.price??null,fdv:snapshot.birdeye?.fdv??c.fdv??null,liquidity:snapshot.birdeye?.liquidity??null,volume24:snapshot.birdeye?.volume24h??null,supply:null},riskFlags,dataSources:['RugCheck','Birdeye','POKOBOT Watchtower'].filter(Boolean)}),signal:AbortSignal.timeout(25000)});
   const body=await response.json().catch(()=>({}));if(!response.ok||!body.ok)return null;
   return body.ai?.summary||null;
  }catch{return null}
