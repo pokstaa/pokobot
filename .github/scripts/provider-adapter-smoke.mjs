@@ -84,7 +84,7 @@ try {
   assert.equal(unconfiguredBody.providers.birdeye.status, "not_configured");
   assert.equal(unconfiguredBody.providers.solscan.status, "not_configured");
   assert.equal(calls.length, 1);
-  console.log(JSON.stringify({ providerAdapterSmoke: "passed", fullProviderCalls: 5, optInHistoryCalls: 6, watchModeCalls: 2, missingKeyCalls: calls.length, checks: 30 }, null, 2));
+  console.log(JSON.stringify({ providerAdapterSmoke: "passed", fullProviderCalls: 5, optInHistoryCalls: 6, watchModeCalls: 2, missingKeyCalls: calls.length, checks: 33 }, null, 2));
 } finally {
   globalThis.fetch = originalFetch;
 }
