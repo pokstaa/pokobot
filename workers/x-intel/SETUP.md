@@ -98,6 +98,18 @@ Wallet records are only trades captured by POKOBOT while the feed was running. T
 - Missing or stale fields remain unknown. No outcome is inferred from a single price drop or market-cap snapshot.
 - Historical comparison is observational, not a prediction or trading instruction.
 
+## Optional provider credentials
+
+The integration adapters read credentials only from Cloudflare Worker secrets; never add these keys to browser JavaScript or commit them to the repository. Add any keys you have under **GitHub → Settings → Secrets and variables → Actions → Repository secrets** before running the Worker deployment workflow:
+
+- `HELIUS_API_KEY` — enhanced Solana asset metadata and opt-in creator-wallet transaction history.
+- `BIRDEYE_API_KEY` — token overview, liquidity and volume enrichment; Watchtower uses the lower-cost overview endpoint.
+- `SOLSCAN_API_KEY` — token metadata and holder-list enrichment.
+- `JUPITER_API_KEY` — Jupiter Swap V2 order and execute proxy.
+- `RUGCHECK_API_KEY` — optional RugCheck credential if your account/provider access requires one; the public summary route is attempted without it.
+
+These are optional except where the corresponding provider is required for a feature. Without a key, that provider is explicitly marked `not_configured`; POKOBOT must not substitute invented values. Check each provider's current plan, rate limits and pricing before adding a paid key. The Worker deployment workflow copies configured secrets into Cloudflare; it does not print their values.
+
 ## Optional paid sources
 
 - X API retrieval requires an authorised X bearer token and may be usage-priced.
