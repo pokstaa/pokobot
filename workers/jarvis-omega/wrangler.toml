@@ -1,0 +1,17 @@
+name = "pokobot-jarvis-omega"
+main = "src/index.js"
+compatibility_date = "2026-12-25"
+workers_dev = true
+
+[vars]
+OPENAI_MODEL = "gpt-6.3-astra"
+POKOBOT_SITE_URL = "https://pokstaa.github.io/pokobot/"
+GITHUB_BASE_BRANCH = "main"
+ALLOWED_ORIGINS = "https://pokstaa.github.io"
+
+[[ratelimits]]
+name = "JARVIS_RATE_LIMITER"
+namespace_id = "2026122504"
+[ratelimits.simple]
+limit = 20
+period = 60

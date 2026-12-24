@@ -1,0 +1,52 @@
+openapi: 3.1.0
+info:
+  title: JARVIS OMEGA for POKOBOT
+  version: 0.1.0
+  description: Private POKOBOT engineering agent. Can inspect website and prepare draft GitHub pull requests; cannot merge or deploy.
+servers:
+  - url: https://REPLACE-WITH-YOUR-WORKER.workers.dev
+paths:
+  /v1/chat:
+    post:
+      operationId: chatWithJarvisOmega
+      summary: Chat with JARVIS and ask it to inspect or prepare POKOBOT website changes
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                message:
+                  type: string
+                  maxLength: 12000
+                previous_response_id:
+                  type: string
+              required: [message]
+              additionalProperties: false
+      responses:
+        "200":
+          description: Assistant reply and tool activity
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  reply: { type: string }
+                  response_id: { type: [string, "null"] }
+                  activity:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        tool: { type: string }
+                        status: { type: string }
+                      required: [tool, status]
+                required: [reply, activity]
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
