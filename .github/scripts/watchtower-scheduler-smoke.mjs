@@ -78,7 +78,7 @@ try {
   assert.equal(state.items[0].last_risk,18);
   market = { risk:45, liquidity:80000, price:0.000009, volume:200000 };
   pending=null;
-  await worker.scheduled({scheduledTime:Date.now()+11*60*1000},env,{waitUntil(p){pending=p}});
+  await worker.scheduled({scheduledTime:Date.now()+61*60*1000},env,{waitUntil(p){pending=p}});
   await pending;
   assert.ok(state.alerts.some(x=>x.title==="Liquidity dropped materially"));
   assert.ok(state.alerts.some(x=>x.title==="RugCheck risk score increased"));
