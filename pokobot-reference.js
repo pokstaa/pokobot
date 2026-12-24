@@ -127,7 +127,7 @@ async function loadHolderProfile(c,mode='quick'){
  if(mode==='quick'){
   if(panel)panel.innerHTML='<div class="empty-note">Loading quick holder snapshot…</div>';
   try{
-   const profile=await get(base+'&mode=quick',8500);
+   const profile=await get(base+'&mode=quick',30000);
    if(request!==holderRequest||selected?.mint!==c.mint)return;
    if(profile?.success!==true||profile.complete!==false)throw Error(profile?.error||'Quick sample unavailable');
    renderQuickHolderProfile(profile);
