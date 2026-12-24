@@ -335,8 +335,8 @@ async function tokenIntelligence(request,env,cors){
  if(request.method!=="GET")return json({ok:false,error:"Method not allowed"},405,{...cors,"Allow":"GET"});
  const url=new URL(request.url),mint=String(url.searchParams.get("mint")||"").trim(),watchMode=url.searchParams.get("mode")==="watch";
  if(!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(mint))return json({ok:false,error:"Valid Solana mint required"},400,cors);
- const now=Date.now(),cacheKey=mint+(watchMode?":watch":":full"),cached=tokenIntelCache.get(cacheKey);
- if(cached&&now-cached.at<90000)return json({...cached.data,cached:true},200,{...cors,"Cache-Control":"private, max-age=30"});
+ const now=Date.now(),cacheKey=mint+(watchMode?":watch":":full"),cached=tokenIntelCache.get(cacheKey),forceRefresh=url.searchParams.get("refresh")==="1";
+ if(!forceRefresh&&cached&&now-cached.at<90000)return json({...cached.data,cached:true},200,{...cors,"Cache-Control":"private, max-age=30"});
  const ip=request.headers.get("CF-Connecting-IP")||"unknown",window=(tokenIntelRateWindows.get(ip)||[]).filter(t=>now-t<60000);
  if(window.length>=30)return json({ok:false,error:"Token intelligence request limit reached. Retry shortly."},429,{...cors,"Retry-After":"60"});
  window.push(now);tokenIntelRateWindows.set(ip,window);
