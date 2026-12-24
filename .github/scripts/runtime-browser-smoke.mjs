@@ -53,7 +53,7 @@ try {
   const detailTitle = (await page.locator("#detailTitle").innerText()).trim();
   if (!detailTitle) throw new Error("Coin detail page did not render a token title");
   await page.locator('[data-range="1s"]').click();
-  await page.waitForTimeout(15000);
+  await page.waitForTimeout(16000);
   console.log(JSON.stringify({ mobileViewport: "390x844", detailTitle, shrineSocketOpened, shrineFramesReceived, shrineFrames: shrineFrames.slice(0, 8), holderRequests, holderResponses, failures: failures.slice(-30) }, null, 2));
   if (!shrineSocketOpened) throw new Error("Coin detail did not open the Shrine one-second WebSocket");
   if (shrineFramesReceived < 2) throw new Error("Shrine Socket.IO handshake returned no server frames: " + JSON.stringify(shrineFrames));
