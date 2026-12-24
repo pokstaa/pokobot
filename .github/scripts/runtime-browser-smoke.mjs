@@ -100,6 +100,11 @@ try {
   if (images.total && !images.loaded) throw new Error("Token images failed to load; image stats: " + JSON.stringify(images));
   await page.locator("#coinRows .coin-row").first().click();
   await page.waitForSelector("#coinIntelSources .intel-card", { timeout: 20000 });
+  await page.locator('[data-range="30m"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-range="30m"]')?.classList.contains("active"));
+  await page.locator('[data-chart-action="zoom-in"]').first().click();
+  await page.locator('[data-chart-action="zoom-out"]').first().click();
+  await page.locator('[data-chart-action="reset"]').first().click();
   const intelText = await page.locator("#coinIntelSources").innerText();
   if (!intelText.includes("RugCheck risk score") || !intelText.includes("Birdeye")) throw new Error("Token intelligence provider cards did not render");
   await page.locator("#heliusActivityScan").click();
