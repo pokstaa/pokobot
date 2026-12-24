@@ -348,13 +348,19 @@ async function holderProfilePage(url,mint,request,env,cors){
  const endpoint=holderHeliusEndpoint(env);
  if(!endpoint)return json({success:false,error:"Complete holder pages require a configured Helius RPC endpoint."},503,cors);
  try{
-  let supplyInfo=null;
-  if(programIndex===0&&!cursor){
-   const supplyResult=await holderRpc("getTokenSupply",[mint,{commitment:"confirmed"}],12000,env);
+  let supplyInfo=null,resolvedProgramIndex=programIndex;
+  if(!cursor){
+   const [supplyResult,mintResult]=await Promise.all([
+    holderRpc("getTokenSupply",[mint,{commitment:"confirmed"}],12000,env),
+    holderRpc("getAccountInfo",[mint,{commitment:"confirmed",encoding:"base64"}],12000,env)
+   ]);
    supplyInfo=supplyResult?.value;
    if(!supplyInfo?.amount||!Number.isInteger(supplyInfo.decimals))throw Error("Token supply unavailable");
+   const mintOwner=mintResult?.value?.owner;
+   resolvedProgramIndex=HOLDER_TOKEN_PROGRAMS.indexOf(mintOwner);
+   if(resolvedProgramIndex<0)throw Error("Mint is not owned by a supported SPL Token program");
   }
-  const page=await fetchProgramAccountsV2Page(HOLDER_TOKEN_PROGRAMS[programIndex],mint,endpoint,cursor);
+  const page=await fetchProgramAccountsV2Page(HOLDER_TOKEN_PROGRAMS[resolvedProgramIndex],mint,endpoint,cursor);
   const holders=[];
   for(const account of page.accounts){
    const encoded=account?.account?.data?.[0];if(typeof encoded!=="string")throw Error("RPC returned incomplete account data");
@@ -362,7 +368,7 @@ async function holderProfilePage(url,mint,request,env,cors){
    const owner=holderBase58(bytes.subarray(0,32)),amount=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength).getBigUint64(32,true);
    if(amount>0n)holders.push({owner,amount:amount.toString()});
   }
-  return json({success:true,program_index:programIndex,holders,account_count:page.accounts.length,next_cursor:page.paginationKey,done:!page.paginationKey,supply_amount:supplyInfo?.amount||null,decimals:supplyInfo?.decimals??null},200,{...cors,"Cache-Control":"no-store"});
+  return json({success:true,program_index:resolvedProgramIndex,holders,account_count:page.accounts.length,next_cursor:page.paginationKey,done:!page.paginationKey,supply_amount:supplyInfo?.amount||null,decimals:supplyInfo?.decimals??null},200,{...cors,"Cache-Control":"no-store"});
  }catch(error){return json({success:false,error:"Holder page could not be fetched.",detail:String(error?.message||"RPC unavailable").slice(0,180)},503,cors)}
 }
 async function holderProfile(request,env,cors){
