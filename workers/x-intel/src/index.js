@@ -332,8 +332,8 @@ function holderPageAllowed(ip,now){
  if(active.length>=limit)return false;active.push(now);holderProfileRate.set(key,active);return true;
 }
 async function holderProfilePage(url,mint,request,env,cors){
- const programIndex=Number(url.searchParams.get("program"));
- if(!Number.isInteger(programIndex)||programIndex<0||programIndex>=HOLDER_TOKEN_PROGRAMS.length)return json({success:false,error:"A valid holder program index is required."},400,cors);
+ const programRaw=url.searchParams.get("program"),programIndex=Number(programRaw);
+ if(programRaw===null||!Number.isInteger(programIndex)||programIndex<0||programIndex>=HOLDER_TOKEN_PROGRAMS.length)return json({success:false,error:"A valid holder program index is required."},400,cors);
  const cursor=url.searchParams.get("cursor")||null;
  if(cursor&&cursor.length>2048)return json({success:false,error:"Invalid pagination cursor."},400,cors);
  const ip=request.headers.get("CF-Connecting-IP")||"unknown";
