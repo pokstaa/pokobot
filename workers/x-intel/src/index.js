@@ -358,7 +358,7 @@ async function tokenIntelligence(request,env,cors){
  if(solMeta?.success===false){providerError("solscan",solMeta.errors?.message||"Token metadata request failed");solMeta=null}
  if(solHolders?.success===false){providerError("solscan",solHolders.errors?.message||"Holder request failed");solHolders=null}
  const rugData=rug?.data||rug,asset=assetBody?.result||assetBody?.asset||null,bird=birdBody?.data||null,meta=solMeta?.data||solMeta||null,holderData=solHolders?.data||null;
- const creator=String(rug?.creator||rug?.token?.creator||asset?.creators?.find(x=>x.verified)?.address||"");
+ const creator=String(asset?.creators?.find(x=>x.verified)?.address||"");
  let creatorActivity=null;
  if(creator&&env.HELIUS_API_KEY){
   try{
