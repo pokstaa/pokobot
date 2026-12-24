@@ -171,11 +171,11 @@ try {
   });
   await feedPage.goto(target, { waitUntil: "domcontentloaded" });
   await feedPage.waitForFunction(() => document.querySelector("#coinRows .coin-row")?.textContent?.includes("NEW"), null, { timeout: 20000 });
-  const newFeedText = await feedPage.locator("#coinRows").innerText();
+  const newFeedText = await feedPage.locator("#coinRows").evaluate(node => node.textContent || "");
   if (!newFeedText.includes("NEW") || newFeedText.includes("TREND")) throw new Error("New Pairs contains mixed feed data: " + newFeedText);
   await feedPage.locator('[data-feed-tab="Trending"]').click();
   await feedPage.waitForFunction(() => document.querySelector("#coinRows .coin-row")?.textContent?.includes("TREND"), null, { timeout: 10000 });
-  const trendingFeedText = await feedPage.locator("#coinRows").innerText();
+  const trendingFeedText = await feedPage.locator("#coinRows").evaluate(node => node.textContent || "");
   if (!trendingFeedText.includes("TREND") || trendingFeedText.includes("NEW")) throw new Error("Trending contains mixed feed data: " + trendingFeedText);
   console.log(JSON.stringify({ feedIsolation: "passed", newFeed: newFeedText.slice(0, 120), trendingFeed: trendingFeedText.slice(0, 120) }));
   await feedPage.close();
