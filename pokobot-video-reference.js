@@ -22,7 +22,7 @@
    ensureTab(tabs,panels,'Callouts',null,null);
    const pairs=ensureTab(tabs,panels,'Pairs',infoTab,infoPanel);
    const calloutsPanel=byPanel(panels,'Callouts');
-   const callout=[...(scoutPanel?.querySelectorAll('.detail-section')||[])].find(x=>/Official Pump\.fun callouts/i.test(x.textContent));
+   const callout=document.querySelector('#cmdCallouts')?.closest('.detail-section');
    if(callout&&calloutsPanel&&callout.parentElement!==calloutsPanel)calloutsPanel.append(callout);
    if(infoTab&&infoTab.textContent.trim()!=='About')infoTab.textContent='About';
    const poolInfo=infoPanel?.querySelector('.pf-pool-info');
