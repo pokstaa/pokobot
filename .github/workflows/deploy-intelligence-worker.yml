@@ -103,9 +103,9 @@ jobs:
           import json
           from pathlib import Path
           health=json.loads(Path("/tmp/pokobot-health.json").read_text())
-          if health.get("ok") is not True or health.get("shrineConfigured") is not True or health.get("watchtowerConfigured") is not True:
-              raise SystemExit("Worker health failed, Shrine secret is missing, or D1 Watchtower binding is unavailable: "+json.dumps(health))
-          print("Worker health OK; Shrine secret and persistent Watchtower D1 binding configured.")
+          if health.get("ok") is not True or health.get("shrineConfigured") is not True or health.get("watchtowerConfigured") is not True or health.get("solanaRpcConfigured") is not True:
+              raise SystemExit("Worker health failed, Shrine secret is missing, or D1 Watchtower binding or Solana RPC credential is unavailable: "+json.dumps(health))
+          print("Worker health OK; Shrine secret and persistent Watchtower D1 binding and Solana RPC credential configured.")
           PY
           code=$(curl -sS -o /tmp/pokobot-holder.json -w "%{http_code}" "$WORKER_URL/api/holder-profile?token_address=invalid")
           test "$code" = "400" || { cat /tmp/pokobot-holder.json; exit 1; }
