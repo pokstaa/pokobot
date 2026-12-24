@@ -19,6 +19,10 @@ try {
     }
   });
   const holderResponses = [];
+  const holderRequests = [];
+  page.on("request", request => {
+    if (request.url().includes("/api/holder-profile")) holderRequests.push(request.url());
+  });
   page.on("response", response => {
     if (response.url().includes("/api/holder-profile")) holderResponses.push(response.status());
   });
@@ -48,8 +52,8 @@ try {
   const detailTitle = (await page.locator("#detailTitle").innerText()).trim();
   if (!detailTitle) throw new Error("Coin detail page did not render a token title");
   await page.locator('[data-range="1s"]').click();
-  await page.waitForTimeout(6000);
-  console.log(JSON.stringify({ mobileViewport: "390x844", detailTitle, shrineSocketOpened, shrineFramesReceived, holderResponses }, null, 2));
+  await page.waitForTimeout(11000);
+  console.log(JSON.stringify({ mobileViewport: "390x844", detailTitle, shrineSocketOpened, shrineFramesReceived, holderRequests, holderResponses, failures: failures.slice(-30) }, null, 2));
   if (!shrineSocketOpened) throw new Error("Coin detail did not open the Shrine one-second WebSocket");
   if (!holderResponses.some(status => status === 200)) throw new Error("Quick holder snapshot API did not return HTTP 200: " + JSON.stringify(holderResponses));
 } finally {
