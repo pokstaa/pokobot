@@ -58,7 +58,7 @@ try {
   const updates = writes.filter(x => x.sql.includes("UPDATE watchtower_items"));
   assert.equal(inserts.length, 4, "four threshold signals should be persisted");
   assert.equal(updates.length, 1, "the token snapshot should be updated once");
-  assert.equal(aiCalls.length, 4, "critical and warning signals receive evidence-limited AI summaries");
+  assert.equal(aiCalls.length, 1, "one AI summary should cover all critical signals for a token scan");
   assert.ok(inserts.every(x => x.args[0] === watchId && x.args[1] === mint));
   assert.ok(inserts.every(x => x.args[6] === "AI interpretation based on fixture evidence."));
   assert.ok(inserts.every(x => JSON.parse(x.args[7]).sources.rugcheck.status === "available"));
