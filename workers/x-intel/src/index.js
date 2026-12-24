@@ -333,9 +333,9 @@ async function getResearchCohort(db,market,ageSeconds){
 
 async function tokenIntelligence(request,env,cors){
  if(request.method!=="GET")return json({ok:false,error:"Method not allowed"},405,{...cors,"Allow":"GET"});
- const url=new URL(request.url),mint=String(url.searchParams.get("mint")||"").trim();
+ const url=new URL(request.url),mint=String(url.searchParams.get("mint")||"").trim(),watchMode=url.searchParams.get("mode")==="watch";
  if(!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(mint))return json({ok:false,error:"Valid Solana mint required"},400,cors);
- const now=Date.now(),cached=tokenIntelCache.get(mint);
+ const now=Date.now(),cacheKey=mint+(watchMode?":watch":":full"),cached=tokenIntelCache.get(cacheKey);
  if(cached&&now-cached.at<90000)return json({...cached.data,cached:true},200,{...cors,"Cache-Control":"private, max-age=30"});
  const ip=request.headers.get("CF-Connecting-IP")||"unknown",window=(tokenIntelRateWindows.get(ip)||[]).filter(t=>now-t<60000);
  if(window.length>=12)return json({ok:false,error:"Token intelligence request limit reached. Retry shortly."},429,{...cors,"Retry-After":"60"});
@@ -345,10 +345,10 @@ async function tokenIntelligence(request,env,cors){
  const providers={rugcheck:{...status(true)},helius:{...status(!!env.HELIUS_API_KEY)},birdeye:{...status(!!env.BIRDEYE_API_KEY)},solscan:{...status(!!env.SOLSCAN_API_KEY)}};
  const [rugResult,heliusAsset,birdeye,solscanMeta,solscanHolders]=await Promise.allSettled([
   timedFetch("https://api.rugcheck.xyz/v1/tokens/"+encodeURIComponent(mint)+"/report/summary",{headers:{Accept:"application/json"}}),
-  env.HELIUS_API_KEY?timedFetch("https://mainnet.helius-rpc.com/?api-key="+encodeURIComponent(env.HELIUS_API_KEY),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:"pokobot-token-intel",method:"getAsset",params:{id:mint}})}):Promise.reject(Error("HELIUS_API_KEY is not configured")),
+  watchMode?Promise.reject(Error("Not requested for periodic Watchtower scans")):(env.HELIUS_API_KEY?timedFetch("https://mainnet.helius-rpc.com/?api-key="+encodeURIComponent(env.HELIUS_API_KEY),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:"pokobot-token-intel",method:"getAsset",params:{id:mint}})}):Promise.reject(Error("HELIUS_API_KEY is not configured"))),
   env.BIRDEYE_API_KEY?timedFetch("https://public-api.birdeye.so/defi/token_overview?address="+encodeURIComponent(mint),{headers:{"X-API-KEY":env.BIRDEYE_API_KEY,"x-chain":"solana","accept":"application/json"}}):Promise.reject(Error("BIRDEYE_API_KEY is not configured")),
-  env.SOLSCAN_API_KEY?timedFetch("https://pro-api.solscan.io/v2.0/token/meta?address="+encodeURIComponent(mint),{headers:{token:env.SOLSCAN_API_KEY,Accept:"application/json"}}):Promise.reject(Error("SOLSCAN_API_KEY is not configured")),
-  env.SOLSCAN_API_KEY?timedFetch("https://pro-api.solscan.io/v2.0/token/holders?address="+encodeURIComponent(mint)+"&page=1&page_size=20",{headers:{token:env.SOLSCAN_API_KEY,Accept:"application/json"}}):Promise.reject(Error("SOLSCAN_API_KEY is not configured"))
+  watchMode?Promise.reject(Error("Not requested for periodic Watchtower scans")):(env.SOLSCAN_API_KEY?timedFetch("https://pro-api.solscan.io/v2.0/token/meta?address="+encodeURIComponent(mint),{headers:{token:env.SOLSCAN_API_KEY,Accept:"application/json"}}):Promise.reject(Error("SOLSCAN_API_KEY is not configured"))),
+  watchMode?Promise.reject(Error("Not requested for periodic Watchtower scans")):(env.SOLSCAN_API_KEY?timedFetch("https://pro-api.solscan.io/v2.0/token/holders?address="+encodeURIComponent(mint)+"&page=1&page_size=20",{headers:{token:env.SOLSCAN_API_KEY,Accept:"application/json"}}):Promise.reject(Error("SOLSCAN_API_KEY is not configured")))
  ]);
  const take=(result,key)=>{if(result.status==="fulfilled"){providers[key].status="available";return result.value}providers[key].status=providers[key].configured?"error":"not_configured";providers[key].error=String(result.reason?.message||"Provider unavailable").slice(0,150);return null};
  const rug=take(rugResult,"rugcheck"),assetBody=take(heliusAsset,"helius"),birdBody=take(birdeye,"birdeye"),solMeta=take(solscanMeta,"solscan"),solHolders=take(solscanHolders,"solscan");
@@ -363,7 +363,7 @@ async function tokenIntelligence(request,env,cors){
   }catch(e){providers.helius.activityError=String(e.message||e).slice(0,120)}
  }
  const report={ok:true,mint,fetchedAt:new Date().toISOString(),cached:false,providers,rugcheck:rugData?{score:rugData.score??null,scoreNormalised:rugData.score_normalised??null,lpLockedPct:rugData.lpLockedPct??null,risks:Array.isArray(rugData.risks)?rugData.risks.slice(0,20).map(x=>({name:x.name,level:x.level,score:x.score,value:x.value,description:x.description})):[],tokenProgram:rugData.tokenProgram||null,creator:rug?.creator||rug?.token?.creator||null}:null,helius:asset?{name:asset.content?.metadata?.name||null,symbol:asset.content?.metadata?.symbol||null,description:asset.content?.metadata?.description||null,tokenStandard:asset.token_info?.token_program||null,authorities:asset.authorities||[],creators:asset.creators||[],creatorActivity:creatorActivity?.slice(0,25).map(x=>({signature:x.signature||x.transaction?.signatures?.[0]||null,timestamp:x.timestamp||null,type:x.type||x.events?.type||null,source:x.source||null,fee:x.fee??null,description:x.description||null,error:x.transactionError||null})).filter(x=>x.signature)||[]}:null,birdeye:bird?{price:bird.price??null,priceChange24h:bird.priceChange24hPercent??null,volume24h:bird.v24hUSD??null,marketCap:bird.mc??null,fdv:bird.fdv??null,liquidity:bird.liquidity??null,holder:bird.holder??null,trade24h:bird.trade24h??null,uniqueWallet24h:bird.uniqueWallet24h??null}:null,solscan:meta||holderData?{meta:meta?{name:meta.name||null,symbol:meta.symbol||null,decimals:meta.decimals??null,holder:meta.holder??null,marketCap:meta.market_cap??null}:null,holders:holderData?{total:holderData.total??null,items:Array.isArray(holderData.items)?holderData.items.slice(0,20).map(x=>({owner:x.owner||null,amount:x.amount_str||x.amount||null,decimals:x.decimals??null,rank:x.rank??null,percentage:x.percentage??null,value:x.value??null})):[]}:null}:null};
- tokenIntelCache.set(mint,{at:now,data:report});if(tokenIntelCache.size>250)tokenIntelCache.delete(tokenIntelCache.keys().next().value);
+ tokenIntelCache.set(cacheKey,{at:now,data:report});if(tokenIntelCache.size>400)tokenIntelCache.delete(tokenIntelCache.keys().next().value);
  return json(report,200,{...cors,"Cache-Control":"private, max-age=30"});
 }
 
