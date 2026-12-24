@@ -12,12 +12,11 @@ binding = "AI"
 [triggers]
 crons = ["0 * * * *"]
 
-# After creating the D1 database, add its real ID and enable this binding:
-# [[d1_databases]]
-# binding = "DB"
-# database_name = "pokobot-history"
-# database_id = "PASTE_REAL_DATABASE_ID_HERE"
-# migrations_dir = "migrations"
+[[d1_databases]]
+binding = "DB"
+database_name = "pokobot-history"
+database_id = "d3db9bcacbd45a55b9edb1206c0ff1c2"
+migrations_dir = "migrations"
 
 [[ratelimits]]
 name = "HISTORY_RATE_LIMITER"
