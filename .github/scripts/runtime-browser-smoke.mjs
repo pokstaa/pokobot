@@ -18,6 +18,19 @@ try {
       on() {},
       async signTransaction(transaction) { return transaction; }
     };
+    window.__walletStandardMock = {
+      name: "Test Wallet Standard",
+      chains: ["solana:mainnet"],
+      accounts: [],
+      features: {
+        "standard:connect": { async connect() { const account = { address: "11111111111111111111111111111111", chains: ["solana:mainnet"] }; return { accounts: [account] }; } },
+        "standard:events": { on() {} },
+        "solana:signTransaction": { async signTransaction({ transaction }) { return [{ signedTransaction: transaction }]; } }
+      }
+    };
+  });
+  await page.route("https://esm.sh/@wallet-standard/app@1.1.1?bundle", async route => {
+    await route.fulfill({ status: 200, contentType: "application/javascript", body: "export function getWallets(){return {get(){return [window.__walletStandardMock]}}}" });
   });
   await page.route("**/api/token-intelligence**", async route => {
     const watch = new URL(route.request().url()).searchParams.get("mode") === "watch";
@@ -75,7 +88,7 @@ try {
   if (!watchCount) throw new Error("Watchtower did not persist the local watchlist");
   await page.locator('[data-detail-tab="Trade"]').click();
   await page.locator("#tradeConnect").click();
-  await page.waitForFunction(() => (document.querySelector("#coinTradePanel")?.innerText || "").includes("Phantom"));
+  await page.waitForFunction(() => (document.querySelector("#coinTradePanel")?.innerText || "").includes("Test Wallet Standard"));
   await page.locator("#tradeAmount").fill("0.1");
   await page.locator("#quoteTrade").click();
   await page.waitForFunction(() => (document.querySelector("#tradeQuote")?.innerText || "").includes("Live quote"));
