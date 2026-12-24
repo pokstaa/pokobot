@@ -80,7 +80,6 @@ try {
   pending=null;
   await worker.scheduled({scheduledTime:Date.now()+61*60*1000},env,{waitUntil(p){pending=p}});
   await pending;
-  console.log("watchtower scheduler debug",JSON.stringify({items:state.items,alerts:state.alerts}));
   assert.ok(state.alerts.some(x=>x.title==="Liquidity dropped materially"));
   assert.ok(state.alerts.some(x=>x.title==="RugCheck risk score increased"));
   assert.ok(state.alerts.every(x=>x.ai_summary?.includes("AI interpretation")));
@@ -88,5 +87,5 @@ try {
   const data = await result.json();
   assert.equal(data.items.length,1);
   assert.ok(data.alerts.length>=2);
-  console.log(JSON.stringify({ persistentWatchtower:"passed",scheduledScans:2,alerts:data.alerts.length,aiInterpretations:true,checks:10 },null,2));
+  console.log(JSON.stringify({ persistentWatchtower:"passed",scheduledScans:2,alerts:data.alerts.length,aiInterpretations:aiCalls.length,checks:10 },null,2));
 } finally { globalThis.fetch=originalFetch; }
