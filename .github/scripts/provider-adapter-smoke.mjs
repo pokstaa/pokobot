@@ -120,7 +120,7 @@ try {
   const watchId = "a".repeat(64);
   const addWatch = async tokenMint => worker.fetch(new Request("https://worker.test/api/watchtower", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + watchId }, body: JSON.stringify({ action: "add", mint: tokenMint, name: "Fixture", symbol: "FIX" }) }), { DB: fakeDB }, {});
   const addFirst = await addWatch(mint);
-  assert.equal(addFirst.status, 200);
+  assert.equal(addFirst.status, 200, "Watchtower add failed: " + await addFirst.clone().text());
   for (const prefix of ["1", "2", "3", "4"]) assert.equal((await addWatch(prefix.repeat(32))).status, 200);
   assert.equal((await addWatch("6".repeat(32))).status, 409);
   const cloudList = await worker.fetch(new Request("https://worker.test/api/watchtower", { headers: { Authorization: "Bearer " + watchId } }), { DB: fakeDB }, {});
