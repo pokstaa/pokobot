@@ -14,6 +14,10 @@ const item = {
   watch_id: watchId, mint, name: "Fixture", symbol: "FIX",
   last_risk: 10, last_liquidity: 100000, last_price: 1, last_volume24: 1000
 };
+const secondItem = {
+  watch_id: secondWatchId, mint, name: "Fixture", symbol: "FIX",
+  last_risk: 12, last_liquidity: 110000, last_price: 1.1, last_volume24: 1200
+};
 const db = {
   prepare(sql) {
     let args = [];
