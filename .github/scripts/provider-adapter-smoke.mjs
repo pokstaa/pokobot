@@ -18,7 +18,7 @@ globalThis.fetch = async (input, init = {}) => {
     const request = JSON.parse(init.body);
     payload = request.method === "getAsset"
       ? { result: { content: { metadata: { name: "Fixture", symbol: "FIX" } }, creators: [{ address: creator, verified: true }], authorities: [] } }
-      : { result: [{ signature: "5".repeat(88), timestamp: 1760000000, type: "SWAP", source: "JUPITER", fee: 5000 }] };
+      : { result: { data: [{ signature: "5".repeat(88), blockTime: 1760000000, type: "SWAP", source: "JUPITER", meta: { fee: 5000 } }], paginationToken: "100:1" } };
   } else if (url.host === "public-api.birdeye.so") {
     payload = { data: { price: 0.00001, priceChange24hPercent: 8, v24hUSD: 50000, mc: 200000, fdv: 250000, liquidity: 100000, holder: 1500 } };
   } else if (url.host === "pro-api.solscan.io" && url.pathname.endsWith("/token/meta")) {
@@ -59,6 +59,12 @@ try {
   assert.equal(heliusHistoryCall.body.params[0], creator);
   assert.equal(heliusHistoryCall.body.params[1].limit, 100);
   assert.equal(heliusHistoryCall.body.params[1].filters.tokenAccounts, "balanceChanged");
+  assert.equal(activityBody.helius.activityCursor, "100:1");
+  const nextPage = await worker.fetch(new Request("https://worker.test/api/token-intelligence?activity=1&cursor=100%3A1&mint=" + mint), env, {});
+  const nextBody = await nextPage.json();
+  assert.equal(nextBody.helius.creatorActivity.length, 1);
+  const nextCall = calls.filter(x => x.host === "mainnet.helius-rpc.com" && x.body.method === "getTransactionsForAddress").at(-1);
+  assert.equal(nextCall.body.params[1].paginationToken, "100:1");
 
   calls.length = 0;
   const watch = await worker.fetch(new Request("https://worker.test/api/token-intelligence?mode=watch&mint=" + mint), env, {});
@@ -78,7 +84,7 @@ try {
   assert.equal(unconfiguredBody.providers.birdeye.status, "not_configured");
   assert.equal(unconfiguredBody.providers.solscan.status, "not_configured");
   assert.equal(calls.length, 1);
-  console.log(JSON.stringify({ providerAdapterSmoke: "passed", fullProviderCalls: 5, optInHistoryCalls: 6, watchModeCalls: 2, missingKeyCalls: calls.length, checks: 26 }, null, 2));
+  console.log(JSON.stringify({ providerAdapterSmoke: "passed", fullProviderCalls: 5, optInHistoryCalls: 6, watchModeCalls: 2, missingKeyCalls: calls.length, checks: 30 }, null, 2));
 } finally {
   globalThis.fetch = originalFetch;
 }
