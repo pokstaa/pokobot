@@ -45,7 +45,7 @@ try {
   assert.equal(body.birdeye.liquidity, 100000);
   assert.equal(body.solscan.holders.items[0].owner, creator);
   assert.equal(body.helius.activityStatus, "not_requested");
-  assert.equal(body.helius.creatorActivity, null);
+  assert.deepEqual(body.helius.creatorActivity, []);
   assert.ok(!calls.some(x => x.host === "mainnet.helius-rpc.com" && x.body.method === "getTransactionsForAddress"), "Default token detail must not spend Helius history credits");
 
   calls.length = 0;
