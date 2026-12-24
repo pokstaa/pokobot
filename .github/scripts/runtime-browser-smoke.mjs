@@ -11,6 +11,7 @@ try {
   browser = await chromium.launch({ headless: true });
   const page = await browser.newPage();
   await page.addInitScript(() => {
+    window.confirm = () => true;
     window.solana = {
       isPhantom: true,
       publicKey: null,
@@ -31,6 +32,14 @@ try {
   });
   await page.route("**/@wallet-standard/app@1.1.1*", async route => {
     await route.fulfill({ status: 200, contentType: "application/javascript", body: "export function getWallets(){return {get(){return [window.__walletStandardMock]}}}" });
+  });
+  await page.route("**/@solana/web3.js@1.98.4*", async route => {
+    await route.fulfill({ status: 200, contentType: "application/javascript", body: "export class VersionedTransaction{constructor(bytes){this.bytes=bytes}static deserialize(bytes){return new VersionedTransaction(bytes)}serialize(){return this.bytes}}" });
+  });
+  await page.route("**/api/swap/execute", async route => {
+    const payload = route.request().postDataJSON();
+    if (!payload.signedTransaction || payload.requestId !== "browser-smoke-order") throw new Error("Swap execute payload was incomplete");
+    await route.fulfill({ status: 200, contentType: "application/json", headers: { "Access-Control-Allow-Origin": "*" }, body: JSON.stringify({ status: "Success", signature: "5".repeat(88) }) });
   });
   await page.route("**/api/token-intelligence**", async route => {
     const watch = new URL(route.request().url()).searchParams.get("mode") === "watch";
@@ -92,7 +101,9 @@ try {
   await page.locator("#tradeAmount").fill("0.1");
   await page.locator("#quoteTrade").click();
   await page.waitForFunction(() => (document.querySelector("#tradeQuote")?.innerText || "").includes("Live quote"));
-  console.log(JSON.stringify({ integrationSmoke: { intelCards: await page.locator("#coinIntelSources .intel-card").count(), watchlistCount: watchCount, walletConnected: true, quoteRendered: true } }, null, 2));
+  await page.locator("#executeTrade").click();
+  await page.waitForFunction(() => (document.querySelector("#coinTradePanel")?.innerText || "").includes("Swap confirmed by Jupiter"));
+  console.log(JSON.stringify({ integrationSmoke: { intelCards: await page.locator("#coinIntelSources .intel-card").count(), watchlistCount: watchCount, walletStandardConnected: true, quoteRendered: true, mockedSignAndExecuteFlow: true } }, null, 2));
 } finally {
   if (browser) await browser.close();
   if (server) server.kill("SIGTERM");
