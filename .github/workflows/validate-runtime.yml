@@ -48,7 +48,7 @@ jobs:
           if 'name = "pokobot-intel"' not in config or 'main = "src/index.js"' not in config:
               raise SystemExit("Intelligence Worker configuration is incomplete")
           source=Path("workers/x-intel/src/index.js").read_text()
-          for route in ['/api/shrine-stream/socket.io','/api/holder-profile']:
+          for route in ['/api/shrine-stream/socket.io','/api/holder-profile','/api/token-intelligence']:
               if route not in source:
                   raise SystemExit("Missing Worker route: "+route)
           print("Static asset references and Worker routes validated.")
