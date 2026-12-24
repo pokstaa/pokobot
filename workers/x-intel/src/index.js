@@ -7,6 +7,33 @@ async function edgeRateLimit(binding, key) {
  return result?.success === true;
 }
 
+const JUPITER_PERPS_MARKETS=[
+ {symbol:"SOL",mint:"So11111111111111111111111111111111111111112"},
+ {symbol:"ETH",mint:"7vfCXTUXx5WJV5JADk17DUJ4ksgau7utNKj4b963voxs"},
+ {symbol:"BTC",mint:"3NZ9JMVBmGAqocybic2c7LQCJScmgsAZ6vQqTDzcqmJh"}
+];
+let jupiterPerpsCache=null;
+async function jupiterPerpsOverview(cors){
+ if(jupiterPerpsCache&&Date.now()-jupiterPerpsCache.at<60000)return json(jupiterPerpsCache.data,200,{...cors,"Cache-Control":"public, max-age=60, s-maxage=60"});
+ const markets=await Promise.all(JUPITER_PERPS_MARKETS.map(async market=>{
+  try{
+   const response=await fetch("https://perps-api.jup.ag/v1/market-stats?mint="+encodeURIComponent(market.mint),{headers:{accept:"application/json"},signal:AbortSignal.timeout(9000)});
+   if(!response.ok)throw Error("Jupiter Perps market stats HTTP "+response.status);
+   const data=await response.json();
+   if(!data||typeof data.price!=="string"||!Number.isFinite(Number(data.price)))throw Error("Jupiter Perps returned an invalid market price");
+   return {...market,ok:true,price:data.price,priceChange24H:data.priceChange24H??null,priceHigh24H:data.priceHigh24H??null,priceLow24H:data.priceLow24H??null,volume:data.volume??null};
+  }catch(error){return {...market,ok:false,error:String(error.message||"Market data unavailable").slice(0,180)}}
+ }));
+ let jlpInfo=null;
+ try{
+  const response=await fetch("https://perps-api.jup.ag/v1/jlp-info",{headers:{accept:"application/json"},signal:AbortSignal.timeout(9000)});
+  if(response.ok)jlpInfo=await response.json();
+ }catch{}
+ const ok=markets.some(market=>market.ok);
+ const data={ok,source:"Jupiter Perpetuals API",readOnly:true,fetchedAt:new Date().toISOString(),markets,jlpInfo,error:ok?null:"Jupiter Perps market data is temporarily unavailable"};
+ jupiterPerpsCache={at:Date.now(),data};
+ return json(data,ok?200:503,{...cors,"Cache-Control":"public, max-age=60, s-maxage=60"});
+}
 export default {
  async fetch(request, env, ctx) {
   const origin = request.headers.get("Origin") || "";
@@ -23,6 +50,7 @@ export default {
     const limited=await env.HISTORY_RATE_LIMITER.limit({key:ip+":"+url.pathname});
     if(!limited.success)return json({ok:false,error:"Historical API rate limit reached; retry shortly"},429,{...cors,"Retry-After":"60"});
   }
+  if (url.pathname === "/api/perps-overview" && request.method === "GET") return jupiterPerpsOverview(cors);
   if (url.pathname === "/health") return json({ok:true,service:"POKOBOT Intelligence",xConfigured:!!env.X_BEARER_TOKEN,aiConfigured:!!env.AI,historyConfigured:!!env.DB,openAIConfigured:!!env.OPENAI_API_KEY,pumpCalloutsConfigured:!!env.PUMP_API_KEY,jupiterConfigured:!!env.JUPITER_API_KEY,shrineConfigured:!!env.SHRINE_API_KEY},200,cors);
   if (url.pathname === "/api/history/import" && request.method === "POST") {
     if(!env.DB)return json({ok:false,configured:false,error:"Historical D1 database binding is not configured"},503,cors);

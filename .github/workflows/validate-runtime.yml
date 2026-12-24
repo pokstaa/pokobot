@@ -71,5 +71,7 @@ jobs:
               raise SystemExit("Holder pagination must use a verified Helius V2 endpoint")
           if 'getAccountInfo' not in source or 'HOLDER_TOKEN_PROGRAMS.indexOf(mintOwner)' not in source:
               raise SystemExit("Holder pages must resolve and scan only the mint owner program")
+          if '"/api/perps-overview"' not in source or 'JUPITER_PERPS_MARKETS' not in source:
+              raise SystemExit("Missing read-only Jupiter Perps market data endpoint")
           print("Static assets, Worker routes, edge rate limits and paged holder scanning validated.")
           PY

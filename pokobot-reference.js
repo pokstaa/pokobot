@@ -7,7 +7,7 @@ let cacheWriteTimer=null;
 let coins=[],activeFeed='New',activeScreen='coins',selected=null,lastMarketAt=0,lastPoolsAt=0,marketBusy=false,poolsBusy=false,chartBusy=false,chartRequest=0,chartRange='1h',chartTimer=null,chartSocket=null,liveCandles=[],livePool=null,liveReconnectTimer=null,liveReconnectDelay=1000,liveHistoryAt=0,poolCache=[],newPoolCache=[],trendingPoolCache=[],holderRequest=0;
 const INTEL_API_BASE=(window.POKOBOT_API_BASE||'https://pokobot-intel.calebpoko12.workers.dev').replace(/\/$/,'');
 const HOLDER_PROFILE_API=INTEL_API_BASE+'/api/holder-profile';
-let calloutRequest=0;const calloutCache=new Map();
+let calloutRequest=0;const calloutCache=new Map();let perpsRequest=0,perpsTimer=null,perpsCache=null;
 const SHRINE_STREAM_PROXY=window.POKOBOT_SHRINE_STREAM_URL||'wss://pokobot-intel.calebpoko12.workers.dev/api/shrine-stream';
 const fmt=(n,d=2)=>{n=Number(n);if(!Number.isFinite(n))return '—';if(n>=1e9)return '$'+(n/1e9).toFixed(2)+'B';if(n>=1e6)return '$'+(n/1e6).toFixed(2)+'M';if(n>=1e3)return '$'+(n/1e3).toFixed(1)+'K';if(n>=1)return '$'+n.toFixed(d);if(n>0)return '$'+n.toPrecision(3);return '—'};
 const pct=n=>Number.isFinite(Number(n))?(Number(n)>=0?'+':'')+Number(n).toFixed(1)+'%':'—';
@@ -47,7 +47,7 @@ function renderList(el,arr){if(!el)return;const signature=JSON.stringify(arr.map
 function feedRows(mode=activeFeed){const source=mode==='New'?newPoolCache:mode==='Trending'?trendingPoolCache:coins;const rows=source.map(x=>coins.find(c=>c.mint===x.mint)||x);if(mode==='Trending')rows.sort((a,b)=>(b.volume||0)-(a.volume||0));else if(mode==='Movers')rows.sort((a,b)=>(b.change??-Infinity)-(a.change??-Infinity));else if(mode==='Most holders')rows.sort((a,b)=>(b.holders||0)-(a.holders||0));else rows.sort((a,b)=>new Date(b.created||0)-new Date(a.created||0));return rows}
 function renderFeed(mode=activeFeed){renderList($('#coinRows'),feedRows(mode))}
 function renderAll(){renderFeed();renderList($('#trendingRows'),feedRows('Trending'));renderList($('#standingsRows'),feedRows('Movers').slice(0,10))}
-function showScreen(id){activeScreen=id;if(id!=='detail')closeShrineStream();$$('.screen').forEach(s=>s.classList.toggle('active',s.id===id+'Screen'));$$('.bottom-nav button').forEach(b=>b.classList.toggle('active',b.dataset.screen===id));$$('.launch-rail [data-screen]').forEach(b=>b.classList.toggle('active',b.dataset.screen===id));$$('.market-switch button').forEach(b=>b.classList.toggle('active',id==='perps'?b.dataset.screen==='perps':b.dataset.screen==='coins'));if(id==='callouts')loadCallouts(selected)}
+function showScreen(id){activeScreen=id;if(id!=='detail')closeShrineStream();$$('.screen').forEach(s=>s.classList.toggle('active',s.id===id+'Screen'));$$('.bottom-nav button').forEach(b=>b.classList.toggle('active',b.dataset.screen===id));$$('.launch-rail [data-screen]').forEach(b=>b.classList.toggle('active',b.dataset.screen===id));$$('.market-switch button').forEach(b=>b.classList.toggle('active',id==='perps'?b.dataset.screen==='perps':b.dataset.screen==='coins'));if(id==='callouts')loadCallouts(selected);if(id==='perps'){loadPerps();if(!perpsTimer)perpsTimer=setInterval(()=>loadPerps(true),60000)}else if(perpsTimer){clearInterval(perpsTimer);perpsTimer=null}}
 function renderCoinStats(c){
  const host=$('#detailStatsData');if(!host)return;
  const tx=c?.txns||{},buys=Number(tx.buys),sells=Number(tx.sells),total=(Number.isFinite(buys)?buys:0)+(Number.isFinite(sells)?sells:0);
@@ -92,7 +92,17 @@ function renderCalloutMarkup(c,health,pump,x){
 }
 async function loadCallouts(c){
  const hosts=[$('#calloutsRows'),$('#detailCalloutRows')];
- if(!c?.mint){const empty='<div class="callout-box"><b>Select a token first</b><p>Open a token from New Pairs, then return here to inspect its official callouts and X mentions.</p></div>';hosts.forEach(host=>{if(host)host.innerHTML=empty});return}
+ if(!c?.mint){
+  const request=++calloutRequest;hosts.forEach(host=>{if(host)host.innerHTML='<div class="empty-note">Checking Callouts provider readiness…</div>'});
+  try{
+   const health=await get(INTEL_API_BASE+'/health',10000);if(request!==calloutRequest)return;
+   const pumpText=health.pumpCalloutsConfigured?'Pump.fun API is configured; select a token to load its official callouts.':'Pump.fun callouts unavailable: PUMP_API_KEY is not configured.';
+   const xText=health.xConfigured?'X API is configured; select a token to load public mentions.':'X mentions unavailable: X_BEARER_TOKEN is not configured.';
+   const html='<div class="integration-state"><b>Callouts provider status</b><p>'+esc(pumpText)+'</p><p>'+esc(xText)+'</p><p>Select a token to view its returned posts and counts.</p></div>';
+   hosts.forEach(host=>{if(host)host.innerHTML=html});
+  }catch(error){const html='<div class="integration-state"><b>Callout service unavailable</b><p>'+esc(error.message||'Provider health could not be checked.')+'</p></div>';hosts.forEach(host=>{if(host)host.innerHTML=html})}
+  return;
+ }
  const request=++calloutRequest,cacheKey=c.mint,cached=calloutCache.get(cacheKey);
  if(cached&&Date.now()-cached.at<45000){const html=renderCalloutMarkup(c,cached.health,cached.pump,cached.x);hosts.forEach(host=>{if(host)host.innerHTML=html});return}
  hosts.forEach(host=>{if(host)host.innerHTML='<div class="empty-note">Checking configured callout sources for '+esc(c.name||c.symbol||'this token')+'…</div>'});
@@ -110,6 +120,29 @@ async function loadCallouts(c){
   if(request!==calloutRequest)return;
   const html='<div class="integration-state"><b>Callout service unavailable</b><p>'+esc(error.message||'Provider health could not be checked.')+'</p></div>';
   hosts.forEach(host=>{if(host)host.innerHTML=html});
+ }
+}
+function perpsUsd(value){const n=Number(value);return Number.isFinite(n)?'$'+n.toLocaleString(undefined,{maximumFractionDigits:2}):'—'}
+function renderPerpsOverview(data){
+ const status=$('#perpsStatus'),rows=$('#perpsMarketRows'),jlp=$('#perpsJlpSummary');
+ if(!status||!rows)return;
+ if(!data?.ok){status.textContent=data?.error||'Jupiter Perps market data is temporarily unavailable.';rows.innerHTML=(data?.markets||[]).map(m=>'<article class="perps-market-card"><b>'+esc(m.symbol||'Market')+'</b><p>'+esc(m.error||'Market data unavailable')+'</p></article>').join('');if(jlp)jlp.innerHTML='';return}
+ status.textContent='Jupiter Perps · Updated '+new Date(data.fetchedAt||Date.now()).toLocaleTimeString();
+ rows.innerHTML=(data.markets||[]).map(m=>m.ok?'<article class="perps-market-card"><div class="perps-market-head"><b>'+esc(m.symbol)+'-PERP</b><span>Live market</span></div><strong class="perps-price">'+esc(perpsUsd(m.price))+'</strong><div class="perps-metrics"><span><small>24h change</small><b>'+esc(m.priceChange24H??'—')+'</b></span><span><small>24h volume</small><b>'+esc(perpsUsd(m.volume))+'</b></span><span><small>24h high</small><b>'+esc(perpsUsd(m.priceHigh24H))+'</b></span><span><small>24h low</small><b>'+esc(perpsUsd(m.priceLow24H))+'</b></span></div></article>':'<article class="perps-market-card"><b>'+esc(m.symbol||'Market')+'-PERP</b><p>'+esc(m.error||'Market data unavailable')+'</p></article>').join('');
+ const j=data.jlpInfo||{};
+ if(jlp)jlp.innerHTML=j.jlpPriceUsdFormatted?'<article class="perps-jlp-card"><div class="perps-market-head"><b>Jupiter Liquidity Pool (JLP)</b><span>Pool metrics</span></div><div class="perps-metrics"><span><small>JLP price</small><b>'+esc('$'+j.jlpPriceUsdFormatted)+'</b></span><span><small>APR</small><b>'+esc(j.jlpAprPct??'—')+'%</b></span><span><small>APY</small><b>'+esc(j.jlpApyPct??'—')+'%</b></span><span><small>AUM</small><b>'+esc('$'+(j.aumUsdFormatted||'—'))+'</b></span></div></article>':'';
+}
+async function loadPerps(force=false){
+ if(perpsCache&&!force&&Date.now()-perpsCache.at<60000){renderPerpsOverview(perpsCache.data);return}
+ const request=++perpsRequest,status=$('#perpsStatus');
+ if(status)status.textContent='Refreshing Jupiter Perps markets…';
+ try{
+  const data=await get(INTEL_API_BASE+'/api/perps-overview',20000);
+  if(request!==perpsRequest)return;
+  perpsCache={at:Date.now(),data};renderPerpsOverview(data);
+ }catch(error){
+  if(request!==perpsRequest)return;
+  renderPerpsOverview({ok:false,error:error.message||'Jupiter Perps market data unavailable',markets:[]});
  }
 }
 function showCoin(mint){const c=coins.find(x=>x.mint===mint);if(!c)return;selected=c;renderCoinStats(c);$('#detailAvatar').innerHTML=tokenImageMarkup(c,true);$('#detailTitle').textContent=c.name;$('#detailSymbol').textContent=(c.symbol||c.mint.slice(0,6))+' · Solana';$('.detail-cap').innerHTML='<small>MARKET CAP</small>'+fmt(c.marketCap||c.fdv);const info=$('.desktop-side .muted');if(info)info.textContent='Pool: '+(c.pool||'Not supplied')+' · Data: '+c.source+' · Updated '+new Date().toLocaleTimeString();$$('[data-detail-tab]').forEach(b=>b.classList.toggle('active',b.dataset.detailTab==='Overview'));$$('[data-detail-panel]').forEach(p=>p.hidden=p.dataset.detailPanel!=='Overview');showScreen('detail');loadChart(c,chartRange);loadHolderProfile(c,'quick')}
@@ -256,7 +289,7 @@ function setLocalSort(scope,mode){
 }
 function setFeed(tab){const mode=tab.dataset.feedTab;activeFeed=mode;$$('[data-feed-tab]').forEach(x=>x.classList.toggle('active',x===tab));$('#feedTitle').textContent=mode==='New'?'New pairs':mode;renderFeed(mode)}
 $('#coinRows').innerHTML='<div class="empty-note">Connecting to live Solana pools…</div>';$('#trendingRows').innerHTML='<div class="empty-note">Loading market activity…</div>';$('#standingsRows').innerHTML='<div class="empty-note">Loading movers…</div>';
-readCache();document.addEventListener('click',e=>{const target=e.target instanceof Element?e.target:e.target?.parentElement;if(!target)return;const c=target.closest('[data-coin-mint]');if(c){e.preventDefault();const mint=c.dataset.coinMint;const byMint=coins.find(x=>String(x.mint)===String(mint));const index=Number(c.dataset.coinIndex);const coin=byMint||(Number.isInteger(index)?coins[index]:null);if(coin){try{showCoin(coin.mint)}catch(error){console.error('POKOBOT coin page failed to open',error);showScreen('detail');const title=$('#detailTitle');if(title)title.textContent=coin.name||coin.symbol||'Token';const symbol=$('#detailSymbol');if(symbol)symbol.textContent=(coin.symbol||'')+' · Solana';}}return}const s=target.closest('[data-screen]');if(s){e.preventDefault();showScreen(s.dataset.screen);return}const sort=target.closest('[data-local-sort]');if(sort){e.preventDefault();setLocalSort(sort.closest('[data-sort-scope]')?.dataset.sortScope,sort.dataset.localSort);return}const t=target.closest('[data-detail-tab]');if(t){e.preventDefault();$$('[data-detail-tab]').forEach(b=>b.classList.toggle('active',b===t));$$('[data-detail-panel]').forEach(p=>p.hidden=p.dataset.detailPanel!==t.dataset.detailTab);if(t.dataset.detailTab==='Holders'&&selected)loadHolderProfile(selected,'full');if(t.dataset.detailTab==='Callouts'&&selected)loadCallouts(selected)}} ,true);$$('[data-feed-tab]').forEach(b=>b.addEventListener('click',()=>setFeed(b)));$$('[data-range]').forEach(b=>b.addEventListener('click',()=>{$$('[data-range]').forEach(x=>x.classList.toggle('active',x===b));chartRange=b.dataset.range||b.textContent.trim().toLowerCase();if(selected)loadChart(selected,chartRange)}));$$('[data-detail-panel]').forEach(p=>p.hidden=p.dataset.detailPanel!=='Overview');
+readCache();document.addEventListener('click',e=>{const target=e.target instanceof Element?e.target:e.target?.parentElement;if(!target)return;const c=target.closest('[data-coin-mint]');if(c){e.preventDefault();const mint=c.dataset.coinMint;const byMint=coins.find(x=>String(x.mint)===String(mint));const index=Number(c.dataset.coinIndex);const coin=byMint||(Number.isInteger(index)?coins[index]:null);if(coin){try{showCoin(coin.mint)}catch(error){console.error('POKOBOT coin page failed to open',error);showScreen('detail');const title=$('#detailTitle');if(title)title.textContent=coin.name||coin.symbol||'Token';const symbol=$('#detailSymbol');if(symbol)symbol.textContent=(coin.symbol||'')+' · Solana';}}return}const s=target.closest('[data-screen]');if(s){e.preventDefault();showScreen(s.dataset.screen);return}const sort=target.closest('[data-local-sort]');if(sort){e.preventDefault();setLocalSort(sort.closest('[data-sort-scope]')?.dataset.sortScope,sort.dataset.localSort);return}const t=target.closest('[data-detail-tab]');if(t){e.preventDefault();$$('[data-detail-tab]').forEach(b=>b.classList.toggle('active',b===t));$$('[data-detail-panel]').forEach(p=>p.hidden=p.dataset.detailPanel!==t.dataset.detailTab);if(t.dataset.detailTab==='Holders'&&selected)loadHolderProfile(selected,'full');if(t.dataset.detailTab==='Callouts')loadCallouts(selected)}} ,true);$$('[data-feed-tab]').forEach(b=>b.addEventListener('click',()=>setFeed(b)));$$('[data-range]').forEach(b=>b.addEventListener('click',()=>{$$('[data-range]').forEach(x=>x.classList.toggle('active',x===b));chartRange=b.dataset.range||b.textContent.trim().toLowerCase();if(selected)loadChart(selected,chartRange)}));$$('[data-detail-panel]').forEach(p=>p.hidden=p.dataset.detailPanel!=='Overview');
 loadPools(true).then(()=>loadMarket(true));setInterval(()=>loadPools(),POLL_POOLS);setInterval(()=>loadMarket(),POLL_MARKET);chartTimer=setInterval(()=>{if(activeScreen==='detail'&&selected&&document.visibilityState==='visible'&&!chartBusy&&chartRange!=='1s')loadChart(selected,chartRange)},60000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){loadPools(true);loadMarket(true);if(activeScreen==='detail'&&selected&&!chartBusy)loadChart(selected,chartRange)}});
 window.addEventListener('pagehide',()=>{if(cacheWriteTimer){clearTimeout(cacheWriteTimer);cacheWriteTimer=null;persistCache()}});
 })();

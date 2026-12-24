@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#090a0b"><title>POKOBOT — Solana Launchpad</title>
-<link rel="preconnect" href="https://api.dexscreener.com" crossorigin><link rel="preconnect" href="https://api.geckoterminal.com" crossorigin><link rel="stylesheet" href="./pokobot-reference.css?v=8">
+<link rel="preconnect" href="https://api.dexscreener.com" crossorigin><link rel="preconnect" href="https://api.geckoterminal.com" crossorigin><link rel="stylesheet" href="./pokobot-reference.css?v=9">
 </head>
 <body>
 <div class="app">
@@ -26,7 +26,7 @@
   </div>
 </section>
 <section class="screen" id="trendingScreen"><div class="feed-tools"><div><h1>Discover</h1><span>Explore live Solana markets</span></div></div><nav class="section-tabs" data-sort-scope="trending"><button class="active" data-local-sort="Trending">Trending</button><button data-local-sort="New">New</button><button data-local-sort="Movers">Movers</button><button data-local-sort="Most holders">Most holders</button></nav><div class="feed-list" id="trendingRows"></div></section>
-<section class="screen" id="perpsScreen"><div class="feed-tools"><div><h1>Perps</h1><span>Perpetual markets</span></div></div><div class="empty-note">Perpetual markets are not connected yet. No sample markets or prices are shown.</div></section>
+<section class="screen" id="perpsScreen"><div class="feed-tools"><div><h1>Perps</h1><span>Perpetual markets</span></div></div><div class="perps-overview"><div class="perps-status" id="perpsStatus">Loading live Jupiter Perps market data…</div><div class="perps-market-grid" id="perpsMarketRows"></div><div class="perps-jlp" id="perpsJlpSummary"></div><p class="perps-source-note">Read-only market information from Jupiter Perpetuals API. No wallet connection, order submission or simulated prices.</p></div></section>
 <section class="screen" id="detailScreen">
   <div class="detail-top"><button class="back" data-screen="coins" aria-label="Back to coins">‹</button><div class="detail-avatar" id="detailAvatar" aria-label="Token image">—</div><div class="detail-name"><b id="detailTitle">Select a coin</b><small id="detailSymbol">Live Solana token details</small></div><div class="detail-cap"><small>MARKET CAP</small>—</div></div>
   <div class="detail-layout"><nav class="detail-tabs"><button class="active" data-detail-tab="Overview">Overview</button><button data-detail-tab="Callouts">Callouts</button><button data-detail-tab="Holders">Holders</button><button data-detail-tab="About">About</button><button data-detail-tab="Pairs">Pairs</button></nav>
@@ -41,5 +41,5 @@
 </main>
 <nav class="bottom-nav"><button data-screen="coins" class="active"><span class="nav-glyph">◉</span><span>Coins</span></button><button data-screen="trending"><span class="nav-glyph">⌕</span><span>Discover</span></button><button data-screen="standings"><span class="nav-glyph">♜</span><span>Standings</span></button><button data-screen="callouts"><span class="nav-glyph">✳</span><span>Callouts</span></button><button data-screen="perps"><span class="nav-glyph">↗</span><span>Perps</span></button></nav>
 </div>
-<script>window.POKOBOT_SHRINE_STREAM_URL=window.POKOBOT_SHRINE_STREAM_URL||"";</script><script src="./pokobot-reference.js?v=16"></script>
+<script>window.POKOBOT_SHRINE_STREAM_URL=window.POKOBOT_SHRINE_STREAM_URL||"";</script><script src="./pokobot-reference.js?v=17"></script>
 </body></html>

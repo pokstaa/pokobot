@@ -56,6 +56,17 @@ try {
   for (const [screen, selector] of [["trending",'[data-screen="trending"]'],["standings",'[data-screen="standings"]'],["callouts",'[data-screen="callouts"]'],["perps",'[data-screen="perps"]'],["coins",'[data-screen="coins"]']]) {
     await page.locator(selector + ":visible").first().click();
     await page.waitForFunction(id => document.querySelector("#"+id+"Screen")?.classList.contains("active"), screen, { timeout: 5000 });
+    if (screen === "perps") {
+      await page.waitForFunction(() => {
+        const status = document.querySelector("#perpsStatus")?.textContent || "";
+        const rows = document.querySelector("#perpsMarketRows")?.textContent || "";
+        return rows.includes("-PERP") || /unavailable|HTTP [45]\d\d/i.test(status);
+      }, null, { timeout: 20000 });
+      const hasLiveMarket = await page.locator("#perpsMarketRows .perps-market-head span").count() > 0;
+      if (process.env.POKOBOT_REQUIRE_PERPS_DATA === "true" && !hasLiveMarket) {
+        throw new Error("Jupiter Perps API returned no verified live market cards: " + await page.locator("#perpsStatus").innerText());
+      }
+    }
   }
   // Exercise every live discovery and standings ranking filter.
   for (const [scope, labels, host] of [["trending",["Trending","New","Movers","Most holders"],"#trendingRows"],["standings",["Movers","Trending","Most holders","New"],"#standingsRows"]]) {
@@ -92,7 +103,7 @@ try {
       try {
         await page.waitForFunction(() => {
           const text = document.querySelector('[data-detail-panel="Holders"]')?.textContent || "";
-          return text.includes("Unique holders") || /200,000-account safety limit|Too many subrequests|Holder page could not be fetched|page request limit reached|HTTP [45]\\d\\d|No estimated or partial totals are shown/i.test(text);
+          return text.includes("Unique holders") || /200,000-account safety limit|Too many subrequests|Holder page could not be fetched|page request limit reached|HTTP [45]\d\d|No estimated or partial totals are shown/i.test(text);
         }, null, { timeout: process.env.POKOBOT_ALLOW_LEGACY_HOLDER_LIMIT === "true" ? 20000 : 120000 });
       } catch (error) {
         console.warn("Holder panel did not reach a terminal state within the smoke-test window:", String(error));
