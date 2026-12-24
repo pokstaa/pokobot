@@ -17,6 +17,8 @@ jobs:
         run: |
           node --check pokobot-reference.js
           node --check workers/x-intel/src/index.js
+      - name: Run deterministic provider adapter tests
+        run: node .github/scripts/provider-adapter-smoke.mjs
       - name: Run browser smoke test against live data providers
         run: |
           npm install --no-save playwright
