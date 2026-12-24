@@ -82,6 +82,12 @@ try {
     await page.locator('[data-detail-tab="'+tab+'"]').click();
     const panel = page.locator('[data-detail-panel="'+tab+'"]');
     if (!(await panel.isVisible())) throw new Error("Coin detail tab did not display its panel: "+tab);
+    if (tab === "Callouts") {
+      await page.waitForFunction(() => {
+        const text = document.querySelector('[data-detail-panel="Callouts"]')?.textContent || "";
+        return text.includes("Pump.fun") && (text.includes("X mentions") || text.includes("X search unavailable"));
+      }, null, { timeout: 15000 });
+    }
     if (tab === "Holders") {
       try {
         await page.waitForFunction(() => {
