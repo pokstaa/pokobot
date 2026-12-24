@@ -57,5 +57,11 @@ jobs:
           for route in ['/api/shrine-stream/socket.io','/api/holder-profile','/api/token-intelligence']:
               if route not in source:
                   raise SystemExit("Missing Worker route: "+route)
-          print("Static asset references and Worker routes validated.")
+          deploy=Path(".github/workflows/deploy-intelligence-worker.yml").read_text()
+          if "HISTORY_DATABASE_ID" not in deploy or "d1 migrations apply pokobot-history --remote" not in deploy or 'watchtowerConfigured") is not True' not in deploy:
+              raise SystemExit("Persistent Watchtower D1 migration and health gates are incomplete")
+          migration=Path("workers/x-intel/migrations/0003_watchtower.sql")
+          if not migration.is_file() or "CREATE TABLE IF NOT EXISTS watchtower_items" not in migration.read_text():
+              raise SystemExit("Persistent Watchtower D1 migration is missing")
+          print("Static assets, Worker routes, and persistent Watchtower deployment gates validated.")
           PY
