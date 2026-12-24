@@ -103,3 +103,15 @@ Wallet records are only trades captured by POKOBOT while the feed was running. T
 - X API retrieval requires an authorised X bearer token and may be usage-priced.
 - Official Pump.fun callouts require an authorised Pump.fun Developer API key and appropriate scope.
 - The free Workers AI route does not fetch tweets and does not bypass provider limits.
+
+
+## Holder RPC provider (recommended for production)
+
+The shared public Solana RPC endpoints may return HTTP 403 when called from Cloudflare Workers. For reliable holder snapshots, add a dedicated HTTPS Solana RPC endpoint as a Worker secret:
+
+1. In Cloudflare, open **Workers & Pages → pokobot-intel → Settings → Variables and Secrets**.
+2. Add a secret named `SOLANA_RPC_URL`.
+3. Set its value to your provider's full HTTPS JSON-RPC URL (including its API key, if the provider uses one).
+4. Redeploy the Worker.
+
+The Worker tries `SOLANA_RPC_URL` first, then independent public fallbacks. Keep the URL private; do not put it in frontend JavaScript or commit it to the repository. Holder results remain read-only and are returned only when the RPC calls succeed.
