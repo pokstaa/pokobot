@@ -14,7 +14,7 @@ try {
   await page.waitForFunction(() => {
     const status = document.querySelector("#marketStatus")?.textContent || "";
     return status && status !== "Solana markets";
-  }, { timeout: 45000 }).catch(() => {});
+  }, null, { timeout: 45000 }).catch(() => {});
   await page.waitForTimeout(3000);
   const status = (await page.locator("#marketStatus").innerText()).trim();
   const rows = await page.locator("#coinRows .coin-row").count();
