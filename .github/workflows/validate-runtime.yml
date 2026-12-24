@@ -21,6 +21,8 @@ jobs:
         run: node .github/scripts/provider-adapter-smoke.mjs
       - name: Run Jupiter order and execute proxy tests
         run: node .github/scripts/jupiter-proxy-smoke.mjs
+      - name: Run persistent Watchtower scheduler tests
+        run: node .github/scripts/watchtower-scheduler-smoke.mjs
       - name: Run browser smoke test against live data providers
         run: |
           npm install --no-save playwright
