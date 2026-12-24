@@ -117,9 +117,9 @@ try {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.locator('[data-range="30m"]').click();
   await page.waitForFunction(() => document.querySelector('[data-range="30m"]')?.classList.contains("active"));
-  await page.locator('[data-chart-action="zoom-in"]').first().click();
-  await page.locator('[data-chart-action="zoom-out"]').first().click();
-  await page.locator('[data-chart-action="reset"]').first().click();
+  await page.locator('.desktop-side [data-chart-action="zoom-in"]').click();
+  await page.locator('.desktop-side [data-chart-action="zoom-out"]').click();
+  await page.locator('.desktop-side [data-chart-action="reset"]').click();
   const intelText = await page.locator("#coinIntelSources").innerText();
   if (!intelText.includes("RugCheck risk score") || !intelText.includes("Birdeye")) throw new Error("Token intelligence provider cards did not render");
   await page.locator("#heliusActivityScan").click();
