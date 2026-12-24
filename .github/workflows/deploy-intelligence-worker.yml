@@ -109,6 +109,16 @@ jobs:
           PY
           code=$(curl -sS -o /tmp/pokobot-holder.json -w "%{http_code}" "$WORKER_URL/api/holder-profile?token_address=invalid")
           test "$code" = "400" || { cat /tmp/pokobot-holder.json; exit 1; }
+          holder_code=$(curl -sS -o /tmp/pokobot-holder-live.json -w "%{http_code}" "$WORKER_URL/api/holder-profile?token_address=So11111111111111111111111111111111111111112&mode=quick")
+          test "$holder_code" = "200" || { cat /tmp/pokobot-holder-live.json; exit 1; }
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          holder=json.loads(Path("/tmp/pokobot-holder-live.json").read_text())
+          if holder.get("success") is not True or not holder.get("sample_holders"):
+              raise SystemExit("Live holder snapshot failed: "+json.dumps(holder))
+          print("Live Solana holder snapshot verified: "+str(holder.get("sample_wallet_count"))+" wallets in sample.")
+          PY
           node --input-type=module - <<'JS'
           const url = "wss://pokobot-intel.calebpoko12.workers.dev/api/shrine-stream/socket.io/?EIO=4&transport=websocket";
           const ws = new WebSocket(url);
