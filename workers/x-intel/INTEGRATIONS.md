@@ -25,8 +25,8 @@ Secrets are stored in the Cloudflare Worker environment, not in this repository.
 
 ## Watchtower behaviour
 
-- Watchlist and alert history are stored locally on the user's device.
-- Polls every 3 minutes while the page is open and visible.
+- Watchlist and alert history are stored locally on the user's device; the list is capped at five tokens.
+- Automatic checks run hourly while the page is open and visible. A user can request an immediate manual scan.
 - Periodic checks call RugCheck and, when configured, Birdeye. They deliberately skip Helius and Solscan to control request volume.
 - Alerts are rule-based observations (risk-score increase, liquidity drawdown, price drawdown, volume expansion). They are not proof of a rug or manipulation.
 - Cloudflare Workers AI is called only for a critical alert, with a per-token 30-minute cooldown, and its summary is shown as an interpretation of supplied evidence.
