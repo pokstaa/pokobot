@@ -3,11 +3,14 @@ main = "src/index.js"
 compatibility_date = "2026-12-21"
 
 [vars]
-ALLOWED_ORIGINS = "https://pokstaa.github.io,https://sol-scout-elite.vercel.app,https://sol-scout-elite-git-feature-live-free-m-f891ce-calebpoko12-8034.vercel.app"
+ALLOWED_ORIGINS = "https://pokstaa.github.io,https://sol-scout-elite.vercel.app,https://sol-scout-elite-git-feature-live-free-m-f891ce-calebpoko12-8034.vercel.app,http://127.0.0.1:4173,http://localhost:4173"
 AI_MODEL = "@cf/zai-org/glm-4.7-flash"
 
 [ai]
 binding = "AI"
+
+[triggers]
+crons = ["0 * * * *"]
 
 # After creating the D1 database, add its real ID and enable this binding:
 # [[d1_databases]]

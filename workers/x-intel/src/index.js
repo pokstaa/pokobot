@@ -1,5 +1,7 @@
 const coinBriefCache = new Map();
 const aiRateWindows = new Map();
+const tokenIntelCache = new Map();
+const tokenIntelRateWindows = new Map();
 
 export default {
  async fetch(request, env, ctx) {
@@ -12,12 +14,14 @@ export default {
   if (!originAllowed) return json({error:"Origin not allowed"},403,cors);
   if (url.pathname === "/api/shrine-stream/socket.io/" || url.pathname === "/api/shrine-stream/socket.io") return shrineStream(request,env);
   if (url.pathname === "/api/holder-profile") return holderProfile(request,env,cors);
+  if (url.pathname === "/api/watchtower") return watchtowerApi(request,env,cors);
+  if (url.pathname === "/api/token-intelligence") return tokenIntelligence(request,env,cors);
   if(url.pathname.startsWith("/api/history/")&&url.pathname!=="/api/history/import"&&env.HISTORY_RATE_LIMITER){
     const ip=request.headers.get("CF-Connecting-IP")||"unknown";
     const limited=await env.HISTORY_RATE_LIMITER.limit({key:ip+":"+url.pathname});
     if(!limited.success)return json({ok:false,error:"Historical API rate limit reached; retry shortly"},429,{...cors,"Retry-After":"60"});
   }
-  if (url.pathname === "/health") return json({ok:true,service:"POKOBOT Intelligence",xConfigured:!!env.X_BEARER_TOKEN,aiConfigured:!!env.AI,historyConfigured:!!env.DB,openAIConfigured:!!env.OPENAI_API_KEY,pumpCalloutsConfigured:!!env.PUMP_API_KEY,jupiterConfigured:!!env.JUPITER_API_KEY,shrineConfigured:!!env.SHRINE_API_KEY},200,cors);
+  if (url.pathname === "/health") return json({ok:true,service:"POKOBOT Intelligence",xConfigured:!!env.X_BEARER_TOKEN,aiConfigured:!!env.AI,historyConfigured:!!env.DB,openAIConfigured:!!env.OPENAI_API_KEY,pumpCalloutsConfigured:!!env.PUMP_API_KEY,jupiterConfigured:!!env.JUPITER_API_KEY,shrineConfigured:!!env.SHRINE_API_KEY,solanaRpcConfigured:!!env.SOLANA_RPC_URL||!!env.HELIUS_API_KEY,heliusConfigured:!!env.HELIUS_API_KEY,birdeyeConfigured:!!env.BIRDEYE_API_KEY,solscanConfigured:!!env.SOLSCAN_API_KEY,rugcheckKeyConfigured:!!env.RUGCHECK_API_KEY,watchtowerConfigured:!!env.DB},200,cors);
   if (url.pathname === "/api/history/import" && request.method === "POST") {
     if(!env.DB)return json({ok:false,configured:false,error:"Historical D1 database binding is not configured"},503,cors);
     if(!env.HISTORY_IMPORT_TOKEN||request.headers.get("Authorization")!=="Bearer "+env.HISTORY_IMPORT_TOKEN)return json({ok:false,error:"Valid dataset import credential required"},401,cors);
@@ -93,7 +97,7 @@ export default {
     const ip=request.headers.get("CF-Connecting-IP")||"unknown",now=Date.now(),window=(aiRateWindows.get(ip)||[]).filter(t=>now-t<60000);
     if(window.length>=20)return json({ok:false,error:"AI brief rate limit reached. Try again shortly."},429,cors);
     window.push(now);aiRateWindows.set(ip,window);
-    const cached=coinBriefCache.get(mint);if(cached&&now-cached.time<180000)return json({...cached.body,cached:true},200,{...cors,"Cache-Control":"private, max-age=30"});
+    const cacheKey=mint+":"+(typeof payload.watchAlertId==="string"?payload.watchAlertId.slice(0,80):"default"),cached=coinBriefCache.get(cacheKey);if(cached&&now-cached.time<180000)return json({...cached.body,cached:true},200,{...cors,"Cache-Control":"private, max-age=30"});
     const safeText=(v,max=180)=>String(v??"").replace(/[\u0000-\u001f]/g," ").replace(/\s+/g," ").trim().slice(0,max);
     const source=payload.market&&typeof payload.market==="object"?payload.market:{};
     const numericKeys=["price","fdv","liquidity","volume1h","volume24","priceChange1h","buys1h","sells1h","supply"];
@@ -127,7 +131,7 @@ export default {
         confidence:["LOW","MEDIUM","HIGH"].includes(ai.confidence)?ai.confidence:"LOW",
         riskLevel:["UNKNOWN","LOW","MEDIUM","HIGH"].includes(ai.riskLevel)?ai.riskLevel:"UNKNOWN"
       },evidence,scannedAt:new Date().toISOString()};
-      coinBriefCache.set(mint,{time:now,body});if(coinBriefCache.size>500)coinBriefCache.delete(coinBriefCache.keys().next().value);
+      coinBriefCache.set(cacheKey,{time:now,body});if(coinBriefCache.size>500)coinBriefCache.delete(coinBriefCache.keys().next().value);
       return json(body,200,{...cors,"Cache-Control":"private, max-age=30"});
     }catch(e){return json({ok:false,configured:true,error:"AI brief unavailable: "+String(e.message||e).slice(0,180)},502,cors)}
   }
@@ -218,7 +222,8 @@ export default {
     ai={available:true,...parsed};
   }catch(e){ai={available:false,reason:"AI analysis failed: "+String(e.message||e).slice(0,220),grade:"UNRATED",gradeReason:"The analysis service did not return a valid assessment."}}}
   return json({ok:true,mint,handle:handle||null,query,searchWindow,count:posts.length,posts,projectPosts,ai,scannedAt:new Date().toISOString()},200,{...cors,"Cache-Control":"public, max-age=45"});
- }
+ },
+ async scheduled(controller,env,ctx){ctx.waitUntil(runWatchtowerSchedule(env,controller.scheduledTime||Date.now()))}
 };
 
 async function shrineStream(request,env){
@@ -252,7 +257,8 @@ const holderProfileRate = new Map();
 const HOLDER_TOKEN_PROGRAMS = ["TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA","TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"];
 const HOLDER_RPC_ENDPOINTS = ["https://solana-mainnet.g.alchemy.com/v2/demo","https://public-solana-mainnet.rpcnode.dev","https://solana-rpc.publicnode.com","https://api.mainnet.solana.com"];
 async function holderRpc(method,params,timeout=12000,env){
- const endpoints=[env?.SOLANA_RPC_URL,...HOLDER_RPC_ENDPOINTS].filter((url,index,all)=>typeof url==="string"&&url.startsWith("https://")&&all.indexOf(url)===index);
+ const heliusRpc=env?.HELIUS_API_KEY?"https://mainnet.helius-rpc.com/?api-key="+encodeURIComponent(env.HELIUS_API_KEY):null;
+ const endpoints=[env?.SOLANA_RPC_URL,heliusRpc,...HOLDER_RPC_ENDPOINTS].filter((url,index,all)=>typeof url==="string"&&url.startsWith("https://")&&all.indexOf(url)===index);
  const failures=[];
  for(const endpoint of endpoints){
   try{
@@ -328,4 +334,136 @@ async function getResearchCohort(db,market,ageSeconds){
  const returns=rows.map(x=>x.max_return_24h),binary=rows.map(x=>x.reaches_2x).filter(x=>x===0||x===1);
  return{status:rows.length>=30?"MATCHED_RESEARCH_COHORT":rows.length?"SMALL_RESEARCH_COHORT":"NO_MATCHING_RESEARCH_SAMPLES",dataset:"ian05012/solana-memecoin-dataset",datasetWindow:"2026-06-10 to 2026-06-30",datasetCommit:"7070d00e1e4492f8604d988549d91785cc5f43f7",license:"MIT",matchMethod:"Nearest historical snapshots by log-distance across liquidity, market cap and token age; pre-detection features only.",matchedSamples:rows.length,uniqueTokenCount:rows.length,candidateRowsScanned:candidates.length,candidateSnapshotCount:candidates.length,outcomeSampleSize:binary.length,medianMaxReturn24h:median(returns),shareReached2x:binary.length?binary.reduce((a,b)=>a+b,0)/binary.length:null,examples:rows.slice(0,8).map(x=>({sampleId:x.sample_id,mint:x.mint,similarityDistance:Number(x._distance.toFixed(4)),features:{timeSinceLaunchSec:x.time_since_launch_sec,liquidityUsd:x.liquidity_usd,marketCapUsd:x.market_cap_usd,top10HolderPct:x.top10_holder_pct,devRemainingPct:x.dev_remaining_pct,ratPositionPct:x.rat_position_pct,bundlerPctHolders:x.bundler_pct_holders,insiderPctHolders:x.insider_pct_holders,smartMoneyPct:x.smart_money_pct,rugProbability:x.rug_probability,netFlowUsd:x.net_flow_usd,flipperRatio:x.flipper_ratio,insiderHoldingRatio:x.insider_holding_ratio,crewCohesion:x.crew_cohesion,smartEarliness:x.smart_earliness},labels:{maxReturn24h:x.max_return_24h,maxReturn3d:x.max_return_3d,reaches2x:x.reaches_2x}})),caveat:"Retrospective, selected post-graduation/trending observations from one 20-day market window; survivorship and provider-label bias apply. Similarity is based only on liquidity, current FDV as a rough proxy for historical market cap, and token age; this is a descriptive nearest-neighbour baseline, not a trained prediction model. Forward-return labels are outcomes, never input features or guaranteed probabilities."};
 }
+
+
+async function watchtowerApi(request,env,cors){
+ if(!env.DB)return json({ok:false,configured:false,error:"Persistent Watchtower requires the pokobot-history D1 database binding."},503,cors);
+ if(env.HISTORY_RATE_LIMITER){const ip=request.headers.get("CF-Connecting-IP")||"unknown",limited=await env.HISTORY_RATE_LIMITER.limit({key:ip+":watchtower"});if(!limited.success)return json({ok:false,error:"Watchtower request limit reached. Retry shortly."},429,{...cors,"Retry-After":"60"})}
+ if(request.method==="GET"){
+  const watchId=String(request.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"");
+  if(!/^[A-Za-z0-9_-]{32,64}$/.test(watchId))return json({ok:false,error:"A valid Watchtower device key is required."},400,cors);
+  try{
+   const [items,alerts]=await Promise.all([
+    env.DB.prepare("SELECT mint,name,symbol,added_at,last_checked_at,last_risk,last_liquidity,last_price,last_volume24 FROM watchtower_items WHERE watch_id=? ORDER BY added_at DESC").bind(watchId).all(),
+    env.DB.prepare("SELECT id,mint,created_at,severity,title,detail,ai_summary,evidence_json FROM watchtower_alerts WHERE watch_id=? ORDER BY created_at DESC LIMIT 50").bind(watchId).all()
+   ]);
+   return json({ok:true,configured:true,items:items.results||[],alerts:(alerts.results||[]).map(x=>({...x,evidence:JSON.parse(x.evidence_json||"{}")}))},200,{...cors,"Cache-Control":"no-store"});
+  }catch(e){return json({ok:false,error:"Watchtower storage unavailable: "+String(e.message||e).slice(0,140)},503,cors)}
+ }
+ if(request.method==="POST"){
+  let p;try{p=await request.json()}catch{return json({ok:false,error:"Valid JSON required."},400,cors)}
+  const watchId=String(request.headers.get("Authorization")||"").replace(/^Bearer\s+/i,""),action=String(p?.action||""),mint=String(p?.mint||"").trim();
+  if(!/^[A-Za-z0-9_-]{32,64}$/.test(watchId))return json({ok:false,error:"A valid Watchtower device key is required."},400,cors);
+  if(action==="scan"){
+   try{await runWatchtowerSchedule(env,Date.now(),{force:true,watchId});return json({ok:true,action:"scan"},200,cors)}
+   catch(e){return json({ok:false,error:"Watchtower scan failed: "+String(e.message||e).slice(0,140)},503,cors)}
+  }
+  if(!["add","remove"].includes(action)||!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(mint))return json({ok:false,error:"A valid add/remove action and Solana mint are required."},400,cors);
+  try{
+   if(action==="remove"){
+    await env.DB.batch([
+     env.DB.prepare("DELETE FROM watchtower_items WHERE watch_id=? AND mint=?").bind(watchId,mint),
+     env.DB.prepare("DELETE FROM watchtower_alerts WHERE watch_id=? AND mint=?").bind(watchId,mint)
+    ]);
+    return json({ok:true,action,mint},200,cors);
+   }
+   const countResult=await env.DB.prepare("SELECT COUNT(*) AS count FROM watchtower_items WHERE watch_id=?").bind(watchId).first();
+   const exists=await env.DB.prepare("SELECT 1 AS found FROM watchtower_items WHERE watch_id=? AND mint=?").bind(watchId,mint).first();
+   if(!exists&&Number(countResult?.count||0)>=5)return json({ok:false,error:"Watchtower supports up to five tokens per device."},409,cors);
+   await env.DB.prepare("INSERT INTO watchtower_items(watch_id,mint,name,symbol,added_at) VALUES(?,?,?,?,?) ON CONFLICT(watch_id,mint) DO UPDATE SET name=excluded.name,symbol=excluded.symbol").bind(watchId,mint,String(p.name||"").slice(0,100),String(p.symbol||"").slice(0,32),Date.now()).run();
+   return json({ok:true,action,mint},200,cors);
+  }catch(e){return json({ok:false,error:"Could not update Watchtower: "+String(e.message||e).slice(0,140)},503,cors)}
+ }
+ return json({ok:false,error:"Method not allowed."},405,{...cors,"Allow":"GET, POST"});
+}
+
+async function runWatchtowerSchedule(env,scheduledTime,options={}){
+ if(!env.DB)return;
+ const now=Number(scheduledTime)||Date.now(),cutoff=now-59*60*1000,force=options.force===true,watchId=options.watchId||null;
+ try{
+  const due=watchId?await env.DB.prepare(force?"SELECT mint,MAX(name) AS name,MAX(symbol) AS symbol FROM watchtower_items WHERE watch_id=? GROUP BY mint ORDER BY MIN(COALESCE(last_checked_at,0)) ASC LIMIT 5":"SELECT mint,MAX(name) AS name,MAX(symbol) AS symbol FROM watchtower_items WHERE watch_id=? AND (last_checked_at IS NULL OR last_checked_at<=?) GROUP BY mint ORDER BY MIN(COALESCE(last_checked_at,0)) ASC LIMIT 5").bind(...(force?[watchId]:[watchId,cutoff])).all():await env.DB.prepare("SELECT mint,MAX(name) AS name,MAX(symbol) AS symbol FROM watchtower_items WHERE last_checked_at IS NULL OR last_checked_at<=? GROUP BY mint ORDER BY MIN(COALESCE(last_checked_at,0)) ASC LIMIT 10").bind(cutoff).all();
+  for(const token of due.results||[]){
+   try{
+    const response=await tokenIntelligence(new Request("https://watchtower.internal/api/token-intelligence?mode=watch&refresh=1&mint="+encodeURIComponent(token.mint)),env,{});
+    const snapshot=await response.json();if(!response.ok||!snapshot?.ok)continue;
+    const current={
+     risk:snapshot.rugcheck?.scoreNormalised==null?null:Number(snapshot.rugcheck.scoreNormalised),
+     liquidity:snapshot.birdeye?.liquidity==null?null:Number(snapshot.birdeye.liquidity),
+     price:snapshot.birdeye?.price==null?null:Number(snapshot.birdeye.price),
+     volume:snapshot.birdeye?.volume24h==null?null:Number(snapshot.birdeye.volume24h)
+    };
+    const rows=watchId?await env.DB.prepare("SELECT * FROM watchtower_items WHERE mint=? AND watch_id=?").bind(token.mint,watchId).all():await env.DB.prepare("SELECT * FROM watchtower_items WHERE mint=?").bind(token.mint).all();
+    const evaluations=(rows.results||[]).map(item=>{
+     const previous={risk:item.last_risk,liquidity:item.last_liquidity,price:item.last_price,volume:item.last_volume24};
+     const alerts=[];
+     if(current.risk!=null&&previous.risk!=null&&current.risk-previous.risk>=15)alerts.push({title:"RugCheck risk score increased",detail:"Normalized risk score increased from "+previous.risk+" to "+current.risk+". Review the updated report.",severity:current.risk>=40?"critical":"warning"});
+     if(current.liquidity!=null&&previous.liquidity>0&&current.liquidity<=previous.liquidity*.75)alerts.push({title:"Liquidity dropped materially",detail:"Birdeye liquidity fell from $"+Math.round(previous.liquidity).toLocaleString()+" to $"+Math.round(current.liquidity).toLocaleString()+".",severity:"critical"});
+     if(current.price!=null&&previous.price>0&&current.price<=previous.price*.8)alerts.push({title:"Price drawdown detected",detail:"Birdeye price fell "+((1-current.price/previous.price)*100).toFixed(1)+"% since the previous background scan.",severity:"warning"});
+     if(current.volume!=null&&previous.volume>0&&current.volume>=previous.volume*3)alerts.push({title:"Unusual 24h volume expansion",detail:"Birdeye 24h volume increased at least 3×. This is a change signal, not proof of organic demand.",severity:"warning"});
+     return {item,previous,alerts};
+    });
+    const critical=evaluations.flatMap(({item,previous,alerts})=>alerts.filter(signal=>signal.severity==="critical").map(signal=>({signal,previous})));
+    let aiSummary=null;
+    if(critical.length&&env.AI&&typeof env.AI.run==="function"){
+     try{
+      const result=await env.AI.run(env.AI_MODEL||"@cf/zai-org/glm-4.7-flash",{messages:[
+       {role:"system",content:"You are POKOBOT Watchtower. Interpret only the supplied provider observations. Be concise, neutral and evidence-led. Never predict price, infer intent, or give trading instructions. Mention uncertainty and that provider data can lag."},
+       {role:"user",content:JSON.stringify({token:token.symbol||token.mint,signals:evaluations.flatMap(({previous,alerts})=>alerts.map(signal=>({title:signal.title,detail:signal.detail,severity:signal.severity,previous}))),current,sources:["RugCheck","Birdeye"]})}
+      ],max_tokens:180,temperature:0.1});
+      aiSummary=String(typeof result==="string"?result:result?.response||result?.result?.response||"").trim().slice(0,500)||null;
+     }catch{}
+    }
+    for(const {item,alerts} of evaluations){
+     for(const signal of alerts){
+      await env.DB.prepare("INSERT INTO watchtower_alerts(watch_id,mint,created_at,severity,title,detail,ai_summary,evidence_json) VALUES(?,?,?,?,?,?,?,?)").bind(item.watch_id,token.mint,now,signal.severity,signal.title,signal.detail,aiSummary,JSON.stringify({previous: item.last_risk==null&&item.last_liquidity==null&&item.last_price==null&&item.last_volume24==null?null:{risk:item.last_risk,liquidity:item.last_liquidity,price:item.last_price,volume:item.last_volume24},current,sources:snapshot.providers||{},fetchedAt:snapshot.fetchedAt})).run();
+     }
+     await env.DB.prepare("UPDATE watchtower_items SET last_checked_at=?,last_risk=COALESCE(?,last_risk),last_liquidity=COALESCE(?,last_liquidity),last_price=COALESCE(?,last_price),last_volume24=COALESCE(?,last_volume24) WHERE watch_id=? AND mint=?").bind(now,Number.isFinite(current.risk)?current.risk:null,Number.isFinite(current.liquidity)?current.liquidity:null,Number.isFinite(current.price)?current.price:null,Number.isFinite(current.volume)?current.volume:null,item.watch_id,token.mint).run();
+    }
+   }catch(e){console.warn("POKOBOT Watchtower mint scan failed",token.mint,String(e?.message||e).slice(0,180))}
+  }
+  await env.DB.prepare("DELETE FROM watchtower_alerts WHERE created_at<?").bind(now-90*24*60*60*1000).run();
+ }catch(e){console.warn("POKOBOT Watchtower scheduled scan failed",String(e?.message||e).slice(0,180))}
+}
+async function tokenIntelligence(request,env,cors){
+ if(request.method!=="GET")return json({ok:false,error:"Method not allowed"},405,{...cors,"Allow":"GET"});
+ const url=new URL(request.url),mint=String(url.searchParams.get("mint")||"").trim(),watchMode=url.searchParams.get("mode")==="watch",includeActivity=url.searchParams.get("activity")==="1",activityCursor=String(url.searchParams.get("cursor")||"").slice(0,40);
+ if(!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(mint))return json({ok:false,error:"Valid Solana mint required"},400,cors);
+ const now=Date.now(),cacheKey=mint+(watchMode?":watch":includeActivity?":activity:"+activityCursor:":full"),cached=tokenIntelCache.get(cacheKey),forceRefresh=url.searchParams.get("refresh")==="1";
+ if(!forceRefresh&&cached&&now-cached.at<90000)return json({...cached.data,cached:true},200,{...cors,"Cache-Control":"private, max-age=30"});
+ const ip=request.headers.get("CF-Connecting-IP")||"unknown",window=(tokenIntelRateWindows.get(ip)||[]).filter(t=>now-t<60000);
+ if(window.length>=30)return json({ok:false,error:"Token intelligence request limit reached. Retry shortly."},429,{...cors,"Retry-After":"60"});
+ window.push(now);tokenIntelRateWindows.set(ip,window);
+ const timedFetch=async(input,init={},timeout=7000)=>{const response=await fetch(input,{...init,signal:AbortSignal.timeout(timeout)});const body=await response.json().catch(()=>({}));if(!response.ok)throw Error("HTTP "+response.status);return body};
+ const status=(configured)=>({status:configured?"pending":"not_configured",configured});
+ const providers={rugcheck:{...status(true)},helius:{...status(!!env.HELIUS_API_KEY)},birdeye:{...status(!!env.BIRDEYE_API_KEY)},solscan:{...status(!!env.SOLSCAN_API_KEY)}};
+ const [rugResult,heliusAsset,birdeye,solscanMeta,solscanHolders]=await Promise.allSettled([
+  timedFetch("https://api.rugcheck.xyz/v1/tokens/"+encodeURIComponent(mint)+"/report/summary",{headers:{Accept:"application/json",...(env.RUGCHECK_API_KEY?{"X-API-KEY":env.RUGCHECK_API_KEY}:{})}}),
+  watchMode?Promise.reject(Error("Not requested for periodic Watchtower scans")):(env.HELIUS_API_KEY?timedFetch("https://mainnet.helius-rpc.com/?api-key="+encodeURIComponent(env.HELIUS_API_KEY),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:"pokobot-token-intel",method:"getAsset",params:{id:mint}})}):Promise.reject(Error("HELIUS_API_KEY is not configured"))),
+  env.BIRDEYE_API_KEY?timedFetch("https://public-api.birdeye.so/defi/token_overview?address="+encodeURIComponent(mint),{headers:{"X-API-KEY":env.BIRDEYE_API_KEY,"x-chain":"solana","accept":"application/json"}}):Promise.reject(Error("BIRDEYE_API_KEY is not configured")),
+  watchMode?Promise.reject(Error("Not requested for periodic Watchtower scans")):(env.SOLSCAN_API_KEY?timedFetch("https://pro-api.solscan.io/v2.0/token/meta?address="+encodeURIComponent(mint),{headers:{token:env.SOLSCAN_API_KEY,Accept:"application/json"}}):Promise.reject(Error("SOLSCAN_API_KEY is not configured"))),
+  watchMode?Promise.reject(Error("Not requested for periodic Watchtower scans")):(env.SOLSCAN_API_KEY?timedFetch("https://pro-api.solscan.io/v2.0/token/holders?address="+encodeURIComponent(mint)+"&page=1&page_size=20",{headers:{token:env.SOLSCAN_API_KEY,Accept:"application/json"}}):Promise.reject(Error("SOLSCAN_API_KEY is not configured")))
+ ]);
+ const take=(result,key)=>{if(result.status==="fulfilled"){providers[key].status="available";return result.value}const message=String(result.reason?.message||"Provider unavailable");if(watchMode&&message.includes("Not requested")){providers[key].status="skipped";return null}providers[key].status=providers[key].configured?"error":"not_configured";providers[key].error=message.slice(0,150);return null};
+ const rug=take(rugResult,"rugcheck"),assetBody=take(heliusAsset,"helius"),birdBody=take(birdeye,"birdeye"),solMeta=take(solscanMeta,"solscan"),solHolders=take(solscanHolders,"solscan");
+ const providerError=(key,message)=>{providers[key].status="error";providers[key].error=String(message||"Provider returned an invalid response").slice(0,150)};
+ if(assetBody?.error){providerError("helius",assetBody.error.message||assetBody.error);assetBody=null}
+ if(birdBody?.success===false){providerError("birdeye",birdBody.message||birdBody.error);birdBody=null}
+ if(solMeta?.success===false){providerError("solscan",solMeta.errors?.message||"Token metadata request failed");solMeta=null}
+ if(solHolders?.success===false){providerError("solscan",solHolders.errors?.message||"Holder request failed");solHolders=null}
+ const rugData=rug?.data||rug,asset=assetBody?.result||assetBody?.asset||null,bird=birdBody?.data||null,meta=solMeta?.data||solMeta||null,holderData=solHolders?.data||null;
+ const creator=String(asset?.creators?.find(x=>x.verified)?.address||"");
+ let creatorActivity=null,activityNextCursor=null;
+ providers.helius.activityStatus=!env.HELIUS_API_KEY?"not_configured":!includeActivity?"not_requested":!creator?"no_verified_creator":"pending";
+ if(includeActivity&&creator&&env.HELIUS_API_KEY){
+  try{
+   const tx=await timedFetch("https://mainnet.helius-rpc.com/?api-key="+encodeURIComponent(env.HELIUS_API_KEY),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:"pokobot-creator-activity",method:"getTransactionsForAddress",params:[creator,{transactionDetails:"full",limit:100,sortOrder:"desc",filters:{tokenAccounts:"balanceChanged"},...(activityCursor?{paginationToken:activityCursor}:{})}]})},9000);
+   if(!tx.error){creatorActivity=Array.isArray(tx.result?.data)?tx.result.data:(Array.isArray(tx.result)?tx.result:[]);activityNextCursor=tx.result?.paginationToken||null;providers.helius.activityStatus=creatorActivity.length?"available":"empty"}
+   else{providers.helius.activityStatus="error";providers.helius.activityError=String(tx.error.message||"Creator activity unavailable").slice(0,120)}
+  }catch(e){providers.helius.activityStatus="error";providers.helius.activityError=String(e.message||e).slice(0,120)}
+ }
+ const report={ok:true,mint,fetchedAt:new Date().toISOString(),cached:false,providers,rugcheck:rugData?{score:rugData.score??null,scoreNormalised:rugData.score_normalised??null,lpLockedPct:rugData.lpLockedPct??null,risks:Array.isArray(rugData.risks)?rugData.risks.slice(0,20).map(x=>({name:x.name,level:x.level,score:x.score,value:x.value,description:x.description})):[],tokenProgram:rugData.tokenProgram||null,creator:rug?.creator||rug?.token?.creator||null}:null,helius:asset?{name:asset.content?.metadata?.name||null,symbol:asset.content?.metadata?.symbol||null,description:asset.content?.metadata?.description||null,tokenStandard:asset.token_info?.token_program||null,authorities:asset.authorities||[],creators:asset.creators||[],activityStatus:providers.helius.activityStatus,activityCursor:activityNextCursor,creatorActivity:creatorActivity?.slice(0,100).map(x=>({signature:x.signature||x.transaction?.signatures?.[0]||null,timestamp:x.blockTime||x.timestamp||null,type:x.type||x.events?.type||null,source:x.source||null,fee:x.meta?.fee??x.fee??null,description:x.description||null,error:x.meta?.err??x.transactionError??null})).filter(x=>x.signature)||[]}:null,birdeye:bird?{price:bird.price??null,priceChange24h:bird.priceChange24hPercent??null,volume24h:bird.v24hUSD??null,marketCap:bird.mc??null,fdv:bird.fdv??null,liquidity:bird.liquidity??null,holder:bird.holder??null,trade24h:bird.trade24h??null,uniqueWallet24h:bird.uniqueWallet24h??null}:null,solscan:meta||holderData?{meta:meta?{name:meta.name||null,symbol:meta.symbol||null,decimals:meta.decimals??null,holder:meta.holder??null,marketCap:meta.market_cap??null}:null,holders:holderData?{total:holderData.total??null,items:Array.isArray(holderData.items)?holderData.items.slice(0,20).map(x=>({owner:x.owner||null,amount:x.amount_str||x.amount||null,decimals:x.decimals??null,rank:x.rank??null,percentage:x.percentage??null,value:x.value??null})):[]}:null}:null};
+ tokenIntelCache.set(cacheKey,{at:now,data:report});if(tokenIntelCache.size>400)tokenIntelCache.delete(tokenIntelCache.keys().next().value);
+ return json(report,200,{...cors,"Cache-Control":"private, max-age=30"});
+}
+
 function json(body,status,headers){return new Response(JSON.stringify(body),{status,headers:{"Content-Type":"application/json; charset=utf-8",...headers}})}

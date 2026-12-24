@@ -98,12 +98,23 @@ Wallet records are only trades captured by POKOBOT while the feed was running. T
 - Missing or stale fields remain unknown. No outcome is inferred from a single price drop or market-cap snapshot.
 - Historical comparison is observational, not a prediction or trading instruction.
 
+## Optional provider credentials
+
+The integration adapters read credentials only from Cloudflare Worker secrets; never add these keys to browser JavaScript or commit them to the repository. Add any keys you have under **GitHub → Settings → Secrets and variables → Actions → Repository secrets** before running the Worker deployment workflow:
+
+- `HELIUS_API_KEY` — enhanced Solana asset metadata and opt-in creator-wallet transaction history.
+- `BIRDEYE_API_KEY` — token overview, liquidity and volume enrichment; Watchtower uses the lower-cost overview endpoint.
+- `SOLSCAN_API_KEY` — token metadata and holder-list enrichment.
+- `JUPITER_API_KEY` — Jupiter Swap V2 order and execute proxy.
+- `RUGCHECK_API_KEY` — optional RugCheck credential if your account/provider access requires one; the public summary route is attempted without it.
+
+These are optional except where the corresponding provider is required for a feature. Without a key, that provider is explicitly marked `not_configured`; POKOBOT must not substitute invented values. Check each provider's current plan, rate limits and pricing before adding a paid key. The Worker deployment workflow copies configured secrets into Cloudflare; it does not print their values.
+
 ## Optional paid sources
 
 - X API retrieval requires an authorised X bearer token and may be usage-priced.
 - Official Pump.fun callouts require an authorised Pump.fun Developer API key and appropriate scope.
 - The free Workers AI route does not fetch tweets and does not bypass provider limits.
-
 
 ## Holder RPC provider (recommended for production)
 
@@ -124,3 +135,6 @@ For automatic deployment, add a GitHub repository Actions secret named `SOLANA_R
 `https://mainnet.helius-rpc.com/?api-key=YOUR_API_KEY`
 
 Helius lists a Free plan with 1 million monthly credits and 10 RPC requests per second. The holder feature is read-only; monitor usage in the Helius dashboard. If no `SOLANA_RPC_URL` secret is present, the Worker continues trying its public fallback endpoints.
+
+
+Set `SOLANA_RPC_URL` to a dedicated Solana mainnet JSON-RPC endpoint, or configure `HELIUS_API_KEY` (the same Helius key used for token metadata) to enable the Helius RPC fallback. Shared public endpoints remain last-resort fallbacks and may return 403/429 under load. The deployment health gate requires at least one configured RPC credential.

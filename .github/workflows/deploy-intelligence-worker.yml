@@ -60,6 +60,11 @@ jobs:
         uses: cloudflare/wrangler-action@v4
         env:
           HISTORY_IMPORT_TOKEN: ${{ secrets.HISTORY_IMPORT_TOKEN }}
+          HELIUS_API_KEY: ${{ secrets.HELIUS_API_KEY }}
+          BIRDEYE_API_KEY: ${{ secrets.BIRDEYE_API_KEY }}
+          SOLSCAN_API_KEY: ${{ secrets.SOLSCAN_API_KEY }}
+          JUPITER_API_KEY: ${{ secrets.JUPITER_API_KEY }}
+          RUGCHECK_API_KEY: ${{ secrets.RUGCHECK_API_KEY }}
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -68,6 +73,11 @@ jobs:
           command: deploy
           secrets: |
             HISTORY_IMPORT_TOKEN
+            HELIUS_API_KEY
+            BIRDEYE_API_KEY
+            SOLSCAN_API_KEY
+            JUPITER_API_KEY
+            RUGCHECK_API_KEY
       - name: Deploy Worker with dedicated Solana RPC secret
         if: ${{ env.SOLANA_RPC_URL != '' }}
         uses: cloudflare/wrangler-action@v4
@@ -93,12 +103,22 @@ jobs:
           import json
           from pathlib import Path
           health=json.loads(Path("/tmp/pokobot-health.json").read_text())
-          if health.get("ok") is not True or health.get("shrineConfigured") is not True:
-              raise SystemExit("Worker health failed or Shrine API secret is missing: "+json.dumps(health))
-          print("Worker health OK; Shrine secret configured.")
+          if health.get("ok") is not True or health.get("shrineConfigured") is not True or health.get("watchtowerConfigured") is not True or health.get("solanaRpcConfigured") is not True:
+              raise SystemExit("Worker health failed, Shrine secret is missing, or D1 Watchtower binding or Solana RPC credential is unavailable: "+json.dumps(health))
+          print("Worker health OK; Shrine secret and persistent Watchtower D1 binding and Solana RPC credential configured.")
           PY
           code=$(curl -sS -o /tmp/pokobot-holder.json -w "%{http_code}" "$WORKER_URL/api/holder-profile?token_address=invalid")
           test "$code" = "400" || { cat /tmp/pokobot-holder.json; exit 1; }
+          holder_code=$(curl -sS -o /tmp/pokobot-holder-live.json -w "%{http_code}" "$WORKER_URL/api/holder-profile?token_address=So11111111111111111111111111111111111111112&mode=quick")
+          test "$holder_code" = "200" || { cat /tmp/pokobot-holder-live.json; exit 1; }
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          holder=json.loads(Path("/tmp/pokobot-holder-live.json").read_text())
+          if holder.get("success") is not True or not holder.get("sample_holders"):
+              raise SystemExit("Live holder snapshot failed: "+json.dumps(holder))
+          print("Live Solana holder snapshot verified: "+str(holder.get("sample_wallet_count"))+" wallets in sample.")
+          PY
           node --input-type=module - <<'JS'
           const url = "wss://pokobot-intel.calebpoko12.workers.dev/api/shrine-stream/socket.io/?EIO=4&transport=websocket";
           const ws = new WebSocket(url);
