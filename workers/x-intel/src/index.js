@@ -282,17 +282,17 @@ function holderAllowed(ip,quick,now){
  const key=(quick?"q:":"f:")+ip,limit=quick?20:4,active=(holderProfileRate.get(key)||[]).filter(t=>now-t<60000);
  if(active.length>=limit)return false;active.push(now);holderProfileRate.set(key,active);return true;
 }
-async function holderQuick(mint){
- const [largest,supplyResult]=await Promise.all([holderRpc("getTokenLargestAccounts",[mint,{commitment:"confirmed"}],8000),holderRpc("getTokenSupply",[mint,{commitment:"confirmed"}],8000)]);
+async function holderQuick(mint,env){
+ const [largest,supplyResult]=await Promise.all([holderRpc("getTokenLargestAccounts",[mint,{commitment:"confirmed"}],8000,env),holderRpc("getTokenSupply",[mint,{commitment:"confirmed"}],8000,env)]);
  const accounts=largest?.value||[],supplyInfo=supplyResult?.value;
  if(!accounts.length||!supplyInfo?.amount||!Number.isInteger(supplyInfo.decimals))throw Error("Largest-account sample or token supply unavailable");
- const details=await holderRpc("getMultipleAccounts",[accounts.map(a=>a.address),{commitment:"confirmed",encoding:"jsonParsed"}],8000),wallets=new Map();
+ const details=await holderRpc("getMultipleAccounts",[accounts.map(a=>a.address),{commitment:"confirmed",encoding:"jsonParsed"}],8000,env),wallets=new Map();
  (details?.value||[]).forEach(account=>{const info=account?.data?.parsed?.info,owner=info?.owner,raw=info?.tokenAmount?.amount;if(!owner||raw==null)return;const amount=BigInt(raw);wallets.set(owner,(wallets.get(owner)||0n)+amount)});
  const supply=BigInt(supplyInfo.amount),ranked=[...wallets.entries()].sort((a,b)=>a[1]===b[1]?0:a[1]>b[1]?-1:1),top10=ranked.slice(0,10).reduce((sum,x)=>sum+x[1],0n);
  return {success:true,mode:"quick",complete:false,source:"Solana public RPC · largest-account sample",sample_account_count:accounts.length,sample_wallet_count:wallets.size,sample_top10_percent:holderPct(top10,supply),decimals:supplyInfo.decimals,sample_holders:ranked.slice(0,20).map(([owner,amount])=>({owner,amount:holderUiAmount(amount.toString(),supplyInfo.decimals),percent_of_supply:holderPct(amount,supply)})),fetched_at:new Date().toISOString()};
 }
-async function holderFull(mint){
- const [classic,token2022,supplyResult]=await Promise.all([...HOLDER_TOKEN_PROGRAMS.map(program=>holderRpc("getProgramAccounts",[program,{commitment:"confirmed",encoding:"base64",dataSlice:{offset:32,length:40},filters:[{memcmp:{offset:0,bytes:mint}},{tokenAccountState:{}}]}],20000)),holderRpc("getTokenSupply",[mint,{commitment:"confirmed"}],12000)]);
+async function holderFull(mint,env){
+ const [classic,token2022,supplyResult]=await Promise.all([...HOLDER_TOKEN_PROGRAMS.map(program=>holderRpc("getProgramAccounts",[program,{commitment:"confirmed",encoding:"base64",dataSlice:{offset:32,length:40},filters:[{memcmp:{offset:0,bytes:mint}},{tokenAccountState:{}}]}],20000,env)),holderRpc("getTokenSupply",[mint,{commitment:"confirmed"}],12000,env)]);
  if(!Array.isArray(classic)||!Array.isArray(token2022))throw Error("RPC did not return complete token-account scans");
  const supplyInfo=supplyResult?.value;if(!supplyInfo?.amount||!Number.isInteger(supplyInfo.decimals))throw Error("Token supply unavailable");
  const wallets=new Map();let scannedAccounts=0;
