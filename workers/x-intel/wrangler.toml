@@ -3,7 +3,7 @@ main = "src/index.js"
 compatibility_date = "2026-12-21"
 
 [vars]
-ALLOWED_ORIGINS = "https://pokstaa.github.io,https://sol-scout-elite.vercel.app"
+ALLOWED_ORIGINS = "https://pokstaa.github.io,https://sol-scout-elite.vercel.app,https://sol-scout-elite-git-feature-live-free-m-f891ce-calebpoko12-8034.vercel.app"
 AI_MODEL = "@cf/zai-org/glm-4.7-flash"
 
 [ai]
