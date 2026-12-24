@@ -1,7 +1,7 @@
 const RETRYABLE_HTTP = new Set([429, 503]);
 const MAX_RETRIES = 2;
 const DEFAULT_PAGE_SIZE = 10_000;
-const DEFAULT_MAX_PAGES = 20;
+const DEFAULT_MAX_PAGES = 50;
 
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -27,6 +27,8 @@ export async function fetchProgramAccountsV2(program, mint, endpoint, options = 
   const pageSize = options.pageSize || DEFAULT_PAGE_SIZE;
   const maxPages = options.maxPages || DEFAULT_MAX_PAGES;
   const accounts = [];
+  const onPage = typeof options.onPage === "function" ? options.onPage : null;
+  let accountCount = 0;
   let paginationKey = null;
 
   for (let pageNumber = 0; pageNumber < maxPages; pageNumber++) {
@@ -77,9 +79,11 @@ export async function fetchProgramAccountsV2(program, mint, endpoint, options = 
       throw Error("RPC getProgramAccountsV2 returned an invalid page");
     }
 
-    accounts.push(...result.accounts);
+    if (onPage) await onPage(result.accounts, pageNumber);
+    else accounts.push(...result.accounts);
+    accountCount += result.accounts.length;
     paginationKey = typeof result.paginationKey === "string" && result.paginationKey ? result.paginationKey : null;
-    if (!paginationKey) return accounts;
+    if (!paginationKey) return onPage ? { accountCount } : accounts;
   }
 
   throw Error("Complete holder scan exceeded the " + (pageSize * maxPages).toLocaleString("en-US") + "-account safety limit; no partial totals were returned.");
