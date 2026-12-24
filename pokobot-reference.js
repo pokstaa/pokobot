@@ -131,6 +131,7 @@ async function loadCompleteHolderProfile(c,request,panel){
  for(let programIndex=0;programIndex<2;programIndex++){
   let cursor=null;
   do{
+   if(pages>=100)throw Error("Complete holder scan exceeded the 1,000,000-account safety limit. No partial totals are shown.");
    const url=HOLDER_PROFILE_API+"?token_address="+encodeURIComponent(c.mint)+"&mode=page&program="+programIndex+(cursor?"&cursor="+encodeURIComponent(cursor):"");
    const page=await get(url,30000);
    if(request!==holderRequest||selected?.mint!==c.mint)return null;
