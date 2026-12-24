@@ -10,6 +10,39 @@ try {
   if (server) await new Promise(resolve => setTimeout(resolve, 800));
   browser = await chromium.launch({ headless: true });
   const page = await browser.newPage();
+  await page.addInitScript(() => {
+    window.solana = {
+      isPhantom: true,
+      publicKey: null,
+      async connect() { this.publicKey = "11111111111111111111111111111111"; return { publicKey: this.publicKey }; },
+      on() {},
+      async signTransaction(transaction) { return transaction; }
+    };
+  });
+  await page.route("**/api/token-intelligence**", async route => {
+    const watch = new URL(route.request().url()).searchParams.get("mode") === "watch";
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({
+      ok: true, mint: "So11111111111111111111111111111111111111112", fetchedAt: new Date().toISOString(),
+      providers: { rugcheck: { status: "available", configured: true }, helius: { status: watch ? "skipped" : "not_configured", configured: false }, birdeye: { status: "available", configured: true }, solscan: { status: watch ? "skipped" : "not_configured", configured: false } },
+      rugcheck: { score: 900, scoreNormalised: 18, lpLockedPct: 100, risks: [{ name: "Low Liquidity", level: "warn", description: "Fixture-only risk report", score: 400 }] },
+      helius: null, birdeye: { price: 0.000012, liquidity: 125000, volume24h: 48000, fdv: 250000, holder: 1200 }, solscan: null
+    }) });
+  });
+  await page.route("**/solana-rpc.publicnode.com**", async route => {
+    const request = route.request();
+    const payload = request.postDataJSON();
+    let result = {};
+    if (payload.method === "getBalance") result = { value: 5000000000 };
+    if (payload.method === "getTokenSupply") result = { value: { amount: "1000000000000000", decimals: 6, uiAmountString: "1000000000" } };
+    if (payload.method === "getTokenAccountsByOwner") result = { value: [{ account: { data: { parsed: { info: { tokenAmount: { uiAmountString: "125.5" } } } } } }] };
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ jsonrpc: "2.0", id: payload.id, result }) });
+  });
+  await page.route("**/api/swap/order**", async route => {
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({
+      transaction: "AQID", requestId: "browser-smoke-order", outAmount: "1000000", feeBps: 50,
+      priceImpactPct: 0.001, router: "Jupiter fixture", prioritizationFeeLamports: 5000, lastValidBlockHeight: 999999999
+    }) });
+  });
   page.on("pageerror", error => failures.push("pageerror: " + (error.stack || error.message)));
   page.on("requestfailed", request => failures.push("requestfailed: " + request.url() + " · " + (request.failure()?.errorText || "unknown")));
   await page.goto(target, { waitUntil: "domcontentloaded" });
@@ -31,6 +64,22 @@ try {
   if (status === "Solana markets" || status.includes("Connecting")) throw new Error("Feed startup did not progress beyond its initial state");
   if (!rows) throw new Error("No live Solana token rows rendered; feed status: " + status);
   if (images.total && !images.loaded) throw new Error("Token images failed to load; image stats: " + JSON.stringify(images));
+  await page.locator("#coinRows .coin-row").first().click();
+  await page.waitForSelector("#coinIntelSources .intel-card", { timeout: 20000 });
+  const intelText = await page.locator("#coinIntelSources").innerText();
+  if (!intelText.includes("RugCheck risk score") || !intelText.includes("Birdeye")) throw new Error("Token intelligence provider cards did not render");
+  await page.locator('[data-detail-tab="Watchtower"]').click();
+  await page.locator("#watchToggle").click();
+  await page.waitForFunction(() => document.querySelector("#watchToggle")?.textContent.includes("Remove"));
+  const watchCount = await page.evaluate(() => JSON.parse(localStorage.getItem("pokobot.watchtower.v1") || "[]").length);
+  if (!watchCount) throw new Error("Watchtower did not persist the local watchlist");
+  await page.locator('[data-detail-tab="Trade"]').click();
+  await page.locator("#tradeConnect").click();
+  await page.waitForFunction(() => (document.querySelector("#coinTradePanel")?.innerText || "").includes("Phantom"));
+  await page.locator("#tradeAmount").fill("0.1");
+  await page.locator("#quoteTrade").click();
+  await page.waitForFunction(() => (document.querySelector("#tradeQuote")?.innerText || "").includes("Live quote"));
+  console.log(JSON.stringify({ integrationSmoke: { intelCards: await page.locator("#coinIntelSources .intel-card").count(), watchlistCount: watchCount, walletConnected: true, quoteRendered: true } }, null, 2));
 } finally {
   if (browser) await browser.close();
   if (server) server.kill("SIGTERM");
