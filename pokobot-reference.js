@@ -2,7 +2,7 @@
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const API='https://api.dexscreener.com',GT='https://api.geckoterminal.com/api/v2';
 const CACHE_KEY='pokobot.livefeed.v1',POLL_MARKET=20000,POLL_POOLS=60000;
-let coins=[],activeScreen='coins',selected=null,lastMarketAt=0,lastPoolsAt=0,marketBusy=false,poolsBusy=false,chartBusy=false,chartRequest=0,chartRange='1h',chartTimer=null,chartSocket=null,liveCandles=[],livePool=null,liveReconnectTimer=null,liveReconnectDelay=1000,liveHistoryAt=0,poolCache=[],holderRequest=0;
+let coins=[],activeScreen='coins',selected=null,lastMarketAt=0,lastPoolsAt=0,marketBusy=false,poolsBusy=false,chartBusy=false,chartRequest=0,chartRange='1h',chartTimer=null,chartSocket=null,liveCandles=[],livePool=null,liveReconnectTimer=null,liveReconnectDelay=1000,liveHistoryAt=0,poolCache=[],holderRequest=0,aiRequest=0,aiBriefCache=new Map(),walletProvider=null,walletAddress=null,chartCandles=[],chartVisible=60,chartOffset=0;
 const INTEL_API_BASE=(window.POKOBOT_API_BASE||'https://pokobot-intel.calebpoko12.workers.dev').replace(/\/$/,'');
 const HOLDER_PROFILE_API=INTEL_API_BASE+'/api/holder-profile';
 const SHRINE_STREAM_PROXY=window.POKOBOT_SHRINE_STREAM_URL||'wss://pokobot-intel.calebpoko12.workers.dev/api/shrine-stream';
@@ -12,7 +12,7 @@ const count=n=>{n=Number(n);if(!Number.isFinite(n))return '—';if(n>=1e6)return
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ago=t=>{const n=Date.now()-new Date(t||0).getTime();if(!Number.isFinite(n)||n<0)return '—';if(n<60000)return Math.max(1,Math.floor(n/1000))+'s';if(n<3600000)return Math.floor(n/60000)+'m';if(n<86400000)return Math.floor(n/3600000)+'h';return Math.floor(n/86400000)+'d'};
 async function get(url,timeout=9000){const c=new AbortController(),timer=setTimeout(()=>c.abort(),timeout);try{const r=await fetch(url,{signal:c.signal,cache:'default'});if(!r.ok)throw Error('HTTP '+r.status);return await r.json()}finally{clearTimeout(timer)}}
-function normalizePool(p,tokenMap={}){const a=p.attributes||{},rel=p.relationships||{},id=rel.base_token?.data?.id||'',mint=id.includes('_')?id.split('_').slice(1).join('_'):'',token=tokenMap[id]||tokenMap['solana_'+mint]||{},ta=token.attributes||{};return {mint,pool:a.address||p.id?.split('_').slice(1).join('_')||'',name:ta.name||a.name?.split(' / ')[0]||'Unknown token',symbol:ta.symbol||'',price:Number(a.base_token_price_usd)||0,priceNative:0,quoteSymbol:'',liquidity:Number(a.reserve_in_usd)||0,volume:Number(a.volume_usd?.h24)||0,change:Number(a.price_change_percentage?.h24),created:a.pool_created_at||a.created_at||null,source:'GeckoTerminal',image:ta.image_url||ta.image||null,marketCap:0,fdv:0,txns:a.transactions?.h24||null,socials:[],raw:p}}
+function normalizePool(p,tokenMap={}){const a=p.attributes||{},rel=p.relationships||{},id=rel.base_token?.data?.id||'',mint=id.includes('_')?id.split('_').slice(1).join('_'):'',token=tokenMap[id]||tokenMap['solana_'+mint]||{},ta=token.attributes||{};return {mint,pool:a.address||p.id?.split('_').slice(1).join('_')||'',dex:a.dex_id||a.dex||p.relationships?.dex?.data?.id||'',name:ta.name||a.name?.split(' / ')[0]||'Unknown token',symbol:ta.symbol||'',price:Number(a.base_token_price_usd)||0,priceNative:0,quoteSymbol:'',liquidity:Number(a.reserve_in_usd)||0,volume:Number(a.volume_usd?.h24)||0,change:Number(a.price_change_percentage?.h24),created:a.pool_created_at||a.created_at||null,source:'GeckoTerminal',image:ta.image_url||ta.image||null,marketCap:0,fdv:0,txns:a.transactions?.h24||null,socials:[],raw:p}}
 function normalizeDex(p){return {mint:p.baseToken?.address,pool:p.pairAddress,name:p.baseToken?.name||p.baseToken?.symbol||'Unknown',symbol:p.baseToken?.symbol||'',price:Number(p.priceUsd)||0,priceNative:Number(p.priceNative)||0,quoteSymbol:p.quoteToken?.symbol||'',liquidity:Number(p.liquidity?.usd)||0,volume:Number(p.volume?.h24)||0,change:Number(p.priceChange?.h24),created:p.pairCreatedAt?new Date(p.pairCreatedAt).toISOString():null,image:p.info?.imageUrl||null,marketCap:Number(p.marketCap)||0,fdv:Number(p.fdv)||0,txns:p.txns?.h24||null,dex:p.dexId,source:'DexScreener',url:p.url,socials:[...(p.info?.socials||[]),...(p.info?.websites||[])].filter(x=>x?.url).slice(0,4)}}
 function readCache(){try{const c=JSON.parse(localStorage.getItem(CACHE_KEY)||'null');if(c?.coins?.length){coins=c.coins;renderAll();status('Cached market data · refreshing live');}}catch{}}
 function writeCache(){try{localStorage.setItem(CACHE_KEY,JSON.stringify({at:Date.now(),coins:coins.slice(0,60)}))}catch{}}
@@ -48,7 +48,46 @@ function renderCoinStats(c){
  const buyPct=buys/total*100,sellPct=sells/total*100;
  host.innerHTML='<div class="buy-sell"><div class="buy-sell-head"><span class="positive">'+count(buys)+' Buys · '+buyPct.toFixed(1)+'%</span><span class="negative">'+count(sells)+' Sells · '+sellPct.toFixed(1)+'%</span></div><div class="bar"><i style="width:'+buyPct.toFixed(2)+'%"></i><i style="width:'+sellPct.toFixed(2)+'%"></i></div><p class="muted">'+count(total)+' transactions in the last 24 hours · source: pool market data</p></div>';
 }
-function showCoin(mint){const c=coins.find(x=>x.mint===mint);if(!c)return;selected=c;renderCoinStats(c);$('#detailAvatar').innerHTML=tokenImageMarkup(c,true);$('#detailTitle').textContent=c.name;$('#detailSymbol').textContent=(c.symbol||c.mint.slice(0,6))+' · Solana';$('.detail-cap').innerHTML='<small>MARKET CAP</small>'+fmt(c.marketCap||c.fdv);const info=$('.desktop-side .muted');if(info)info.textContent='Pool: '+(c.pool||'Not supplied')+' · Data: '+c.source+' · Updated '+new Date().toLocaleTimeString();$$('[data-detail-tab]').forEach(b=>b.classList.toggle('active',b.dataset.detailTab==='Overview'));$$('[data-detail-panel]').forEach(p=>p.hidden=p.dataset.detailPanel!=='Overview');showScreen('detail');loadChart(c,chartRange);loadHolderProfile(c,'quick')}
+function showCoin(mint){const c=coins.find(x=>x.mint===mint);if(!c)return;selected=c;renderCoinStats(c);$('#detailAvatar').innerHTML=tokenImageMarkup(c,true);$('#detailTitle').textContent=c.name;$('#detailSymbol').textContent=(c.symbol||c.mint.slice(0,6))+' · Solana';$('.detail-cap').innerHTML='<small>MARKET CAP</small>'+fmt(c.marketCap||c.fdv);const info=$('.desktop-side .muted');if(info)info.textContent='Pool: '+(c.pool||'Not supplied')+' · Data: '+c.source+' · Updated '+new Date().toLocaleTimeString();$$('[data-detail-tab]').forEach(b=>b.classList.toggle('active',b.dataset.detailTab==='Overview'));$$('[data-detail-panel]').forEach(p=>p.hidden=p.dataset.detailPanel!=='Overview');showScreen('detail');renderFeeInfo(c);loadChart(c,chartRange);loadHolderProfile(c,'quick')}
+
+function feeRow(label,value){return '<div class="fee-row"><span>'+esc(label)+'</span><b>'+esc(value)+'</b></div>'}
+function renderFeeInfo(c){
+ const host=$('#coinFeeDetails'),card=$('.audit-card')[0]?.querySelector('b');
+ if(!host||!c)return;
+ const venue=String(c.dex||'').toLowerCase(),isBonding=venue.includes('pumpfun')&&!venue.includes('pumpswap'),isSwap=venue.includes('pumpswap');
+ if(isBonding){
+  if(card)card.textContent='1.25% published';
+  host.innerHTML='<h3 class="audit-title">Pump.fun bonding-curve fees</h3>'+feeRow('Creator fee','0.30%')+feeRow('Protocol fee','0.95%')+feeRow('Liquidity-provider fee','0.00%')+feeRow('Published total','1.25%')+feeRow('Block0 fee','Up to +1.00% published rate')+'<p class="fee-source">Venue identified from pool metadata ('+esc(c.dex)+'). The Block0 fee applies only to eligible same-block trades and its on-chain rate can change. These are published schedule rates, not a guarantee of the exact fee on a future routed trade. The transaction quote and program determine the actual charge.</p><p class="fee-source"><a href="https://solana.pump.fun/docs/fees" target="_blank" rel="noopener noreferrer">Official Pump.fun fee schedule</a> · last published 7 Dec 2026.</p>';
+ }else if(isSwap){
+  if(card)card.textContent='Pool-specific';
+  host.innerHTML='<h3 class="audit-title">PumpSwap fees</h3><div class="fee-row"><span>Pool venue</span><b>PumpSwap</b></div><div class="fee-row"><span>Canonical pool status</span><b>Not verified</b></div><div class="fee-row"><span>Exact fee tier</span><b>Unavailable</b></div><p class="fee-source">PumpSwap fees vary by canonical-pool status, quote asset and market-cap tier. This feed does not currently provide a verified canonical-pool flag, so POKOBOT will not guess the rate. The Jupiter trade quote will show any fee information returned for your actual route.</p><p class="fee-source"><a href="https://solana.pump.fun/docs/fees" target="_blank" rel="noopener noreferrer">Official Pump.fun fee schedule</a>.</p>';
+ }else{
+  if(card)card.textContent='Quote required';
+  host.innerHTML='<h3 class="audit-title">Trading fees</h3><div class="fee-row"><span>Detected venue</span><b>'+esc(c.dex||'Not identified')+'</b></div><div class="fee-row"><span>Pool fee schedule</span><b>Not verified</b></div><div class="fee-row"><span>Network fee</span><b>Shown before signing</b></div><p class="fee-source">No venue-specific fee schedule is available from the current pool metadata. POKOBOT will show the fee breakdown returned by Jupiter for your exact trade route before you approve it. No generic fee percentage is assumed.</p>';
+ }
+}
+function renderAiBrief(body){
+ const host=$('#coinAiBrief'),ai=body?.ai;if(!host||!ai)return;
+ const list=(title,items)=>Array.isArray(items)&&items.length?'<section class="ai-section"><h4>'+esc(title)+'</h4><ul>'+items.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></section>':'';
+ host.innerHTML='<div class="ai-brief"><div class="ai-summary"><div class="row"><span class="ai-risk '+(ai.riskLevel==='HIGH'?'high':'')+'">RISK: '+esc(ai.riskLevel||'UNKNOWN')+'</span><span class="ai-status">Confidence: '+esc(ai.confidence||'LOW')+'</span></div><p>'+esc(ai.summary||'No summary returned.')+'</p></div><section class="ai-section"><h4>Market read</h4><p>'+esc(ai.marketRead||'No market read returned.')+'</p></section>'+list('Strengths',ai.strengths)+list('Risks',ai.risks)+list('Missing evidence',ai.missing)+list('Next checks',ai.nextChecks)+'<section class="ai-section"><h4>Historical comparison</h4><p>'+esc(ai.historicalComparison||'Insufficient archived evidence.')+'</p></section><p class="ai-status">Model: '+esc(body.model||'Cloudflare Workers AI')+' · Scanned: '+esc(new Date(body.scannedAt||Date.now()).toLocaleString())+(body.cached?' · Cached':'')+'</p><button type="button" class="primary-action" id="runCoinAI">Refresh AI analysis</button></div>';
+}
+async function loadCoinAI(c,force=false){
+ if(!c?.mint)return;
+ const host=$('#coinAiBrief');if(!host)return;
+ const cached=aiBriefCache.get(c.mint);
+ if(cached&&!force){renderAiBrief(cached);return}
+ const request=++aiRequest;
+ host.innerHTML='<div class="empty-note">POKOBOT AI is checking the supplied market evidence and historical research…</div>';
+ const payload={mint:c.mint,name:c.name,symbol:c.symbol,description:c.description||'',launchpad:c.dex||c.source||'Unknown venue',narrative:c.narrative||'UNCLASSIFIED',narrativeEvidence:c.narrativeEvidence||'No verified narrative evidence supplied by the market feed.',market:{price:c.price??null,fdv:c.fdv||c.marketCap||null,liquidity:c.liquidity??null,volume1h:null,volume24:c.volume??null,priceChange1h:null,buys1h:null,sells1h:null,supply:c.supply??null},riskFlags:Array.isArray(c.riskFlags)?c.riskFlags:[],dataSources:[c.source||'Market feed',c.dex||'Pool venue metadata'].filter(Boolean)};
+ try{
+  const response=await fetch(INTEL_API_BASE+'/api/coin-brief',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(30000)});
+  const body=await response.json().catch(()=>({}));
+  if(!response.ok||body.ok!==true)throw Error(body.error||'AI analysis service unavailable');
+  if(request!==aiRequest||selected?.mint!==c.mint)return;
+  aiBriefCache.set(c.mint,body);if(aiBriefCache.size>80)aiBriefCache.delete(aiBriefCache.keys().next().value);
+  renderAiBrief(body);
+ }catch(error){if(request===aiRequest&&selected?.mint===c.mint)host.innerHTML='<div class="empty-note">'+esc(error.message||'AI analysis unavailable')+'</div><button type="button" class="primary-action" id="runCoinAI">Retry AI analysis</button>'}
+}
 function closeShrineStream(){if(liveReconnectTimer){clearTimeout(liveReconnectTimer);liveReconnectTimer=null}if(chartSocket){const ws=chartSocket;chartSocket=null;try{ws.close(1000,'chart closed')}catch(_){}}}
 function renderLiveCandles(){
  const boxes=$$('.chart-placeholder');if(!liveCandles.length)return;
