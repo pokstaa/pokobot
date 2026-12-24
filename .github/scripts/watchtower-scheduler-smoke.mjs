@@ -6,6 +6,7 @@ const { default: worker } = await import("data:text/javascript;base64," + Buffer
 const watchId = "a".repeat(64);
 const mint = "So11111111111111111111111111111111111111112";
 const state = { items: [], alerts: [], nextAlert: 1 };
+const aiCalls = [];
 const db = {
   prepare(sql) {
     return { bind(...args) {
@@ -66,7 +67,7 @@ globalThis.fetch = async input => {
   return new Response(JSON.stringify(body), { status:200, headers:{"Content-Type":"application/json"} });
 };
 try {
-  const env = { DB:db, BIRDEYE_API_KEY:"fixture-birdeye", AI_MODEL:"fixture-model", AI:{ async run(){ return { response:"AI interpretation: liquidity and risk deteriorated in the supplied provider observations; verify source freshness." }; } } };
+  const env = { DB:db, BIRDEYE_API_KEY:"fixture-birdeye", AI_MODEL:"fixture-model", AI:{ async run(model,input){ aiCalls.push({model,input}); return { response:"AI interpretation: liquidity and risk deteriorated in the supplied provider observations; verify source freshness." }; } } };
   const origin = "https://pokstaa.github.io";
   const add = await worker.fetch(new Request("https://worker.test/api/watchtower", { method:"POST", headers:{Origin:origin,"Content-Type":"application/json"}, body:JSON.stringify({watchId,action:"add",mint,name:"Fixture",symbol:"FIX"}) }), env, {});
   assert.equal(add.status,200);
@@ -83,6 +84,7 @@ try {
   assert.ok(state.alerts.some(x=>x.title==="Liquidity dropped materially"));
   assert.ok(state.alerts.some(x=>x.title==="RugCheck risk score increased"));
   assert.ok(state.alerts.every(x=>x.ai_summary?.includes("AI interpretation")));
+  assert.equal(aiCalls.length,1,"one AI call should summarize all signals for the token scan");
   const result = await worker.fetch(new Request("https://worker.test/api/watchtower?watchId="+watchId,{headers:{Origin:origin}}),env,{});
   const data = await result.json();
   assert.equal(data.items.length,1);
