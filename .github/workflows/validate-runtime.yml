@@ -17,6 +17,12 @@ jobs:
         run: |
           node --check pokobot-reference.js
           node --check workers/x-intel/src/index.js
+      - name: Run browser smoke test against live data providers
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+          python3 -m http.server 4173 --bind 127.0.0.1 &
+          node .github/scripts/runtime-browser-smoke.mjs
       - name: Check static site asset references and Worker config
         run: |
           python - <<'PY'
