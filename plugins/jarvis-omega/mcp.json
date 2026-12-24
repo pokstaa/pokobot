@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "pokobot-jarvis-omega": {
+      "type": "streamable-http",
+      "url": "https://pokobot-jarvis-omega.calebpoko12.workers.dev/mcp",
+      "extensions": {
+        "com.openai": {
+          "auth": { "type": "none" }
+        }
+      }
+    }
+  }
+}
