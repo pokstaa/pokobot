@@ -28,8 +28,8 @@ jobs:
           deployed=0
           for attempt in $(seq 1 30); do
             if curl -fsS "${POKOBOT_BASE_URL}?verify=${GITHUB_SHA}" -o /tmp/pokobot-live-index.html; then
-              JS_ASSET=$(grep -oE 'pokobot-reference.js\\?v=[0-9]+' /tmp/pokobot-live-index.html | head -n 1)
-              CSS_ASSET=$(grep -oE 'pokobot-reference.css\\?v=[0-9]+' /tmp/pokobot-live-index.html | head -n 1)
+              JS_ASSET=$(grep -oE 'pokobot-reference.js[?]v=[0-9]+' /tmp/pokobot-live-index.html | head -n 1)
+              CSS_ASSET=$(grep -oE 'pokobot-reference.css[?]v=[0-9]+' /tmp/pokobot-live-index.html | head -n 1)
               if [ -n "$JS_ASSET" ] && [ -n "$CSS_ASSET" ] && grep -q 'POKOBOT' /tmp/pokobot-live-index.html; then
                 if curl -fsS "${POKOBOT_BASE_URL}${JS_ASSET}&verify=${GITHUB_SHA}" -o /tmp/pokobot-live-js.js && grep -Fq "$EXPECTED_CHART_MARKER" /tmp/pokobot-live-js.js && curl -fsS "${POKOBOT_BASE_URL}${CSS_ASSET}&verify=${GITHUB_SHA}" -o /tmp/pokobot-live-css.css; then
                   deployed=1
