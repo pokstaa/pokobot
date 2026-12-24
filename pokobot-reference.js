@@ -94,8 +94,11 @@ const TOKEN_PROGRAM='TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA';
 function shortAddress(value){return value?value.slice(0,4)+'…'+value.slice(-4):''}
 function solProvider(){return window.phantom?.solana||(window.solana?.isPhantom?window.solana:null)}
 async function solRpc(method,params=[]){
- const response=await fetch('https://solana-rpc.publicnode.com',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method,params}),signal:AbortSignal.timeout(12000)});
- const body=await response.json();if(!response.ok||body.error)throw Error(body.error?.message||'Solana RPC request failed');return body.result;
+ let lastError=null;
+ for(const endpoint of ['https://solana-rpc.publicnode.com','https://api.mainnet-beta.solana.com']){
+  try{const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method,params}),signal:AbortSignal.timeout(12000)});const body=await response.json();if(!response.ok||body.error)throw Error(body.error?.message||'Solana RPC request failed');return body.result}catch(error){lastError=error}
+ }
+ throw lastError||Error('Solana RPC unavailable');
 }
 async function connectWallet(){
  const button=$('#walletConnect'),panel=$('#coinTradePanel');
@@ -121,7 +124,7 @@ async function refreshWalletBalances(){
   selected?.mint?solRpc('getTokenAccountsByOwner',[walletAddress,{mint:selected.mint},{encoding:'jsonParsed',commitment:'confirmed'}]):Promise.resolve(null)
  ]);
  walletSolBalance=Number(sol?.value||0)/1e9;
- const tokenValue=(accounts?.value||[]).reduce((sum,x)=>sum+Number(x.account?.data?.parsed?.info?.tokenAmount?.uiAmount||0),0);
+ const tokenValue=(accounts?.value||[]).reduce((sum,x)=>sum+Number(x.account?.data?.parsed?.info?.tokenAmount?.uiAmountString??x.account?.data?.parsed?.info?.tokenAmount?.uiAmount??0),0);
  walletTokenBalance=selected?.mint?tokenValue:null;
  selected.tokenDecimals=Number(supply?.value?.decimals??selected.tokenDecimals??0);
 }
@@ -145,6 +148,8 @@ async function requestSwapQuote(){
  if(!walletAddress||!selected?.mint)throw Error('Connect a wallet and select a token first.');
  const side=$('#tradeSide')?.value||'BUY',amount=$('#tradeAmount')?.value;
  if(!amount||Number(amount)<=0)throw Error('Enter an amount greater than zero.');
+ if(side==='BUY'&&walletSolBalance!=null&&Number(amount)>Math.max(0,walletSolBalance-0.01))throw Error('Insufficient SOL balance. Leave at least 0.01 SOL for network costs.');
+ if(side==='SELL'&&walletTokenBalance!=null&&Number(amount)>walletTokenBalance)throw Error('Sell amount exceeds the connected wallet token balance.');
  const tokenSupply=await solRpc('getTokenSupply',[selected.mint,{commitment:'confirmed'}]);
  const decimals=Number(tokenSupply?.value?.decimals??selected.tokenDecimals??0);selected.tokenDecimals=decimals;
  const inputMint=side==='BUY'?SOL_MINT:selected.mint,outputMint=side==='BUY'?selected.mint:SOL_MINT,inputDecimals=side==='BUY'?9:decimals;
@@ -155,9 +160,10 @@ async function requestSwapQuote(){
  lastSwapOrder={order,side,inputDecimals,outputDecimals:side==='BUY'?decimals:9,inputAmount:baseAmount,requestedAmount:amount,mint:selected.mint};
  const out=amountFromBaseUnits(order.outAmount,lastSwapOrder.outputDecimals);
  const fee=order.feeBps==null?'Not returned':(Number(order.feeBps)/100).toFixed(3)+'%';
+ const platformFee=order.platformFee?.amount!=null?amountFromBaseUnits(order.platformFee.amount,order.feeMint===selected.mint?decimals:9)+' '+(order.feeMint===selected.mint?(selected.symbol||'token'):'SOL'):'Not itemised';
  const priceImpact=order.priceImpactPct==null?'Not returned':(Number(order.priceImpactPct)*100).toFixed(3)+'%';
  const quote=$('#tradeQuote');
- if(quote)quote.innerHTML='<strong>Live quote</strong><br>Estimated receive: <strong>'+esc(out)+' '+(side==='BUY'?esc(selected.symbol||'tokens'):'SOL')+'</strong><br>Route: '+esc(order.router||'Jupiter')+'<br>Jupiter fee: '+esc(fee)+'<br>Price impact: '+esc(priceImpact)+'<br><small>Quote is indicative until execution. Check the wallet confirmation and final route before signing.</small>';
+ if(quote)quote.innerHTML='<strong>Live quote</strong><br>Estimated receive: <strong>'+esc(out)+' '+(side==='BUY'?esc(selected.symbol||'tokens'):'SOL')+'</strong><br>Route: '+esc(order.router||'Jupiter')+'<br>Jupiter fee rate: '+esc(fee)+'<br>Itemised platform fee: '+esc(platformFee)+'<br>Price impact: '+esc(priceImpact)+'<br>Network priority fee: '+esc(order.prioritizationFeeLamports==null?'Not returned':String(order.prioritizationFeeLamports)+' lamports')+'<br><small>Quote is indicative until execution. Review the wallet confirmation and final route before signing.</small>';
  const host=$('#tradeExecuteHost');if(host)host.innerHTML='<button type="button" class="primary-action" id="executeTrade">Review & sign '+side.toLowerCase()+'</button>';
 }
 async function executeSwap(){
@@ -175,8 +181,8 @@ async function executeSwap(){
  const response=await fetch(INTEL_API_BASE+'/api/swap/execute',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({signedTransaction,requestId:lastSwapOrder.order.requestId,lastValidBlockHeight:lastSwapOrder.order.lastValidBlockHeight}),signal:AbortSignal.timeout(45000)});
  const result=await response.json();if(!response.ok||result.status!=='Success')throw Error(result.error||result.message||'Swap execution was not successful.');
  lastSwapOrder=null;
- const host=$('#tradeExecuteHost');if(host)host.innerHTML='<div class="trade-note">Swap confirmed by Jupiter.<br><a href="https://solscan.io/tx/'+encodeURIComponent(result.signature)+'" target="_blank" rel="noopener noreferrer">View transaction on Solscan</a></div>';
- await refreshWalletBalances().catch(()=>{});renderTradePanel('Balances refreshed after the swap.');
+ await refreshWalletBalances().catch(()=>{});renderTradePanel('Swap confirmed · balances refreshed.');
+ const host=$('#coinTradePanel');if(host){const note=document.createElement('div');note.className='trade-note';note.textContent='Swap confirmed by Jupiter. ';const link=document.createElement('a');link.href='https://solscan.io/tx/'+encodeURIComponent(result.signature);link.target='_blank';link.rel='noopener noreferrer';link.textContent='View transaction on Solscan';note.appendChild(link);host.appendChild(note)}
 }
 function closeShrineStream(){if(liveReconnectTimer){clearTimeout(liveReconnectTimer);liveReconnectTimer=null}if(chartSocket){const ws=chartSocket;chartSocket=null;try{ws.close(1000,'chart closed')}catch(_){}}}
 
