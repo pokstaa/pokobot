@@ -157,6 +157,12 @@ try {
   await feedPage.route("**/networks/solana/new_pools*", route => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ data: [newPool], included: [token(newMint, "New Feed Coin", "NEW")] }) }));
   await feedPage.route("**/networks/solana/trending_pools*", route => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ data: [trendingPool], included: [token(trendingMint, "Trending Feed Coin", "TREND")] }) }));
   await feedPage.route("**/tokens/v1/solana/**", route => route.fulfill({ status: 200, contentType: "application/json", body: "[]" }));
+  await feedPage.addInitScript(() => {
+    const created = new Date().toISOString();
+    const fresh = { mint: "NewPairMint111111111111111111111111111111111", name: "New Feed Coin", symbol: "NEW", created, price: 0.0001, liquidity: 25000, volume: 1200, change: 8, marketCap: 100000, fdv: 100000, txns: { buys: 12, sells: 3 }, image: null, pool: "NewPool1111111111111111111111111111111111" };
+    const trending = { mint: "TrendingMint1111111111111111111111111111111", name: "Trending Feed Coin", symbol: "TREND", created: new Date(Date.now() - 86400000).toISOString(), price: 0.0002, liquidity: 50000, volume: 5000, change: 15, marketCap: 200000, fdv: 200000, txns: { buys: 25, sells: 4 }, image: null, pool: "TrendingPool111111111111111111111111111111" };
+    localStorage.setItem("pokobot.livefeed.v2", JSON.stringify({ at: Date.now(), coins: [fresh, trending], newPools: [fresh], trendingPools: [trending] }));
+  });
   await feedPage.goto(target, { waitUntil: "domcontentloaded" });
   await feedPage.waitForFunction(() => document.querySelector("#coinRows .coin-row")?.textContent?.includes("NEW"), null, { timeout: 20000 });
   const newFeedText = await feedPage.locator("#coinRows").innerText();
