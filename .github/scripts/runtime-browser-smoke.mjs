@@ -105,7 +105,7 @@ try {
   await page.locator("#heliusActivityScan").click();
   await page.waitForSelector("#heliusActivityNext", { timeout: 10000 });
   await page.locator("#heliusActivityNext").click();
-  await page.waitForFunction(() => document.querySelectorAll("#coinIntelSources a[href*="solscan.io/tx"]").length === 2);
+  await page.waitForFunction(() => document.querySelectorAll('#coinIntelSources a[href*="solscan.io/tx"]').length === 2);
   await page.locator('[data-detail-tab="AI"]').click();
   await page.waitForFunction(() => (document.querySelector("#coinAiBrief")?.innerText || "").includes("AI smoke analysis"));
   await page.locator('[data-detail-tab="Watchtower"]').click();
