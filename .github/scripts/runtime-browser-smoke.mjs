@@ -57,6 +57,16 @@ try {
     await page.locator(selector).last().click();
     await page.waitForFunction(id => document.querySelector("#"+id+"Screen")?.classList.contains("active"), screen, { timeout: 5000 });
   }
+  // Exercise every live discovery and standings ranking filter.
+  for (const [scope, labels, host] of [["trending",["Trending","New","Movers","Most holders"],"#trendingRows"],["standings",["Movers","Trending","Most holders","New"],"#standingsRows"]]) {
+    await page.locator('[data-screen="'+(scope==="trending"?"trending":"standings")+'"]').last().click();
+    for (const label of labels) {
+      await page.locator('[data-sort-scope="'+scope+'"] [data-local-sort="'+label+'"]').click();
+      if (!(await page.locator('[data-sort-scope="'+scope+'"] [data-local-sort="'+label+'"]').evaluate(node => node.classList.contains("active")))) throw new Error(scope+" sort tab did not activate: "+label);
+      if (!(await page.locator(host+" .coin-row").count())) throw new Error(scope+" sort tab returned no live rows: "+label);
+    }
+  }
+  await page.locator('[data-screen="coins"]').last().click();
   // Exercise every live coin-feed filter.
   for (const label of ["New","Trending","Movers","Most holders","Recently launched"]) {
     await page.locator('[data-feed-tab="'+label+'"]').click();
