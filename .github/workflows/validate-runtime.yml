@@ -19,6 +19,15 @@ jobs:
           node --check workers/x-intel/src/index.js
           node --check workers/x-intel/src/holder-pagination.mjs
           node --test workers/x-intel/src/holder-pagination.test.mjs
+          node --check workers/jarvis-omega/src/index.js
+          node --check jarvis/app.js
+      - name: Validate JARVIS chat and MCP assets
+        run: |
+          test -s jarvis/index.html
+          test -s jarvis/app.css
+          grep -q 'u.pathname==="/mcp"' workers/jarvis-omega/src/index.js
+          grep -q 'u.pathname==="/v1/chat"' workers/jarvis-omega/src/index.js
+          grep -q 'create_pokobot_draft_pr' workers/jarvis-omega/src/index.js
       - name: Run browser smoke test against live data providers
         run: |
           npm install --no-save playwright
