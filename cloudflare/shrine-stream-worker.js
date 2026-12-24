@@ -1,11 +1,10 @@
 // POKOBOT -> Shrine Socket.IO WebSocket relay.
 // Deploy as a Cloudflare Worker. Set secret SHRINE_API_KEY in Worker settings.
 // Optional variable ALLOWED_ORIGIN may be set to the exact POKOBOT preview origin.
-export default {
- async fetch(request, env) {
+export async function handleShrineStream(request, env) {
   const url=new URL(request.url);
   if(request.method==='GET'&&url.pathname==='/health')return new Response(JSON.stringify({ok:true,service:'pokobot-shrine-relay'}),{headers:{'content-type':'application/json','cache-control':'no-store'}});
-  if(url.pathname!=='/socket.io/'&&url.pathname!=='/socket.io')return new Response('Not found',{status:404});
+  if(!['/socket.io/','/socket.io','/api/shrine-stream/socket.io/','/api/shrine-stream/socket.io'].includes(url.pathname))return new Response('Not found',{status:404});
   if(request.headers.get('Upgrade')?.toLowerCase()!=='websocket')return new Response('WebSocket required',{status:426});
   if(!env.SHRINE_API_KEY)return new Response('Missing SHRINE_API_KEY secret',{status:503});
   const origin=request.headers.get('Origin')||'';
@@ -30,5 +29,6 @@ export default {
   server.addEventListener('close',()=>closeBoth());upstream.addEventListener('close',()=>closeBoth());
   server.addEventListener('error',()=>closeBoth(1011,'client error'));upstream.addEventListener('error',()=>closeBoth(1011,'upstream error'));
   return new Response(null,{status:101,webSocket:client});
- }
-};
+}
+
+export default { fetch: handleShrineStream };
