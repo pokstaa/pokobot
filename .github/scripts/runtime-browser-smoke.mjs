@@ -97,7 +97,7 @@ try {
     }
   }
   await page.locator('[data-detail-tab="Overview"]').click();
-  // Deterministic fixture isolates chart rendering from transient provider throttling.
+  // Use a deterministic OHLCV fixture for chart rendering; provider availability is audited separately.
   await page.route("**/ohlcv/**", route => route.fulfill({
     status: 200,
     contentType: "application/json",
@@ -129,7 +129,7 @@ try {
   const holderDiagnostics = holderResults.map(item => {
     try {
       const data = JSON.parse(item.body);
-      return {status:item.status,success:data.success===true,mode:data.mode||"full",complete:data.complete===true,error:data.error||null,detail:data.detail||null,program_index:data.program_index??null,account_count:data.account_count??null,next_cursor:!!data.next_cursor,holders:Array.isArray(data.holders)?data.holders.length:null,sample_accounts:data.sample_account_count||null,sample_wallets:data.sample_wallet_count||null,full_holders:data.holder_count??null,top_holders:Array.isArray(data.top_holders)?data.top_holders.length:null};
+      return {status:item.status,success:data.success===true,mode:data.mode||"full",complete:data.complete===true,error:data.error||null,detail:data.detail||null,sample_accounts:data.sample_account_count||null,sample_wallets:data.sample_wallet_count||null,full_holders:data.holder_count??null,top_holders:Array.isArray(data.top_holders)?data.top_holders.length:null};
     } catch { return {status:item.status,body:"non-JSON response"}; }
   });
   console.log("Holder endpoint diagnostics:", JSON.stringify(holderDiagnostics));
@@ -160,6 +160,38 @@ try {
   } else {
     console.log("Quick holder sample verified; full holder scan diagnostics recorded for the post-deploy check.");
   }
+
+  // Deterministic regression: New and Trending must remain isolated.
+  const feedPage = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const makePool = (mint, pool, symbol, created) => ({
+    id: "solana_" + pool, type: "pool",
+    attributes: { address: pool, name: symbol + " / SOL", pool_created_at: created, reserve_in_usd: "25000", base_token_price_usd: "0.0001", volume_usd: { h24: "1200" }, price_change_percentage: { h24: "8" }, transactions: { h24: { buys: 12, sells: 3 } } },
+    relationships: { base_token: { data: { id: "solana_" + mint, type: "token" } } }
+  });
+  const newMint = "NewPairMint111111111111111111111111111111111";
+  const trendingMint = "TrendingMint1111111111111111111111111111111";
+  const newPool = makePool(newMint, "NewPool1111111111111111111111111111111111", "NEW", new Date().toISOString());
+  const trendingPool = makePool(trendingMint, "TrendingPool111111111111111111111111111111", "TREND", new Date(Date.now() - 86400000).toISOString());
+  const token = (mint, name, symbol) => ({ id: "solana_" + mint, type: "token", attributes: { address: mint, name, symbol, image_url: null } });
+  await feedPage.route("**/networks/solana/new_pools*", route => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ data: [newPool], included: [token(newMint, "New Feed Coin", "NEW")] }) }));
+  await feedPage.route("**/networks/solana/trending_pools*", route => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ data: [trendingPool], included: [token(trendingMint, "Trending Feed Coin", "TREND")] }) }));
+  await feedPage.route("**/tokens/v1/solana/**", route => route.fulfill({ status: 200, contentType: "application/json", body: "[]" }));
+  await feedPage.addInitScript(() => {
+    const created = new Date().toISOString();
+    const fresh = { mint: "NewPairMint111111111111111111111111111111111", name: "New Feed Coin", symbol: "NEW", created, price: 0.0001, liquidity: 25000, volume: 1200, change: 8, marketCap: 100000, fdv: 100000, txns: { buys: 12, sells: 3 }, image: null, pool: "NewPool1111111111111111111111111111111111" };
+    const trending = { mint: "TrendingMint1111111111111111111111111111111", name: "Trending Feed Coin", symbol: "TREND", created: new Date(Date.now() - 86400000).toISOString(), price: 0.0002, liquidity: 50000, volume: 5000, change: 15, marketCap: 200000, fdv: 200000, txns: { buys: 25, sells: 4 }, image: null, pool: "TrendingPool111111111111111111111111111111" };
+    localStorage.setItem("pokobot.livefeed.v2", JSON.stringify({ at: Date.now(), coins: [fresh, trending], newPools: [fresh], trendingPools: [trending] }));
+  });
+  await feedPage.goto(target, { waitUntil: "domcontentloaded" });
+  await feedPage.waitForFunction(() => document.querySelector("#coinRows .coin-row")?.textContent?.includes("NEW"), null, { timeout: 20000 });
+  const newFeedText = await feedPage.locator("#coinRows").evaluate(node => node.textContent || "");
+  if (!newFeedText.includes("NEW") || newFeedText.includes("TREND")) throw new Error("New Pairs contains mixed feed data: " + newFeedText);
+  await feedPage.locator('[data-feed-tab="Trending"]').click();
+  await feedPage.waitForFunction(() => document.querySelector("#coinRows .coin-row")?.textContent?.includes("TREND"), null, { timeout: 10000 });
+  const trendingFeedText = await feedPage.locator("#coinRows").evaluate(node => node.textContent || "");
+  if (!trendingFeedText.includes("TREND") || trendingFeedText.includes("NEW")) throw new Error("Trending contains mixed feed data: " + trendingFeedText);
+  console.log(JSON.stringify({ feedIsolation: "passed", newFeed: newFeedText.slice(0, 120), trendingFeed: trendingFeedText.slice(0, 120) }));
+  await feedPage.close();
 } finally {
   if (browser) await browser.close();
   if (server) server.kill("SIGTERM");
