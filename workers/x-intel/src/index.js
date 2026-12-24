@@ -96,7 +96,7 @@ export default {
     const ip=request.headers.get("CF-Connecting-IP")||"unknown",now=Date.now(),window=(aiRateWindows.get(ip)||[]).filter(t=>now-t<60000);
     if(window.length>=20)return json({ok:false,error:"AI brief rate limit reached. Try again shortly."},429,cors);
     window.push(now);aiRateWindows.set(ip,window);
-    const cached=coinBriefCache.get(mint);if(cached&&now-cached.time<180000)return json({...cached.body,cached:true},200,{...cors,"Cache-Control":"private, max-age=30"});
+    const cacheKey=mint+":"+(typeof payload.watchAlertId==="string"?payload.watchAlertId.slice(0,80):"default"),cached=coinBriefCache.get(cacheKey);if(cached&&now-cached.time<180000)return json({...cached.body,cached:true},200,{...cors,"Cache-Control":"private, max-age=30"});
     const safeText=(v,max=180)=>String(v??"").replace(/[\u0000-\u001f]/g," ").replace(/\s+/g," ").trim().slice(0,max);
     const source=payload.market&&typeof payload.market==="object"?payload.market:{};
     const numericKeys=["price","fdv","liquidity","volume1h","volume24","priceChange1h","buys1h","sells1h","supply"];
@@ -130,7 +130,7 @@ export default {
         confidence:["LOW","MEDIUM","HIGH"].includes(ai.confidence)?ai.confidence:"LOW",
         riskLevel:["UNKNOWN","LOW","MEDIUM","HIGH"].includes(ai.riskLevel)?ai.riskLevel:"UNKNOWN"
       },evidence,scannedAt:new Date().toISOString()};
-      coinBriefCache.set(mint,{time:now,body});if(coinBriefCache.size>500)coinBriefCache.delete(coinBriefCache.keys().next().value);
+      coinBriefCache.set(cacheKey,{time:now,body});if(coinBriefCache.size>500)coinBriefCache.delete(coinBriefCache.keys().next().value);
       return json(body,200,{...cors,"Cache-Control":"private, max-age=30"});
     }catch(e){return json({ok:false,configured:true,error:"AI brief unavailable: "+String(e.message||e).slice(0,180)},502,cors)}
   }
