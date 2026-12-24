@@ -56,6 +56,17 @@ try {
   for (const [screen, selector] of [["trending",'[data-screen="trending"]'],["standings",'[data-screen="standings"]'],["callouts",'[data-screen="callouts"]'],["perps",'[data-screen="perps"]'],["coins",'[data-screen="coins"]']]) {
     await page.locator(selector + ":visible").first().click();
     await page.waitForFunction(id => document.querySelector("#"+id+"Screen")?.classList.contains("active"), screen, { timeout: 5000 });
+    if (screen === "perps") {
+      await page.waitForFunction(() => {
+        const status = document.querySelector("#perpsStatus")?.textContent || "";
+        const rows = document.querySelector("#perpsMarketRows")?.textContent || "";
+        return rows.includes("-PERP") || /unavailable|HTTP [45]\\d\\d/i.test(status);
+      }, null, { timeout: 20000 });
+      const hasLiveMarket = await page.locator("#perpsMarketRows .perps-market-head span").count() > 0;
+      if (process.env.POKOBOT_REQUIRE_PERPS_DATA === "true" && !hasLiveMarket) {
+        throw new Error("Jupiter Perps API returned no verified live market cards: " + await page.locator("#perpsStatus").innerText());
+      }
+    }
   }
   // Exercise every live discovery and standings ranking filter.
   for (const [scope, labels, host] of [["trending",["Trending","New","Movers","Most holders"],"#trendingRows"],["standings",["Movers","Trending","Most holders","New"],"#standingsRows"]]) {
