@@ -1,16 +1,18 @@
 import { chromium } from "playwright";
 import { spawn } from "node:child_process";
 
-const server = spawn("python3", ["-m", "http.server", "4173", "--bind", "127.0.0.1"], { stdio: "ignore" });
+const target = process.env.POKOBOT_BASE_URL || "http://127.0.0.1:4173/";
+const local = new URL(target).hostname === "127.0.0.1" || new URL(target).hostname === "localhost";
+const server = local ? spawn("python3", ["-m", "http.server", "4173", "--bind", "127.0.0.1"], { stdio: "ignore" }) : null;
 const failures = [];
 let browser;
 try {
-  await new Promise(resolve => setTimeout(resolve, 800));
+  if (server) await new Promise(resolve => setTimeout(resolve, 800));
   browser = await chromium.launch({ headless: true });
   const page = await browser.newPage();
   page.on("pageerror", error => failures.push("pageerror: " + (error.stack || error.message)));
   page.on("requestfailed", request => failures.push("requestfailed: " + request.url() + " · " + (request.failure()?.errorText || "unknown")));
-  await page.goto("http://127.0.0.1:4173/", { waitUntil: "domcontentloaded" });
+  await page.goto(target, { waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => {
     const status = document.querySelector("#marketStatus")?.textContent || "";
     return status && status !== "Solana markets";
@@ -31,5 +33,5 @@ try {
   if (images.total && !images.loaded) throw new Error("Token images failed to load; image stats: " + JSON.stringify(images));
 } finally {
   if (browser) await browser.close();
-  server.kill("SIGTERM");
+  if (server) server.kill("SIGTERM");
 }
