@@ -9,7 +9,24 @@ let browser;
 try {
   if (server) await new Promise(resolve => setTimeout(resolve, 800));
   browser = await chromium.launch({ headless: true });
-  const page = await browser.newPage();
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  let shrineSocketOpened = false;
+  let shrineFramesReceived = 0;
+  const shrineFrames = [];
+  page.on("websocket", socket => {
+    if (socket.url().includes("/api/shrine-stream/socket.io/")) {
+      shrineSocketOpened = true;
+      socket.on("framereceived", frame => { shrineFramesReceived++; shrineFrames.push(String(frame.payload || "")); });
+    }
+  });
+  const holderResponses = [];
+  const holderRequests = [];
+  page.on("request", request => {
+    if (request.url().includes("/api/holder-profile")) holderRequests.push(request.url());
+  });
+  page.on("response", response => {
+    if (response.url().includes("/api/holder-profile")) holderResponses.push({ status: response.status(), body: response.text().then(text => text.slice(0, 700)) });
+  });
   await page.addInitScript(() => {
     window.confirm = () => true;
     window.solana = {
@@ -125,6 +142,8 @@ try {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.locator('[data-range="30m"]').click();
   await page.waitForFunction(() => document.querySelector('[data-range="30m"]')?.classList.contains("active"));
+  await page.locator('[data-range="1s"]').click();
+  await page.waitForTimeout(16000);
   await page.locator('.desktop-side [data-chart-action="zoom-in"]').click();
   await page.locator('.desktop-side [data-chart-action="zoom-out"]').click();
   await page.locator('.desktop-side [data-chart-action="reset"]').click();
@@ -163,6 +182,18 @@ try {
     responsive.push(viewport.width + "x" + viewport.height);
   }
   console.log(JSON.stringify({ integrationSmoke: { intelCards: await page.locator("#coinIntelSources .intel-card").count(), watchlistCount: watchCount, walletStandardConnected: true, aiBriefRendered: true, watchtowerAlerts: true, quoteRendered: true, mockedSignAndExecuteFlow: true, responsiveViewports: responsive } }, null, 2));
+
+  console.log(JSON.stringify({ mobileViewport: "390x844", shrineSocketOpened, shrineFramesReceived, shrineFrames: shrineFrames.slice(0, 8), holderRequests, failures: failures.slice(-30) }, null, 2));
+  if (!shrineSocketOpened) throw new Error("Coin detail did not open the Shrine one-second WebSocket");
+  const shrineAck = shrineFrames.find(frame => frame.startsWith("43")) || "";
+  const shrineHasCandles = shrineFrames.some(frame => frame.includes('"ohlcv"'));
+  const shrineFreeLimit = shrineFrames.some(frame => frame.includes('"limit_exceeded"') && frame.includes("Live candles: 1 socket per key on Free"));
+  if (shrineFramesReceived < 2 || !shrineAck || (!shrineHasCandles && !shrineFreeLimit)) throw new Error("Shrine returned neither live OHLCV nor the documented Free-plan socket-limit acknowledgement: " + JSON.stringify(shrineFrames));
+  if (shrineFreeLimit) console.warn("Shrine relay is healthy; the single Free-plan live-candle socket is already in use.");
+  const holderResults = await Promise.all(holderResponses.map(async item => ({ status: item.status, body: await item.body })));
+  if (!holderResults.length) throw new Error("Quick holder snapshot request did not reach the Worker");
+  if (!holderResults.some(item => item.status === 200)) console.warn("Holder snapshot is reachable but unavailable until a dedicated RPC URL is configured: " + JSON.stringify(holderResults));
+
 } finally {
   if (browser) await browser.close();
   if (server) server.kill("SIGTERM");
