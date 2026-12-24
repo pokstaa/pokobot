@@ -41,6 +41,12 @@ try {
     if (!payload.signedTransaction || payload.requestId !== "browser-smoke-order") throw new Error("Swap execute payload was incomplete");
     await route.fulfill({ status: 200, contentType: "application/json", headers: { "Access-Control-Allow-Origin": "*" }, body: JSON.stringify({ status: "Success", signature: "5".repeat(88) }) });
   });
+  await page.route("**/api/coin-brief", async route => {
+    await route.fulfill({ status: 200, contentType: "application/json", headers: { "Access-Control-Allow-Origin": "*" }, body: JSON.stringify({
+      ok: true, mint: "So11111111111111111111111111111111111111112", model: "POKOBOT AI fixture", scannedAt: new Date().toISOString(),
+      ai: { summary: "AI smoke analysis based only on supplied test evidence.", marketRead: "Fixture market data only.", historicalComparison: "Insufficient archive history.", strengths: ["Test fixture"], risks: ["Test fixture"], missing: ["Live provider credentials"], nextChecks: ["Verify real provider response"], confidence: "LOW", riskLevel: "UNKNOWN" }
+    }) });
+  });
   await page.route("**/api/token-intelligence**", async route => {
     const watch = new URL(route.request().url()).searchParams.get("mode") === "watch";
     await route.fulfill({ status: 200, contentType: "application/json", headers: { "Access-Control-Allow-Origin": "*" }, body: JSON.stringify({
@@ -90,6 +96,8 @@ try {
   await page.waitForSelector("#coinIntelSources .intel-card", { timeout: 20000 });
   const intelText = await page.locator("#coinIntelSources").innerText();
   if (!intelText.includes("RugCheck risk score") || !intelText.includes("Birdeye")) throw new Error("Token intelligence provider cards did not render");
+  await page.locator('[data-detail-tab="AI"]').click();
+  await page.waitForFunction(() => (document.querySelector("#coinAiBrief")?.innerText || "").includes("AI smoke analysis"));
   await page.locator('[data-detail-tab="Watchtower"]').click();
   await page.locator("#watchToggle").click();
   await page.waitForFunction(() => document.querySelector("#watchToggle")?.textContent.includes("Remove"));
@@ -103,7 +111,7 @@ try {
   await page.waitForFunction(() => (document.querySelector("#tradeQuote")?.innerText || "").includes("Live quote"));
   await page.locator("#executeTrade").click();
   await page.waitForFunction(() => (document.querySelector("#coinTradePanel")?.innerText || "").includes("Swap confirmed by Jupiter"));
-  console.log(JSON.stringify({ integrationSmoke: { intelCards: await page.locator("#coinIntelSources .intel-card").count(), watchlistCount: watchCount, walletStandardConnected: true, quoteRendered: true, mockedSignAndExecuteFlow: true } }, null, 2));
+  console.log(JSON.stringify({ integrationSmoke: { intelCards: await page.locator("#coinIntelSources .intel-card").count(), watchlistCount: watchCount, walletStandardConnected: true, aiBriefRendered: true, quoteRendered: true, mockedSignAndExecuteFlow: true } }, null, 2));
 } finally {
   if (browser) await browser.close();
   if (server) server.kill("SIGTERM");
