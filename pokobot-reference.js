@@ -2,7 +2,7 @@
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const API='https://api.dexscreener.com',GT='https://api.geckoterminal.com/api/v2';
 const CACHE_KEY='pokobot.livefeed.v1',POLL_MARKET=20000,POLL_POOLS=60000;
-let coins=[],activeScreen='coins',selected=null,lastMarketAt=0,lastPoolsAt=0,marketBusy=false,poolsBusy=false,chartBusy=false,chartRequest=0,chartRange='1h',chartTimer=null,chartSocket=null,liveCandles=[],livePool=null,liveReconnectTimer=null,liveReconnectDelay=1000,liveHistoryAt=0,poolCache=[],holderRequest=0,aiRequest=0,aiBriefCache=new Map(),walletProvider=null,walletAddress=null,walletSolBalance=null,walletTokenBalance=null,lastSwapOrder=null,swapBusy=false,solanaSdkPromise=null,chartCandles=[],chartVisible=60,chartOffset=0,chartTimeframe='1h',chartLiveMode=false,chartPointers=new Map(),chartPinchStart=0,chartPinchVisible=60,chartDrag=null,chartCrosshair=null;
+let coins=[],activeScreen='coins',selected=null,lastMarketAt=0,lastPoolsAt=0,marketBusy=false,poolsBusy=false,chartBusy=false,chartRequest=0,chartRange='1h',chartTimer=null,chartSocket=null,liveCandles=[],livePool=null,liveReconnectTimer=null,liveReconnectDelay=1000,liveHistoryAt=0,poolCache=[],holderRequest=0,aiRequest=0,aiBriefCache=new Map(),walletProvider=null,walletStandardWallet=null,walletStandardAccount=null,walletAddress=null,walletDisplayName='',walletSolBalance=null,walletTokenBalance=null,lastSwapOrder=null,swapBusy=false,solanaSdkPromise=null,chartCandles=[],chartVisible=60,chartOffset=0,chartTimeframe='1h',chartLiveMode=false,chartPointers=new Map(),chartPinchStart=0,chartPinchVisible=60,chartDrag=null,chartCrosshair=null;
 const INTEL_API_BASE=(window.POKOBOT_API_BASE||'https://pokobot-intel.calebpoko12.workers.dev').replace(/\/$/,'');
 const HOLDER_PROFILE_API=INTEL_API_BASE+'/api/holder-profile';
 const SHRINE_STREAM_PROXY=window.POKOBOT_SHRINE_STREAM_URL||'wss://pokobot-intel.calebpoko12.workers.dev/api/shrine-stream';
@@ -49,6 +49,110 @@ function renderCoinStats(c){
  host.innerHTML='<div class="buy-sell"><div class="buy-sell-head"><span class="positive">'+count(buys)+' Buys · '+buyPct.toFixed(1)+'%</span><span class="negative">'+count(sells)+' Sells · '+sellPct.toFixed(1)+'%</span></div><div class="bar"><i style="width:'+buyPct.toFixed(2)+'%"></i><i style="width:'+sellPct.toFixed(2)+'%"></i></div><p class="muted">'+count(total)+' transactions in the last 24 hours · source: pool market data</p></div>';
 }
 function showCoin(mint){const c=coins.find(x=>x.mint===mint);if(!c)return;selected=c;renderCoinStats(c);$('#detailAvatar').innerHTML=tokenImageMarkup(c,true);$('#detailTitle').textContent=c.name;$('#detailSymbol').textContent=(c.symbol||c.mint.slice(0,6))+' · Solana';$('.detail-cap').innerHTML='<small>MARKET CAP</small>'+fmt(c.marketCap||c.fdv);const info=$('.desktop-side .muted');if(info)info.textContent='Pool: '+(c.pool||'Not supplied')+' · Data: '+c.source+' · Updated '+new Date().toLocaleTimeString();$$('[data-detail-tab]').forEach(b=>b.classList.toggle('active',b.dataset.detailTab==='Overview'));$$('[data-detail-panel]').forEach(p=>p.hidden=p.dataset.detailPanel!=='Overview');showScreen('detail');renderFeeInfo(c);loadChart(c,chartRange);loadHolderProfile(c,'quick');if(walletAddress)refreshWalletBalances().then(()=>renderTradePanel()).catch(()=>{})}
+
+
+const WATCH_KEY='pokobot.watchtower.v1';
+const WATCH_POLL_MS=180000;
+let watchItems=(()=>{try{return JSON.parse(localStorage.getItem(WATCH_KEY)||'[]').slice(0,20)}catch{return []}})();
+let watchBusy=false,watchIntelCache=new Map();
+function saveWatchItems(){try{localStorage.setItem(WATCH_KEY,JSON.stringify(watchItems.slice(0,20)))}catch{}}
+function providerStateLabel(p){return p?.status==='available'?'LIVE':p?.status==='not_configured'?'KEY NEEDED':p?.status==='error'?'ERROR':'—'}
+async function loadTokenIntelligence(c,force=false){
+ if(!c?.mint)return null;
+ const cached=watchIntelCache.get(c.mint);
+ if(cached&&!force&&Date.now()-cached.at<90000){renderTokenIntel(c,cached.body);return cached.body}
+ const host=$('#coinIntelSources');if(host&&selected?.mint===c.mint)host.innerHTML='<div class="empty-note">Checking RugCheck, Helius, Birdeye and Solscan…</div>';
+ try{
+  const response=await fetch(INTEL_API_BASE+'/api/token-intelligence?mint='+encodeURIComponent(c.mint),{signal:AbortSignal.timeout(18000)});
+  const body=await response.json().catch(()=>({}));
+  if(!response.ok||body.ok!==true)throw Error(body.error||'Token intelligence unavailable');
+  watchIntelCache.set(c.mint,{at:Date.now(),body});c.intel=body;
+  if(selected?.mint===c.mint)renderTokenIntel(c,body);
+  return body;
+ }catch(error){
+  if(selected?.mint===c.mint&&host)host.innerHTML='<div class="empty-note">Independent intelligence unavailable: '+esc(error.message||'Provider error')+'. Existing market data remains separate.</div>';
+  return null;
+ }
+}
+function renderTokenIntel(c,body){
+ const host=$('#coinIntelSources');if(!host||selected?.mint!==c.mint)return;
+ const p=body.providers||{},rug=body.rugcheck,bird=body.birdeye,helius=body.helius,solscan=body.solscan;
+ const card=(name,key,value,detail)=>'<div class="intel-card"><strong>'+esc(name)+'</strong><div class="intel-value">'+esc(value)+'</div><span class="intel-state '+(p[key]?.status==='not_configured'?'off':p[key]?.status==='error'?'error':'')+'">'+esc(providerStateLabel(p[key]))+'</span><small>'+esc(detail||p[key]?.error||'Provider response')+'</small></div>';
+ const risk=Array.isArray(rug?.risks)?rug.risks.slice(0,5).map(x=>'<div class="intel-risk-row"><b>'+esc(x.level||'INFO')+' · '+esc(x.name||'Risk signal')+'</b><br>'+esc(x.description||x.value||'No further detail')+'</div>').join(''):'';
+ const score=rug?.scoreNormalised==null?'Not returned':String(rug.scoreNormalised)+'/100';
+ const lock=rug?.lpLockedPct==null?'Not reported':Number(rug.lpLockedPct).toFixed(1)+'%';
+ const liquidity=bird?.liquidity==null?'Not returned':fmt(bird.liquidity);
+ const volume=bird?.volume24h==null?'Not returned':fmt(bird.volume24h);
+ const holder=bird?.holder==null&&solscan?.holders?.total==null?'Not returned':count(bird?.holder??solscan.holders.total);
+ const creator=helius?.creators?.[0]?.address||rug?.creator||'Not identified';
+ const holderRows=solscan?.holders?.items?.slice(0,5)||[];
+ host.innerHTML='<div class="intel-grid">'+card('RugCheck risk score','rugcheck',score,'Lower score indicates fewer detected risks. Cached free-tier reports may lag.')+card('Liquidity locked','rugcheck',lock,'RugCheck-reported locked liquidity; not proof that liquidity cannot be withdrawn.')+card('Market liquidity','birdeye',liquidity,'Independent Birdeye token overview.')+card('24h volume','birdeye',volume,'Independent Birdeye token overview.')+card('Holder count','solscan',holder,'Provider holder count; may differ by indexing and token-account methodology.')+card('Creator / metadata','helius',creator==='Not identified'?creator:shortAddress(creator),'Helius asset metadata; creator identity is not guaranteed.')+'</div>'+(risk?'<div class="intel-risks">'+risk+'</div>':'')+(holderRows.length?'<div class="intel-risks"><b class="ai-status">Solscan top-holder sample</b>'+holderRows.map(x=>'<div class="intel-risk-row">#'+esc(x.rank??'—')+' '+esc(shortAddress(x.owner||''))+' · '+esc(x.percentage==null?'—':Number(x.percentage).toFixed(2)+'%')+'</div>').join('')+'</div>':'')+'<div class="intel-links"><a href="https://rugcheck.xyz/tokens/'+encodeURIComponent(c.mint)+'" target="_blank" rel="noopener noreferrer">RugCheck report</a><a href="https://solscan.io/token/'+encodeURIComponent(c.mint)+'" target="_blank" rel="noopener noreferrer">Solscan explorer</a></div><p class="ai-status">Fetched '+esc(new Date(body.fetchedAt||Date.now()).toLocaleTimeString())+(body.cached?' · cached':'')+'. Missing provider credentials are shown explicitly, not replaced with estimates.</p>';
+}
+function watchAlert(title,detail,severity='warning',mint){
+ const alert={id:Date.now()+':'+Math.random().toString(36).slice(2,7),mint,title,detail,severity,at:new Date().toISOString()};
+ const item=watchItems.find(x=>x.mint===mint);if(item){item.alerts=[alert,...(item.alerts||[])].slice(0,12);saveWatchItems()}
+ renderWatchtower();if(selected?.mint===mint)renderWatchtowerMini();
+ return alert;
+}
+function renderWatchtowerMini(){
+ const host=$('#watchtowerMini');if(!host||!selected)return;
+ const item=watchItems.find(x=>x.mint===selected.mint);
+ host.innerHTML=item?'<div class="watch-alert"><strong>◉ AI Watchtower active</strong>'+esc(item.alerts?.[0]?.title||'Monitoring for meaningful changes')+'<small>Last check: '+esc(item.lastChecked?new Date(item.lastChecked).toLocaleTimeString():'Waiting for first scan')+' · <a href="#" data-open-watchtower="1">View Watchtower</a></small></div>':'<div class="watch-empty">Not monitored · <a href="#" data-open-watchtower="1">Add to AI Watchtower</a></div>';
+}
+function renderWatchtower(){
+ const host=$('#watchtowerFeed'),button=$('#watchToggle'),status=$('#watchtowerTokenStatus');
+ const active=selected&&watchItems.some(x=>x.mint===selected.mint);
+ if(button){button.textContent=active?'Remove from Watchtower':'Add to Watchtower';button.disabled=!selected}
+ if(status)status.textContent='Monitoring runs every 3 minutes while POKOBOT is open. Watchlist and alert history are stored locally on this device; no background service runs after the page closes.';
+ if(host){
+  const alerts=watchItems.flatMap(x=>(x.alerts||[]).map(a=>({...a,symbol:x.symbol||x.mint.slice(0,6)}))).sort((a,b)=>new Date(b.at)-new Date(a.at)).slice(0,30);
+  const tokens=watchItems.map(x=>'<div class="watch-item"><div><strong>'+esc(x.symbol||x.name||shortAddress(x.mint))+'</strong><small>'+esc(shortAddress(x.mint))+' · '+(x.lastChecked?'Checked '+esc(ago(x.lastChecked)):'Awaiting first scan')+'</small></div><button type="button" class="primary-action" data-watch-open="'+esc(x.mint)+'">Open</button></div>').join('');
+  host.innerHTML=(watchItems.length?'<h3 class="audit-title">Your watchlist ('+watchItems.length+')</h3>'+tokens:'<div class="watch-empty">Your watchlist is empty. Open a token and add it to begin monitoring.</div>')+(alerts.length?'<h3 class="audit-title">Recent alerts</h3>'+alerts.map(a=>'<div class="watch-alert '+(a.severity==='critical'?'critical':'')+'"><strong>'+esc(a.symbol)+' · '+esc(a.title)+'</strong>'+esc(a.detail)+'<small>'+esc(new Date(a.at).toLocaleString())+'</small></div>').join(''):'<div class="watch-empty">No monitored changes detected yet.</div>');
+ }
+ renderWatchtowerMini();
+}
+function toggleWatchToken(){
+ if(!selected)return;
+ const existing=watchItems.findIndex(x=>x.mint===selected.mint);
+ if(existing>=0)watchItems.splice(existing,1);
+ else{if(watchItems.length>=20)watchItems.shift();watchItems.unshift({mint:selected.mint,name:selected.name,symbol:selected.symbol,addedAt:new Date().toISOString(),lastChecked:null,last:null,alerts:[]})}
+ saveWatchItems();renderWatchtower();
+ if(existing<0)pollWatchtower(true);
+}
+async function analyseWatchAlert(c,snapshot,alert){
+ try{
+  const riskFlags=[alert.title+': '+alert.detail,...(snapshot.rugcheck?.risks||[]).slice(0,5).map(x=>x.name+': '+(x.description||x.value||''))];
+  const response=await fetch(INTEL_API_BASE+'/api/coin-brief',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mint:c.mint,name:c.name,symbol:c.symbol,description:c.description||'',launchpad:c.dex||c.source||'Solana',narrative:'UNCLASSIFIED',narrativeEvidence:'No independently verified narrative evidence supplied.',market:{price:snapshot.birdeye?.price??c.price??null,fdv:snapshot.birdeye?.fdv??c.fdv??null,liquidity:snapshot.birdeye?.liquidity??null,volume24:snapshot.birdeye?.volume24h??null,supply:null},riskFlags,dataSources:['RugCheck','Birdeye','POKOBOT Watchtower'].filter(Boolean)}),signal:AbortSignal.timeout(25000)});
+  const body=await response.json().catch(()=>({}));if(!response.ok||!body.ok)return null;
+  return body.ai?.summary||null;
+ }catch{return null}
+}
+async function pollWatchtower(force=false){
+ if(watchBusy||!watchItems.length||document.visibilityState!=='visible')return;
+ if(!force&&watchItems.every(x=>x.lastChecked&&Date.now()-new Date(x.lastChecked).getTime()<WATCH_POLL_MS))return;
+ watchBusy=true;
+ try{
+  for(const item of watchItems.slice()){
+   const response=await fetch(INTEL_API_BASE+'/api/token-intelligence?mode=watch&mint='+encodeURIComponent(item.mint),{signal:AbortSignal.timeout(12000)});
+   const body=await response.json().catch(()=>({}));if(!response.ok||!body.ok)continue;
+   const current={risk:Number.isFinite(Number(body.rugcheck?.scoreNormalised))?Number(body.rugcheck.scoreNormalised):null,liquidity:Number.isFinite(Number(body.birdeye?.liquidity))?Number(body.birdeye.liquidity):null,volume:Number.isFinite(Number(body.birdeye?.volume24h))?Number(body.birdeye.volume24h):null,price:Number.isFinite(Number(body.birdeye?.price))?Number(body.birdeye.price):null};
+   const previous=item.last||{},alerts=[];
+   if(current.risk!=null&&previous.risk!=null&&current.risk-previous.risk>=15)alerts.push({title:'RugCheck risk score increased',detail:'Normalized risk score increased from '+previous.risk+' to '+current.risk+'. Review the updated risk report.',severity:current.risk>=40?'critical':'warning'});
+   if(current.liquidity!=null&&previous.liquidity>0&&current.liquidity<=previous.liquidity*.75)alerts.push({title:'Liquidity dropped materially',detail:'Birdeye liquidity fell from '+fmt(previous.liquidity)+' to '+fmt(current.liquidity)+' ('+((current.liquidity/previous.liquidity-1)*100).toFixed(1)+'%).',severity:'critical'});
+   if(current.price!=null&&previous.price>0&&current.price<=previous.price*.8)alerts.push({title:'Price drawdown detected',detail:'Birdeye price is down '+((current.price/previous.price-1)*100).toFixed(1)+'% since the previous Watchtower check.',severity:'warning'});
+   if(current.volume!=null&&previous.volume>0&&current.volume>=previous.volume*3)alerts.push({title:'Unusual 24h volume expansion',detail:'Birdeye 24h volume rose to '+fmt(current.volume)+' from '+fmt(previous.volume)+'. This is a change signal, not proof of organic demand.',severity:'warning'});
+   item.last=current;item.lastChecked=new Date().toISOString();saveWatchItems();
+   for(const signal of alerts){
+    const a=watchAlert(signal.title,signal.detail,signal.severity,item.mint);
+    if(signal.severity==='critical'&&(!item.lastAiAt||Date.now()-new Date(item.lastAiAt).getTime()>1800000)){
+     const coin=coins.find(x=>x.mint===item.mint)||{mint:item.mint,name:item.name,symbol:item.symbol};
+     const summary=await analyseWatchAlert(coin,body,a);if(summary){item.lastAiAt=new Date().toISOString();a.aiSummary=summary;saveWatchItems()}
+    }
+   }
+  }
+ }catch(error){console.warn('POKOBOT Watchtower check failed',error)}
+ finally{watchBusy=false;renderWatchtower()}
+}
 
 function feeRow(label,value){return '<div class="fee-row"><span>'+esc(label)+'</span><b>'+esc(value)+'</b></div>'}
 function renderFeeInfo(c){
