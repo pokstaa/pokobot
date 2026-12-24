@@ -60,6 +60,27 @@ test("does not retry exhausted-credit responses", async () => {
   assert.equal(calls, 1);
 });
 
+
+test("streams every page to the aggregator without retaining account arrays", async () => {
+  let calls = 0;
+  let streamed = 0;
+  const result = await fetchProgramAccountsV2("program", "mint", "https://rpc.example", {
+    fetchImpl: async () => {
+      calls++;
+      return makeResponse({ result: { accounts: [account], paginationKey: calls < 25 ? "cursor-" + (calls + 1) : null } });
+    },
+    onPage: async (accounts, pageNumber) => {
+      assert.equal(accounts.length, 1);
+      assert.equal(pageNumber, calls - 1);
+      streamed += accounts.length;
+    },
+    sleep: async () => assert.fail("unexpected retry")
+  });
+  assert.equal(calls, 25);
+  assert.equal(streamed, 25);
+  assert.deepEqual(result, { accountCount: 25 });
+});
+
 test("fails closed rather than returning partial accounts at the page cap", async () => {
   await assert.rejects(
     fetchProgramAccountsV2("program", "mint", "https://rpc.example", {
