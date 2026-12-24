@@ -1,5 +1,7 @@
 const coinBriefCache = new Map();
 const aiRateWindows = new Map();
+const tokenIntelCache = new Map();
+const tokenIntelRateWindows = new Map();
 
 export default {
  async fetch(request, env, ctx) {
@@ -12,6 +14,7 @@ export default {
   if (!originAllowed) return json({error:"Origin not allowed"},403,cors);
   if (url.pathname === "/api/shrine-stream/socket.io/" || url.pathname === "/api/shrine-stream/socket.io") return shrineStream(request,env);
   if (url.pathname === "/api/holder-profile") return holderProfile(request,env,cors);
+  if (url.pathname === "/api/token-intelligence") return tokenIntelligence(request,env,cors);
   if(url.pathname.startsWith("/api/history/")&&url.pathname!=="/api/history/import"&&env.HISTORY_RATE_LIMITER){
     const ip=request.headers.get("CF-Connecting-IP")||"unknown";
     const limited=await env.HISTORY_RATE_LIMITER.limit({key:ip+":"+url.pathname});
@@ -327,4 +330,41 @@ async function getResearchCohort(db,market,ageSeconds){
  const returns=rows.map(x=>x.max_return_24h),binary=rows.map(x=>x.reaches_2x).filter(x=>x===0||x===1);
  return{status:rows.length>=30?"MATCHED_RESEARCH_COHORT":rows.length?"SMALL_RESEARCH_COHORT":"NO_MATCHING_RESEARCH_SAMPLES",dataset:"ian05012/solana-memecoin-dataset",datasetWindow:"2026-06-10 to 2026-06-30",datasetCommit:"7070d00e1e4492f8604d988549d91785cc5f43f7",license:"MIT",matchMethod:"Nearest historical snapshots by log-distance across liquidity, market cap and token age; pre-detection features only.",matchedSamples:rows.length,uniqueTokenCount:rows.length,candidateRowsScanned:candidates.length,candidateSnapshotCount:candidates.length,outcomeSampleSize:binary.length,medianMaxReturn24h:median(returns),shareReached2x:binary.length?binary.reduce((a,b)=>a+b,0)/binary.length:null,examples:rows.slice(0,8).map(x=>({sampleId:x.sample_id,mint:x.mint,similarityDistance:Number(x._distance.toFixed(4)),features:{timeSinceLaunchSec:x.time_since_launch_sec,liquidityUsd:x.liquidity_usd,marketCapUsd:x.market_cap_usd,top10HolderPct:x.top10_holder_pct,devRemainingPct:x.dev_remaining_pct,ratPositionPct:x.rat_position_pct,bundlerPctHolders:x.bundler_pct_holders,insiderPctHolders:x.insider_pct_holders,smartMoneyPct:x.smart_money_pct,rugProbability:x.rug_probability,netFlowUsd:x.net_flow_usd,flipperRatio:x.flipper_ratio,insiderHoldingRatio:x.insider_holding_ratio,crewCohesion:x.crew_cohesion,smartEarliness:x.smart_earliness},labels:{maxReturn24h:x.max_return_24h,maxReturn3d:x.max_return_3d,reaches2x:x.reaches_2x}})),caveat:"Retrospective, selected post-graduation/trending observations from one 20-day market window; survivorship and provider-label bias apply. Similarity is based only on liquidity, current FDV as a rough proxy for historical market cap, and token age; this is a descriptive nearest-neighbour baseline, not a trained prediction model. Forward-return labels are outcomes, never input features or guaranteed probabilities."};
 }
+
+async function tokenIntelligence(request,env,cors){
+ if(request.method!=="GET")return json({ok:false,error:"Method not allowed"},405,{...cors,"Allow":"GET"});
+ const url=new URL(request.url),mint=String(url.searchParams.get("mint")||"").trim();
+ if(!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(mint))return json({ok:false,error:"Valid Solana mint required"},400,cors);
+ const now=Date.now(),cached=tokenIntelCache.get(mint);
+ if(cached&&now-cached.at<90000)return json({...cached.data,cached:true},200,{...cors,"Cache-Control":"private, max-age=30"});
+ const ip=request.headers.get("CF-Connecting-IP")||"unknown",window=(tokenIntelRateWindows.get(ip)||[]).filter(t=>now-t<60000);
+ if(window.length>=12)return json({ok:false,error:"Token intelligence request limit reached. Retry shortly."},429,{...cors,"Retry-After":"60"});
+ window.push(now);tokenIntelRateWindows.set(ip,window);
+ const timedFetch=async(input,init={},timeout=7000)=>{const response=await fetch(input,{...init,signal:AbortSignal.timeout(timeout)});const body=await response.json().catch(()=>({}));if(!response.ok)throw Error("HTTP "+response.status);return body};
+ const status=(configured)=>({status:configured?"pending":"not_configured",configured});
+ const providers={rugcheck:{...status(true)},helius:{...status(!!env.HELIUS_API_KEY)},birdeye:{...status(!!env.BIRDEYE_API_KEY)},solscan:{...status(!!env.SOLSCAN_API_KEY)}};
+ const [rugResult,heliusAsset,birdeye,solscanMeta,solscanHolders]=await Promise.allSettled([
+  timedFetch("https://api.rugcheck.xyz/v1/tokens/"+encodeURIComponent(mint)+"/report/summary",{headers:{Accept:"application/json"}}),
+  env.HELIUS_API_KEY?timedFetch("https://mainnet.helius-rpc.com/?api-key="+encodeURIComponent(env.HELIUS_API_KEY),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:"pokobot-token-intel",method:"getAsset",params:{id:mint}})}):Promise.reject(Error("HELIUS_API_KEY is not configured")),
+  env.BIRDEYE_API_KEY?timedFetch("https://public-api.birdeye.so/defi/token_overview?address="+encodeURIComponent(mint),{headers:{"X-API-KEY":env.BIRDEYE_API_KEY,"x-chain":"solana","accept":"application/json"}}):Promise.reject(Error("BIRDEYE_API_KEY is not configured")),
+  env.SOLSCAN_API_KEY?timedFetch("https://pro-api.solscan.io/v2.0/token/meta?address="+encodeURIComponent(mint),{headers:{token:env.SOLSCAN_API_KEY,Accept:"application/json"}}):Promise.reject(Error("SOLSCAN_API_KEY is not configured")),
+  env.SOLSCAN_API_KEY?timedFetch("https://pro-api.solscan.io/v2.0/token/holders?address="+encodeURIComponent(mint)+"&page=1&page_size=20",{headers:{token:env.SOLSCAN_API_KEY,Accept:"application/json"}}):Promise.reject(Error("SOLSCAN_API_KEY is not configured"))
+ ]);
+ const take=(result,key)=>{if(result.status==="fulfilled"){providers[key].status="available";return result.value}providers[key].status=providers[key].configured?"error":"not_configured";providers[key].error=String(result.reason?.message||"Provider unavailable").slice(0,150);return null};
+ const rug=take(rugResult,"rugcheck"),assetBody=take(heliusAsset,"helius"),birdBody=take(birdeye,"birdeye"),solMeta=take(solscanMeta,"solscan"),solHolders=take(solscanHolders,"solscan");
+ const rugData=rug?.data||rug,asset=assetBody?.result||assetBody?.asset||null,bird=birdBody?.data||null,meta=solMeta?.data||solMeta||null,holderData=solHolders?.data||null;
+ const creator=String(rug?.creator||rug?.token?.creator||asset?.creators?.find(x=>x.verified)?.address||asset?.creators?.[0]?.address||"");
+ let creatorActivity=null;
+ if(creator&&env.HELIUS_API_KEY){
+  try{
+   const tx=await timedFetch("https://mainnet.helius-rpc.com/?api-key="+encodeURIComponent(env.HELIUS_API_KEY),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:"pokobot-creator-activity",method:"getTransactionsForAddress",params:{address:creator,options:{limit:25,sortOrder:"desc",tokenAccounts:"balanceChanged"}}})},9000);
+   if(!tx.error)creatorActivity=Array.isArray(tx.result)?tx.result:null;
+   else providers.helius.activityError=String(tx.error.message||"Creator activity unavailable").slice(0,120);
+  }catch(e){providers.helius.activityError=String(e.message||e).slice(0,120)}
+ }
+ const report={ok:true,mint,fetchedAt:new Date().toISOString(),cached:false,providers,rugcheck:rugData?{score:rugData.score??null,scoreNormalised:rugData.score_normalised??null,lpLockedPct:rugData.lpLockedPct??null,risks:Array.isArray(rugData.risks)?rugData.risks.slice(0,20).map(x=>({name:x.name,level:x.level,score:x.score,value:x.value,description:x.description})):[],tokenProgram:rugData.tokenProgram||null,creator:rug?.creator||rug?.token?.creator||null}:null,helius:asset?{name:asset.content?.metadata?.name||null,symbol:asset.content?.metadata?.symbol||null,description:asset.content?.metadata?.description||null,tokenStandard:asset.token_info?.token_program||null,authorities:asset.authorities||[],creators:asset.creators||[],creatorActivity:creatorActivity?.slice(0,25).map(x=>({signature:x.signature||x.transaction?.signatures?.[0]||null,timestamp:x.timestamp||null,type:x.type||x.events?.type||null,source:x.source||null,fee:x.fee??null,description:x.description||null,error:x.transactionError||null})).filter(x=>x.signature)||[]}:null,birdeye:bird?{price:bird.price??null,priceChange24h:bird.priceChange24hPercent??null,volume24h:bird.v24hUSD??null,marketCap:bird.mc??null,fdv:bird.fdv??null,liquidity:bird.liquidity??null,holder:bird.holder??null,trade24h:bird.trade24h??null,uniqueWallet24h:bird.uniqueWallet24h??null}:null,solscan:meta||holderData?{meta:meta?{name:meta.name||null,symbol:meta.symbol||null,decimals:meta.decimals??null,holder:meta.holder??null,marketCap:meta.market_cap??null}:null,holders:holderData?{total:holderData.total??null,items:Array.isArray(holderData.items)?holderData.items.slice(0,20).map(x=>({owner:x.owner||null,amount:x.amount_str||x.amount||null,decimals:x.decimals??null,rank:x.rank??null,percentage:x.percentage??null,value:x.value??null})):[]}:null}:null};
+ tokenIntelCache.set(mint,{at:now,data:report});if(tokenIntelCache.size>250)tokenIntelCache.delete(tokenIntelCache.keys().next().value);
+ return json(report,200,{...cors,"Cache-Control":"private, max-age=30"});
+}
+
 function json(body,status,headers){return new Response(JSON.stringify(body),{status,headers:{"Content-Type":"application/json; charset=utf-8",...headers}})}
