@@ -60,7 +60,7 @@ try {
       await page.waitForFunction(() => {
         const status = document.querySelector("#perpsStatus")?.textContent || "";
         const rows = document.querySelector("#perpsMarketRows")?.textContent || "";
-        return rows.includes("-PERP") || /unavailable|HTTP [45]\\d\\d/i.test(status);
+        return rows.includes("-PERP") || /unavailable|HTTP [45]\d\d/i.test(status);
       }, null, { timeout: 20000 });
       const hasLiveMarket = await page.locator("#perpsMarketRows .perps-market-head span").count() > 0;
       if (process.env.POKOBOT_REQUIRE_PERPS_DATA === "true" && !hasLiveMarket) {
@@ -103,7 +103,7 @@ try {
       try {
         await page.waitForFunction(() => {
           const text = document.querySelector('[data-detail-panel="Holders"]')?.textContent || "";
-          return text.includes("Unique holders") || /200,000-account safety limit|Too many subrequests|Holder page could not be fetched|page request limit reached|HTTP [45]\\d\\d|No estimated or partial totals are shown/i.test(text);
+          return text.includes("Unique holders") || /200,000-account safety limit|Too many subrequests|Holder page could not be fetched|page request limit reached|HTTP [45]\d\d|No estimated or partial totals are shown/i.test(text);
         }, null, { timeout: process.env.POKOBOT_ALLOW_LEGACY_HOLDER_LIMIT === "true" ? 20000 : 120000 });
       } catch (error) {
         console.warn("Holder panel did not reach a terminal state within the smoke-test window:", String(error));
