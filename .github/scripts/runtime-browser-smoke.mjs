@@ -114,6 +114,11 @@ try {
   if (images.total && !images.loaded) throw new Error("Token images failed to load; image stats: " + JSON.stringify(images));
   await page.locator("#coinRows .coin-row").first().click();
   await page.waitForSelector("#coinIntelSources .intel-card", { timeout: 20000 });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.locator('.mobile-chart [data-chart-action="zoom-in"]').click();
+  await page.locator('.mobile-chart [data-chart-action="zoom-out"]').click();
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.locator('.desktop-side [data-chart-action="zoom-in"]').click();
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.locator('[data-range="30m"]').click();
   await page.waitForFunction(() => document.querySelector('[data-range="30m"]')?.classList.contains("active"));
