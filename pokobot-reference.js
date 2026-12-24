@@ -1,5 +1,5 @@
 (()=>{'use strict';
-const $=s=>document.querySelector(s),$=s=>[...document.querySelectorAll(s)];
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const API='https://api.dexscreener.com',GT='https://api.geckoterminal.com/api/v2';
 const CACHE_KEY='pokobot.livefeed.v1',POLL_MARKET=20000,POLL_POOLS=60000;
 let coins=[],activeScreen='coins',selected=null,lastMarketAt=0,lastPoolsAt=0,marketBusy=false,poolsBusy=false,chartBusy=false,chartRequest=0,chartRange='1h',poolCache=[],holderRequest=0;const BIRDEYE_PROXY=window.POKOBOT_CONFIG?.birdeyeProxy||'';
