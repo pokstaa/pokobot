@@ -45,7 +45,12 @@ try {
   assert.equal(body.birdeye.liquidity, 100000);
   assert.equal(body.solscan.holders.items[0].owner, creator);
   assert.equal(body.helius.creatorActivity[0].type, "SWAP");
-  assert.ok(calls.some(x => x.host === "mainnet.helius-rpc.com" && x.body.method === "getTransactionsForAddress"));
+  const heliusHistoryCall = calls.find(x => x.host === "mainnet.helius-rpc.com" && x.body.method === "getTransactionsForAddress");
+  assert.ok(heliusHistoryCall, "Helius creator history call should be made");
+  assert.ok(Array.isArray(heliusHistoryCall.body.params), "Helius getTransactionsForAddress params must be an array");
+  assert.equal(heliusHistoryCall.body.params[0], creator);
+  assert.equal(heliusHistoryCall.body.params[1].limit, 100);
+  assert.equal(heliusHistoryCall.body.params[1].filters.tokenAccounts, "balanceChanged");
 
   calls.length = 0;
   const watch = await worker.fetch(new Request("https://worker.test/api/token-intelligence?mode=watch&mint=" + mint), env, {});
