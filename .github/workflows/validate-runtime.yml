@@ -19,6 +19,8 @@ jobs:
           node --check workers/x-intel/src/index.js
       - name: Run deterministic provider adapter tests
         run: node .github/scripts/provider-adapter-smoke.mjs
+      - name: Run Jupiter order and execute proxy tests
+        run: node .github/scripts/jupiter-proxy-smoke.mjs
       - name: Run browser smoke test against live data providers
         run: |
           npm install --no-save playwright
