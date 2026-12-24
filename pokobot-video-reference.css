@@ -115,7 +115,7 @@ html,body{background:var(--poko-bg);color:#f5f5f5}
   .pf-market-cap{display:flex;flex-direction:column;gap:3px;min-width:72px;margin-left:auto;padding:5px 7px;border:0;border-radius:0;background:transparent;text-align:right}
   .pf-market-cap span{color:#85858d;font-size:7px;letter-spacing:.07em}
   .pf-market-cap b{color:#f1f1f4;font-size:13px;font-weight:750}
-  .pf-coin-head>.drawer-actions,.pf-coin-head>.detail-grid{display:none!important}
+  .pf-coin-head>.drawer-actions,.pf-coin-head>.detail-grid,.pf-coin-page>.drawer-actions,.pf-coin-page>.detail-grid{display:none!important}
   .pf-market-layout{display:block!important;margin:0;padding:0!important}
   .pf-market-main{width:100%;min-width:0}
   .pf-market-main .detail-section{padding:0;border:0;border-radius:0;background:#080808}
