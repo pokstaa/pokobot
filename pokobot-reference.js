@@ -95,7 +95,7 @@ async function loadChart(c,range){
   if(request!==chartRequest)return;
   const rows=data.data?.attributes?.ohlcv_list||[];
   const candles=rows.map(x=>({time:Number(x[0]),open:Number(x[1]),high:Number(x[2]),low:Number(x[3]),close:Number(x[4]),volume:Number(x[5])||0})).filter(x=>[x.time,x.open,x.high,x.low,x.close].every(Number.isFinite)).reverse();
-  if(candles.length<2)throw Error('Not enough candle data returned');
+  if(candles.length<1)throw Error('No candle data returned');
   const lo=Math.min(...candles.map(x=>x.low)),hi=Math.max(...candles.map(x=>x.high)),span=hi-lo||Math.max(Math.abs(hi)*.001,1e-12);
   const maxVol=Math.max(1,...candles.map(x=>x.volume)),step=576/candles.length,cw=Math.max(2,Math.min(7,step*.58));
   const y=v=>12+(hi-v)/span*112;
