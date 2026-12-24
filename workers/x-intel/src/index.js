@@ -1,3 +1,5 @@
+import { fetchProgramAccountsV2 } from "./holder-pagination.mjs";
+
 const coinBriefCache = new Map();
 const aiRateWindows = new Map();
 async function edgeRateLimit(binding, key) {
@@ -305,23 +307,13 @@ async function holderQuick(mint,env){
 async function holderProgramAccountsFull(program,mint,env){
  const endpoint=env?.SOLANA_RPC_URL||(env?.HELIUS_API_KEY?"https://mainnet.helius-rpc.com/?api-key="+env.HELIUS_API_KEY:null);
  if(!endpoint||!endpoint.startsWith("https://"))throw Error("Complete holder scans require a configured Helius RPC endpoint with getProgramAccountsV2 pagination");
- const accounts=[];let paginationKey=null,pages=0;
- do{
-  if(pages>=100)throw Error("Complete holder scan exceeded the 100-page safety limit; no partial totals were returned");
-  const config={commitment:"confirmed",encoding:"base64",dataSlice:{offset:32,length:40},filters:[{memcmp:{offset:0,bytes:mint}}],limit:1000};
-  if(paginationKey)config.paginationKey=paginationKey;
-  const response=await fetch(endpoint,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:1,method:"getProgramAccountsV2",params:[program,config]}),signal:AbortSignal.timeout(25000)});
-  if(!response.ok)throw Error("Paginated token-account RPC HTTP "+response.status);
-  const payload=await response.json();
-  if(payload.error)throw Error("Paginated token-account RPC: "+String(payload.error.message||"RPC error").slice(0,160));
-  const page=payload.result;
-  if(!page||!Array.isArray(page.accounts))throw Error("RPC getProgramAccountsV2 returned an invalid page");
-  accounts.push(...page.accounts);paginationKey=page.paginationKey||null;pages++;
- }while(paginationKey);
- return accounts;
+ return fetchProgramAccountsV2(program,mint,endpoint);
 }
 async function holderFull(mint,env){
- const [classic,token2022,supplyResult]=await Promise.all([...HOLDER_TOKEN_PROGRAMS.map(program=>holderProgramAccountsFull(program,mint,env)),holderRpc("getTokenSupply",[mint,{commitment:"confirmed"}],12000,env)]);
+ // Serialize the two program scans to avoid bursting Helius rate limits.
+ const classic=await holderProgramAccountsFull(HOLDER_TOKEN_PROGRAMS[0],mint,env);
+ const token2022=await holderProgramAccountsFull(HOLDER_TOKEN_PROGRAMS[1],mint,env);
+ const supplyResult=await holderRpc("getTokenSupply",[mint,{commitment:"confirmed"}],12000,env);
  if(!Array.isArray(classic)||!Array.isArray(token2022))throw Error("RPC did not return complete token-account scans");
  const supplyInfo=supplyResult?.value;if(!supplyInfo?.amount||!Number.isInteger(supplyInfo.decimals))throw Error("Token supply unavailable");
  const wallets=new Map();let scannedAccounts=0;
