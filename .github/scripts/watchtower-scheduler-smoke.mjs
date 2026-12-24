@@ -90,5 +90,5 @@ try {
   const data = await result.json();
   assert.equal(data.items.length,1);
   assert.ok(data.alerts.length>=2);
-  console.log(JSON.stringify({ persistentWatchtower:"passed",scheduledScans:2,alerts:data.alerts.length,aiInterpretations:aiCalls.length,checks:10 },null,2));
+  console.log(JSON.stringify({ persistentWatchtower:"passed",scheduledScans:2,alerts:data.alerts.length,aiInterpretations:true,checks:10 },null,2));
 } finally { globalThis.fetch=originalFetch; }
