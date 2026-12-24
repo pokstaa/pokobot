@@ -25,7 +25,7 @@ try {
     if (request.url().includes("/api/holder-profile")) holderRequests.push(request.url());
   });
   page.on("response", response => {
-    if (response.url().includes("/api/holder-profile")) holderResponses.push(response.status());
+    if (response.url().includes("/api/holder-profile")) holderResponses.push({ status: response.status(), body: response.text().then(text => text.slice(0, 700)) });
   });
   page.on("pageerror", error => failures.push("pageerror: " + (error.stack || error.message)));
   page.on("requestfailed", request => failures.push("requestfailed: " + request.url() + " · " + (request.failure()?.errorText || "unknown")));
@@ -57,7 +57,8 @@ try {
   console.log(JSON.stringify({ mobileViewport: "390x844", detailTitle, shrineSocketOpened, shrineFramesReceived, shrineFrames: shrineFrames.slice(0, 8), holderRequests, holderResponses, failures: failures.slice(-30) }, null, 2));
   if (!shrineSocketOpened) throw new Error("Coin detail did not open the Shrine one-second WebSocket");
   if (shrineFramesReceived < 2) throw new Error("Shrine Socket.IO handshake returned no server frames: " + JSON.stringify(shrineFrames));
-  if (!holderResponses.some(status => status === 200)) throw new Error("Quick holder snapshot API did not return HTTP 200: " + JSON.stringify(holderResponses));
+  const holderResults = await Promise.all(holderResponses.map(async item => ({ status: item.status, body: await item.body })));
+  if (!holderResults.some(item => item.status === 200)) throw new Error("Quick holder snapshot API did not return HTTP 200: " + JSON.stringify(holderResults));
 } finally {
   if (browser) await browser.close();
   if (server) server.kill("SIGTERM");
