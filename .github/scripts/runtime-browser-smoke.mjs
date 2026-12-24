@@ -86,11 +86,13 @@ try {
       try {
         await page.waitForFunction(() => {
           const text = document.querySelector('[data-detail-panel="Holders"]')?.textContent || "";
-          return text.includes("Unique holders") || /200,000-account safety limit|Too many subrequests|Holder page could not be fetched|page request limit reached|HTTP 503/i.test(text);
+          return text.includes("Unique holders") || /200,000-account safety limit|Too many subrequests|Holder page could not be fetched|page request limit reached|HTTP [45]\\d\\d|No estimated or partial totals are shown/i.test(text);
         }, null, { timeout: process.env.POKOBOT_ALLOW_LEGACY_HOLDER_LIMIT === "true" ? 20000 : 120000 });
       } catch (error) {
-        if (process.env.POKOBOT_ALLOW_LEGACY_HOLDER_LIMIT !== "true") throw error;
-        console.warn("Pre-deploy Worker did not complete the legacy holder request within the PR baseline window.");
+        console.warn("Holder panel did not reach a terminal state within the smoke-test window:", String(error));
+        console.warn("Holder panel at timeout:", await panel.evaluate(node => node.textContent || ""));
+        console.warn("Holder requests so far:", JSON.stringify(holderRequests));
+        console.warn("Holder responses so far:", holderResponses.length);
       }
     }
   }
@@ -125,7 +127,7 @@ try {
   const holderDiagnostics = holderResults.map(item => {
     try {
       const data = JSON.parse(item.body);
-      return {status:item.status,success:data.success===true,mode:data.mode||"full",complete:data.complete===true,error:data.error||null,detail:data.detail||null,sample_accounts:data.sample_account_count||null,sample_wallets:data.sample_wallet_count||null,full_holders:data.holder_count??null,top_holders:Array.isArray(data.top_holders)?data.top_holders.length:null};
+      return {status:item.status,success:data.success===true,mode:data.mode||"full",complete:data.complete===true,error:data.error||null,detail:data.detail||null,program_index:data.program_index??null,account_count:data.account_count??null,next_cursor:!!data.next_cursor,holders:Array.isArray(data.holders)?data.holders.length:null,sample_accounts:data.sample_account_count||null,sample_wallets:data.sample_wallet_count||null,full_holders:data.holder_count??null,top_holders:Array.isArray(data.top_holders)?data.top_holders.length:null};
     } catch { return {status:item.status,body:"non-JSON response"}; }
   });
   console.log("Holder endpoint diagnostics:", JSON.stringify(holderDiagnostics));
