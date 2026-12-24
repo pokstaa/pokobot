@@ -28,7 +28,35 @@ function deepFind(root,keys){const seen=new Set(),walk=o=>{if(!o||typeof o!=='ob
 function holderValue(obj,...keys){const v=deepFind(obj,keys);return v===null?null:Number(v)}
 function pctLabel(v){return v===null||v===undefined||!Number.isFinite(Number(v))?'—':Number(v).toFixed(2)+'%'}
 function renderHolderProfile(profile){const countValue=Number(profile.holder_count),top10=Number(profile.top10_percent),cards=$$('.audit-card');if(cards[1]?.querySelector('b'))cards[1].querySelector('b').textContent=count(countValue);if(cards[2]?.querySelector('b'))cards[2].querySelector('b').textContent=pctLabel(top10);const panel=$('[data-detail-panel="Holders"]'),holders=Array.isArray(profile.top_holders)?profile.top_holders:[];if(panel){panel.innerHTML='<h3 class="audit-title">On-chain holder distribution</h3><div class="holder-summary"><span>Unique holders <b>'+count(countValue)+'</b></span><span>Top 10 supply <b>'+pctLabel(top10)+'</b></span></div><p class="muted">Source: Solana public RPC · '+count(profile.scanned_accounts)+' non-zero token accounts checked. Wallet balances are aggregated across token accounts.</p><div class="holder-list">'+holders.map((h,i)=>'<div class="holder-tag"><span>#'+(i+1)+' <a href="https://solscan.io/account/'+encodeURIComponent(h.owner)+'" target="_blank" rel="noopener noreferrer">'+esc(h.owner.slice(0,5)+'…'+h.owner.slice(-5))+'</a></span><b>'+pctLabel(h.percent_of_supply)+'</b><small>'+esc(h.amount)+' tokens</small></div>').join('')+'</div>'+(holders.length?'':'<p class="muted">No non-zero public holder accounts were returned.</p>')+'<p class="muted">Sniper, developer and bundler labels are not inferred from balances and remain unavailable without transaction-level evidence.</p>'}}
-async function loadHolderProfile(c){const request=++holderRequest;if(!c?.mint)return;const panel=$('[data-detail-panel="Holders"]');if(panel)panel.innerHTML='<div class="empty-note">Reading on-chain holder accounts…</div>';try{const profile=await get(HOLDER_PROFILE_API+'?token_address='+encodeURIComponent(c.mint),30000);if(request!==holderRequest||selected?.mint!==c.mint)return;if(profile?.success!==true)throw Error(profile?.error||'Holder scan incomplete');c.holders=profile.holder_count;renderHolderProfile(profile)}catch(e){if(request===holderRequest&&panel)panel.innerHTML='<div class="empty-note">A complete holder scan is temporarily unavailable from the free public RPC. No estimated or partial holder totals are shown. '+esc(e.message||'Please retry shortly.')+'</div>'}}
+function renderQuickHolderProfile(profile){
+ const panel=$('[data-detail-panel="Holders"]'),holders=Array.isArray(profile.sample_holders)?profile.sample_holders:[];
+ if(!panel)return;
+ panel.innerHTML='<h3 class="audit-title">Holder snapshot <span class="muted">· quick sample</span></h3><div class="holder-summary"><span>Wallets in sample <b>'+count(profile.sample_wallet_count)+'</b></span><span>Sample top 10 <b>'+pctLabel(profile.sample_top10_percent)+'</b></span></div><p class="muted">Fast preview from the 20 largest token accounts. This is not a complete holder count or full top-holder ranking. Full wallet aggregation is loading in the background.</p><div class="holder-list">'+holders.map((h,i)=>'<div class="holder-tag"><span>#'+(i+1)+' <a href="https://solscan.io/account/'+encodeURIComponent(h.owner)+'" target="_blank" rel="noopener noreferrer">'+esc(h.owner.slice(0,5)+'…'+h.owner.slice(-5))+'</a></span><b>'+pctLabel(h.percent_of_supply)+'</b><small>'+esc(h.amount)+' tokens · sample</small></div>').join('')+'</div>';
+}
+async function loadHolderProfile(c){
+ const request=++holderRequest;
+ if(!c?.mint)return;
+ const panel=$('[data-detail-panel="Holders"]');
+ if(panel)panel.innerHTML='<div class="empty-note">Loading quick holder snapshot…</div>';
+ let quickRendered=false,fullRendered=false;
+ const base=HOLDER_PROFILE_API+'?token_address='+encodeURIComponent(c.mint);
+ const quickTask=get(base+'&mode=quick',8500).then(profile=>{
+  if(request!==holderRequest||selected?.mint!==c.mint||fullRendered)return;
+  if(profile?.success!==true||profile.complete!==false)throw Error(profile?.error||'Quick sample unavailable');
+  quickRendered=true;renderQuickHolderProfile(profile);
+ }).catch(error=>{if(request===holderRequest&&!fullRendered&&panel&&!quickRendered)panel.innerHTML='<div class="empty-note">Quick snapshot unavailable; complete on-chain scan is still running.</div>';});
+ const fullTask=get(base,30000).then(profile=>{
+  if(request!==holderRequest||selected?.mint!==c.mint)return;
+  if(profile?.success!==true||profile.complete!==true)throw Error(profile?.error||'Complete holder scan unavailable');
+  fullRendered=true;c.holders=profile.holder_count;renderHolderProfile(profile);
+ }).catch(error=>{
+  if(request===holderRequest&&selected?.mint===c.mint&&!fullRendered&&panel){
+   const suffix=quickRendered?' The quick sample remains visible; full totals are not available yet.':' No estimated or partial totals are shown.';
+   panel.innerHTML+=(quickRendered?'<p class="muted">':'<div class="empty-note">')+esc(error.message||'Full holder scan unavailable')+esc(suffix)+(quickRendered?'</p>':'</div>');
+  }
+ });
+ await Promise.allSettled([quickTask,fullTask]);
+}
 function setFeed(tab){$$('[data-feed-tab]').forEach(x=>x.classList.toggle('active',x===tab));$('#feedTitle').textContent=tab.dataset.feedTab==='New'?'New pairs':tab.dataset.feedTab;const mode=tab.dataset.feedTab,list=[...coins];if(mode==='Trending')list.sort((a,b)=>(b.volume||0)-(a.volume||0));else if(mode==='Movers')list.sort((a,b)=>(b.change||-999)-(a.change||-999));else if(mode==='Most holders')list.sort((a,b)=>(b.holders||0)-(a.holders||0));else if(mode==='Recently launched')list.sort((a,b)=>new Date(b.created||0)-new Date(a.created||0));renderList($('#coinRows'),list)}
 $('#coinRows').innerHTML='<div class="empty-note">Connecting to live Solana pools…</div>';$('#trendingRows').innerHTML='<div class="empty-note">Loading market activity…</div>';$('#standingsRows').innerHTML='<div class="empty-note">Loading movers…</div>';
 readCache();document.addEventListener('click',e=>{const c=e.target.closest('[data-coin]');if(c){showCoin(Number(c.dataset.coin));return}const s=e.target.closest('[data-screen]');if(s){showScreen(s.dataset.screen);return}const t=e.target.closest('[data-detail-tab]');if(t){$$('[data-detail-tab]').forEach(b=>b.classList.toggle('active',b===t));$$('[data-detail-panel]').forEach(p=>p.hidden=p.dataset.detailPanel!==t.dataset.detailTab)}});$$('[data-feed-tab]').forEach(b=>b.addEventListener('click',()=>setFeed(b)));$$('[data-range]').forEach(b=>b.addEventListener('click',()=>{$$('[data-range]').forEach(x=>x.classList.toggle('active',x===b));chartRange=b.textContent.trim().toLowerCase();if(selected)loadChart(selected,chartRange)}));$$('[data-detail-panel]').forEach(p=>p.hidden=p.dataset.detailPanel!=='Overview');
