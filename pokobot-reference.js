@@ -121,6 +121,34 @@ function renderQuickHolderProfile(profile){
  if(!panel)return;
  panel.innerHTML='<h3 class="audit-title">Holder snapshot <span class="muted">· quick sample</span></h3><div class="holder-summary"><span>Wallets in sample <b>'+count(profile.sample_wallet_count)+'</b></span><span>Sample top 10 <b>'+pctLabel(profile.sample_top10_percent)+'</b></span></div><p class="muted">Fast preview from the 20 largest token accounts. This is not a complete holder count or full top-holder ranking. Full wallet aggregation is loading in the background.</p><div class="holder-tags">'+holders.map((h,i)=>'<div class="holder-tag"><span>#'+(i+1)+' <a href="https://solscan.io/account/'+encodeURIComponent(h.owner)+'" target="_blank" rel="noopener noreferrer">'+esc(h.owner.slice(0,5)+'…'+h.owner.slice(-5))+'</a></span><b>'+pctLabel(h.percent_of_supply)+'</b><small>'+esc(h.amount)+' tokens · sample</small></div>').join('')+'</div>';
 }
+function holderUiAmountClient(raw,decimals){
+ const value=BigInt(raw||"0"),base=10n**BigInt(decimals),whole=value/base,fraction=(value%base).toString().padStart(decimals,"0").replace(/0+$/,"");
+ return fraction?whole.toString()+"."+fraction:whole.toString();
+}
+function holderPercentClient(amount,supply){return supply>0n?Number(amount*100000n/supply)/1000:null}
+async function loadCompleteHolderProfile(c,request,panel){
+ const wallets=new Map();let supplyRaw=null,decimals=null,scannedAccounts=0,pages=0;
+ for(let programIndex=0;programIndex<2;programIndex++){
+  let cursor=null;
+  do{
+   const url=HOLDER_PROFILE_API+"?token_address="+encodeURIComponent(c.mint)+"&mode=page&program="+programIndex+(cursor?"&cursor="+encodeURIComponent(cursor):"");
+   const page=await get(url,30000);
+   if(request!==holderRequest||selected?.mint!==c.mint)return null;
+   if(page?.success!==true)throw Error(page?.detail||page?.error||"Holder page unavailable");
+   if(page.supply_amount){supplyRaw=page.supply_amount;decimals=page.decimals}
+   scannedAccounts+=Number(page.account_count)||0;pages++;
+   for(const holder of page.holders||[]){
+    const amount=BigInt(holder.amount||"0");
+    if(amount>0n)wallets.set(holder.owner,(wallets.get(holder.owner)||0n)+amount);
+   }
+   if(panel)panel.innerHTML='<div class="empty-note">Scanning complete on-chain holders… '+count(scannedAccounts)+' token accounts checked across '+pages+' pages. No partial totals are being presented.</div>';
+   cursor=page.next_cursor||null;
+  }while(cursor);
+ }
+ if(!supplyRaw||!Number.isInteger(decimals))throw Error("Token supply unavailable after holder pagination");
+ const supply=BigInt(supplyRaw),ranked=[...wallets.entries()].sort((a,b)=>a[1]===b[1]?0:a[1]>b[1]?-1:1),top10=ranked.slice(0,10).reduce((sum,item)=>sum+item[1],0n);
+ return {success:true,mode:"full",complete:true,source:"Solana public RPC · complete paginated on-chain scan",coverage:"complete-visible-token-accounts",holder_count:wallets.size,top10_percent:holderPercentClient(top10,supply),scanned_accounts:scannedAccounts,decimals,top_holders:ranked.slice(0,20).map(([owner,amount])=>({owner,amount:holderUiAmountClient(amount.toString(),decimals),percent_of_supply:holderPercentClient(amount,supply)})),fetched_at:new Date().toISOString()};
+}
 async function loadHolderProfile(c,mode='quick'){
  const request=++holderRequest;
  if(!c?.mint)return;
@@ -145,11 +173,10 @@ async function loadHolderProfile(c,mode='quick'){
    return;
   }
  }catch{}
- if(panel)panel.innerHTML='<div class="empty-note">Checking complete on-chain holder distribution… This can take longer than the coin overview.</div>';
+ if(panel)panel.innerHTML='<div class="empty-note">Starting complete on-chain holder scan…</div>';
  try{
-  const profile=await get(base,30000);
-  if(request!==holderRequest||selected?.mint!==c.mint)return;
-  if(profile?.success!==true||profile.complete!==true)throw Error(profile?.error||'Complete holder scan unavailable');
+  const profile=await loadCompleteHolderProfile(c,request,panel);
+  if(!profile||request!==holderRequest||selected?.mint!==c.mint)return;
   c.holders=profile.holder_count;
   try{localStorage.setItem('pokobot.holders.full.v1:'+c.mint,JSON.stringify(profile))}catch{}
   renderHolderProfile(profile);
