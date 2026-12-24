@@ -1,3 +1,4 @@
+import { fetchProgramAccountsV2 } from "./holder-pagination.mjs";
 const coinBriefCache = new Map();
 const aiRateWindows = new Map();
 async function edgeRateLimit(binding, key) {
@@ -302,38 +303,27 @@ async function holderQuick(mint,env){
  const supply=BigInt(supplyInfo.amount),ranked=[...wallets.entries()].sort((a,b)=>a[1]===b[1]?0:a[1]>b[1]?-1:1),top10=ranked.slice(0,10).reduce((sum,x)=>sum+x[1],0n);
  return {success:true,mode:"quick",complete:false,source:"Solana public RPC · largest-account sample",sample_account_count:accounts.length,sample_wallet_count:wallets.size,sample_top10_percent:holderPct(top10,supply),decimals:supplyInfo.decimals,sample_holders:ranked.slice(0,20).map(([owner,amount])=>({owner,amount:holderUiAmount(amount.toString(),supplyInfo.decimals),percent_of_supply:holderPct(amount,supply)})),fetched_at:new Date().toISOString()};
 }
-async function holderProgramAccounts(program,mint,env){
- const endpoint=env?.SOLANA_RPC_URL;
- const helius=typeof endpoint==="string"&&endpoint.startsWith("https://")&&new URL(endpoint).hostname.endsWith("helius-rpc.com");
- const config={commitment:"confirmed",encoding:"base64",dataSlice:{offset:32,length:40},filters:[{memcmp:{offset:0,bytes:mint}}]};
- if(!helius)return holderRpc("getProgramAccounts",[program,config],20000,env);
- const accounts=[];let paginationKey=null;
- for(let page=0;page<20;page++){
-  const pageConfig={...config,limit:10000};
-  if(paginationKey)pageConfig.paginationKey=paginationKey;
-  const response=await fetch(endpoint,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:1,method:"getProgramAccountsV2",params:[program,pageConfig]}),signal:AbortSignal.timeout(15000)});
-  if(!response.ok)throw Error("Helius getProgramAccountsV2 HTTP "+response.status);
-  const payload=await response.json();
-  if(payload.error)throw Error((payload.error.message||"Helius paginated account scan failed").slice(0,180));
-  const result=payload.result;
-  if(!result||!Array.isArray(result.accounts))throw Error("Helius paginated account scan returned an invalid page");
-  accounts.push(...result.accounts);
-  paginationKey=typeof result.paginationKey==="string"&&result.paginationKey?result.paginationKey:null;
-  if(!paginationKey)return accounts;
- }
- throw Error("Complete holder scan exceeded the 200,000-account safety limit; no partial totals were returned.");
+async function holderProgramAccountsFull(program,mint,env,onPage){
+ const endpoint=env?.SOLANA_RPC_URL||(env?.HELIUS_API_KEY?"https://mainnet.helius-rpc.com/?api-key="+env.HELIUS_API_KEY:null);
+ if(!endpoint||!endpoint.startsWith("https://"))throw Error("Complete holder scans require a configured Helius RPC endpoint with getProgramAccountsV2 pagination");
+ return fetchProgramAccountsV2(program,mint,endpoint,{maxPages:50,onPage});
 }
 async function holderFull(mint,env){
- const [classic,token2022,supplyResult]=await Promise.all([...HOLDER_TOKEN_PROGRAMS.map(program=>holderProgramAccounts(program,mint,env)),holderRpc("getTokenSupply",[mint,{commitment:"confirmed"}],12000,env)]);
- if(!Array.isArray(classic)||!Array.isArray(token2022))throw Error("RPC did not return complete token-account scans");
+ const supplyResult=await holderRpc("getTokenSupply",[mint,{commitment:"confirmed"}],12000,env);
  const supplyInfo=supplyResult?.value;if(!supplyInfo?.amount||!Number.isInteger(supplyInfo.decimals))throw Error("Token supply unavailable");
  const wallets=new Map();let scannedAccounts=0;
- for(const account of [...classic,...token2022]){
-  const encoded=account?.account?.data?.[0];if(typeof encoded!=="string")throw Error("RPC returned incomplete account data");
-  const binary=atob(encoded),bytes=Uint8Array.from(binary,ch=>ch.charCodeAt(0));if(bytes.length!==40)throw Error("Unexpected token account data slice length");
-  const owner=holderBase58(bytes.subarray(0,32)),amount=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength).getBigUint64(32,true);scannedAccounts++;
-  if(amount>0n)wallets.set(owner,(wallets.get(owner)||0n)+amount);
- }
+ const consumePage=accounts=>{
+  for(const account of accounts){
+   const encoded=account?.account?.data?.[0];if(typeof encoded!=="string")throw Error("RPC returned incomplete account data");
+   const binary=atob(encoded),bytes=Uint8Array.from(binary,ch=>ch.charCodeAt(0));if(bytes.length!==40)throw Error("Unexpected token account data slice length");
+   const owner=holderBase58(bytes.subarray(0,32)),amount=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength).getBigUint64(32,true);scannedAccounts++;
+   if(amount>0n)wallets.set(owner,(wallets.get(owner)||0n)+amount);
+  }
+ };
+ // Stream pages directly into the owner aggregation map; do not retain all
+ // token accounts in memory. Keep scans serial to respect RPC quotas.
+ await holderProgramAccountsFull(HOLDER_TOKEN_PROGRAMS[0],mint,env,consumePage);
+ await holderProgramAccountsFull(HOLDER_TOKEN_PROGRAMS[1],mint,env,consumePage);
  const supply=BigInt(supplyInfo.amount),ranked=[...wallets.entries()].sort((a,b)=>a[1]===b[1]?0:a[1]>b[1]?-1:1),top10=ranked.slice(0,10).reduce((sum,x)=>sum+x[1],0n);
  return {success:true,mode:"full",complete:true,source:"Solana public RPC · complete on-chain account scan",coverage:"complete-visible-token-accounts",holder_count:wallets.size,top10_percent:holderPct(top10,supply),scanned_accounts:scannedAccounts,decimals:supplyInfo.decimals,top_holders:ranked.slice(0,20).map(([owner,amount])=>({owner,amount:holderUiAmount(amount.toString(),supplyInfo.decimals),percent_of_supply:holderPct(amount,supply)})),fetched_at:new Date().toISOString()};
 }
