@@ -5,7 +5,7 @@ These adapters are server-side in the Cloudflare Worker. Never put provider keys
 ## Providers
 
 - **RugCheck**: public cached token-report summary endpoint. Optional `RUGCHECK_API_KEY` enables authenticated plan access. Free reports can be cached and are not guaranteed to be real-time.
-- **Helius**: `HELIUS_API_KEY` enables DAS `getAsset` metadata and `getTransactionsForAddress` metadata-wallet history. The history method is a paid-plan feature and Helius documents 100 credits per call; the current detail-page scan requests up to 100 transactions. Only verified metadata creators are used for the activity lookup; this is not proof of the launch developer. Configure this key only if that cost is acceptable.
+- **Helius**: `HELIUS_API_KEY` enables DAS `getAsset` metadata and `getTransactionsForAddress` metadata-wallet history. The history method is a paid-plan feature and Helius documents 10 credits per 100 full transactions returned, rounded up, with a 10-credit minimum; the current detail-page scan requests up to 100 transactions. Only verified metadata creators are used for the activity lookup; this is not proof of the launch developer. Configure this key only if that cost is acceptable.
 - **Birdeye**: `BIRDEYE_API_KEY` enables independent token overview metrics. Requests are on-demand for token detail and every three minutes for watched tokens.
 - **Solscan**: `SOLSCAN_API_KEY` enables token metadata and a 20-row top-holder sample. This is a Pro API credential.
 - **Wallet Standard**: browser-side discovery through the official `@wallet-standard/app` registry. Signing remains inside the user's wallet; POKOBOT never handles private keys.
