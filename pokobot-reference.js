@@ -2,7 +2,7 @@
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const API='https://api.dexscreener.com',GT='https://api.geckoterminal.com/api/v2';
 const CACHE_KEY='pokobot.livefeed.v1',POLL_MARKET=20000,POLL_POOLS=60000;
-let coins=[],activeScreen='coins',selected=null,lastMarketAt=0,lastPoolsAt=0,marketBusy=false,poolsBusy=false,chartBusy=false,chartRequest=0,chartRange='1h',chartTimer=null,chartSocket=null,liveCandles=[],livePool=null,liveReconnectTimer=null,liveReconnectDelay=1000,liveHistoryAt=0,poolCache=[],holderRequest=0,aiRequest=0,aiBriefCache=new Map(),walletProvider=null,walletAddress=null,walletSolBalance=null,walletTokenBalance=null,lastSwapOrder=null,swapBusy=false,solanaSdkPromise=null,chartCandles=[],chartVisible=60,chartOffset=0;
+let coins=[],activeScreen='coins',selected=null,lastMarketAt=0,lastPoolsAt=0,marketBusy=false,poolsBusy=false,chartBusy=false,chartRequest=0,chartRange='1h',chartTimer=null,chartSocket=null,liveCandles=[],livePool=null,liveReconnectTimer=null,liveReconnectDelay=1000,liveHistoryAt=0,poolCache=[],holderRequest=0,aiRequest=0,aiBriefCache=new Map(),walletProvider=null,walletAddress=null,walletSolBalance=null,walletTokenBalance=null,lastSwapOrder=null,swapBusy=false,solanaSdkPromise=null,chartCandles=[],chartVisible=60,chartOffset=0,chartTimeframe='1h',chartLiveMode=false,chartPointers=new Map(),chartPinchStart=0,chartPinchVisible=60,chartDrag=null,chartCrosshair=null;
 const INTEL_API_BASE=(window.POKOBOT_API_BASE||'https://pokobot-intel.calebpoko12.workers.dev').replace(/\/$/,'');
 const HOLDER_PROFILE_API=INTEL_API_BASE+'/api/holder-profile';
 const SHRINE_STREAM_PROXY=window.POKOBOT_SHRINE_STREAM_URL||'wss://pokobot-intel.calebpoko12.workers.dev/api/shrine-stream';
@@ -179,13 +179,33 @@ async function executeSwap(){
  await refreshWalletBalances().catch(()=>{});renderTradePanel('Balances refreshed after the swap.');
 }
 function closeShrineStream(){if(liveReconnectTimer){clearTimeout(liveReconnectTimer);liveReconnectTimer=null}if(chartSocket){const ws=chartSocket;chartSocket=null;try{ws.close(1000,'chart closed')}catch(_){}}}
+
+function renderStoredChart(){
+ const boxes=$$('.chart-placeholder');if(!chartCandles.length){boxes.forEach(box=>box.innerHTML='<div class="muted" style="padding:18px">Waiting for verified candle data…</div>');return}
+ const total=chartCandles.length,end=Math.max(1,total-chartOffset),start=Math.max(0,end-chartVisible),candles=chartCandles.slice(start,end);
+ if(!candles.length)return;
+ const lo=Math.min(...candles.map(x=>x.low)),hi=Math.max(...candles.map(x=>x.high)),span=hi-lo||Math.max(Math.abs(hi)*.001,1e-12),maxVol=Math.max(1,...candles.map(x=>x.volume||0)),step=576/candles.length,cw=Math.max(2,Math.min(9,step*.58)),y=v=>12+(hi-v)/span*112;
+ const grid=[0,1,2,3].map(i=>'<line x1="12" y1="'+(12+i*37)+'" x2="588" y2="'+(12+i*37)+'" stroke="#28513a" stroke-width="1"/>').join('');
+ const sticks=candles.map((x,i)=>{const cx=12+(i+.5)*step,up=x.close>=x.open,color=up?'#69e99b':'#ff6676',top=Math.min(y(x.open),y(x.close)),body=Math.max(1,Math.abs(y(x.open)-y(x.close))),volH=(x.volume||0)/maxVol*28;return '<line x1="'+cx.toFixed(2)+'" y1="'+y(x.high).toFixed(2)+'" x2="'+cx.toFixed(2)+'" y2="'+y(x.low).toFixed(2)+'" stroke="'+color+'" stroke-width="1.2"/><rect x="'+(cx-cw/2).toFixed(2)+'" y="'+top.toFixed(2)+'" width="'+cw.toFixed(2)+'" height="'+body.toFixed(2)+'" fill="'+color+'"/><rect x="'+(cx-cw/2).toFixed(2)+'" y="'+(158-volH).toFixed(2)+'" width="'+cw.toFixed(2)+'" height="'+volH.toFixed(2)+'" fill="'+color+'" opacity=".38"/>'}).join('');
+ const last=candles[candles.length-1],first=candles[0],move=first.open?((last.close-first.open)/first.open)*100:0;
+ let cross='';if(chartCrosshair){const idx=Math.max(0,Math.min(candles.length-1,Math.floor((chartCrosshair.x-12)/step))),x=candles[idx],cx=12+(idx+.5)*step;cross='<line x1="'+cx+'" y1="8" x2="'+cx+'" y2="162" stroke="#d9f7e2" stroke-dasharray="3 3" opacity=".75"/><line x1="12" y1="'+chartCrosshair.y+'" x2="588" y2="'+chartCrosshair.y+'" stroke="#d9f7e2" stroke-dasharray="3 3" opacity=".45"/>'}
+ const svg='<svg viewBox="0 0 600 170" preserveAspectRatio="none" role="img" aria-label="'+esc(selected?.name||'Token')+' '+esc(chartTimeframe)+' interactive candlestick chart">'+grid+sticks+cross+'</svg>';
+ const readout='<div class="chart-readout"><b>'+fmt(last.close,8)+'</b><span class="'+(move>=0?'positive':'negative')+'">'+pct(move)+'</span><small>'+esc(chartTimeframe)+' · '+candles.length+' / '+total+' candles · '+(chartLiveMode?'LIVE':'HISTORY')+'</small></div>';
+ boxes.forEach(box=>{box.innerHTML=svg+readout;const node=box.querySelector('svg');if(node)attachChartInteraction(node)});
+}
+function attachChartInteraction(svg){
+ const pointers=new Map();let drag=null,pinchDistance=0,pinchVisible=chartVisible;
+ const point=e=>{const r=svg.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*600,y:(e.clientY-r.top)/r.height*170}};
+ svg.addEventListener('wheel',e=>{e.preventDefault();const factor=e.deltaY<0?.82:1.22;chartVisible=Math.max(12,Math.min(200,Math.round(chartVisible*factor)));chartOffset=Math.min(chartOffset,Math.max(0,chartCandles.length-chartVisible));renderStoredChart()},{passive:false});
+ svg.addEventListener('pointerdown',e=>{svg.setPointerCapture?.(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===1)drag={x:e.clientX,offset:chartOffset};if(pointers.size===2){const a=[...pointers.values()];pinchDistance=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);pinchVisible=chartVisible;drag=null}});
+ svg.addEventListener('pointermove',e=>{const p=point(e);if(pointers.has(e.pointerId))pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size>=2){const a=[...pointers.values()],d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);if(pinchDistance>0&&d>0){chartVisible=Math.max(12,Math.min(200,Math.round(pinchVisible*pinchDistance/d)));chartOffset=Math.min(chartOffset,Math.max(0,chartCandles.length-chartVisible));renderStoredChart()}return}if(drag&&pointers.has(e.pointerId)){const dx=e.clientX-drag.x;chartOffset=Math.max(0,Math.min(Math.max(0,chartCandles.length-chartVisible),drag.offset+Math.round(dx/Math.max(1,svg.clientWidth)*chartVisible)));renderStoredChart();return}chartCrosshair=p;renderStoredChart()});
+ const release=e=>{pointers.delete(e.pointerId);if(pointers.size<2)pinchDistance=0;if(!pointers.size)drag=null};
+ svg.addEventListener('pointerup',release);svg.addEventListener('pointercancel',release);svg.addEventListener('pointerleave',()=>{if(!pointers.size){chartCrosshair=null;renderStoredChart()}});
+}
 function renderLiveCandles(){
- const boxes=$$('.chart-placeholder');if(!liveCandles.length)return;
- const candles=liveCandles.slice(-100),lo=Math.min(...candles.map(x=>x[3])),hi=Math.max(...candles.map(x=>x[2])),span=hi-lo||Math.max(Math.abs(hi)*.001,1e-12),step=576/candles.length,cw=Math.max(2,Math.min(7,step*.58)),y=v=>12+(hi-v)/span*112,maxVol=Math.max(1,...candles.map(x=>x[5]));
- const grid=[0,1,2,3].map(i=>'<line x1="12" y1="'+(12+i*37)+'" x2="588" y2="'+(12+i*37)+'" stroke="#29292e"/>').join('');
- const bars=candles.map((x,i)=>{const cx=12+(i+.5)*step,up=x[4]>=x[1],color=up?'#79efa7':'#ff5266',top=Math.min(y(x[1]),y(x[4])),body=Math.max(1,Math.abs(y(x[1])-y(x[4]))),vh=x[5]/maxVol*28;return '<line x1="'+cx+'" y1="'+y(x[2])+'" x2="'+cx+'" y2="'+y(x[3])+'" stroke="'+color+'"/><rect x="'+(cx-cw/2)+'" y="'+top+'" width="'+cw+'" height="'+body+'" fill="'+color+'"/><rect x="'+(cx-cw/2)+'" y="'+(158-vh)+'" width="'+cw+'" height="'+vh+'" fill="'+color+'" opacity=".4"/>'}).join('');
- const last=candles[candles.length-1],first=candles[0],move=first[1]?((last[4]-first[1])/first[1])*100:0,readout='<div class="chart-readout"><b>'+fmt(last[4],8)+'</b><span class="'+(move>=0?'positive':'negative')+'">'+pct(move)+'</span><small>1-second candles · '+candles.length+' points</small></div>';
- boxes.forEach(box=>box.innerHTML='<svg viewBox="0 0 600 170" preserveAspectRatio="none" role="img" aria-label="'+esc(selected?.name||'Token')+' one-second live candlestick chart">'+grid+bars+'</svg>'+readout+'<div class="chart-live-state"><i></i> LIVE · 1S</div>');
+ if(!liveCandles.length)return;
+ chartCandles=liveCandles.map(x=>({time:x[0],open:x[1],high:x[2],low:x[3],close:x[4],volume:x[5]}));
+ chartTimeframe='1s';chartLiveMode=true;renderStoredChart();
 }
 function connectShrineStream(pool){
  closeShrineStream();livePool=pool;
@@ -225,14 +245,7 @@ async function loadChart(c,range){
   const rows=data.data?.attributes?.ohlcv_list||[];
   const candles=rows.map(x=>({time:Number(x[0]),open:Number(x[1]),high:Number(x[2]),low:Number(x[3]),close:Number(x[4]),volume:Number(x[5])||0})).filter(x=>[x.time,x.open,x.high,x.low,x.close].every(Number.isFinite)).reverse();
   if(candles.length<2)throw Error('Not enough candle data returned');
-  const lo=Math.min(...candles.map(x=>x.low)),hi=Math.max(...candles.map(x=>x.high)),span=hi-lo||Math.max(Math.abs(hi)*.001,1e-12);
-  const maxVol=Math.max(1,...candles.map(x=>x.volume)),step=576/candles.length,cw=Math.max(2,Math.min(7,step*.58));
-  const y=v=>12+(hi-v)/span*112;
-  const grid=[0,1,2,3].map(i=>{const gy=12+i*37;return '<line x1="12" y1="'+gy+'" x2="588" y2="'+gy+'" stroke="#29292e" stroke-width="1"/>'}).join('');
-  const sticks=candles.map((x,i)=>{const cx=12+(i+.5)*step,up=x.close>=x.open,color=up?'#79efa7':'#ff5266',top=Math.min(y(x.open),y(x.close)),body=Math.max(1,Math.abs(y(x.open)-y(x.close))),volH=x.volume/maxVol*28;return '<line x1="'+cx.toFixed(2)+'" y1="'+y(x.high).toFixed(2)+'" x2="'+cx.toFixed(2)+'" y2="'+y(x.low).toFixed(2)+'" stroke="'+color+'" stroke-width="1.2"/><rect x="'+(cx-cw/2).toFixed(2)+'" y="'+top.toFixed(2)+'" width="'+cw.toFixed(2)+'" height="'+body.toFixed(2)+'" fill="'+color+'"/><rect x="'+(cx-cw/2).toFixed(2)+'" y="'+(158-volH).toFixed(2)+'" width="'+cw.toFixed(2)+'" height="'+volH.toFixed(2)+'" fill="'+color+'" opacity=".42"/>'}).join('');
-  const last=candles[candles.length-1],change=((last.close-candles[0].open)/candles[0].open)*100,updated=new Date().toLocaleTimeString();
-  const svg='<svg viewBox="0 0 600 170" preserveAspectRatio="none" role="img" aria-label="'+esc(c.name)+' '+esc(range)+' live candlestick chart">'+grid+sticks+'</svg>';
-  boxes.forEach(box=>box.innerHTML=svg+'<div class="chart-readout"><b>'+fmt(last.close,6)+'</b><span class="'+(change>=0?'positive':'negative')+'">'+pct(change)+'</span><small>Updated '+updated+' · '+candles.length+' candles</small></div>');
+  chartCandles=candles;chartTimeframe=range;chartLiveMode=false;chartVisible=Math.min(60,candles.length);chartOffset=0;chartCrosshair=null;renderStoredChart();
  }catch(e){
   if(request!==chartRequest)return;
   console.warn('POKOBOT chart unavailable',e);
