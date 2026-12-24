@@ -120,8 +120,10 @@ try {
   const shrineAck = shrineFrames.find(frame => frame.startsWith("43")) || "";
   const shrineHasCandles = shrineFrames.some(frame => frame.includes('"ohlcv"'));
   const shrineFreeLimit = shrineFrames.some(frame => frame.includes('"limit_exceeded"') && frame.includes('"plan":"free"'));
-  if (shrineFramesReceived < 2 || !shrineAck || (!shrineHasCandles && !shrineFreeLimit)) throw new Error("Shrine returned neither live OHLCV nor a documented Free-plan socket-limit acknowledgement: " + JSON.stringify(shrineFrames));
+  const shrineSubscribed = shrineFrames.some(frame => frame.includes('"ok":true') && frame.includes('"room":"ohlcv:'));
+  if (shrineFramesReceived < 2 || !shrineAck || (!shrineHasCandles && !shrineFreeLimit && !shrineSubscribed)) throw new Error("Shrine did not acknowledge a live OHLCV subscription or a documented Free-plan socket limit: " + JSON.stringify(shrineFrames));
   if (shrineFreeLimit) console.warn("Shrine relay is responding, but the Free-plan shared socket quota is occupied.");
+  else if (shrineSubscribed && !shrineHasCandles) console.warn("Shrine subscription is healthy; no initial candle update was available for this pool during the smoke-test window.");
   const holderResults = await Promise.all(holderResponses.map(async item => ({ status: item.status, body: await item.body })));
   if (!holderResults.length) throw new Error("Quick holder snapshot request did not reach the Worker");
   const holderDiagnostics = holderResults.map(item => {
