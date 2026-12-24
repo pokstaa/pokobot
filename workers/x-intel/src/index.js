@@ -415,6 +415,7 @@ async function runWatchtowerSchedule(env,scheduledTime,options={}){
     }
    }catch(e){console.warn("POKOBOT Watchtower mint scan failed",token.mint,String(e?.message||e).slice(0,180))}
   }
+  await env.DB.prepare("DELETE FROM watchtower_alerts WHERE created_at<?").bind(now-90*24*60*60*1000).run();
  }catch(e){console.warn("POKOBOT Watchtower scheduled scan failed",String(e?.message||e).slice(0,180))}
 }
 
