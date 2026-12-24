@@ -1,0 +1,48 @@
+name: Validate POKOBOT runtime
+on:
+  pull_request:
+  push:
+    branches: [main, fix/full-site-runtime]
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check browser and Worker JavaScript syntax
+        run: |
+          node --check pokobot-reference.js
+          node --check workers/x-intel/src/index.js
+      - name: Check static site asset references and Worker config
+        run: |
+          python - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          class Assets(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.refs=[]
+              def handle_starttag(self, tag, attrs):
+                  attrs=dict(attrs)
+                  if tag == "script" and attrs.get("src"):
+                      self.refs.append(attrs["src"])
+                  if tag == "link" and attrs.get("rel") == "stylesheet" and attrs.get("href"):
+                      self.refs.append(attrs["href"])
+          parser=Assets()
+          parser.feed(Path("index.html").read_text())
+          missing=[ref for ref in parser.refs if not ref.startswith(("http://","https://")) and not Path(ref.split("?",1)[0]).is_file()]
+          if missing:
+              raise SystemExit("Missing local site assets: "+", ".join(missing))
+          config=Path("workers/x-intel/wrangler.toml").read_text()
+          if 'name = "pokobot-intel"' not in config or 'main = "src/index.js"' not in config:
+              raise SystemExit("Intelligence Worker configuration is incomplete")
+          source=Path("workers/x-intel/src/index.js").read_text()
+          for route in ['/api/shrine-stream/socket.io','/api/holder-profile']:
+              if route not in source:
+                  raise SystemExit("Missing Worker route: "+route)
+          print("Static asset references and Worker routes validated.")
+          PY
