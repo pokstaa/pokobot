@@ -127,25 +127,23 @@ function holderUiAmountClient(raw,decimals){
 }
 function holderPercentClient(amount,supply){return supply>0n?Number(amount*100000n/supply)/1000:null}
 async function loadCompleteHolderProfile(c,request,panel){
- const wallets=new Map();let supplyRaw=null,decimals=null,scannedAccounts=0,pages=0;
- for(let programIndex=0;programIndex<2;programIndex++){
-  let cursor=null;
-  do{
-   if(pages>=100)throw Error("Complete holder scan exceeded the 1,000,000-account safety limit. No partial totals are shown.");
-   const url=HOLDER_PROFILE_API+"?token_address="+encodeURIComponent(c.mint)+"&mode=page&program="+programIndex+(cursor?"&cursor="+encodeURIComponent(cursor):"");
-   const page=await get(url,30000);
-   if(request!==holderRequest||selected?.mint!==c.mint)return null;
-   if(page?.success!==true)throw Error(page?.detail||page?.error||"Holder page unavailable");
-   if(page.supply_amount){supplyRaw=page.supply_amount;decimals=page.decimals}
-   scannedAccounts+=Number(page.account_count)||0;pages++;
-   for(const holder of page.holders||[]){
-    const amount=BigInt(holder.amount||"0");
-    if(amount>0n)wallets.set(holder.owner,(wallets.get(holder.owner)||0n)+amount);
-   }
-   if(panel)panel.innerHTML='<div class="empty-note">Scanning complete on-chain holders… '+count(scannedAccounts)+' token accounts checked across '+pages+' pages. No partial totals are being presented.</div>';
-   cursor=page.next_cursor||null;
-  }while(cursor);
- }
+ const wallets=new Map();let supplyRaw=null,decimals=null,scannedAccounts=0,pages=0,programIndex=0,cursor=null;
+ do{
+  if(pages>=100)throw Error("Complete holder scan exceeded the 1,000,000-account safety limit. No partial totals are shown.");
+  const url=HOLDER_PROFILE_API+"?token_address="+encodeURIComponent(c.mint)+"&mode=page&program="+programIndex+(cursor?"&cursor="+encodeURIComponent(cursor):"");
+  const page=await get(url,30000);
+  if(request!==holderRequest||selected?.mint!==c.mint)return null;
+  if(page?.success!==true)throw Error(page?.detail||page?.error||"Holder page unavailable");
+  if(Number.isInteger(page.program_index))programIndex=page.program_index;
+  if(page.supply_amount){supplyRaw=page.supply_amount;decimals=page.decimals}
+  scannedAccounts+=Number(page.account_count)||0;pages++;
+  for(const holder of page.holders||[]){
+   const amount=BigInt(holder.amount||"0");
+   if(amount>0n)wallets.set(holder.owner,(wallets.get(holder.owner)||0n)+amount);
+  }
+  if(panel)panel.innerHTML='<div class="empty-note">Scanning complete on-chain holders… '+count(scannedAccounts)+' token accounts checked across '+pages+' pages. No partial totals are being presented.</div>';
+  cursor=page.next_cursor||null;
+ }while(cursor);
  if(!supplyRaw||!Number.isInteger(decimals))throw Error("Token supply unavailable after holder pagination");
  const supply=BigInt(supplyRaw),ranked=[...wallets.entries()].sort((a,b)=>a[1]===b[1]?0:a[1]>b[1]?-1:1),top10=ranked.slice(0,10).reduce((sum,item)=>sum+item[1],0n);
  return {success:true,mode:"full",complete:true,source:"Solana public RPC · complete paginated on-chain scan",coverage:"complete-visible-token-accounts",holder_count:wallets.size,top10_percent:holderPercentClient(top10,supply),scanned_accounts:scannedAccounts,decimals,top_holders:ranked.slice(0,20).map(([owner,amount])=>({owner,amount:holderUiAmountClient(amount.toString(),decimals),percent_of_supply:holderPercentClient(amount,supply)})),fetched_at:new Date().toISOString()};
