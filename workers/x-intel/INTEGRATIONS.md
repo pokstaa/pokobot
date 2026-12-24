@@ -27,7 +27,7 @@ Secrets are stored in the Cloudflare Worker environment, not in this repository.
 
 ## Watchtower behaviour
 
-- Watchlist and alert history are stored locally as a fallback. When the Cloudflare D1 binding is enabled, the same device key syncs to persistent `watchtower_items` and `watchtower_alerts` tables. Alert records older than 90 days are pruned by the scheduled job.
+- Watchlist and alert history are stored locally as a fallback. When the Cloudflare D1 binding is enabled, the same random device key syncs to persistent `watchtower_items` and `watchtower_alerts` tables. The key is sent in an Authorization header, not a URL. Alert records older than 90 days are pruned by the scheduled job.
 - The Worker cron runs hourly, scans up to 10 due unique tokens per run, and continues monitoring after the browser closes. Each device watchlist is capped at five tokens.
 - Periodic checks call RugCheck and, when configured, Birdeye. They deliberately skip Helius and Solscan to control request volume.
 - Alerts are rule-based observations (risk-score increase, liquidity drawdown, price drawdown, volume expansion). They are not proof of a rug or manipulation.
