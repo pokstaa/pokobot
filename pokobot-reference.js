@@ -4,7 +4,7 @@ const API='https://api.dexscreener.com',GT='https://api.geckoterminal.com/api/v2
 const CACHE_KEY='pokobot.livefeed.v2',POLL_MARKET=20000,POLL_POOLS=60000;
 const renderedSignatures=new WeakMap();
 let cacheWriteTimer=null;
-let coins=[],activeFeed='Trending',activeScreen='coins',selected=null,lastMarketAt=0,lastPoolsAt=0,marketBusy=false,poolsBusy=false,chartBusy=false,chartRequest=0,chartRange='1h',chartTimer=null,chartSocket=null,liveCandles=[],livePool=null,liveReconnectTimer=null,liveReconnectDelay=1000,liveHistoryAt=0,poolCache=[],newPoolCache=[],trendingPoolCache=[],holderRequest=0;
+let coins=[],activeFeed='New',activeScreen='coins',selected=null,lastMarketAt=0,lastPoolsAt=0,marketBusy=false,poolsBusy=false,chartBusy=false,chartRequest=0,chartRange='1h',chartTimer=null,chartSocket=null,liveCandles=[],livePool=null,liveReconnectTimer=null,liveReconnectDelay=1000,liveHistoryAt=0,poolCache=[],newPoolCache=[],trendingPoolCache=[],holderRequest=0;
 const INTEL_API_BASE=(window.POKOBOT_API_BASE||'https://pokobot-intel.calebpoko12.workers.dev').replace(/\/$/,'');
 const HOLDER_PROFILE_API=INTEL_API_BASE+'/api/holder-profile';
 const SHRINE_STREAM_PROXY=window.POKOBOT_SHRINE_STREAM_URL||'wss://pokobot-intel.calebpoko12.workers.dev/api/shrine-stream';
