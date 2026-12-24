@@ -41,6 +41,9 @@ try {
     if (!payload.signedTransaction || payload.requestId !== "browser-smoke-order") throw new Error("Swap execute payload was incomplete");
     await route.fulfill({ status: 200, contentType: "application/json", headers: { "Access-Control-Allow-Origin": "*" }, body: JSON.stringify({ status: "Success", signature: "5".repeat(88) }) });
   });
+  await page.route("**/api/watchtower**", async route => {
+    await route.fulfill({ status: 503, contentType: "application/json", headers: { "Access-Control-Allow-Origin": "*" }, body: JSON.stringify({ ok: false, configured: false, error: "D1 disabled in deterministic browser fixture" }) });
+  });
   await page.route("**/api/coin-brief", async route => {
     await route.fulfill({ status: 200, contentType: "application/json", headers: { "Access-Control-Allow-Origin": "*" }, body: JSON.stringify({
       ok: true, mint: "So11111111111111111111111111111111111111112", model: "POKOBOT AI fixture", scannedAt: new Date().toISOString(),
