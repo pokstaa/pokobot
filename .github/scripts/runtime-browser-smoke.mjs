@@ -49,14 +49,17 @@ try {
   });
   let watchScanCount = 0;
   await page.route("**/api/token-intelligence**", async route => {
-    const watch = new URL(route.request().url()).searchParams.get("mode") === "watch";
+    const requestUrl = new URL(route.request().url());
+    const watch = requestUrl.searchParams.get("mode") === "watch";
+    const activity = requestUrl.searchParams.get("activity") === "1";
+    const activityCursor = requestUrl.searchParams.get("cursor");
     if (watch) watchScanCount++;
     const changed = watch && watchScanCount > 1;
     await route.fulfill({ status: 200, contentType: "application/json", headers: { "Access-Control-Allow-Origin": "*" }, body: JSON.stringify({
       ok: true, mint: "So11111111111111111111111111111111111111112", fetchedAt: new Date().toISOString(),
       providers: { rugcheck: { status: "available", configured: true }, helius: { status: watch ? "skipped" : "available", configured: true }, birdeye: { status: "available", configured: true }, solscan: { status: watch ? "skipped" : "not_configured", configured: false } },
       rugcheck: { score: changed ? 4500 : 900, scoreNormalised: changed ? 45 : 18, lpLockedPct: 100, risks: [{ name: changed ? "Elevated Risk" : "Low Liquidity", level: "warn", description: "Fixture-only risk report", score: 400 }] },
-      helius: watch ? null : (new URL(route.request().url()).searchParams.get("activity") === "1" ? { creators: [{ address: "11111111111111111111111111111111", verified: true }], activityStatus: "available", creatorActivity: [{ signature: "5".repeat(88), type: "SWAP", source: "JUPITER" }] } : { creators: [{ address: "11111111111111111111111111111111", verified: true }], activityStatus: "not_requested", creatorActivity: null }), birdeye: { price: changed ? 0.000009 : 0.000012, liquidity: changed ? 80000 : 125000, volume24h: changed ? 200000 : 48000, fdv: 250000, holder: 1200 }, solscan: null
+      helius: watch ? null : (activity ? { creators: [{ address: "11111111111111111111111111111111", verified: true }], activityStatus: "available", activityCursor: activityCursor ? null : "100:1", creatorActivity: [{ signature: "5".repeat(88), type: "SWAP", source: "JUPITER" }, ...(activityCursor ? [{ signature: "6".repeat(88), type: "TRANSFER", source: "SYSTEM" }] : [])] } : { creators: [{ address: "11111111111111111111111111111111", verified: true }], activityStatus: "not_requested", creatorActivity: [] }), birdeye: { price: changed ? 0.000009 : 0.000012, liquidity: changed ? 80000 : 125000, volume24h: changed ? 200000 : 48000, fdv: 250000, holder: 1200 }, solscan: null
     }) });
   });
   await page.route("**/solana-rpc.publicnode.com**", async route => {
@@ -100,7 +103,9 @@ try {
   const intelText = await page.locator("#coinIntelSources").innerText();
   if (!intelText.includes("RugCheck risk score") || !intelText.includes("Birdeye")) throw new Error("Token intelligence provider cards did not render");
   await page.locator("#heliusActivityScan").click();
-  await page.waitForFunction(() => (document.querySelector("#coinIntelSources")?.innerText || "").includes("Verified metadata-wallet transaction sample"));
+  await page.waitForSelector("#heliusActivityNext", { timeout: 10000 });
+  await page.locator("#heliusActivityNext").click();
+  await page.waitForFunction(() => document.querySelectorAll("#coinIntelSources a[href*="solscan.io/tx"]").length === 2);
   await page.locator('[data-detail-tab="AI"]').click();
   await page.waitForFunction(() => (document.querySelector("#coinAiBrief")?.innerText || "").includes("AI smoke analysis"));
   await page.locator('[data-detail-tab="Watchtower"]').click();
