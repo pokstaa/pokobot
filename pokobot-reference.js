@@ -28,7 +28,7 @@ async function loadDexFallback(){
  const profileByMint=new Map(solana.map(p=>[p.tokenAddress,p]));
  const fresh=[];
  for(const result of results)if(result.status==='fulfilled'&&Array.isArray(result.value)){
-  for(const pair of result.value){if(pair?.chainId!=='solana'||!pair.baseToken?.address)continue;const coin=normalizeDex(pair),profile=profileByMint.get(coin.mint);if(profile&&!coin.image)coin.image=profile.icon||null;if(coin.mint)fresh.push(coin)}
+  for(const pair of result.value){if(pair?.chainId!=='solana'||!pair.baseToken?.address)continue;const coin=normalizeDex(pair),profile=profileByMint.get(coin.mint);if(profile?.icon)coin.image=profile.icon;if(coin.mint)fresh.push(coin)}
  }
  if(fresh.length)merge(fresh);
  return fresh.length;
