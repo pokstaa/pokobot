@@ -9,6 +9,7 @@ These adapters are server-side in the Cloudflare Worker. Never put provider keys
 - **Birdeye**: `BIRDEYE_API_KEY` enables independent token overview metrics. Requests are on-demand for token detail and hourly in local-only Watchtower mode; persistent D1 scans run on the hourly Worker cron.
 - **Solscan**: `SOLSCAN_API_KEY` enables token metadata and a 20-row top-holder sample. This is a Pro API credential.
 - **Wallet Standard**: browser-side discovery through the official `@wallet-standard/app` registry. Signing remains inside the user's wallet; POKOBOT never handles private keys.
+- **Jupiter Swap API v2**: Worker-side `/order` and `/execute` proxy. Optional `JUPITER_API_KEY` stays in the Worker; without it, the keyless API's lower request rate applies.
 
 ## Configure Worker secrets
 
@@ -19,6 +20,7 @@ npx wrangler secret put HELIUS_API_KEY
 npx wrangler secret put BIRDEYE_API_KEY
 npx wrangler secret put SOLSCAN_API_KEY
 npx wrangler secret put RUGCHECK_API_KEY
+npx wrangler secret put JUPITER_API_KEY
 ```
 
 Secrets are stored in the Cloudflare Worker environment, not in this repository. The endpoints return explicit `not_configured` states when credentials are absent.
