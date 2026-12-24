@@ -43,6 +43,25 @@ jobs:
             echo "The latest chart fix was not visible on GitHub Pages before timeout."
             exit 1
           fi
+      - name: Report configured provider integrations
+        env:
+          WORKER_URL: https://pokobot-intel.calebpoko12.workers.dev
+        run: |
+          curl -fsS "$WORKER_URL/health" | node --input-type=module -e '
+            let body = "";
+            process.stdin.on("data", chunk => body += chunk);
+            process.stdin.on("end", () => {
+              const h = JSON.parse(body);
+              const status = {
+                xConfigured: h.xConfigured === true,
+                pumpCalloutsConfigured: h.pumpCalloutsConfigured === true,
+                jupiterConfigured: h.jupiterConfigured === true,
+                shrineConfigured: h.shrineConfigured === true,
+                aiConfigured: h.aiConfigured === true
+              };
+              console.log("POKOBOT provider configuration:", JSON.stringify(status));
+            });
+          '
       - name: Run browser smoke test against deployed site and live data
         env:
           POKOBOT_BASE_URL: https://pokstaa.github.io/pokobot/
