@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { fetchProgramAccountsV2 } from "./holder-pagination.mjs";
+import { fetchProgramAccountsV2, fetchProgramAccountsV2Page } from "./holder-pagination.mjs";
 
 const makeResponse = (body, status = 200, headers = {}) =>
   new Response(JSON.stringify(body), { status, headers });
@@ -79,6 +79,23 @@ test("streams every page to the aggregator without retaining account arrays", as
   assert.equal(calls, 25);
   assert.equal(streamed, 25);
   assert.deepEqual(result, { accountCount: 25 });
+});
+
+
+test("fetches exactly one holder page and returns its next cursor", async () => {
+  let calls = 0;
+  const page = await fetchProgramAccountsV2Page("program", "mint", "https://rpc.example", null, {
+    fetchImpl: async (_url, init) => {
+      calls++;
+      const body = JSON.parse(init.body);
+      assert.equal(body.params[1].limit, 10_000);
+      return makeResponse({ result: { accounts: [account], paginationKey: "cursor-next" } });
+    },
+    sleep: async () => assert.fail("unexpected retry")
+  });
+  assert.equal(calls, 1);
+  assert.equal(page.accounts.length, 1);
+  assert.equal(page.paginationKey, "cursor-next");
 });
 
 test("fails closed rather than returning partial accounts at the page cap", async () => {
