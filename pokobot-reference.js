@@ -7,6 +7,7 @@ let cacheWriteTimer=null;
 let coins=[],activeFeed='New',activeScreen='coins',selected=null,lastMarketAt=0,lastPoolsAt=0,marketBusy=false,poolsBusy=false,chartBusy=false,chartRequest=0,chartRange='1h',chartTimer=null,chartSocket=null,liveCandles=[],livePool=null,liveReconnectTimer=null,liveReconnectDelay=1000,liveHistoryAt=0,poolCache=[],newPoolCache=[],trendingPoolCache=[],holderRequest=0;
 const INTEL_API_BASE=(window.POKOBOT_API_BASE||'https://pokobot-intel.calebpoko12.workers.dev').replace(/\/$/,'');
 const HOLDER_PROFILE_API=INTEL_API_BASE+'/api/holder-profile';
+let calloutRequest=0;const calloutCache=new Map();
 const SHRINE_STREAM_PROXY=window.POKOBOT_SHRINE_STREAM_URL||'wss://pokobot-intel.calebpoko12.workers.dev/api/shrine-stream';
 const fmt=(n,d=2)=>{n=Number(n);if(!Number.isFinite(n))return '—';if(n>=1e9)return '$'+(n/1e9).toFixed(2)+'B';if(n>=1e6)return '$'+(n/1e6).toFixed(2)+'M';if(n>=1e3)return '$'+(n/1e3).toFixed(1)+'K';if(n>=1)return '$'+n.toFixed(d);if(n>0)return '$'+n.toPrecision(3);return '—'};
 const pct=n=>Number.isFinite(Number(n))?(Number(n)>=0?'+':'')+Number(n).toFixed(1)+'%':'—';
@@ -46,13 +47,70 @@ function renderList(el,arr){if(!el)return;const signature=JSON.stringify(arr.map
 function feedRows(mode=activeFeed){const source=mode==='New'?newPoolCache:mode==='Trending'?trendingPoolCache:coins;const rows=source.map(x=>coins.find(c=>c.mint===x.mint)||x);if(mode==='Trending')rows.sort((a,b)=>(b.volume||0)-(a.volume||0));else if(mode==='Movers')rows.sort((a,b)=>(b.change??-Infinity)-(a.change??-Infinity));else if(mode==='Most holders')rows.sort((a,b)=>(b.holders||0)-(a.holders||0));else rows.sort((a,b)=>new Date(b.created||0)-new Date(a.created||0));return rows}
 function renderFeed(mode=activeFeed){renderList($('#coinRows'),feedRows(mode))}
 function renderAll(){renderFeed();renderList($('#trendingRows'),feedRows('Trending'));renderList($('#standingsRows'),feedRows('Movers').slice(0,10))}
-function showScreen(id){activeScreen=id;if(id!=='detail')closeShrineStream();$$('.screen').forEach(s=>s.classList.toggle('active',s.id===id+'Screen'));$$('.bottom-nav button').forEach(b=>b.classList.toggle('active',b.dataset.screen===id));$$('.launch-rail [data-screen]').forEach(b=>b.classList.toggle('active',b.dataset.screen===id));$$('.market-switch button').forEach(b=>b.classList.toggle('active',id==='perps'?b.dataset.screen==='perps':b.dataset.screen==='coins'))}
+function showScreen(id){activeScreen=id;if(id!=='detail')closeShrineStream();$('.screen').forEach(s=>s.classList.toggle('active',s.id===id+'Screen'));$('.bottom-nav button').forEach(b=>b.classList.toggle('active',b.dataset.screen===id));$('.launch-rail [data-screen]').forEach(b=>b.classList.toggle('active',b.dataset.screen===id));$('.market-switch button').forEach(b=>b.classList.toggle('active',id==='perps'?b.dataset.screen==='perps':b.dataset.screen==='coins'));if(id==='callouts')loadCallouts(selected)}
 function renderCoinStats(c){
  const host=$('#detailStatsData');if(!host)return;
  const tx=c?.txns||{},buys=Number(tx.buys),sells=Number(tx.sells),total=(Number.isFinite(buys)?buys:0)+(Number.isFinite(sells)?sells:0);
  if(!total){host.innerHTML='<p class="muted">Buy/sell transaction counts are not available from the current pool response. No estimated split is shown.</p>';return}
  const buyPct=buys/total*100,sellPct=sells/total*100;
  host.innerHTML='<div class="buy-sell"><div class="buy-sell-head"><span class="positive">'+count(buys)+' Buys · '+buyPct.toFixed(1)+'%</span><span class="negative">'+count(sells)+' Sells · '+sellPct.toFixed(1)+'%</span></div><div class="bar"><i style="width:'+buyPct.toFixed(2)+'%"></i><i style="width:'+sellPct.toFixed(2)+'%"></i></div><p class="muted">'+count(total)+' transactions in the last 24 hours · source: pool market data</p></div>';
+}
+function safeExternalUrl(value){try{const url=new URL(String(value||''));return url.protocol==='https:'?url.href:''}catch{return ''}}
+function renderCalloutItems(items){
+ return items.slice(0,20).map(item=>{
+  const text=item.text||item.message||item.content||item.description||item.title||'Official callout record';
+  const author=item.author?.username||item.author?.name||item.username||item.handle||item.creator?.username||'Community';
+  const time=item.created_at||item.createdAt||item.timestamp||'';
+  const url=safeExternalUrl(item.url||item.link||item.post_url||item.tweet_url);
+  return '<article class="callout-post"><div class="callout-post-head"><b>'+esc(author)+'</b><span>'+esc(time?new Date(time).toLocaleString():'Time not supplied')+'</span></div><p>'+esc(text)+'</p>'+(url?'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">Open source</a>':'')+'</article>';
+ }).join('');
+}
+function renderCalloutMarkup(c,health,pump,x){
+ const pumpConfigured=health?.pumpCalloutsConfigured===true,xConfigured=health?.xConfigured===true;
+ let pumpHtml='';
+ if(!pumpConfigured)pumpHtml='<div class="integration-state"><b>Pump.fun callouts unavailable</b><p>Server-side <code>PUMP_API_KEY</code> is not configured. No callout count is invented.</p></div>';
+ else if(!pump?.ok)pumpHtml='<div class="integration-state"><b>Pump.fun callouts request failed</b><p>'+esc(pump?.error||'The provider did not return verified callout data.')+'</p></div>';
+ else{
+  const data=pump.data||{},items=Array.isArray(data)?data:Array.isArray(data.data)?data.data:Array.isArray(data.callouts)?data.callouts:Array.isArray(data.items)?data.items:Array.isArray(data.results)?data.results:[];
+  const declared=Number(data?.count??data?.total??data?.total_count),calloutCount=Number.isFinite(declared)?count(declared):items.length?count(items.length):'Not supplied';
+  pumpHtml='<div class="callout-section-head"><b>Official Pump.fun callouts</b><strong>'+esc(calloutCount)+'</strong></div>'+(items.length?renderCalloutItems(items):'<p class="muted">'+(calloutCount==='Not supplied'?'Pump.fun returned a response without a recognized callout list or count.':'No callouts were returned for this token.')+'</p>');
+ }
+ let xHtml='';
+ if(!xConfigured)xHtml='<div class="integration-state"><b>X mentions unavailable</b><p>Server-side <code>X_BEARER_TOKEN</code> is not configured. Add it to GitHub Actions secrets to enable verified post search.</p></div>';
+ else if(!x?.ok)xHtml='<div class="integration-state"><b>X search unavailable</b><p>'+esc(x?.error||'The X provider did not return verified posts.')+'</p></div>';
+ else{
+  const posts=Array.isArray(x.posts)?x.posts:[],projectPosts=Array.isArray(x.projectPosts)?x.projectPosts:[],ai=x.ai||{};
+  const aiHtml=ai.available?'<div class="callout-ai"><b>'+esc(ai.narrative||'Token narrative')+'</b><p>'+esc(ai.summary||ai.idea||'')+'</p><small>'+esc(ai.grade||'UNRATED')+' · '+esc(ai.riskLevel||'UNKNOWN')+' risk</small></div>':'<p class="muted">AI interpretation is not configured; source posts are shown without a generated narrative or heat grade.</p>';
+  const postHtml=posts.slice(0,20).map(post=>{
+   const author=post.author||{},metrics=post.metrics||{},url=safeExternalUrl(post.url);
+   return '<article class="callout-post"><div class="callout-post-head"><b>@'+esc(author.username||'unknown')+(author.verified?' ✓':'')+'</b><span>'+esc(post.created_at?new Date(post.created_at).toLocaleString():'')+'</span></div><p>'+esc(post.text||'')+'</p><small>'+count(metrics.like_count||0)+' likes · '+count(metrics.retweet_count||0)+' reposts · '+count(metrics.reply_count||0)+' replies</small>'+(url?'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">View on X</a>':'')+'</article>';
+  }).join('');
+  xHtml='<div class="callout-section-head"><b>X mentions</b><strong>'+count(posts.length)+'</strong></div>'+aiHtml+(postHtml||'<p class="muted">No matching public posts were returned for this token.</p>');
+  if(projectPosts.length)xHtml+='<p class="muted">'+count(projectPosts.length)+' posts matched a linked project account.</p>';
+ }
+ return '<div class="callout-token-head"><b>'+esc(c.name||c.symbol||c.mint)+'</b><small>'+esc(c.symbol||c.mint)+'</small></div>'+pumpHtml+xHtml+'<p class="callout-source-note">Sources: Pump.fun Developer API and X API. Counts and posts are shown only when returned by the configured provider.</p>';
+}
+async function loadCallouts(c){
+ const hosts=[$('#calloutsRows'),$('#detailCalloutRows')];
+ if(!c?.mint){const empty='<div class="callout-box"><b>Select a token first</b><p>Open a token from New Pairs, then return here to inspect its official callouts and X mentions.</p></div>';hosts.forEach(host=>{if(host)host.innerHTML=empty});return}
+ const request=++calloutRequest,cacheKey=c.mint,cached=calloutCache.get(cacheKey);
+ if(cached&&Date.now()-cached.at<45000){const html=renderCalloutMarkup(c,cached.health,cached.pump,cached.x);hosts.forEach(host=>{if(host)host.innerHTML=html});return}
+ hosts.forEach(host=>{if(host)host.innerHTML='<div class="empty-note">Checking configured callout sources for '+esc(c.name||c.symbol||'this token')+'…</div>'});
+ try{
+  const health=await get(INTEL_API_BASE+'/health',10000);
+  const params=new URLSearchParams({mint:c.mint,name:c.name||'',symbol:c.symbol||''});
+  const [pump,x]=await Promise.all([
+   health.pumpCalloutsConfigured?get(INTEL_API_BASE+'/api/pump-callouts?mint='+encodeURIComponent(c.mint),30000).catch(error=>({ok:false,error:error.message})):Promise.resolve(null),
+   health.xConfigured?get(INTEL_API_BASE+'/api/x-intel?'+params.toString(),30000).catch(error=>({ok:false,error:error.message})):Promise.resolve(null)
+  ]);
+  if(request!==calloutRequest||selected?.mint!==c.mint)return;
+  calloutCache.set(cacheKey,{at:Date.now(),health,pump,x});
+  const html=renderCalloutMarkup(c,health,pump,x);hosts.forEach(host=>{if(host)host.innerHTML=html});
+ }catch(error){
+  if(request!==calloutRequest)return;
+  const html='<div class="integration-state"><b>Callout service unavailable</b><p>'+esc(error.message||'Provider health could not be checked.')+'</p></div>';
+  hosts.forEach(host=>{if(host)host.innerHTML=html});
+ }
 }
 function showCoin(mint){const c=coins.find(x=>x.mint===mint);if(!c)return;selected=c;renderCoinStats(c);$('#detailAvatar').innerHTML=tokenImageMarkup(c,true);$('#detailTitle').textContent=c.name;$('#detailSymbol').textContent=(c.symbol||c.mint.slice(0,6))+' · Solana';$('.detail-cap').innerHTML='<small>MARKET CAP</small>'+fmt(c.marketCap||c.fdv);const info=$('.desktop-side .muted');if(info)info.textContent='Pool: '+(c.pool||'Not supplied')+' · Data: '+c.source+' · Updated '+new Date().toLocaleTimeString();$$('[data-detail-tab]').forEach(b=>b.classList.toggle('active',b.dataset.detailTab==='Overview'));$$('[data-detail-panel]').forEach(p=>p.hidden=p.dataset.detailPanel!=='Overview');showScreen('detail');loadChart(c,chartRange);loadHolderProfile(c,'quick')}
 function closeShrineStream(){if(liveReconnectTimer){clearTimeout(liveReconnectTimer);liveReconnectTimer=null}if(chartSocket){const ws=chartSocket;chartSocket=null;try{ws.close(1000,'chart closed')}catch(_){}}}
@@ -198,7 +256,7 @@ function setLocalSort(scope,mode){
 }
 function setFeed(tab){const mode=tab.dataset.feedTab;activeFeed=mode;$$('[data-feed-tab]').forEach(x=>x.classList.toggle('active',x===tab));$('#feedTitle').textContent=mode==='New'?'New pairs':mode;renderFeed(mode)}
 $('#coinRows').innerHTML='<div class="empty-note">Connecting to live Solana pools…</div>';$('#trendingRows').innerHTML='<div class="empty-note">Loading market activity…</div>';$('#standingsRows').innerHTML='<div class="empty-note">Loading movers…</div>';
-readCache();document.addEventListener('click',e=>{const target=e.target instanceof Element?e.target:e.target?.parentElement;if(!target)return;const c=target.closest('[data-coin-mint]');if(c){e.preventDefault();const mint=c.dataset.coinMint;const byMint=coins.find(x=>String(x.mint)===String(mint));const index=Number(c.dataset.coinIndex);const coin=byMint||(Number.isInteger(index)?coins[index]:null);if(coin){try{showCoin(coin.mint)}catch(error){console.error('POKOBOT coin page failed to open',error);showScreen('detail');const title=$('#detailTitle');if(title)title.textContent=coin.name||coin.symbol||'Token';const symbol=$('#detailSymbol');if(symbol)symbol.textContent=(coin.symbol||'')+' · Solana';}}return}const s=target.closest('[data-screen]');if(s){e.preventDefault();showScreen(s.dataset.screen);return}const sort=target.closest('[data-local-sort]');if(sort){e.preventDefault();setLocalSort(sort.closest('[data-sort-scope]')?.dataset.sortScope,sort.dataset.localSort);return}const t=target.closest('[data-detail-tab]');if(t){e.preventDefault();$$('[data-detail-tab]').forEach(b=>b.classList.toggle('active',b===t));$$('[data-detail-panel]').forEach(p=>p.hidden=p.dataset.detailPanel!==t.dataset.detailTab);if(t.dataset.detailTab==='Holders'&&selected)loadHolderProfile(selected,'full')}} ,true);$$('[data-feed-tab]').forEach(b=>b.addEventListener('click',()=>setFeed(b)));$$('[data-range]').forEach(b=>b.addEventListener('click',()=>{$$('[data-range]').forEach(x=>x.classList.toggle('active',x===b));chartRange=b.dataset.range||b.textContent.trim().toLowerCase();if(selected)loadChart(selected,chartRange)}));$$('[data-detail-panel]').forEach(p=>p.hidden=p.dataset.detailPanel!=='Overview');
+readCache();document.addEventListener('click',e=>{const target=e.target instanceof Element?e.target:e.target?.parentElement;if(!target)return;const c=target.closest('[data-coin-mint]');if(c){e.preventDefault();const mint=c.dataset.coinMint;const byMint=coins.find(x=>String(x.mint)===String(mint));const index=Number(c.dataset.coinIndex);const coin=byMint||(Number.isInteger(index)?coins[index]:null);if(coin){try{showCoin(coin.mint)}catch(error){console.error('POKOBOT coin page failed to open',error);showScreen('detail');const title=$('#detailTitle');if(title)title.textContent=coin.name||coin.symbol||'Token';const symbol=$('#detailSymbol');if(symbol)symbol.textContent=(coin.symbol||'')+' · Solana';}}return}const s=target.closest('[data-screen]');if(s){e.preventDefault();showScreen(s.dataset.screen);return}const sort=target.closest('[data-local-sort]');if(sort){e.preventDefault();setLocalSort(sort.closest('[data-sort-scope]')?.dataset.sortScope,sort.dataset.localSort);return}const t=target.closest('[data-detail-tab]');if(t){e.preventDefault();$$('[data-detail-tab]').forEach(b=>b.classList.toggle('active',b===t));$$('[data-detail-panel]').forEach(p=>p.hidden=p.dataset.detailPanel!==t.dataset.detailTab);if(t.dataset.detailTab==='Holders'&&selected)loadHolderProfile(selected,'full');if(t.dataset.detailTab==='Callouts'&&selected)loadCallouts(selected)}} ,true);$$('[data-feed-tab]').forEach(b=>b.addEventListener('click',()=>setFeed(b)));$$('[data-range]').forEach(b=>b.addEventListener('click',()=>{$$('[data-range]').forEach(x=>x.classList.toggle('active',x===b));chartRange=b.dataset.range||b.textContent.trim().toLowerCase();if(selected)loadChart(selected,chartRange)}));$$('[data-detail-panel]').forEach(p=>p.hidden=p.dataset.detailPanel!=='Overview');
 loadPools(true).then(()=>loadMarket(true));setInterval(()=>loadPools(),POLL_POOLS);setInterval(()=>loadMarket(),POLL_MARKET);chartTimer=setInterval(()=>{if(activeScreen==='detail'&&selected&&document.visibilityState==='visible'&&!chartBusy&&chartRange!=='1s')loadChart(selected,chartRange)},60000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){loadPools(true);loadMarket(true);if(activeScreen==='detail'&&selected&&!chartBusy)loadChart(selected,chartRange)}});
 window.addEventListener('pagehide',()=>{if(cacheWriteTimer){clearTimeout(cacheWriteTimer);cacheWriteTimer=null;persistCache()}});
 })();
