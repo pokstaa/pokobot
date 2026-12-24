@@ -21,7 +21,7 @@ try {
   });
   await page.route("**/api/token-intelligence**", async route => {
     const watch = new URL(route.request().url()).searchParams.get("mode") === "watch";
-    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({
+    await route.fulfill({ status: 200, contentType: "application/json", headers: { "Access-Control-Allow-Origin": "*" }, body: JSON.stringify({
       ok: true, mint: "So11111111111111111111111111111111111111112", fetchedAt: new Date().toISOString(),
       providers: { rugcheck: { status: "available", configured: true }, helius: { status: watch ? "skipped" : "not_configured", configured: false }, birdeye: { status: "available", configured: true }, solscan: { status: watch ? "skipped" : "not_configured", configured: false } },
       rugcheck: { score: 900, scoreNormalised: 18, lpLockedPct: 100, risks: [{ name: "Low Liquidity", level: "warn", description: "Fixture-only risk report", score: 400 }] },
@@ -35,10 +35,10 @@ try {
     if (payload.method === "getBalance") result = { value: 5000000000 };
     if (payload.method === "getTokenSupply") result = { value: { amount: "1000000000000000", decimals: 6, uiAmountString: "1000000000" } };
     if (payload.method === "getTokenAccountsByOwner") result = { value: [{ account: { data: { parsed: { info: { tokenAmount: { uiAmountString: "125.5" } } } } } }] };
-    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ jsonrpc: "2.0", id: payload.id, result }) });
+    await route.fulfill({ status: 200, contentType: "application/json", headers: { "Access-Control-Allow-Origin": "*" }, body: JSON.stringify({ jsonrpc: "2.0", id: payload.id, result }) });
   });
   await page.route("**/api/swap/order**", async route => {
-    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({
+    await route.fulfill({ status: 200, contentType: "application/json", headers: { "Access-Control-Allow-Origin": "*" }, body: JSON.stringify({
       transaction: "AQID", requestId: "browser-smoke-order", outAmount: "1000000", feeBps: 50,
       priceImpactPct: 0.001, router: "Jupiter fixture", prioritizationFeeLamports: 5000, lastValidBlockHeight: 999999999
     }) });
