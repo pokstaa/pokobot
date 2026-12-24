@@ -20,6 +20,9 @@ jobs:
           node --check workers/x-intel/src/holder-pagination.mjs
           node --test workers/x-intel/src/holder-pagination.test.mjs
       - name: Run browser smoke test against live data providers
+        env:
+          POKOBOT_ALLOW_LEGACY_HOLDER_LIMIT: ${{ github.event_name == 'pull_request' && 'true' || 'false' }}
+          POKOBOT_REQUIRE_FULL_HOLDER_SCAN: ${{ github.event_name == 'push' && 'true' || 'false' }}
         run: |
           npm install --no-save playwright
           npx playwright install --with-deps chromium
@@ -48,6 +51,7 @@ jobs:
           if 'name = "pokobot-intel"' not in config or 'main = "src/index.js"' not in config:
               raise SystemExit("Intelligence Worker configuration is incomplete")
           source=Path("workers/x-intel/src/index.js").read_text()
+          pagination=Path("workers/x-intel/src/holder-pagination.mjs").read_text()
           for route in ['/api/shrine-stream/socket.io','/api/holder-profile']:
               if route not in source:
                   raise SystemExit("Missing Worker route: "+route)
@@ -58,5 +62,8 @@ jobs:
           for guard in ['env.AI_RATE_LIMITER','env.JUPITER_ORDER_RATE_LIMITER','env.JUPITER_EXECUTE_RATE_LIMITER']:
               if guard not in source:
                   raise SystemExit("Missing Worker rate-limit enforcement: "+guard)
-          print("Static asset references, Worker routes and edge rate limits validated.")
+          for feature in ['getProgramAccountsV2','paginationKey','DEFAULT_PAGE_SIZE=10_000','DEFAULT_MAX_PAGES=50','onPage']:
+              if feature not in pagination.replace(' ', ''):
+                  raise SystemExit("Missing Helius paginated holder-scan safeguard: "+feature)
+          print("Static assets, Worker routes, edge rate limits and Helius holder pagination validated.")
           PY
