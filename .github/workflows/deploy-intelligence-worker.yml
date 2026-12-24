@@ -66,3 +66,41 @@ jobs:
           command: deploy
           secrets: |
             HISTORY_IMPORT_TOKEN
+      - name: Verify Worker health, holder route and Shrine handshake
+        env:
+          WORKER_URL: https://pokobot-intel.calebpoko12.workers.dev
+        run: |
+          for attempt in $(seq 1 12); do
+            if curl -fsS "$WORKER_URL/health" -o /tmp/pokobot-health.json; then break; fi
+            sleep 5
+          done
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          health=json.loads(Path("/tmp/pokobot-health.json").read_text())
+          if health.get("ok") is not True or health.get("shrineConfigured") is not True:
+              raise SystemExit("Worker health failed or Shrine API secret is missing: "+json.dumps(health))
+          print("Worker health OK; Shrine secret configured.")
+          PY
+          code=$(curl -sS -o /tmp/pokobot-holder.json -w "%{http_code}" "$WORKER_URL/api/holder-profile?token_address=invalid")
+          test "$code" = "400" || { cat /tmp/pokobot-holder.json; exit 1; }
+          node --input-type=module - <<'JS'
+          const url = "wss://pokobot-intel.calebpoko12.workers.dev/api/shrine-stream/socket.io/?EIO=4&transport=websocket";
+          const ws = new WebSocket(url);
+          const timer = setTimeout(() => { ws.close(); process.exit(1); }, 15000);
+          ws.addEventListener("message", event => {
+            const packet = String(event.data || "");
+            if (packet.startsWith("0")) ws.send("40");
+            else if (packet.startsWith("40")) {
+              clearTimeout(timer);
+              console.log("Shrine Socket.IO handshake verified.");
+              ws.close();
+              process.exit(0);
+            } else if (packet.startsWith("44")) {
+              console.error("Shrine rejected Socket.IO handshake:", packet);
+              clearTimeout(timer);
+              process.exit(1);
+            }
+          });
+          ws.addEventListener("error", () => { clearTimeout(timer); process.exit(1); });
+          JS
