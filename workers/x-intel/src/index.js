@@ -336,6 +336,7 @@ async function getResearchCohort(db,market,ageSeconds){
 
 async function watchtowerApi(request,env,cors){
  if(!env.DB)return json({ok:false,configured:false,error:"Persistent Watchtower requires the pokobot-history D1 database binding."},503,cors);
+ if(env.HISTORY_RATE_LIMITER){const ip=request.headers.get("CF-Connecting-IP")||"unknown",limited=await env.HISTORY_RATE_LIMITER.limit({key:ip+":watchtower"});if(!limited.success)return json({ok:false,error:"Watchtower request limit reached. Retry shortly."},429,{...cors,"Retry-After":"60"})}
  if(request.method==="GET"){
   const watchId=String(new URL(request.url).searchParams.get("watchId")||"");
   if(!/^[A-Za-z0-9_-]{32,64}$/.test(watchId))return json({ok:false,error:"A valid Watchtower device key is required."},400,cors);
