@@ -303,9 +303,16 @@ async function holderQuick(mint,env){
  const supply=BigInt(supplyInfo.amount),ranked=[...wallets.entries()].sort((a,b)=>a[1]===b[1]?0:a[1]>b[1]?-1:1),top10=ranked.slice(0,10).reduce((sum,x)=>sum+x[1],0n);
  return {success:true,mode:"quick",complete:false,source:"Solana public RPC · largest-account sample",sample_account_count:accounts.length,sample_wallet_count:wallets.size,sample_top10_percent:holderPct(top10,supply),decimals:supplyInfo.decimals,sample_holders:ranked.slice(0,20).map(([owner,amount])=>({owner,amount:holderUiAmount(amount.toString(),supplyInfo.decimals),percent_of_supply:holderPct(amount,supply)})),fetched_at:new Date().toISOString()};
 }
+function holderHeliusEndpoint(env){
+ const candidates=[env?.HELIUS_RPC_URL,env?.SOLANA_RPC_URL,env?.HELIUS_API_KEY?"https://mainnet.helius-rpc.com/?api-key="+env.HELIUS_API_KEY:null];
+ return candidates.find(value=>{
+  if(typeof value!=="string"||!value.startsWith("https://"))return false;
+  try{return new URL(value).hostname.endsWith("helius-rpc.com")}catch{return false}
+ })||null;
+}
 async function holderProgramAccountsFull(program,mint,env,onPage){
- const endpoint=env?.SOLANA_RPC_URL||(env?.HELIUS_API_KEY?"https://mainnet.helius-rpc.com/?api-key="+env.HELIUS_API_KEY:null);
- if(!endpoint||!endpoint.startsWith("https://"))throw Error("Complete holder scans require a configured Helius RPC endpoint with getProgramAccountsV2 pagination");
+ const endpoint=holderHeliusEndpoint(env);
+ if(!endpoint)throw Error("Complete holder scans require a Helius RPC endpoint for getProgramAccountsV2 pagination");
  return fetchProgramAccountsV2(program,mint,endpoint,{maxPages:50,onPage});
 }
 async function holderFull(mint,env){
@@ -338,8 +345,8 @@ async function holderProfilePage(url,mint,request,env,cors){
  if(cursor&&cursor.length>2048)return json({success:false,error:"Invalid pagination cursor."},400,cors);
  const ip=request.headers.get("CF-Connecting-IP")||"unknown";
  if(!holderPageAllowed(ip,Date.now()))return json({success:false,error:"Holder page request limit reached. Retry shortly."},429,{...cors,"Retry-After":"10"});
- const endpoint=env?.SOLANA_RPC_URL||(env?.HELIUS_API_KEY?"https://mainnet.helius-rpc.com/?api-key="+env.HELIUS_API_KEY:null);
- if(!endpoint||!endpoint.startsWith("https://"))return json({success:false,error:"Complete holder pages require a configured Helius RPC endpoint."},503,cors);
+ const endpoint=holderHeliusEndpoint(env);
+ if(!endpoint)return json({success:false,error:"Complete holder pages require a configured Helius RPC endpoint."},503,cors);
  try{
   let supplyInfo=null;
   if(programIndex===0&&!cursor){
