@@ -10,6 +10,7 @@ export default {
   if (request.method === "OPTIONS") return new Response(null,{status:originAllowed?204:403,headers:cors});
   const url = new URL(request.url);
   if (!originAllowed) return json({error:"Origin not allowed"},403,cors);
+  if (url.pathname === "/api/shrine-stream/socket.io/" || url.pathname === "/api/shrine-stream/socket.io") return shrineStream(request,env);
   if(url.pathname.startsWith("/api/history/")&&url.pathname!=="/api/history/import"&&env.HISTORY_RATE_LIMITER){
     const ip=request.headers.get("CF-Connecting-IP")||"unknown";
     const limited=await env.HISTORY_RATE_LIMITER.limit({key:ip+":"+url.pathname});
@@ -218,6 +219,31 @@ export default {
   return json({ok:true,mint,handle:handle||null,query,searchWindow,count:posts.length,posts,projectPosts,ai,scannedAt:new Date().toISOString()},200,{...cors,"Cache-Control":"public, max-age=45"});
  }
 };
+
+async function shrineStream(request,env){
+ if(request.method!=="GET"||request.headers.get("Upgrade")?.toLowerCase()!=="websocket")return new Response("WebSocket upgrade required",{status:426});
+ if(!env.SHRINE_API_KEY)return new Response("SHRINE_API_KEY secret is not configured",{status:503});
+ const url=new URL(request.url),upstreamUrl=new URL("https://sol.shrine.trade/socket.io/");
+ upstreamUrl.search=url.search;
+ let upstreamResponse;
+ try{upstreamResponse=await fetch(upstreamUrl.toString(),{headers:{Upgrade:"websocket"}})}catch(e){return new Response("Shrine upstream connection failed",{status:502})}
+ const upstream=upstreamResponse.webSocket;
+ if(!upstream)return new Response("Shrine did not accept the WebSocket upgrade",{status:502});
+ const pair=new WebSocketPair(),client=pair[0],server=pair[1];
+ server.accept();upstream.accept();
+ let authInjected=false,closed=false;
+ const closeBoth=(code=1000,reason="closed")=>{if(closed)return;closed=true;try{server.close(code,reason)}catch(_){}try{upstream.close(code,reason)}catch(_){}};
+ server.addEventListener("message",event=>{
+  if(closed)return;let data=event.data;
+  if(typeof data==="string"&&data.startsWith("40")&&!authInjected){data="40"+JSON.stringify({api_key:env.SHRINE_API_KEY});authInjected=true}
+  try{upstream.send(data)}catch(_){closeBoth(1011,"upstream send failed")}
+ });
+ upstream.addEventListener("message",event=>{if(closed)return;try{server.send(event.data)}catch(_){closeBoth(1011,"client send failed")}});
+ server.addEventListener("close",()=>closeBoth());upstream.addEventListener("close",()=>closeBoth());
+ server.addEventListener("error",()=>closeBoth(1011,"client error"));upstream.addEventListener("error",()=>closeBoth(1011,"upstream error"));
+ return new Response(null,{status:101,webSocket:client});
+}
+
 async function getResearchCohort(db,market,ageSeconds){
  const liquidity=Number(market?.liquidity),fdv=Number(market?.fdv),age=ageSeconds==null||ageSeconds===""?null:Number(ageSeconds);
  if(!(liquidity>0)||!(fdv>0)||!Number.isFinite(age)||age<0)return{status:"INSUFFICIENT_CURRENT_METRICS",matchedSamples:0,candidatePoolSize:0,medianMaxReturn24h:null,shareReached2x:null,examples:[]};
