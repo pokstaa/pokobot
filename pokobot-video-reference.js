@@ -17,33 +17,41 @@
   const page=drawer?.querySelector('.pf-coin-page');if(!page)return;
   const tabs=page.querySelector('.pf-coin-tabs'),panels=page.querySelector('.pf-coin-panels'),market=page.querySelector('.pf-market-layout'),side=page.querySelector('.pf-market-side');
   if(!tabs||!panels||!market)return;
-  const tradeTab=byTab(tabs,'Trades'),tradePanel=byPanel(panels,'Trades');
-  const infoTab=byTab(tabs,'Coin Info'),infoPanel=byPanel(panels,'Coin Info');
-  const scoutTab=byTab(tabs,'Scout Intel'),scoutPanel=byPanel(panels,'Scout Intel');
-  const pairsTab=byTab(tabs,'Pairs'),pairsPanel=byPanel(panels,'Pairs');
-  const tradeCard=side?.querySelector(':scope > .trade-card')||page.querySelector('.pf-tab-panel .trade-card');
-  const poolInfo=infoPanel?.querySelector('.pf-pool-info')||pairsPanel?.querySelector('.pf-pool-info');
   if(mobile.matches){
+   const tradeTab=byTab(tabs,'Trades'),tradePanel=byPanel(panels,'Trades');
+   const infoTab=byTab(tabs,'Coin Info'),infoPanel=byPanel(panels,'Coin Info');
+   const scoutPanel=byPanel(panels,'Scout Intel');
    const c=ensureCallouts(tabs,panels,scoutPanel);
-   if(tradeTab&&tradePanel){tradeTab.textContent='Pairs';tradeTab.dataset.pfTab='Pairs';tradePanel.dataset.pfPanel='Pairs';if(!pairsPanel){pairsPanel=tradePanel}if(!pairsTab){pairsTab=tradeTab}}
+   let pairsPanel=byPanel(panels,'Pairs');
+   if(tradeTab&&tradePanel){tradeTab.textContent='Pairs';tradeTab.dataset.pfTab='Pairs';tradePanel.dataset.pfPanel='Pairs';pairsPanel=tradePanel}
    if(infoTab&&infoPanel){infoTab.textContent='About';infoTab.dataset.pfTab='About';infoPanel.dataset.pfPanel='About'}
+   const aboutPanel=byPanel(panels,'About')||infoPanel;
+   const poolInfo=aboutPanel?.querySelector('.pf-pool-info');
    if(poolInfo&&pairsPanel&&poolInfo.parentElement!==pairsPanel)pairsPanel.append(poolInfo);
+   const tradeCard=side?.querySelector(':scope > .trade-card')||page.querySelector('.pf-tab-panel .trade-card');
    if(tradeCard&&pairsPanel&&tradeCard.parentElement!==pairsPanel)pairsPanel.prepend(tradeCard);
-   const cta=(()=>{let b=page.querySelector('.pf-mobile-trade-cta');if(!b){b=document.createElement('button');b.type='button';b.className='pf-mobile-trade-cta';b.textContent='OPEN TRADING PANEL';b.addEventListener('click',()=>{const target=byTab(tabs,'Pairs');target?.click();document.body.classList.add('pf-mobile-trade-open');setTimeout(()=>pairsPanel?.scrollIntoView({behavior:'smooth',block:'start'}),30)});page.append(b)}return b})();
-   c.button.setAttribute('aria-label','View official callouts and creator activity');
+   if(!page.querySelector('.pf-mobile-trade-cta')){
+    const b=document.createElement('button');b.type='button';b.className='pf-mobile-trade-cta';b.textContent='OPEN TRADING PANEL';
+    b.addEventListener('click',()=>{byTab(tabs,'Pairs')?.click();document.body.classList.add('pf-mobile-trade-open');setTimeout(()=>pairsPanel?.scrollIntoView({behavior:'smooth',block:'start'}),30)});
+    page.append(b);
+   }
+   c.button.setAttribute('aria-label','View official callouts');
    c.panel.setAttribute('aria-label','Official callouts');
-   if(!page.dataset.videoReferenceApplied){page.dataset.videoReferenceApplied='1';}
+   page.dataset.videoReferenceApplied='1';
   }else{
-   const calloutPanel=byPanel(panels,'Callouts'),calloutTab=byTab(tabs,'Callouts');
+   const calloutPanel=byPanel(panels,'Callouts'),calloutTab=byTab(tabs,'Callouts'),scoutPanel=byPanel(panels,'Scout Intel');
    const callout=calloutPanel?.querySelector('.detail-section');
    if(callout&&scoutPanel)scoutPanel.append(callout);
    calloutPanel?.remove();calloutTab?.remove();
-   const pair=byPanel(panels,'Pairs'),pairButton=byTab(tabs,'Pairs');
-   const card=pair?.querySelector('.trade-card');if(card&&side&&card.parentElement!==side)side.append(card);
-   const pool=pair?.querySelector('.pf-pool-info');if(pool&&infoPanel)infoPanel.append(pool);
-   if(tradeTab&&tradePanel){tradeTab.textContent='Trades';tradeTab.dataset.pfTab='Trades';tradePanel.dataset.pfPanel='Trades'}
-   if(infoTab&&infoPanel){infoTab.textContent='Coin Info';infoTab.dataset.pfTab='Coin Info';infoPanel.dataset.pfPanel='Coin Info'}
-   if(pairButton&&pairButton!==tradeTab)pairButton.remove();
+   const pairsPanel=byPanel(panels,'Pairs'),pairsTab=byTab(tabs,'Pairs');
+   const tradeCard=pairsPanel?.querySelector('.trade-card');
+   if(tradeCard&&side&&tradeCard.parentElement!==side)side.append(tradeCard);
+   const aboutPanel=byPanel(panels,'About')||byPanel(panels,'Coin Info');
+   const poolInfo=pairsPanel?.querySelector('.pf-pool-info');
+   if(poolInfo&&aboutPanel)aboutPanel.append(poolInfo);
+   if(pairsTab&&pairsPanel){pairsTab.textContent='Trades';pairsTab.dataset.pfTab='Trades';pairsPanel.dataset.pfPanel='Trades'}
+   const aboutTab=byTab(tabs,'About');
+   if(aboutTab&&aboutPanel){aboutTab.textContent='Coin Info';aboutTab.dataset.pfTab='Coin Info';aboutPanel.dataset.pfPanel='Coin Info'}
    page.querySelector('.pf-mobile-trade-cta')?.remove();
    document.body.classList.remove('pf-mobile-trade-open');
    delete page.dataset.videoReferenceApplied;
