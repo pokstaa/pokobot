@@ -4,7 +4,7 @@ compatibility_date = "2026-12-25"
 workers_dev = true
 
 [vars]
-OPENAI_MODEL = "gpt-6"
+OPENAI_MODEL = "gpt-6.3-astra"
 POKOBOT_SITE_URL = "https://pokstaa.github.io/pokobot/"
 GITHUB_BASE_BRANCH = "rebuild/pump-reference-launchpad"
 ALLOWED_ORIGINS = "https://pokstaa.github.io"
