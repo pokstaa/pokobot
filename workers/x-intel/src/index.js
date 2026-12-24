@@ -21,7 +21,7 @@ export default {
     const limited=await env.HISTORY_RATE_LIMITER.limit({key:ip+":"+url.pathname});
     if(!limited.success)return json({ok:false,error:"Historical API rate limit reached; retry shortly"},429,{...cors,"Retry-After":"60"});
   }
-  if (url.pathname === "/health") return json({ok:true,service:"POKOBOT Intelligence",xConfigured:!!env.X_BEARER_TOKEN,aiConfigured:!!env.AI,historyConfigured:!!env.DB,openAIConfigured:!!env.OPENAI_API_KEY,pumpCalloutsConfigured:!!env.PUMP_API_KEY,jupiterConfigured:!!env.JUPITER_API_KEY,shrineConfigured:!!env.SHRINE_API_KEY,heliusConfigured:!!env.HELIUS_API_KEY,birdeyeConfigured:!!env.BIRDEYE_API_KEY,solscanConfigured:!!env.SOLSCAN_API_KEY,rugcheckKeyConfigured:!!env.RUGCHECK_API_KEY},200,cors);
+  if (url.pathname === "/health") return json({ok:true,service:"POKOBOT Intelligence",xConfigured:!!env.X_BEARER_TOKEN,aiConfigured:!!env.AI,historyConfigured:!!env.DB,openAIConfigured:!!env.OPENAI_API_KEY,pumpCalloutsConfigured:!!env.PUMP_API_KEY,jupiterConfigured:!!env.JUPITER_API_KEY,shrineConfigured:!!env.SHRINE_API_KEY,heliusConfigured:!!env.HELIUS_API_KEY,birdeyeConfigured:!!env.BIRDEYE_API_KEY,solscanConfigured:!!env.SOLSCAN_API_KEY,rugcheckKeyConfigured:!!env.RUGCHECK_API_KEY,watchtowerConfigured:!!env.DB},200,cors);
   if (url.pathname === "/api/history/import" && request.method === "POST") {
     if(!env.DB)return json({ok:false,configured:false,error:"Historical D1 database binding is not configured"},503,cors);
     if(!env.HISTORY_IMPORT_TOKEN||request.headers.get("Authorization")!=="Bearer "+env.HISTORY_IMPORT_TOKEN)return json({ok:false,error:"Valid dataset import credential required"},401,cors);
@@ -372,7 +372,7 @@ async function watchtowerApi(request,env,cors){
 
 async function runWatchtowerSchedule(env,scheduledTime){
  if(!env.DB)return;
- const now=Number(scheduledTime)||Date.now(),cutoff=now-9*60*60*1000;
+ const now=Number(scheduledTime)||Date.now(),cutoff=now-9*60*1000;
  try{
   const due=await env.DB.prepare("SELECT mint,MAX(name) AS name,MAX(symbol) AS symbol FROM watchtower_items WHERE last_checked_at IS NULL OR last_checked_at<=? GROUP BY mint ORDER BY MIN(COALESCE(last_checked_at,0)) ASC LIMIT 10").bind(cutoff).all();
   for(const token of due.results||[]){
