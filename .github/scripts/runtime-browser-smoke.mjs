@@ -119,7 +119,15 @@ try {
   await page.waitForFunction(() => (document.querySelector("#tradeQuote")?.innerText || "").includes("Live quote"));
   await page.locator("#executeTrade").click();
   await page.waitForFunction(() => (document.querySelector("#coinTradePanel")?.innerText || "").includes("Swap confirmed by Jupiter"));
-  console.log(JSON.stringify({ integrationSmoke: { intelCards: await page.locator("#coinIntelSources .intel-card").count(), watchlistCount: watchCount, walletStandardConnected: true, aiBriefRendered: true, watchtowerAlerts: true, quoteRendered: true, mockedSignAndExecuteFlow: true } }, null, 2));
+  const responsive = [];
+  for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }, { width: 1440, height: 900 }]) {
+    await page.setViewportSize(viewport);
+    await page.waitForTimeout(150);
+    const layout = await page.evaluate(() => ({ width: innerWidth, scrollWidth: document.documentElement.scrollWidth, detailVisible: getComputedStyle(document.querySelector("#detailScreen")).display !== "none" }));
+    if (layout.scrollWidth > layout.width + 2 || !layout.detailVisible) throw new Error("Responsive detail layout failed at " + viewport.width + "x" + viewport.height + ": " + JSON.stringify(layout));
+    responsive.push(viewport.width + "x" + viewport.height);
+  }
+  console.log(JSON.stringify({ integrationSmoke: { intelCards: await page.locator("#coinIntelSources .intel-card").count(), watchlistCount: watchCount, walletStandardConnected: true, aiBriefRendered: true, watchtowerAlerts: true, quoteRendered: true, mockedSignAndExecuteFlow: true, responsiveViewports: responsive } }, null, 2));
 } finally {
   if (browser) await browser.close();
   if (server) server.kill("SIGTERM");
