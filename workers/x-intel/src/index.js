@@ -1,5 +1,4 @@
-import { fetchProgramAccountsV2 } from "./holder-pagination.mjs";
-
+import { fetchProgramAccountsV2, fetchProgramAccountsV2Page } from "./holder-pagination.mjs";
 const coinBriefCache = new Map();
 const aiRateWindows = new Map();
 async function edgeRateLimit(binding, key) {
@@ -304,9 +303,16 @@ async function holderQuick(mint,env){
  const supply=BigInt(supplyInfo.amount),ranked=[...wallets.entries()].sort((a,b)=>a[1]===b[1]?0:a[1]>b[1]?-1:1),top10=ranked.slice(0,10).reduce((sum,x)=>sum+x[1],0n);
  return {success:true,mode:"quick",complete:false,source:"Solana public RPC · largest-account sample",sample_account_count:accounts.length,sample_wallet_count:wallets.size,sample_top10_percent:holderPct(top10,supply),decimals:supplyInfo.decimals,sample_holders:ranked.slice(0,20).map(([owner,amount])=>({owner,amount:holderUiAmount(amount.toString(),supplyInfo.decimals),percent_of_supply:holderPct(amount,supply)})),fetched_at:new Date().toISOString()};
 }
+function holderHeliusEndpoint(env){
+ const candidates=[env?.HELIUS_RPC_URL,env?.SOLANA_RPC_URL,env?.HELIUS_API_KEY?"https://mainnet.helius-rpc.com/?api-key="+env.HELIUS_API_KEY:null];
+ return candidates.find(value=>{
+  if(typeof value!=="string"||!value.startsWith("https://"))return false;
+  try{return new URL(value).hostname.endsWith("helius-rpc.com")}catch{return false}
+ })||null;
+}
 async function holderProgramAccountsFull(program,mint,env,onPage){
- const endpoint=env?.SOLANA_RPC_URL||(env?.HELIUS_API_KEY?"https://mainnet.helius-rpc.com/?api-key="+env.HELIUS_API_KEY:null);
- if(!endpoint||!endpoint.startsWith("https://"))throw Error("Complete holder scans require a configured Helius RPC endpoint with getProgramAccountsV2 pagination");
+ const endpoint=holderHeliusEndpoint(env);
+ if(!endpoint)throw Error("Complete holder scans require a Helius RPC endpoint for getProgramAccountsV2 pagination");
  return fetchProgramAccountsV2(program,mint,endpoint,{maxPages:50,onPage});
 }
 async function holderFull(mint,env){
@@ -321,17 +327,55 @@ async function holderFull(mint,env){
    if(amount>0n)wallets.set(owner,(wallets.get(owner)||0n)+amount);
   }
  };
- // Stream each page into the owner aggregation map instead of retaining every
- // token account in memory. Keep scans serial to respect provider rate limits.
+ // Stream pages directly into the owner aggregation map; do not retain all
+ // token accounts in memory. Keep scans serial to respect RPC quotas.
  await holderProgramAccountsFull(HOLDER_TOKEN_PROGRAMS[0],mint,env,consumePage);
  await holderProgramAccountsFull(HOLDER_TOKEN_PROGRAMS[1],mint,env,consumePage);
  const supply=BigInt(supplyInfo.amount),ranked=[...wallets.entries()].sort((a,b)=>a[1]===b[1]?0:a[1]>b[1]?-1:1),top10=ranked.slice(0,10).reduce((sum,x)=>sum+x[1],0n);
  return {success:true,mode:"full",complete:true,source:"Solana public RPC · complete on-chain account scan",coverage:"complete-visible-token-accounts",holder_count:wallets.size,top10_percent:holderPct(top10,supply),scanned_accounts:scannedAccounts,decimals:supplyInfo.decimals,top_holders:ranked.slice(0,20).map(([owner,amount])=>({owner,amount:holderUiAmount(amount.toString(),supplyInfo.decimals),percent_of_supply:holderPct(amount,supply)})),fetched_at:new Date().toISOString()};
 }
+function holderPageAllowed(ip,now){
+ const key="p:"+ip,limit=120,active=(holderProfileRate.get(key)||[]).filter(t=>now-t<60000);
+ if(active.length>=limit)return false;active.push(now);holderProfileRate.set(key,active);return true;
+}
+async function holderProfilePage(url,mint,request,env,cors){
+ const programRaw=url.searchParams.get("program"),programIndex=Number(programRaw);
+ if(programRaw===null||!Number.isInteger(programIndex)||programIndex<0||programIndex>=HOLDER_TOKEN_PROGRAMS.length)return json({success:false,error:"A valid holder program index is required."},400,cors);
+ const cursor=url.searchParams.get("cursor")||null;
+ if(cursor&&cursor.length>2048)return json({success:false,error:"Invalid pagination cursor."},400,cors);
+ const ip=request.headers.get("CF-Connecting-IP")||"unknown";
+ if(!holderPageAllowed(ip,Date.now()))return json({success:false,error:"Holder page request limit reached. Retry shortly."},429,{...cors,"Retry-After":"10"});
+ const endpoint=holderHeliusEndpoint(env);
+ if(!endpoint)return json({success:false,error:"Complete holder pages require a configured Helius RPC endpoint."},503,cors);
+ try{
+  let supplyInfo=null,resolvedProgramIndex=programIndex;
+  if(!cursor){
+   const [supplyResult,mintResult]=await Promise.all([
+    holderRpc("getTokenSupply",[mint,{commitment:"confirmed"}],12000,env),
+    holderRpc("getAccountInfo",[mint,{commitment:"confirmed",encoding:"base64"}],12000,env)
+   ]);
+   supplyInfo=supplyResult?.value;
+   if(!supplyInfo?.amount||!Number.isInteger(supplyInfo.decimals))throw Error("Token supply unavailable");
+   const mintOwner=mintResult?.value?.owner;
+   resolvedProgramIndex=HOLDER_TOKEN_PROGRAMS.indexOf(mintOwner);
+   if(resolvedProgramIndex<0)throw Error("Mint is not owned by a supported SPL Token program");
+  }
+  const page=await fetchProgramAccountsV2Page(HOLDER_TOKEN_PROGRAMS[resolvedProgramIndex],mint,endpoint,cursor);
+  const holders=[];
+  for(const account of page.accounts){
+   const encoded=account?.account?.data?.[0];if(typeof encoded!=="string")throw Error("RPC returned incomplete account data");
+   const binary=atob(encoded),bytes=Uint8Array.from(binary,ch=>ch.charCodeAt(0));if(bytes.length!==40)throw Error("Unexpected token account data slice length");
+   const owner=holderBase58(bytes.subarray(0,32)),amount=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength).getBigUint64(32,true);
+   if(amount>0n)holders.push({owner,amount:amount.toString()});
+  }
+  return json({success:true,program_index:resolvedProgramIndex,holders,account_count:page.accounts.length,next_cursor:page.paginationKey,done:!page.paginationKey,supply_amount:supplyInfo?.amount||null,decimals:supplyInfo?.decimals??null},200,{...cors,"Cache-Control":"no-store"});
+ }catch(error){return json({success:false,error:"Holder page could not be fetched.",detail:String(error?.message||"RPC unavailable").slice(0,180)},503,cors)}
+}
 async function holderProfile(request,env,cors){
  if(request.method!=="GET")return json({error:"Method not allowed"},405,{...cors,"Allow":"GET"});
  const url=new URL(request.url),mint=String(url.searchParams.get("token_address")||"");
  if(!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(mint))return json({error:"A valid Solana token_address is required"},400,cors);
+ if(url.searchParams.get("mode")==="page")return holderProfilePage(url,mint,request,env,cors);
  const quick=url.searchParams.get("mode")==="quick",now=Date.now(),cache=quick?holderProfileQuickCache:holderProfileCache,ttl=quick?20000:60000,cached=cache.get(mint);
  if(cached&&now-cached.at<ttl)return json(cached.data,200,{...cors,"Cache-Control":"public, max-age=15","X-POKOBOT-Cache":"HIT"});
  const ip=request.headers.get("CF-Connecting-IP")||"unknown";
