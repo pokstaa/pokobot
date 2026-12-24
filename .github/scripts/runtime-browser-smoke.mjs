@@ -29,7 +29,7 @@ try {
       }
     };
   });
-  await page.route("https://esm.sh/@wallet-standard/app@1.1.1?bundle", async route => {
+  await page.route("**/@wallet-standard/app@1.1.1*", async route => {
     await route.fulfill({ status: 200, contentType: "application/javascript", body: "export function getWallets(){return {get(){return [window.__walletStandardMock]}}}" });
   });
   await page.route("**/api/token-intelligence**", async route => {
