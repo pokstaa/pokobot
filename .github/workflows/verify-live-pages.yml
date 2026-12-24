@@ -28,8 +28,8 @@ jobs:
           deployed=0
           for attempt in $(seq 1 30); do
             if curl -fsS "${POKOBOT_BASE_URL}?verify=${GITHUB_SHA}" -o /tmp/pokobot-live-index.html; then
-              if grep -q 'pokobot-reference.js?v=13' /tmp/pokobot-live-index.html && grep -q 'POKOBOT' /tmp/pokobot-live-index.html; then
-                if curl -fsS "${POKOBOT_BASE_URL}pokobot-reference.js?v=13&verify=${GITHUB_SHA}" -o /tmp/pokobot-live-js.js && grep -Fq "$EXPECTED_CHART_MARKER" /tmp/pokobot-live-js.js; then
+              if grep -q 'pokobot-reference.js?v=14' /tmp/pokobot-live-index.html && grep -q 'POKOBOT' /tmp/pokobot-live-index.html; then
+                if curl -fsS "${POKOBOT_BASE_URL}pokobot-reference.js?v=14&verify=${GITHUB_SHA}" -o /tmp/pokobot-live-js.js && grep -Fq "$EXPECTED_CHART_MARKER" /tmp/pokobot-live-js.js; then
                   deployed=1
                   break
                 fi
