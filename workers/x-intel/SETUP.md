@@ -135,3 +135,6 @@ For automatic deployment, add a GitHub repository Actions secret named `SOLANA_R
 `https://mainnet.helius-rpc.com/?api-key=YOUR_API_KEY`
 
 Helius lists a Free plan with 1 million monthly credits and 10 RPC requests per second. The holder feature is read-only; monitor usage in the Helius dashboard. If no `SOLANA_RPC_URL` secret is present, the Worker continues trying its public fallback endpoints.
+
+
+Set `SOLANA_RPC_URL` to a dedicated Solana mainnet JSON-RPC endpoint, or configure `HELIUS_API_KEY` (the same Helius key used for token metadata) to enable the Helius RPC fallback. Shared public endpoints remain last-resort fallbacks and may return 403/429 under load. The deployment health gate requires at least one configured RPC credential.
