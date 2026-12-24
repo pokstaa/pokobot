@@ -250,13 +250,13 @@ const holderProfileCache = new Map();
 const holderProfileQuickCache = new Map();
 const holderProfileRate = new Map();
 const HOLDER_TOKEN_PROGRAMS = ["TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA","TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"];
-const HOLDER_RPC_ENDPOINTS = ["https://public-solana-mainnet.rpcnode.dev","https://solana-rpc.publicnode.com","https://api.mainnet.solana.com"];
+const HOLDER_RPC_ENDPOINTS = ["https://solana-mainnet.g.alchemy.com/v2/demo","https://public-solana-mainnet.rpcnode.dev","https://solana-rpc.publicnode.com","https://api.mainnet.solana.com"];
 async function holderRpc(method,params,timeout=12000){
  let last;
  for(const endpoint of HOLDER_RPC_ENDPOINTS){
   try{
    const response=await fetch(endpoint,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:1,method,params}),signal:AbortSignal.timeout(timeout)});
-   if(!response.ok)throw Error("RPC HTTP "+response.status);
+   if(!response.ok)throw Error("RPC HTTP "+response.status+" ("+new URL(endpoint).host+")");
    const payload=await response.json();if(payload.error)throw Error(payload.error.message||"RPC error");return payload.result;
   }catch(error){last=error}
  }
