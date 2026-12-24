@@ -18,11 +18,17 @@ try {
   await page.waitForTimeout(3000);
   const status = (await page.locator("#marketStatus").innerText()).trim();
   const rows = await page.locator("#coinRows .coin-row").count();
+  const images = await page.locator("#coinRows img[data-token-image]").evaluateAll(nodes => ({
+    total: nodes.length,
+    loaded: nodes.filter(img => img.complete && img.naturalWidth > 0).length,
+    unresolved: nodes.filter(img => img.complete && img.naturalWidth === 0).length
+  }));
   const title = await page.title();
-  console.log(JSON.stringify({ title, status, rows, failures }, null, 2));
+  console.log(JSON.stringify({ title, status, rows, images, failures }, null, 2));
   if (failures.some(x => x.startsWith("pageerror:"))) throw new Error("Browser JavaScript runtime error");
   if (status === "Solana markets" || status.includes("Connecting")) throw new Error("Feed startup did not progress beyond its initial state");
   if (!rows) throw new Error("No live Solana token rows rendered; feed status: " + status);
+  if (images.total && !images.loaded) throw new Error("Token images failed to load; image stats: " + JSON.stringify(images));
 } finally {
   if (browser) await browser.close();
   server.kill("SIGTERM");
