@@ -398,7 +398,8 @@ async function loadChart(c,range){
   if(request!==chartRequest)return;
   const rows=data.data?.attributes?.ohlcv_list||[];
   const candles=rows.map(x=>({time:Number(x[0]),open:Number(x[1]),high:Number(x[2]),low:Number(x[3]),close:Number(x[4]),volume:Number(x[5])||0})).filter(x=>[x.time,x.open,x.high,x.low,x.close].every(Number.isFinite)).reverse();
-  if(candles.length<2)throw Error('Not enough candle data returned');
+  // Newly launched pools can legitimately have only one completed candle.
+  if(candles.length<1)throw Error('No candle data returned');
   chartCandles=candles;chartTimeframe=range;chartLiveMode=false;chartVisible=Math.min(60,candles.length);chartOffset=0;chartCrosshair=null;renderStoredChart();
  }catch(e){
   if(request!==chartRequest)return;
