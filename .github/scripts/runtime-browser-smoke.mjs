@@ -120,7 +120,15 @@ try {
     } catch { return false; }
   });
   if (!hasRealHolderSample) throw new Error("Live holder endpoint returned no verified non-empty on-chain sample: " + JSON.stringify(holderDiagnostics));
-  console.log("Live quick holder sample verified; full holder scan diagnostics recorded.");
+  const hasCompleteHolderScan = holderResults.some(item => {
+    if (item.status !== 200) return false;
+    try {
+      const data = JSON.parse(item.body);
+      return data.success === true && data.complete === true && Number(data.holder_count) > 0 && Array.isArray(data.top_holders) && data.top_holders.length > 0;
+    } catch { return false; }
+  });
+  if (!hasCompleteHolderScan) throw new Error("Complete holder scan failed; full holder tab is not verified: " + JSON.stringify(holderDiagnostics));
+  console.log("Live quick holder sample and complete holder distribution both verified.");
 } finally {
   if (browser) await browser.close();
   if (server) server.kill("SIGTERM");
