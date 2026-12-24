@@ -44,6 +44,7 @@ jobs:
       - name: Run browser smoke test against deployed site and live data
         env:
           POKOBOT_BASE_URL: https://pokstaa.github.io/pokobot/
+          POKOBOT_REQUIRE_FULL_HOLDER_SCAN: "true"
         run: |
           npm install --no-save playwright
           npx playwright install --with-deps chromium

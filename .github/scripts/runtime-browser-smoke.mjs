@@ -105,6 +105,13 @@ try {
   if (shrineFreeLimit) console.warn("Shrine relay is healthy; the single Free-plan live-candle socket is already in use.");
   const holderResults = await Promise.all(holderResponses.map(async item => ({ status: item.status, body: await item.body })));
   if (!holderResults.length) throw new Error("Quick holder snapshot request did not reach the Worker");
+  const holderDiagnostics = holderResults.map(item => {
+    try {
+      const data = JSON.parse(item.body);
+      return {status:item.status,success:data.success===true,mode:data.mode||"full",complete:data.complete===true,error:data.error||null,detail:data.detail||null,sample_accounts:data.sample_account_count||null,sample_wallets:data.sample_wallet_count||null,full_holders:data.holder_count??null,top_holders:Array.isArray(data.top_holders)?data.top_holders.length:null};
+    } catch { return {status:item.status,body:"non-JSON response"}; }
+  });
+  console.log("Holder endpoint diagnostics:", JSON.stringify(holderDiagnostics));
   const hasRealHolderSample = holderResults.some(item => {
     if (item.status !== 200) return false;
     try {
@@ -112,8 +119,20 @@ try {
       return data.success === true && Array.isArray(data.sample_holders) && data.sample_holders.length > 0 && data.sample_account_count > 0;
     } catch { return false; }
   });
-  if (!hasRealHolderSample) throw new Error("Live holder endpoint returned no verified non-empty on-chain sample: " + JSON.stringify(holderResults));
-  console.log("Live holder sample verified: non-empty on-chain wallet records returned.");
+  if (!hasRealHolderSample) throw new Error("Live holder endpoint returned no verified non-empty on-chain sample: " + JSON.stringify(holderDiagnostics));
+  const hasCompleteHolderScan = holderResults.some(item => {
+    if (item.status !== 200) return false;
+    try {
+      const data = JSON.parse(item.body);
+      return data.success === true && data.complete === true && Number(data.holder_count) > 0 && Array.isArray(data.top_holders) && data.top_holders.length > 0;
+    } catch { return false; }
+  });
+  if (process.env.POKOBOT_REQUIRE_FULL_HOLDER_SCAN === "true") {
+    if (!hasCompleteHolderScan) throw new Error("Complete holder scan failed; full holder tab is not verified: " + JSON.stringify(holderDiagnostics));
+    console.log("Live quick holder sample and complete holder distribution both verified.");
+  } else {
+    console.log("Quick holder sample verified; full holder scan diagnostics recorded for the post-deploy check.");
+  }
 } finally {
   if (browser) await browser.close();
   if (server) server.kill("SIGTERM");
