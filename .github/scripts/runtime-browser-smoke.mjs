@@ -56,7 +56,11 @@ try {
   await page.waitForTimeout(16000);
   console.log(JSON.stringify({ mobileViewport: "390x844", detailTitle, shrineSocketOpened, shrineFramesReceived, shrineFrames: shrineFrames.slice(0, 8), holderRequests, holderResponses, failures: failures.slice(-30) }, null, 2));
   if (!shrineSocketOpened) throw new Error("Coin detail did not open the Shrine one-second WebSocket");
-  if (shrineFramesReceived < 2 || !shrineFrames.some(frame => frame.includes('"ohlcv"')) || !shrineFrames.some(frame => frame.startsWith("43"))) throw new Error("Shrine did not return live OHLCV and subscription acknowledgement frames: " + JSON.stringify(shrineFrames));
+  const shrineAck = shrineFrames.find(frame => frame.startsWith("43")) || "";
+  const shrineHasCandles = shrineFrames.some(frame => frame.includes('"ohlcv"'));
+  const shrineFreeLimit = shrineFrames.some(frame => frame.includes('"limit_exceeded"') && frame.includes("Live candles: 1 socket per key on Free"));
+  if (shrineFramesReceived < 2 || !shrineAck || (!shrineHasCandles && !shrineFreeLimit)) throw new Error("Shrine returned neither live OHLCV nor the documented Free-plan socket-limit acknowledgement: " + JSON.stringify(shrineFrames));
+  if (shrineFreeLimit) console.warn("Shrine relay is healthy; the single Free-plan live-candle socket is already in use.");
   const holderResults = await Promise.all(holderResponses.map(async item => ({ status: item.status, body: await item.body })));
   if (!holderResults.length) throw new Error("Quick holder snapshot request did not reach the Worker");
   if (!holderResults.some(item => item.status === 200)) console.warn("Holder snapshot is reachable but unavailable until a dedicated RPC URL is configured: " + JSON.stringify(holderResults));
