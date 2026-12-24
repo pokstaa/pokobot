@@ -16,9 +16,12 @@ globalThis.fetch = async (input, init = {}) => {
     payload = { score: 1200, score_normalised: 24, lpLockedPct: 75, risks: [{ name: "Low Liquidity", level: "warn", score: 500, description: "Fixture risk" }] };
   } else if (url.host === "mainnet.helius-rpc.com") {
     const request = JSON.parse(init.body);
-    payload = request.method === "getAsset"
-      ? { result: { content: { metadata: { name: "Fixture", symbol: "FIX" } }, creators: [{ address: creator, verified: true }], authorities: [] } }
-      : { result: { data: [{ signature: "5".repeat(88), blockTime: 1760000000, type: "SWAP", source: "JUPITER", meta: { fee: 5000 } }], paginationToken: "100:1" } };
+    if (request.method === "getAsset") payload = { result: { content: { metadata: { name: "Fixture", symbol: "FIX" } }, creators: [{ address: creator, verified: true }], authorities: [] } };
+    else if (request.method === "getTransactionsForAddress") payload = { result: { data: [{ signature: "5".repeat(88), blockTime: 1760000000, type: "SWAP", source: "JUPITER", meta: { fee: 5000 } }], paginationToken: "100:1" } };
+    else if (request.method === "getTokenLargestAccounts") payload = { result: { value: [{ address: creator, amount: "1000", decimals: 6, uiAmountString: "0.001" }] } };
+    else if (request.method === "getTokenSupply") payload = { result: { value: { amount: "1000000", decimals: 6 } } };
+    else if (request.method === "getMultipleAccounts") payload = { result: { value: [{ data: { parsed: { info: { owner: creator, tokenAmount: { amount: "1000" } } } }] } };
+    else throw new Error("Unexpected Helius method: " + request.method);
   } else if (url.host === "public-api.birdeye.so") {
     payload = { data: { price: 0.00001, priceChange24hPercent: 8, v24hUSD: 50000, mc: 200000, fdv: 250000, liquidity: 100000, holder: 1500 } };
   } else if (url.host === "pro-api.solscan.io" && url.pathname.endsWith("/token/meta")) {
@@ -85,6 +88,19 @@ try {
   assert.equal(unconfiguredBody.providers.solscan.status, "not_configured");
   assert.equal(calls.length, 1);
 
+  calls.length = 0;
+  const holderResponse = await worker.fetch(new Request("https://worker.test/api/holder-profile?token_address=" + creator + "&mode=quick"), { HELIUS_API_KEY: "test-helius" }, {});
+  const holderBody = await holderResponse.json();
+  assert.equal(holderResponse.status, 200);
+  assert.equal(holderBody.success, true);
+  assert.equal(holderBody.sample_wallet_count, 1);
+  assert.equal(holderBody.sample_holders[0].owner, creator);
+  assert.ok(calls.some(x => x.host === "mainnet.helius-rpc.com" && x.body.method === "getTokenLargestAccounts"));
+  assert.ok(calls.every(x => x.host === "mainnet.helius-rpc.com"));
+  const health = await worker.fetch(new Request("https://worker.test/health"), { HELIUS_API_KEY: "test-helius" }, {});
+  const healthBody = await health.json();
+  assert.equal(healthBody.solanaRpcConfigured, true);
+
   const fakeDB = {
     items: [], alerts: [],
     prepare(sql) {
@@ -134,7 +150,7 @@ try {
   let scheduledPromise;
   worker.scheduled({ scheduledTime: Date.now() }, {}, { waitUntil(promise) { scheduledPromise = promise; } });
   await scheduledPromise;
-  console.log(JSON.stringify({ providerAdapterSmoke: "passed", fullProviderCalls: 5, optInHistoryCalls: 6, watchModeCalls: 2, missingKeyCalls: 1, persistentWatchtower: "CRUD and five-token cap passed", checks: 42 }, null, 2));
+  console.log(JSON.stringify({ providerAdapterSmoke: "passed", fullProviderCalls: 5, optInHistoryCalls: 6, watchModeCalls: 2, missingKeyCalls: 1, persistentWatchtower: "CRUD and five-token cap passed", holderRpcFallback: "Helius credential route passed", checks: 49 }, null, 2));
 } finally {
   globalThis.fetch = originalFetch;
 }
