@@ -47,12 +47,31 @@ async function chat(request,env){
  const answer=r.output_text||(r.output||[]).filter(x=>x.type==="message").flatMap(x=>x.content||[]).map(x=>x.text||"").join("\n")||"No response text returned.";
  return json({reply:answer,response_id:r.id||null,activity});
 }
+const mcpTools=[
+{name:"inspect_pokobot_site",description:"Inspect deployed POKOBOT page and linked JS/CSS asset status. Read-only.",inputSchema:{type:"object",properties:{},additionalProperties:false},annotations:{readOnlyHint:true,destructiveHint:false,openWorldHint:true}},
+{name:"list_open_pokobot_prs",description:"List open pull requests for pokstaa/pokobot.",inputSchema:{type:"object",properties:{},additionalProperties:false},annotations:{readOnlyHint:true,destructiveHint:false,openWorldHint:false}},
+{name:"read_pokobot_file",description:"Read a website source file from the configured POKOBOT base branch.",inputSchema:{type:"object",properties:{path:{type:"string"}},required:["path"],additionalProperties:false},annotations:{readOnlyHint:true,destructiveHint:false,openWorldHint:false}},
+{name:"create_pokobot_draft_pr",description:"Create a new branch and draft pull request with website source changes. Never merges or deploys.",inputSchema:{type:"object",properties:{title:{type:"string"},summary:{type:"string"},files:{type:"array",items:{type:"object",properties:{path:{type:"string"},content:{type:"string"}},required:["path","content"],additionalProperties:false}}},required:["title","summary","files"],additionalProperties:false},annotations:{readOnlyHint:false,destructiveHint:true,openWorldHint:false}}
+];
+async function mcp(request,env){
+ if(!env.JARVIS_ACCESS_TOKEN)return json({error:"MCP authentication is not configured."},503);
+ if((request.headers.get("Authorization")||"")!=="Bearer "+env.JARVIS_ACCESS_TOKEN)return json({error:"Unauthorized"},401);
+ const body=await request.json().catch(()=>null);
+ if(!body||body.jsonrpc!=="2.0"||typeof body.method!=="string")return json({jsonrpc:"2.0",id:body?.id??null,error:{code:-32600,message:"Invalid JSON-RPC request"}},400);
+ if(body.method==="notifications/initialized")return new Response(null,{status:202});
+ if(body.method==="initialize")return json({jsonrpc:"2.0",id:body.id,result:{protocolVersion:"2025-03-26",capabilities:{tools:{listChanged:false}},serverInfo:{name:"pokobot-jarvis-omega",version:"0.1.0"}}});
+ if(body.method==="ping")return json({jsonrpc:"2.0",id:body.id,result:{}});
+ if(body.method==="tools/list")return json({jsonrpc:"2.0",id:body.id,result:{tools:mcpTools}});
+ if(body.method==="tools/call"){try{const result=await callTool(body.params?.name,body.params?.arguments||{},env);return json({jsonrpc:"2.0",id:body.id,result:{content:[{type:"text",text:JSON.stringify(result)}],isError:false}});}catch(e){return json({jsonrpc:"2.0",id:body.id,result:{content:[{type:"text",text:String(e).slice(0,1000)}],isError:true}});}}
+ return json({jsonrpc:"2.0",id:body.id,error:{code:-32601,message:"Method not found"}},404);
+}
 const openapi={openapi:"3.1.0",info:{title:"JARVIS OMEGA for POKOBOT",version:"0.1.0",description:"Private AI engineering assistant. Can inspect POKOBOT and prepare draft GitHub pull requests; cannot merge or deploy."},servers:[{url:"https://REPLACE-WITH-YOUR-WORKER.workers.dev"}],paths:{"/v1/chat":{post:{operationId:"chatWithJarvisOmega",summary:"Chat with JARVIS and ask it to inspect or prepare POKOBOT website changes",security:[{BearerAuth:[]}],requestBody:{required:true,content:{"application/json":{schema:{type:"object",properties:{message:{type:"string",maxLength:12000},previous_response_id:{type:"string"}},required:["message"],additionalProperties:false}}}},responses:{"200":{description:"Assistant response",content:{"application/json":{schema:{type:"object",properties:{reply:{type:"string"},response_id:{type:["string","null"]},activity:{type:"array",items:{type:"object",properties:{tool:{type:"string"},status:{type:"string"}},required:["tool","status"]}}},required:["reply","activity"]}}}}}}}},components:{securitySchemes:{BearerAuth:{type:"http",scheme:"bearer"}}}};
 export default {async fetch(request,env){
  const h=cors(request,env);if(request.method==="OPTIONS")return new Response(null,{status:204,headers:h});
  const u=new URL(request.url);
  if(u.pathname==="/health")return json({ok:true,service:"jarvis-omega",configured:Boolean(env.OPENAI_API_KEY&&env.OPENAI_MODEL&&env.JARVIS_ACCESS_TOKEN),githubConfigured:Boolean(env.GITHUB_TOKEN)},200,h);
  if(u.pathname==="/openapi.json")return json({...openapi,servers:[{url:new URL(request.url).origin}]},200,h);
+ if(u.pathname==="/mcp"&&request.method==="POST"){try{return await mcp(request,env);}catch(e){return json({error:String(e).slice(0,800)},500,h);}}
  if(u.pathname==="/v1/chat"&&request.method==="POST"){try{const r=await chat(request,env);const headers=new Headers(r.headers);for(const[k,v]of Object.entries(h))headers.set(k,v);return new Response(r.body,{status:r.status,headers});}catch(e){return json({error:String(e).slice(0,1000)},502,h);}}
  return json({error:"Not found"},404,h);
 }};
