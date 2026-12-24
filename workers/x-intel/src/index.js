@@ -251,16 +251,17 @@ const holderProfileQuickCache = new Map();
 const holderProfileRate = new Map();
 const HOLDER_TOKEN_PROGRAMS = ["TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA","TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"];
 const HOLDER_RPC_ENDPOINTS = ["https://solana-mainnet.g.alchemy.com/v2/demo","https://public-solana-mainnet.rpcnode.dev","https://solana-rpc.publicnode.com","https://api.mainnet.solana.com"];
-async function holderRpc(method,params,timeout=12000){
- let last;
- for(const endpoint of HOLDER_RPC_ENDPOINTS){
+async function holderRpc(method,params,timeout=12000,env){
+ const endpoints=[env?.SOLANA_RPC_URL,...HOLDER_RPC_ENDPOINTS].filter((url,index,all)=>typeof url==="string"&&url.startsWith("https://")&&all.indexOf(url)===index);
+ const failures=[];
+ for(const endpoint of endpoints){
   try{
    const response=await fetch(endpoint,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:1,method,params}),signal:AbortSignal.timeout(timeout)});
-   if(!response.ok)throw Error("RPC HTTP "+response.status+" ("+new URL(endpoint).host+")");
-   const payload=await response.json();if(payload.error)throw Error(payload.error.message||"RPC error");return payload.result;
-  }catch(error){last=error}
+   if(!response.ok)throw Error("HTTP "+response.status+" ("+new URL(endpoint).host+")");
+   const payload=await response.json();if(payload.error)throw Error((payload.error.message||"RPC error")+" ("+new URL(endpoint).host+")");return payload.result;
+  }catch(error){failures.push(String(error?.message||error))}
  }
- throw last||Error("All public Solana RPC endpoints failed");
+ throw Error(failures.length?failures.join("; "):"No valid Solana RPC endpoint configured");
 }
 function holderBase58(bytes){
  const alphabet="123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";let zeros=0;
@@ -275,17 +276,17 @@ function holderAllowed(ip,quick,now){
  const key=(quick?"q:":"f:")+ip,limit=quick?20:4,active=(holderProfileRate.get(key)||[]).filter(t=>now-t<60000);
  if(active.length>=limit)return false;active.push(now);holderProfileRate.set(key,active);return true;
 }
-async function holderQuick(mint){
- const [largest,supplyResult]=await Promise.all([holderRpc("getTokenLargestAccounts",[mint,{commitment:"confirmed"}],8000),holderRpc("getTokenSupply",[mint,{commitment:"confirmed"}],8000)]);
+async function holderQuick(mint,env){
+ const [largest,supplyResult]=await Promise.all([holderRpc("getTokenLargestAccounts",[mint,{commitment:"confirmed"}],8000,env),holderRpc("getTokenSupply",[mint,{commitment:"confirmed"}],8000,env)]);
  const accounts=largest?.value||[],supplyInfo=supplyResult?.value;
  if(!accounts.length||!supplyInfo?.amount||!Number.isInteger(supplyInfo.decimals))throw Error("Largest-account sample or token supply unavailable");
- const details=await holderRpc("getMultipleAccounts",[accounts.map(a=>a.address),{commitment:"confirmed",encoding:"jsonParsed"}],8000),wallets=new Map();
+ const details=await holderRpc("getMultipleAccounts",[accounts.map(a=>a.address),{commitment:"confirmed",encoding:"jsonParsed"}],8000,env),wallets=new Map();
  (details?.value||[]).forEach(account=>{const info=account?.data?.parsed?.info,owner=info?.owner,raw=info?.tokenAmount?.amount;if(!owner||raw==null)return;const amount=BigInt(raw);wallets.set(owner,(wallets.get(owner)||0n)+amount)});
  const supply=BigInt(supplyInfo.amount),ranked=[...wallets.entries()].sort((a,b)=>a[1]===b[1]?0:a[1]>b[1]?-1:1),top10=ranked.slice(0,10).reduce((sum,x)=>sum+x[1],0n);
  return {success:true,mode:"quick",complete:false,source:"Solana public RPC · largest-account sample",sample_account_count:accounts.length,sample_wallet_count:wallets.size,sample_top10_percent:holderPct(top10,supply),decimals:supplyInfo.decimals,sample_holders:ranked.slice(0,20).map(([owner,amount])=>({owner,amount:holderUiAmount(amount.toString(),supplyInfo.decimals),percent_of_supply:holderPct(amount,supply)})),fetched_at:new Date().toISOString()};
 }
-async function holderFull(mint){
- const [classic,token2022,supplyResult]=await Promise.all([...HOLDER_TOKEN_PROGRAMS.map(program=>holderRpc("getProgramAccounts",[program,{commitment:"confirmed",encoding:"base64",dataSlice:{offset:32,length:40},filters:[{memcmp:{offset:0,bytes:mint}},{tokenAccountState:{}}]}],20000)),holderRpc("getTokenSupply",[mint,{commitment:"confirmed"}],12000)]);
+async function holderFull(mint,env){
+ const [classic,token2022,supplyResult]=await Promise.all([...HOLDER_TOKEN_PROGRAMS.map(program=>holderRpc("getProgramAccounts",[program,{commitment:"confirmed",encoding:"base64",dataSlice:{offset:32,length:40},filters:[{memcmp:{offset:0,bytes:mint}},{tokenAccountState:{}}]}],20000,env)),holderRpc("getTokenSupply",[mint,{commitment:"confirmed"}],12000,env)]);
  if(!Array.isArray(classic)||!Array.isArray(token2022))throw Error("RPC did not return complete token-account scans");
  const supplyInfo=supplyResult?.value;if(!supplyInfo?.amount||!Number.isInteger(supplyInfo.decimals))throw Error("Token supply unavailable");
  const wallets=new Map();let scannedAccounts=0;
@@ -307,7 +308,7 @@ async function holderProfile(request,env,cors){
  const ip=request.headers.get("CF-Connecting-IP")||"unknown";
  if(!holderAllowed(ip,quick,now))return json({error:"Holder request limit reached. Retry shortly."},429,{...cors,"Retry-After":"60"});
  try{
-  const data=quick?await holderQuick(mint):await holderFull(mint);cache.set(mint,{at:Date.now(),data});
+  const data=quick?await holderQuick(mint,env):await holderFull(mint,env);cache.set(mint,{at:Date.now(),data});
   if(cache.size>200)cache.delete(cache.keys().next().value);
   return json(data,200,{...cors,"Cache-Control":"public, max-age=15, stale-while-revalidate=30"});
  }catch(error){return json({success:false,error:quick?"Quick holder sample is temporarily unavailable.":"Complete holder scan could not finish. No partial totals were returned.",detail:String(error?.message||"Public RPC unavailable").slice(0,180)},503,cors)}
