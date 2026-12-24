@@ -4,7 +4,7 @@ const aiRateWindows = new Map();
 export default {
  async fetch(request, env, ctx) {
   const origin = request.headers.get("Origin") || "";
-  const allowedOrigins = [...new Set(["https://pokstaa.github.io","https://sol-scout-elite.vercel.app",...(env.ALLOWED_ORIGINS || env.ALLOWED_ORIGIN || "").split(",").map(x=>x.trim()).filter(Boolean)])];
+  const allowedOrigins = [...new Set(["https://pokstaa.github.io","https://sol-scout-elite.vercel.app","http://127.0.0.1:4173","http://localhost:4173",...(env.ALLOWED_ORIGINS || env.ALLOWED_ORIGIN || "").split(",").map(x=>x.trim()).filter(Boolean)])];
   const originAllowed = !origin || allowedOrigins.includes(origin);
   const cors = {"Access-Control-Allow-Origin": origin && originAllowed ? origin : (allowedOrigins[0] || "*"), "Access-Control-Allow-Methods":"GET, POST, OPTIONS", "Access-Control-Allow-Headers":"Content-Type, Authorization", "Vary":"Origin"};
   if (request.method === "OPTIONS") return new Response(null,{status:originAllowed?204:403,headers:cors});
