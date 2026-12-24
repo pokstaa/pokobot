@@ -21,7 +21,6 @@ jobs:
         run: |
           npm install --no-save playwright
           npx playwright install --with-deps chromium
-          python3 -m http.server 4173 --bind 127.0.0.1 &
           node .github/scripts/runtime-browser-smoke.mjs
       - name: Check static site asset references and Worker config
         run: |
