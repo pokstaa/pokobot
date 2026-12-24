@@ -2,7 +2,7 @@
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const API='https://api.dexscreener.com',GT='https://api.geckoterminal.com/api/v2';
 const CACHE_KEY='pokobot.livefeed.v1',POLL_MARKET=20000,POLL_POOLS=60000;
-let coins=[],activeScreen='coins',selected=null,lastMarketAt=0,lastPoolsAt=0,marketBusy=false,poolsBusy=false,chartBusy=false,chartRequest=0,chartRange='1h',chartTimer=null,chartSocket=null,liveCandles=[],livePool=null,liveReconnectTimer=null,liveReconnectDelay=1000,liveHistoryAt=0,poolCache=[],holderRequest=0,aiRequest=0,aiBriefCache=new Map(),walletProvider=null,walletAddress=null,chartCandles=[],chartVisible=60,chartOffset=0;
+let coins=[],activeScreen='coins',selected=null,lastMarketAt=0,lastPoolsAt=0,marketBusy=false,poolsBusy=false,chartBusy=false,chartRequest=0,chartRange='1h',chartTimer=null,chartSocket=null,liveCandles=[],livePool=null,liveReconnectTimer=null,liveReconnectDelay=1000,liveHistoryAt=0,poolCache=[],holderRequest=0,aiRequest=0,aiBriefCache=new Map(),walletProvider=null,walletAddress=null,walletSolBalance=null,walletTokenBalance=null,lastSwapOrder=null,swapBusy=false,solanaSdkPromise=null,chartCandles=[],chartVisible=60,chartOffset=0;
 const INTEL_API_BASE=(window.POKOBOT_API_BASE||'https://pokobot-intel.calebpoko12.workers.dev').replace(/\/$/,'');
 const HOLDER_PROFILE_API=INTEL_API_BASE+'/api/holder-profile';
 const SHRINE_STREAM_PROXY=window.POKOBOT_SHRINE_STREAM_URL||'wss://pokobot-intel.calebpoko12.workers.dev/api/shrine-stream';
@@ -87,6 +87,96 @@ async function loadCoinAI(c,force=false){
   aiBriefCache.set(c.mint,body);if(aiBriefCache.size>80)aiBriefCache.delete(aiBriefCache.keys().next().value);
   renderAiBrief(body);
  }catch(error){if(request===aiRequest&&selected?.mint===c.mint)host.innerHTML='<div class="empty-note">'+esc(error.message||'AI analysis unavailable')+'</div><button type="button" class="primary-action" id="runCoinAI">Retry AI analysis</button>'}
+}
+
+const SOL_MINT='So11111111111111111111111111111111111111112';
+const TOKEN_PROGRAM='TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA';
+function shortAddress(value){return value?value.slice(0,4)+'…'+value.slice(-4):''}
+function solProvider(){return window.phantom?.solana||(window.solana?.isPhantom?window.solana:null)}
+async function solRpc(method,params=[]){
+ const response=await fetch('https://solana-rpc.publicnode.com',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method,params}),signal:AbortSignal.timeout(12000)});
+ const body=await response.json();if(!response.ok||body.error)throw Error(body.error?.message||'Solana RPC request failed');return body.result;
+}
+async function connectWallet(){
+ const button=$('#walletConnect'),panel=$('#coinTradePanel');
+ try{
+  walletProvider=solProvider();
+  if(!walletProvider)throw Error('No compatible injected Solana wallet was detected. Open POKOBOT inside your wallet browser (for example Phantom) and try again.');
+  const result=await walletProvider.connect();
+  walletAddress=String(result?.publicKey||walletProvider.publicKey||'');
+  if(!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(walletAddress))throw Error('Wallet did not return a valid Solana address.');
+  if(button)button.textContent=shortAddress(walletAddress);
+  await refreshWalletBalances();
+  renderTradePanel();
+  walletProvider.on?.('accountChanged',async key=>{walletAddress=key?String(key):null;lastSwapOrder=null;await refreshWalletBalances().catch(()=>{});renderTradePanel()});
+ }catch(error){
+  if(panel)panel.innerHTML='<div class="trade-connect-note">'+esc(error.message||'Wallet connection failed')+'</div><button type="button" class="primary-action" id="tradeConnect">Try wallet connection again</button>';
+ }
+}
+async function refreshWalletBalances(){
+ if(!walletAddress)return;
+ const [sol,supply,accounts]=await Promise.all([
+  solRpc('getBalance',[walletAddress,{commitment:'confirmed'}]),
+  selected?.mint?solRpc('getTokenSupply',[selected.mint,{commitment:'confirmed'}]):Promise.resolve(null),
+  selected?.mint?solRpc('getTokenAccountsByOwner',[walletAddress,{mint:selected.mint},{encoding:'jsonParsed',commitment:'confirmed'}]):Promise.resolve(null)
+ ]);
+ walletSolBalance=Number(sol?.value||0)/1e9;
+ const tokenValue=(accounts?.value||[]).reduce((sum,x)=>sum+Number(x.account?.data?.parsed?.info?.tokenAmount?.uiAmount||0),0);
+ walletTokenBalance=selected?.mint?tokenValue:null;
+ selected.tokenDecimals=Number(supply?.value?.decimals??selected.tokenDecimals??0);
+}
+function renderTradePanel(message=''){
+ const host=$('#coinTradePanel');if(!host)return;
+ if(!walletAddress){
+  host.innerHTML='<div class="trade-connect-note">Connect your Solana wallet to view balances and prepare a swap. POKOBOT never receives your seed phrase or private key; your wallet approves every transaction.</div><button type="button" class="primary-action" id="tradeConnect">Connect wallet</button>';
+  return;
+ }
+ host.innerHTML='<div class="trade-connect-note">Connected: <strong>'+esc(shortAddress(walletAddress))+'</strong><br>SOL balance: <strong>'+(walletSolBalance==null?'Loading…':walletSolBalance.toFixed(4)+' SOL')+'</strong><br>'+esc(selected?.symbol||'Token')+' balance: <strong>'+(walletTokenBalance==null?'Loading…':walletTokenBalance.toLocaleString(undefined,{maximumFractionDigits:6}))+'</strong></div><div class="trade-grid"><label class="trade-field">Side<select id="tradeSide"><option value="BUY">Buy</option><option value="SELL">Sell</option></select></label><label class="trade-field">Amount<input id="tradeAmount" type="number" min="0" step="any" placeholder="0.1"></label></div><div class="trade-note" id="tradeQuote">Choose Buy or Sell and enter an amount to request a live Jupiter quote.</div><button type="button" class="primary-action" id="quoteTrade">Get live quote</button><div id="tradeExecuteHost"></div><p class="ai-status">'+esc(message)+'</p>';
+}
+function decimalToBaseUnits(value,decimals){
+ const text=String(value??'').trim();if(!/^(?:\d+)(?:\.\d*)?$/.test(text))throw Error('Enter a valid positive amount.');
+ const [whole,fraction='']=text.split('.');if(fraction.length>decimals)throw Error('This token supports at most '+decimals+' decimal places.');
+ const base=BigInt(whole||'0')*(10n**BigInt(decimals))+BigInt((fraction+'0'.repeat(decimals)).slice(0,decimals)||'0');
+ if(base<=0n)throw Error('Amount must be greater than zero.');
+ return base.toString();
+}
+function amountFromBaseUnits(value,decimals){try{return (Number(BigInt(value))/10**decimals).toLocaleString(undefined,{maximumFractionDigits:Math.min(8,decimals)})}catch{return '—'}}
+async function requestSwapQuote(){
+ if(!walletAddress||!selected?.mint)throw Error('Connect a wallet and select a token first.');
+ const side=$('#tradeSide')?.value||'BUY',amount=$('#tradeAmount')?.value;
+ if(!amount||Number(amount)<=0)throw Error('Enter an amount greater than zero.');
+ const tokenSupply=await solRpc('getTokenSupply',[selected.mint,{commitment:'confirmed'}]);
+ const decimals=Number(tokenSupply?.value?.decimals??selected.tokenDecimals??0);selected.tokenDecimals=decimals;
+ const inputMint=side==='BUY'?SOL_MINT:selected.mint,outputMint=side==='BUY'?selected.mint:SOL_MINT,inputDecimals=side==='BUY'?9:decimals;
+ const baseAmount=decimalToBaseUnits(amount,inputDecimals);
+ const params=new URLSearchParams({inputMint,outputMint,amount:baseAmount,taker:walletAddress,maxSupportedTransactionVersion:'0'});
+ const response=await fetch(INTEL_API_BASE+'/api/swap/order?'+params.toString(),{signal:AbortSignal.timeout(20000)});
+ const order=await response.json();if(!response.ok||!order.transaction||!order.requestId)throw Error(order.error||order.message||'Jupiter could not build a trade order.');
+ lastSwapOrder={order,side,inputDecimals,outputDecimals:side==='BUY'?decimals:9,inputAmount:baseAmount,requestedAmount:amount,mint:selected.mint};
+ const out=amountFromBaseUnits(order.outAmount,lastSwapOrder.outputDecimals);
+ const fee=order.feeBps==null?'Not returned':(Number(order.feeBps)/100).toFixed(3)+'%';
+ const priceImpact=order.priceImpactPct==null?'Not returned':(Number(order.priceImpactPct)*100).toFixed(3)+'%';
+ const quote=$('#tradeQuote');
+ if(quote)quote.innerHTML='<strong>Live quote</strong><br>Estimated receive: <strong>'+esc(out)+' '+(side==='BUY'?esc(selected.symbol||'tokens'):'SOL')+'</strong><br>Route: '+esc(order.router||'Jupiter')+'<br>Jupiter fee: '+esc(fee)+'<br>Price impact: '+esc(priceImpact)+'<br><small>Quote is indicative until execution. Check the wallet confirmation and final route before signing.</small>';
+ const host=$('#tradeExecuteHost');if(host)host.innerHTML='<button type="button" class="primary-action" id="executeTrade">Review & sign '+side.toLowerCase()+'</button>';
+}
+async function executeSwap(){
+ if(!lastSwapOrder||!walletProvider||!walletAddress)throw Error('Request a fresh quote and connect your wallet first.');
+ if(lastSwapOrder.mint!==selected?.mint)throw Error('Selected token changed. Request a fresh quote.');
+ if(!window.confirm('Open your wallet to review and sign this '+lastSwapOrder.side.toLowerCase()+' swap?'))return;
+ const button=$('#executeTrade');if(button){button.disabled=true;button.textContent='Waiting for wallet…'}
+ const sdk=solanaSdkPromise||(solanaSdkPromise=import('https://esm.sh/@solana/web3.js@1.98.4?bundle'));
+ const {VersionedTransaction}=await sdk;
+ const raw=Uint8Array.from(atob(lastSwapOrder.order.transaction),ch=>ch.charCodeAt(0));
+ const transaction=VersionedTransaction.deserialize(raw);
+ const signed=await walletProvider.signTransaction(transaction);
+ const bytes=signed.serialize();let binary='';for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));
+ const signedTransaction=btoa(binary);
+ const response=await fetch(INTEL_API_BASE+'/api/swap/execute',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({signedTransaction,requestId:lastSwapOrder.order.requestId,lastValidBlockHeight:lastSwapOrder.order.lastValidBlockHeight}),signal:AbortSignal.timeout(45000)});
+ const result=await response.json();if(!response.ok||result.status!=='Success')throw Error(result.error||result.message||'Swap execution was not successful.');
+ lastSwapOrder=null;
+ const host=$('#tradeExecuteHost');if(host)host.innerHTML='<div class="trade-note">Swap confirmed by Jupiter.<br><a href="https://solscan.io/tx/'+encodeURIComponent(result.signature)+'" target="_blank" rel="noopener noreferrer">View transaction on Solscan</a></div>';
+ await refreshWalletBalances().catch(()=>{});renderTradePanel('Balances refreshed after the swap.');
 }
 function closeShrineStream(){if(liveReconnectTimer){clearTimeout(liveReconnectTimer);liveReconnectTimer=null}if(chartSocket){const ws=chartSocket;chartSocket=null;try{ws.close(1000,'chart closed')}catch(_){}}}
 function renderLiveCandles(){
