@@ -1,0 +1,40 @@
+name: Deploy JARVIS OMEGA Worker
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'workers/jarvis-omega/**'
+      - '.github/workflows/deploy-jarvis.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pokobot-jarvis-deploy
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate source syntax
+        run: node --check workers/jarvis-omega/src/index.js
+      - name: Deploy Worker and configure secrets
+        uses: cloudflare/wrangler-action@v4
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          JARVIS_ACCESS_TOKEN: ${{ secrets.JARVIS_ACCESS_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.JARVIS_GITHUB_TOKEN }}
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "4"
+          workingDirectory: workers/jarvis-omega
+          command: deploy
+          secrets: |
+            OPENAI_API_KEY
+            JARVIS_ACCESS_TOKEN
+            GITHUB_TOKEN
