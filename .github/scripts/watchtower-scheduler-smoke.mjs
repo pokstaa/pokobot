@@ -67,6 +67,7 @@ globalThis.fetch = async input => {
   return new Response(JSON.stringify(body), { status:200, headers:{"Content-Type":"application/json"} });
 };
 try {
+  const aiCalls = [];
   const env = { DB:db, BIRDEYE_API_KEY:"fixture-birdeye", AI_MODEL:"fixture-model", AI:{ async run(model,input){ aiCalls.push({model,input}); return { response:"AI interpretation: liquidity and risk deteriorated in the supplied provider observations; verify source freshness." }; } } };
   const origin = "https://pokstaa.github.io";
   const add = await worker.fetch(new Request("https://worker.test/api/watchtower", { method:"POST", headers:{Origin:origin,"Content-Type":"application/json"}, body:JSON.stringify({watchId,action:"add",mint,name:"Fixture",symbol:"FIX"}) }), env, {});
