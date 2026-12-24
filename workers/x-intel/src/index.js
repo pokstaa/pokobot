@@ -352,6 +352,11 @@ async function tokenIntelligence(request,env,cors){
  ]);
  const take=(result,key)=>{if(result.status==="fulfilled"){providers[key].status="available";return result.value}const message=String(result.reason?.message||"Provider unavailable");if(watchMode&&message.includes("Not requested")){providers[key].status="skipped";return null}providers[key].status=providers[key].configured?"error":"not_configured";providers[key].error=message.slice(0,150);return null};
  const rug=take(rugResult,"rugcheck"),assetBody=take(heliusAsset,"helius"),birdBody=take(birdeye,"birdeye"),solMeta=take(solscanMeta,"solscan"),solHolders=take(solscanHolders,"solscan");
+ const providerError=(key,message)=>{providers[key].status="error";providers[key].error=String(message||"Provider returned an invalid response").slice(0,150)};
+ if(assetBody?.error){providerError("helius",assetBody.error.message||assetBody.error);assetBody=null}
+ if(birdBody?.success===false){providerError("birdeye",birdBody.message||birdBody.error);birdBody=null}
+ if(solMeta?.success===false){providerError("solscan",solMeta.errors?.message||"Token metadata request failed");solMeta=null}
+ if(solHolders?.success===false){providerError("solscan",solHolders.errors?.message||"Holder request failed");solHolders=null}
  const rugData=rug?.data||rug,asset=assetBody?.result||assetBody?.asset||null,bird=birdBody?.data||null,meta=solMeta?.data||solMeta||null,holderData=solHolders?.data||null;
  const creator=String(rug?.creator||rug?.token?.creator||asset?.creators?.find(x=>x.verified)?.address||"");
  let creatorActivity=null;
