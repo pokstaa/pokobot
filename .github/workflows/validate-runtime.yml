@@ -67,5 +67,7 @@ jobs:
                   raise SystemExit("Missing Helius paginated holder-scan safeguard: "+feature)
           if 'searchParams.get("mode")==="page"' not in source or 'holderProfilePage' not in source:
               raise SystemExit("Missing paged holder endpoint for Free-tier subrequest limits")
+          if 'function holderHeliusEndpoint' not in source or 'holderHeliusEndpoint(env)' not in source:
+              raise SystemExit("Holder pagination must use a verified Helius V2 endpoint")
           print("Static assets, Worker routes, edge rate limits and paged holder scanning validated.")
           PY
