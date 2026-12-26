@@ -48,3 +48,11 @@ namespace_id = "2026122503"
 [ratelimits.simple]
 limit = 3
 period = 60
+
+# Conservative per-IP protection for free upstream APIs; cache coalesces repeat reads.
+[[ratelimits]]
+name = "PUMPDATA_RATE_LIMITER"
+namespace_id = "2026122601"
+[ratelimits.simple]
+limit = 12
+period = 60
