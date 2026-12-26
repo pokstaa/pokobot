@@ -108,7 +108,7 @@ export async function handleFreeProviderRequest(request, env, cors) {
   } else if (route === "check") {
     const mint = queryValue(url, "mint", "", 44);
     if (!MINT_RE.test(mint)) return reply({ ok: false, error: "Valid Solana mint required" }, 400, cors);
-    path = "/free/check/" + encodeURIComponent(mint) + ".json";
+    path = "/check/" + encodeURIComponent(mint) + ".json";
     key = "check:" + mint;
     ttl = 60000;
   } else if (route === "wallet" || route === "funding") {
