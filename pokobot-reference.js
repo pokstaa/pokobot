@@ -830,16 +830,21 @@ let pumpSocket=null,pumpRetry=null;
 function ingestPumpLaunch(raw){
  let msg;try{msg=JSON.parse(raw)}catch{return}
  if(msg?.txType!=='create'||typeof msg.mint!=='string'||!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(msg.mint))return;
- const existing=coins.find(c=>c.mint===msg.mint)||newPoolCache.find(c=>c.mint===msg.mint);
+ const collections=[coins,newPoolCache,trendingPoolCache,poolCache];
+ const existing=collections.flat().find(c=>c?.mint===msg.mint);
  if(existing){
-  const uri=typeof msg.uri==='string'?msg.uri:'';
-  const updated={...existing,uri:existing.uri||uri,deployer:existing.deployer||(typeof msg.traderPublicKey==='string'?msg.traderPublicKey:''),name:existing.name&&existing.name!=='Unknown token'?existing.name:String(msg.name||existing.name||'New token').slice(0,40),symbol:existing.symbol||String(msg.symbol||'').slice(0,12),created:existing.created||parseCreatedAt(msg.created_at??msg.createdAt??msg.timestamp??msg.time??null)};
-  for(const collection of [coins,newPoolCache,trendingPoolCache,poolCache]){const index=collection.findIndex(c=>c.mint===msg.mint);if(index>=0)collection[index]={...collection[index],...updated,pool:collection[index].pool||updated.pool,price:collection[index].price||updated.price,liquidity:collection[index].liquidity||updated.liquidity,volume:collection[index].volume||updated.volume};}
+  const uri=typeof msg.uri==='string'?msg.uri.slice(0,2048):'';
+  const wallet=typeof msg.traderPublicKey==='string'&&/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(msg.traderPublicKey)?msg.traderPublicKey:'';
+  const migrated=existing.migrated===true||existing.source==='Shrine live migration stream';
+  const updated={...existing,uri:existing.uri||uri,deployer:existing.deployer||wallet,name:existing.name&&existing.name!=='Unknown token'?existing.name:String(msg.name||existing.name||'New token').slice(0,40),symbol:existing.symbol||String(msg.symbol||'').slice(0,12),created:existing.created||parseCreatedAt(msg.created_at??msg.createdAt??msg.timestamp??msg.time??null),firstSeenAt:existing.firstSeenAt||Date.now(),source:migrated?existing.source:'PumpPortal',dex:migrated?existing.dex:'pump',migrated};
+  for(const collection of collections){const index=collection.findIndex(c=>c?.mint===msg.mint);if(index>=0)collection[index]={...collection[index],...updated,pool:collection[index].pool||updated.pool,price:Number(collection[index].price)>0?collection[index].price:updated.price,liquidity:Number(collection[index].liquidity)>0?collection[index].liquidity:updated.liquidity,volume:Number(collection[index].volume)>0?collection[index].volume:updated.volume};}
+  if(!coins.some(c=>c?.mint===msg.mint))coins=[updated,...coins].slice(0,80);
+  if(!migrated&&!newPoolCache.some(c=>c?.mint===msg.mint))newPoolCache=[updated,...newPoolCache].slice(0,80);
   writeCache();renderAll();if(uri)resolveLaunchImage(msg.mint,uri);return;
  }
  const sol=Number(msg.marketCapSol);
  const spent=Number(msg.solAmount);
- const coin={mint:msg.mint,name:String(msg.name||'New token').slice(0,40),symbol:String(msg.symbol||'').slice(0,12),marketCap:null,fdv:null,marketCapSol:Number.isFinite(sol)&&sol>0?sol:null,vSol:Number.isFinite(Number(msg.vSolInBondingCurve))?Number(msg.vSolInBondingCurve):null,price:0,volume:0,liquidity:0,change:null,created:parseCreatedAt(msg.created_at??msg.createdAt??msg.timestamp??msg.time??null),firstSeenAt:Date.now(),source:'PumpPortal',pool:'',dex:'pump',image:'',uri:typeof msg.uri==='string'?msg.uri:'',txns:{buys:0,sells:0},holdersComplete:false,deployer:typeof msg.traderPublicKey==='string'?msg.traderPublicKey:'',socials:[],devBuySol:Number.isFinite(spent)&&spent>0?spent:null};
+ const coin={mint:msg.mint,name:String(msg.name||'New token').slice(0,40),symbol:String(msg.symbol||'').slice(0,12),marketCap:null,fdv:null,marketCapSol:Number.isFinite(sol)&&sol>0?sol:null,vSol:Number.isFinite(Number(msg.vSolInBondingCurve))?Number(msg.vSolInBondingCurve):null,price:0,volume:0,liquidity:0,change:null,created:parseCreatedAt(msg.created_at??msg.createdAt??msg.timestamp??msg.time??null),firstSeenAt:Date.now(),source:'PumpPortal',pool:'',dex:'pump',image:'',uri:typeof msg.uri==='string'?msg.uri.slice(0,2048):'',txns:{buys:0,sells:0},holdersComplete:false,deployer:typeof msg.traderPublicKey==='string'&&/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(msg.traderPublicKey)?msg.traderPublicKey:'',socials:[],devBuySol:Number.isFinite(spent)&&spent>0?spent:null};
  newPoolCache=[coin,...newPoolCache].slice(0,60);
  coins=[coin,...coins].slice(0,80);
  writeCache();renderAll();
