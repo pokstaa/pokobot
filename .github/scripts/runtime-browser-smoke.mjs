@@ -59,7 +59,6 @@ try {
   for (const [screen, selector] of [["trending",'[data-screen="trending"]'],["standings",'[data-screen="standings"]'],["callouts",'[data-screen="callouts"]'],["perps",'[data-screen="perps"]'],["coins",'[data-screen="coins"]']]) {
     await page.locator(selector + ":visible").first().click();
     await page.waitForFunction(id => document.querySelector("#"+id+"Screen")?.classList.contains("active"), screen, { timeout: 5000 });
-    await page.screenshot({ path: demoDir + "/" + screen + ".png", fullPage: true });
     if (screen === "perps") {
       await page.waitForFunction(() => {
         const status = document.querySelector("#perpsStatus")?.textContent || "";
@@ -70,7 +69,16 @@ try {
       if (process.env.POKOBOT_REQUIRE_PERPS_DATA === "true" && !hasLiveMarket) {
         throw new Error("Jupiter Perps API returned no verified live market cards: " + await page.locator("#perpsStatus").innerText());
       }
+    } else if (screen === "trending") {
+      await page.waitForFunction(() => document.querySelectorAll("#trendingRows .coin-row").length > 0, null, { timeout: 20000 });
+    } else if (screen === "standings") {
+      await page.waitForFunction(() => document.querySelectorAll("#standingsRows .coin-row").length > 0, null, { timeout: 20000 });
+    } else if (screen === "callouts") {
+      await page.waitForFunction(() => /Callouts provider status|Callout service unavailable/.test(document.querySelector("#calloutsRows")?.textContent || ""), null, { timeout: 15000 });
+    } else if (screen === "coins") {
+      await page.waitForFunction(() => document.querySelectorAll("#coinRows .coin-row").length > 0, null, { timeout: 20000 });
     }
+    await page.screenshot({ path: demoDir + "/" + screen + ".png", fullPage: true });
   }
   // Exercise every live discovery and standings ranking filter.
   for (const [scope, labels, host] of [["trending",["Trending","New","Movers","Most holders"],"#trendingRows"],["standings",["Movers","Trending","Most holders","New"],"#standingsRows"]]) {
