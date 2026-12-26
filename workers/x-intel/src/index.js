@@ -4,6 +4,8 @@ import { parseWorkersAiResponse } from "./ai-response.mjs";
 import { callSolanaRpc, rpcProviderConfig, rpcProviderHealth } from "./rpc-resilience.mjs";
 const coinBriefCache = new Map();
 const aiRateWindows = new Map();
+const xIntelCache = new Map();
+const xIntelRateWindows = new Map();
 async function edgeRateLimit(binding, key) {
  if (!binding || typeof binding.limit !== "function") return null;
  const result = await binding.limit({key});
@@ -275,26 +277,29 @@ export default {
   const handle=(url.searchParams.get("handle")||"").trim().replace(/^@/,"").slice(0,15);
   if(!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(mint))return json({error:"A valid Solana mint is required"},400,cors);
   if(handle&&!/^[A-Za-z0-9_]{1,15}$/.test(handle))return json({error:"Invalid linked X username"},400,cors);
+  const cacheKey=mint+"|"+handle,now=Date.now(),cached=xIntelCache.get(cacheKey);
+  if(cached&&now-cached.at<600000)return json({...cached.data,cached:true},200,{...cors,"Cache-Control":"public, max-age=60"});
+  const ip=request.headers.get("CF-Connecting-IP")||"unknown";
+  if(env.X_INTEL_RATE_LIMITER){
+    if(!await edgeRateLimit(env.X_INTEL_RATE_LIMITER,ip))return json({error:"X research budget limit reached. Retry shortly."},429,{...cors,"Retry-After":"60"});
+  }else{
+    const window=(xIntelRateWindows.get(ip)||[]).filter(t=>now-t<60000);
+    if(window.length>=1)return json({error:"X research budget limit reached. Retry shortly."},429,{...cors,"Retry-After":"60"});
+    window.push(now);xIntelRateWindows.set(ip,window);
+  }
   const safe=s=>s.replace(/["\\]/g," ").replace(/\s+/g," ").trim();
   const terms=[symbol.length>=2?'"'+safe(symbol)+'"':"",name.length>=3?'"'+safe(name)+'"':"",mint].filter(Boolean);
   const query=(handle?"(from:"+handle+" OR ":"(")+terms.join(" OR ")+") -is:retweet";
-  const xurl=new URL("https://api.x.com/2/tweets/search/all");
+  const xurl=new URL("https://api.x.com/2/tweets/search/recent");
   xurl.searchParams.set("query",query.slice(0,500));
-  xurl.searchParams.set("max_results","100");
+  xurl.searchParams.set("max_results","10");
   xurl.searchParams.set("sort_order","recency");
   xurl.searchParams.set("tweet.fields","created_at,public_metrics,author_id,entities,lang,context_annotations");
   xurl.searchParams.set("expansions","author_id");
   xurl.searchParams.set("user.fields","name,username,verified,public_metrics,profile_image_url,description,created_at");
-  let xr=await fetch(xurl,{headers:{Authorization:"Bearer "+env.X_BEARER_TOKEN,Accept:"application/json"}});
-  let raw=await xr.json().catch(()=>({}));
-  let searchWindow="all-time";
-  if(!xr.ok&&(xr.status===400||xr.status===401||xr.status===403||xr.status===404)){
-    const recentUrl=new URL("https://api.x.com/2/tweets/search/recent");
-    recentUrl.search=xurl.search;
-    xr=await fetch(recentUrl,{headers:{Authorization:"Bearer "+env.X_BEARER_TOKEN,Accept:"application/json"}});
-    raw=await xr.json().catch(()=>({}));
-    searchWindow="last 7 days (full archive access unavailable)";
-  }
+  const xr=await fetch(xurl,{headers:{Authorization:"Bearer "+env.X_BEARER_TOKEN,Accept:"application/json"}});
+  const raw=await xr.json().catch(()=>({}));
+  const searchWindow="last 7 days";
   if(!xr.ok)return json({error:raw.detail||raw.title||"X API request failed",status:xr.status},xr.status,cors);
   const users=new Map((raw.includes?.users||[]).map(u=>[u.id,u]));
   const posts=(raw.data||[]).map(p=>{const u=users.get(p.author_id)||{};return {id:p.id,text:p.text,created_at:p.created_at,author:{id:u.id,name:u.name,username:u.username,verified:!!u.verified,followers_count:u.public_metrics?.followers_count||0,profile_image_url:u.profile_image_url,description:u.description,created_at:u.created_at},metrics:p.public_metrics||{},url:"https://x.com/"+(u.username||"i")+"/status/"+p.id,context:p.context_annotations||[]}});
@@ -313,7 +318,9 @@ export default {
     if(!["UNKNOWN","LOW","MEDIUM","HIGH"].includes(parsed.riskLevel))parsed.riskLevel="UNKNOWN";
     ai={available:true,...parsed};
   }catch(e){ai={available:false,reason:"AI analysis failed: "+String(e.message||e).slice(0,220),grade:"UNRATED",gradeReason:"The analysis service did not return a valid assessment."}}}
-  return json({ok:true,mint,handle:handle||null,query,searchWindow,count:posts.length,posts,projectPosts,ai,scannedAt:new Date().toISOString()},200,{...cors,"Cache-Control":"public, max-age=45"});
+  const responseBody={ok:true,mint,handle:handle||null,query,searchWindow,count:posts.length,posts,projectPosts,ai,scannedAt:new Date().toISOString()};
+  xIntelCache.set(cacheKey,{at:Date.now(),data:responseBody});if(xIntelCache.size>500)xIntelCache.delete(xIntelCache.keys().next().value);
+  return json(responseBody,200,{...cors,"Cache-Control":"public, max-age=60"});
  }
 };
 
