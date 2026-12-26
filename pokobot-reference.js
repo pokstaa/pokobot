@@ -223,7 +223,7 @@ function connectShrineMarketStream(){
     marketLastEventAt=Date.now();marketStreamStatus('live');
    }catch(error){console.warn('POKOBOT market stream packet parse failed',error)}
   }
-  if(packet.startsWith('43')){try{const match=packet.match(/^43\\d+(.*)$/),ack=match?JSON.parse(match[1]):null;if(ack?.error||ack?.ok===false){console.warn('POKOBOT market stream subscription rejected',ack);marketStreamStatus('retrying')}else if(ack?.ok===true){marketStreamStatus('listening')}}catch(_){}}
+  if(packet.startsWith('43')){try{const match=packet.match(/^43\d+(.*)$/),ack=match?JSON.parse(match[1]):null;if(ack?.error||ack?.ok===false){console.warn('POKOBOT market stream subscription rejected',ack);marketStreamStatus('retrying')}else if(ack?.ok===true){marketStreamStatus('listening')}}catch(_){}}
  };
  ws.onerror=()=>{marketStreamStatus('retrying')};
  ws.onclose=()=>{
