@@ -28,3 +28,23 @@
 }
 @media(max-width:390px){.top-market{max-width:76px}.notification-button{display:inline-flex!important}.page{padding-left:10px;padding-right:10px}.coin-row{grid-template-columns:minmax(0,1fr) 94px;min-height:104px}.coin-image{width:72px;height:72px;flex-basis:72px}.coin-name{font-size:13px}.coin-extra{font-size:9px;gap:5px}.coin-capline{font-size:9px}.coin-native{font-size:10px}.detail-tabs{gap:12px}.detail-tabs button{font-size:12px}}
 @media(orientation:landscape) and (max-height:560px){.top{height:48px}.market-switch{top:48px;height:38px}.coin-row{min-height:82px}.coin-image{width:62px;height:62px;flex-basis:62px}.detail-top{top:86px}.detail-tabs{top:145px}}
+body.token-open .market-switch{display:none}
+body.token-open .detail-top{top:58px}
+.token-chart{margin:0 0 4px}
+.token-chart .chart-placeholder{min-height:0;height:auto;border:0;background:radial-gradient(circle,#191a1c 1px,transparent 1.5px) 0 0/13px 13px}
+.token-chart .chart-placeholder svg{display:block;width:100%;height:clamp(250px,38vh,360px)}
+.token-range{display:flex;justify-content:flex-end;align-items:center;gap:2px;margin-top:2px}
+.token-range button{background:transparent;color:#8d8d93;font-size:12px;font-weight:650;padding:6px 7px;border-radius:6px}
+.token-range button.active{color:#fff;background:#1c1c1f}
+.token-range .brief-link{margin-left:8px;color:#86efac}
+.detail-tabs{position:static;top:auto;margin-top:8px}
+.detail-cap{text-align:right;font-variant-numeric:tabular-nums}
+.detail-cap small{display:block;color:#8a8a90;font-size:10px;letter-spacing:.04em}
+.detail-cap b{font-size:18px;font-weight:750}
+.tape{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;padding:8px 0 2px}
+.tape span{display:block;color:#8a8a90;font-size:10px}
+.tape b{font-size:12px;font-weight:700}
+.token-tape .buy-sell{margin:6px 0 2px}
+.coin-brief{margin:8px 0 4px}
+.scan-button{margin-top:12px;height:36px;padding:0 14px;border-radius:10px;background:#86efac;color:#08110b;font-weight:800}
+.detail-content{padding-top:8px}
