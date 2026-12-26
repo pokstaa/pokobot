@@ -29,6 +29,7 @@ jobs:
           node --check workers/x-intel/src/token-image.mjs
           node --check workers/x-intel/src/token-pairs.mjs
           node --check workers/x-intel/src/market-feed.mjs
+          node --check workers/x-intel/src/wallet-funding.mjs
       - name: Run isolated Worker regression tests
         run: |
           node --test \
@@ -38,7 +39,8 @@ jobs:
             workers/x-intel/src/rpc-resilience.test.mjs \
             workers/x-intel/src/token-image.test.mjs \
             workers/x-intel/src/token-pairs.test.mjs \
-            workers/x-intel/src/market-feed.test.mjs
+            workers/x-intel/src/market-feed.test.mjs \
+            workers/x-intel/src/wallet-funding.test.mjs
       - name: Verify RPC routing and cost guardrails are wired
         run: |
           node --input-type=module <<'JS'
