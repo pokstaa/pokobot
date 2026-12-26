@@ -71,10 +71,16 @@ function renderCalloutItems(items){
   return '<article class="callout-post"><div class="callout-post-head"><b>'+esc(author)+'</b><span>'+esc(time?new Date(time).toLocaleString():'Time not supplied')+'</span></div><p>'+esc(text)+'</p>'+(url?'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">Open source</a>':'')+'</article>';
  }).join('');
 }
-function renderCalloutMarkup(c,health,pump,x){
+function renderPumpRecord(body){
+ if(!body)return '';
+ if(body.ok!==true)return '<div class="integration-state"><b>Pump record unavailable</b><p>'+esc(body.error||'PumpData did not return this mint.')+'</p></div>';
+ const data=body.data||{},lines=Array.isArray(data.answer)?data.answer.slice(0,6):[],flags=Array.isArray(data.flags)?data.flags.map(f=>typeof f==='string'?f:(f&&(f.name||f.rule||f.id))||'').filter(Boolean).slice(0,8):[],say=data.rules_say?String(data.rules_say):'';
+ return '<div class="callout-section-head"><b>Pump record</b><strong>'+esc(say||'keyed')+'</strong></div>'+lines.map(line=>'<p>'+esc(String(line))+'</p>').join('')+(flags.length?'<p class="muted">Flags: '+esc(flags.join(', '))+'</p>':'');
+}
+function renderCalloutMarkup(c,health,pump,x,pumpRecord){
  const pumpConfigured=health?.pumpCalloutsConfigured===true,xConfigured=health?.xConfigured===true;
  let pumpHtml='';
- if(!pumpConfigured)pumpHtml='<div class="integration-state"><b>Pump.fun callouts unavailable</b><p>Server-side <code>PUMP_API_KEY</code> is not configured. No callout count is invented.</p></div>';
+ if(!pumpConfigured)pumpHtml='<div class="integration-state"><b>Pump.fun callouts unavailable</b><p>The official Pump.fun callout API key is not on the Worker. The PumpData record below is the keyed pump source already configured. No callout count is invented.</p></div>';
  else if(!pump?.ok)pumpHtml='<div class="integration-state"><b>Pump.fun callouts request failed</b><p>'+esc(pump?.error||'The provider did not return verified callout data.')+'</p></div>';
  else{
   const data=pump.data||{},items=Array.isArray(data)?data:Array.isArray(data.data)?data.data:Array.isArray(data.callouts)?data.callouts:Array.isArray(data.items)?data.items:Array.isArray(data.results)?data.results:[];
@@ -82,7 +88,7 @@ function renderCalloutMarkup(c,health,pump,x){
   pumpHtml='<div class="callout-section-head"><b>Official Pump.fun callouts</b><strong>'+esc(calloutCount)+'</strong></div>'+(items.length?renderCalloutItems(items):'<p class="muted">'+(calloutCount==='Not supplied'?'Pump.fun returned a response without a recognized callout list or count.':'No callouts were returned for this token.')+'</p>');
  }
  let xHtml='';
- if(!xConfigured)xHtml='<div class="integration-state"><b>X mentions unavailable</b><p>Server-side <code>X_BEARER_TOKEN</code> is not configured. Add it to GitHub Actions secrets to enable verified post search.</p></div>';
+ if(!xConfigured){const q=encodeURIComponent(((c.symbol&&String(c.symbol).length>=2)?'$'+c.symbol+' OR ':'')+(c.name||c.mint||''));xHtml='<div class="integration-state"><b>X mentions unavailable</b><p>No X bearer token is stored for this Worker, so post text is not pulled in. The public search is the live source.</p><a href="https://x.com/search?q='+q+'&src=typed_query&f=live" target="_blank" rel="noopener noreferrer">Search X for '+esc(c.symbol||c.name||'this token')+'</a></div>';}
  else if(!x?.ok)xHtml='<div class="integration-state"><b>X search unavailable</b><p>'+esc(x?.error||'The X provider did not return verified posts.')+'</p></div>';
  else{
   const posts=Array.isArray(x.posts)?x.posts:[],projectPosts=Array.isArray(x.projectPosts)?x.projectPosts:[],ai=x.ai||{};
@@ -94,7 +100,7 @@ function renderCalloutMarkup(c,health,pump,x){
   xHtml='<div class="callout-section-head"><b>X mentions</b><strong>'+count(posts.length)+'</strong></div>'+aiHtml+(postHtml||'<p class="muted">No matching public posts were returned for this token.</p>');
   if(projectPosts.length)xHtml+='<p class="muted">'+count(projectPosts.length)+' posts matched a linked project account.</p>';
  }
- return '<div class="callout-token-head"><b>'+esc(c.name||c.symbol||c.mint)+'</b><small>'+esc(c.symbol||c.mint)+'</small></div>'+pumpHtml+xHtml+'<p class="callout-source-note">Sources: Pump.fun Developer API and X API. Counts and posts are shown only when returned by the configured provider.</p>';
+ return '<div class="callout-token-head"><b>'+esc(c.name||c.symbol||c.mint)+'</b><small>'+esc(c.symbol||c.mint)+'</small></div>'+renderPumpRecord(pumpRecord)+pumpHtml+xHtml+'<p class="callout-source-note">Sources: PumpData record on the configured worker key, plus Pump.fun and X only when those keys are present. Counts and posts are shown only when returned.</p>';
 }
 async function loadCallouts(c){
  const hosts=[$('#calloutsRows'),$('#detailCalloutRows')];
@@ -110,18 +116,19 @@ async function loadCallouts(c){
   return;
  }
  const request=++calloutRequest,cacheKey=c.mint,cached=calloutCache.get(cacheKey);
- if(cached&&Date.now()-cached.at<45000){const html=renderCalloutMarkup(c,cached.health,cached.pump,cached.x);hosts.forEach(host=>{if(host)host.innerHTML=html});return}
+ if(cached&&Date.now()-cached.at<45000){const html=renderCalloutMarkup(c,cached.health,cached.pump,cached.x,cached.pumpRecord);hosts.forEach(host=>{if(host)host.innerHTML=html});return}
  hosts.forEach(host=>{if(host)host.innerHTML='<div class="empty-note">Checking configured callout sources for '+esc(c.name||c.symbol||'this token')+'…</div>'});
  try{
   const health=await get(INTEL_API_BASE+'/health',10000);
   const params=new URLSearchParams({mint:c.mint,name:c.name||'',symbol:c.symbol||''});
-  const [pump,x]=await Promise.all([
+  const [pump,x,pumpRecord]=await Promise.all([
    health.pumpCalloutsConfigured?get(INTEL_API_BASE+'/api/pump-callouts?mint='+encodeURIComponent(c.mint),30000).catch(error=>({ok:false,error:error.message})):Promise.resolve(null),
-   health.xConfigured?get(INTEL_API_BASE+'/api/x-intel?'+params.toString(),30000).catch(error=>({ok:false,error:error.message})):Promise.resolve(null)
+   health.xConfigured?get(INTEL_API_BASE+'/api/x-intel?'+params.toString(),30000).catch(error=>({ok:false,error:error.message})):Promise.resolve(null),
+   get(INTEL_API_BASE+'/api/free/pumpdata/check?mint='+encodeURIComponent(c.mint),12000).catch(error=>({ok:false,error:error.message}))
   ]);
   if(request!==calloutRequest||selected?.mint!==c.mint)return;
-  calloutCache.set(cacheKey,{at:Date.now(),health,pump,x});
-  const html=renderCalloutMarkup(c,health,pump,x);hosts.forEach(host=>{if(host)host.innerHTML=html});
+  calloutCache.set(cacheKey,{at:Date.now(),health,pump,x,pumpRecord});
+  const html=renderCalloutMarkup(c,health,pump,x,pumpRecord);hosts.forEach(host=>{if(host)host.innerHTML=html});
  }catch(error){
   if(request!==calloutRequest)return;
   const html='<div class="integration-state"><b>Callout service unavailable</b><p>'+esc(error.message||'Provider health could not be checked.')+'</p></div>';
@@ -224,10 +231,13 @@ function marketStreamStatus(label){
  if(el)el.textContent=label==='live'?'Solana · LIVE STREAM':label==='listening'?'Solana · Connected · awaiting market events':label==='connecting'?'Solana · Connecting live feed':label==='retrying'?'Solana · Reconnecting live feed':'Solana · Live feed unavailable';
 }
 function subscribeLiveChart(){
- if(!marketSocket||marketSocket.readyState!==WebSocket.OPEN||!marketSocketConnected||!livePool||activeScreen!=='detail'||chartRange!=='1s'||chartSubscribedPool===livePool)return;
- chartSubscribedPool=livePool;
- marketSocket.send('423["subscribe_ohlcv",'+JSON.stringify({pool:livePool})+']');
- if(Date.now()-liveHistoryAt>55000){liveHistoryAt=Date.now();marketSocket.send('424["ohlcv_history",'+JSON.stringify({pool:livePool,limit:180})+']')}
+ if(!marketSocket||marketSocket.readyState!==WebSocket.OPEN||!marketSocketConnected||activeScreen!=='detail'||chartRange!=='1s')return;
+ const target=livePool||selected?.mint||'';
+ if(!target||chartSubscribedPool===target)return;
+ chartSubscribedPool=target;
+ const body=livePool?{pool:livePool}:{mint:selected.mint};
+ marketSocket.send('423["subscribe_ohlcv",'+JSON.stringify(body)+']');
+ if(Date.now()-liveHistoryAt>55000){liveHistoryAt=Date.now();marketSocket.send('424["ohlcv_history",'+JSON.stringify(body)+']')}
 }
 function connectShrineMarketStream(){
  closeShrineMarketStream();
@@ -335,11 +345,34 @@ function mergeLiveCandle(row){
  const last=liveCandles[liveCandles.length-1];if(last&&last[0]===candle[0])liveCandles[liveCandles.length-1]=candle;else if(!last||candle[0]>last[0])liveCandles.push(candle);
  if(liveCandles.length>240)liveCandles=liveCandles.slice(-240);
 }
+function paintCandleChart(boxes,c,range,candles,resolutionLabel){
+ if(!boxes?.length||candles.length<1)return false;
+ const lo=Math.min(...candles.map(x=>x.low)),hi=Math.max(...candles.map(x=>x.high)),span=hi-lo||Math.max(Math.abs(hi)*.001,1e-12);
+ const maxVol=Math.max(1,...candles.map(x=>x.volume)),step=576/candles.length,cw=Math.max(2,Math.min(7,step*.58));
+ const y=v=>12+(hi-v)/span*112;
+ const grid=[0,1,2,3].map(i=>{const gy=12+i*37;return '<line x1="12" y1="'+gy+'" x2="588" y2="'+gy+'" stroke="#29292e" stroke-width="1"/>'}).join('');
+ const sticks=candles.map((x,i)=>{const cx=12+(i+.5)*step,up=x.close>=x.open,color=up?'#79efa7':'#ff5266',top=Math.min(y(x.open),y(x.close)),body=Math.max(1,Math.abs(y(x.open)-y(x.close))),volH=x.volume/maxVol*28;return '<line x1="'+cx.toFixed(2)+'" y1="'+y(x.high).toFixed(2)+'" x2="'+cx.toFixed(2)+'" y2="'+y(x.low).toFixed(2)+'" stroke="'+color+'" stroke-width="1.2"/><rect x="'+(cx-cw/2).toFixed(2)+'" y="'+top.toFixed(2)+'" width="'+cw.toFixed(2)+'" height="'+body.toFixed(2)+'" fill="'+color+'"/><rect x="'+(cx-cw/2).toFixed(2)+'" y="'+(158-volH).toFixed(2)+'" width="'+cw.toFixed(2)+'" height="'+volH.toFixed(2)+'" fill="'+color+'" opacity=".42"/>'}).join('');
+ const last=candles[candles.length-1],change=((last.close-candles[0].open)/candles[0].open)*100,updated=new Date().toLocaleTimeString();
+ const svg='<svg viewBox="0 0 600 170" preserveAspectRatio="none" role="img" aria-label="'+esc(c.name)+' '+esc(range)+' live candlestick chart">'+grid+sticks+'</svg>';
+ boxes.forEach(box=>box.innerHTML=svg+'<div class="chart-readout"><b>'+fmt(last.close,6)+'</b><span class="'+(change>=0?'positive':'negative')+'">'+pct(change)+'</span><small>'+esc(resolutionLabel)+' · Updated '+updated+' · '+candles.length+' candles</small></div>');
+ return true;
+}
+async function drawPumpdataChart(c,range,request,boxes){
+ const res=range==='1h'||range==='1d'?'1h':range==='5m'||range==='15m'||range==='30m'?'5m':'1m';
+ try{
+  const body=await get(INTEL_API_BASE+'/api/free/pumpdata/candles?mint='+encodeURIComponent(c.mint)+'&res='+res+'&limit=120',8000);
+  if(request!==chartRequest)return false;
+  const rows=Array.isArray(body?.data?.candles)?body.data.candles:[];
+  const candles=rows.map(x=>({time:Number(x[0]),open:Number(x[1]),high:Number(x[2]),low:Number(x[3]),close:Number(x[4]),volume:Number(x[6]??x[5])||0})).filter(x=>[x.time,x.open,x.high,x.low,x.close].every(Number.isFinite)&&x.open>0);
+  if(candles.length<1)return false;
+  return paintCandleChart(boxes,c,range,candles,range+' · PumpData '+res);
+ }catch{return false}
+}
 async function loadChart(c,range){
  const request=++chartRequest;
  if(range==='1s'){liveCandles=[];$$('.chart-placeholder').forEach(box=>box.innerHTML='<div class="muted" style="padding:18px">Connecting to one-second market stream…</div>');connectShrineStream(c?.pool);return}
  closeShrineStream();
- if(!c?.pool){$$('.chart-placeholder').forEach(box=>box.innerHTML='<div class="muted" style="padding:18px">No chart pool is available for this token yet.</div>');return}
+ if(!c?.pool){const drawn=await drawPumpdataChart(c,range,request,$$('.chart-placeholder'));if(request!==chartRequest)return;if(!drawn)$$('.chart-placeholder').forEach(box=>box.innerHTML='<div class="muted" style="padding:18px">No chart is indexed for this token yet.</div>');return}
  chartBusy=true;
  const boxes=$$('.chart-placeholder');
  boxes.forEach(box=>{if(!box.querySelector('svg'))box.innerHTML='<div class="muted" style="padding:18px">Loading '+esc(range)+' candles…</div>'});
@@ -458,16 +491,28 @@ function setLocalSort(scope,mode){
 }
 function setFeed(tab){const mode=tab.dataset.feedTab;activeFeed=mode;$$('[data-feed-tab]').forEach(x=>x.classList.toggle('active',x===tab));$('#feedTitle').textContent=mode==='New'?'New pairs':mode;renderFeed(mode)}
 $('#coinRows').innerHTML='<div class="empty-note">Connecting to live Solana pools…</div>';$('#trendingRows').innerHTML='<div class="empty-note">Loading market activity…</div>';$('#standingsRows').innerHTML='<div class="empty-note">Loading movers…</div>';
+async function resolveLaunchImage(mint,uri){
+ try{
+  const meta=await get(INTEL_API_BASE+'/api/token-meta?uri='+encodeURIComponent(uri),6000);
+  const image=meta?.ok&&typeof meta.image==='string'?meta.image:'';
+  if(!image.startsWith('https://'))return;
+  for(const list of [coins,newPoolCache,poolCache]){const coin=list.find(c=>c.mint===mint);if(coin&&!coin.image)coin.image=image}
+  if(selected?.mint===mint)selected.image=selected.image||image;
+  renderAll();
+  if(selected?.mint===mint){const avatar=$('#detailAvatar');if(avatar)avatar.innerHTML=tokenImageMarkup(selected,true)}
+ }catch{}
+}
 let pumpSocket=null,pumpRetry=null;
 function ingestPumpLaunch(raw){
  let msg;try{msg=JSON.parse(raw)}catch{return}
  if(msg?.txType!=='create'||typeof msg.mint!=='string'||!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(msg.mint))return;
  if(coins.some(c=>c.mint===msg.mint)||newPoolCache.some(c=>c.mint===msg.mint))return;
  const sol=Number(msg.marketCapSol);
- const coin={mint:msg.mint,name:String(msg.name||'New token').slice(0,40),symbol:String(msg.symbol||'').slice(0,12),marketCap:null,fdv:null,marketCapSol:Number.isFinite(sol)&&sol>0?sol:null,price:0,volume:0,liquidity:0,change:null,created:new Date().toISOString(),source:'PumpPortal',pool:'',dex:'pump',image:'',txns:{buys:0,sells:0},holdersComplete:false,deployer:typeof msg.traderPublicKey==='string'?msg.traderPublicKey:'',socials:[]};
+ const coin={mint:msg.mint,name:String(msg.name||'New token').slice(0,40),symbol:String(msg.symbol||'').slice(0,12),marketCap:null,fdv:null,marketCapSol:Number.isFinite(sol)&&sol>0?sol:null,price:0,volume:0,liquidity:0,change:null,created:new Date().toISOString(),source:'PumpPortal',pool:'',dex:'pump',image:'',uri:typeof msg.uri==='string'?msg.uri:'',txns:{buys:0,sells:0},holdersComplete:false,deployer:typeof msg.traderPublicKey==='string'?msg.traderPublicKey:'',socials:[]};
  newPoolCache=[coin,...newPoolCache].slice(0,60);
  coins=[coin,...coins].slice(0,80);
  writeCache();renderAll();
+ if(coin.uri)resolveLaunchImage(coin.mint,coin.uri);
  const el=$('#marketStatus');
  if(el&&!String(el.textContent).includes('LIVE'))el.textContent='Solana · live launches';
 }

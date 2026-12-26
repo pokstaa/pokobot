@@ -88,6 +88,22 @@ export default {
   if (request.method === "OPTIONS") return new Response(null,{status:originAllowed?204:403,headers:cors});
   const url = new URL(request.url);
   if (!originAllowed) return json({error:"Origin not allowed"},403,cors);
+  if (url.pathname === "/api/token-meta" && request.method === "GET") {
+    const source = allowedTokenImageUrl(url.searchParams.get("uri") || "");
+    if (!source) return json({ ok: false, error: "Metadata URL is not on the image allowlist" }, 400, cors);
+    try {
+      const response = await fetch(source, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(6000), redirect: "manual" });
+      if (response.status >= 300 && response.status < 400) return json({ ok: false, error: "Metadata redirect was not followed" }, 502, cors);
+      if (!response.ok) return json({ ok: false, error: "Metadata HTTP " + response.status }, 502, cors);
+      const body = await response.json().catch(() => null);
+      let image = typeof body?.image === "string" ? body.image : "";
+      if (image.startsWith("ipfs://")) image = "https://ipfs.io/ipfs/" + image.slice("ipfs://".length).replace(/^ipfs\//, "");
+      image = allowedTokenImageUrl(image);
+      return json({ ok: !!image, image: image || null }, 200, { ...cors, "Cache-Control": "public, max-age=3600" });
+    } catch (error) {
+      return json({ ok: false, error: String(error?.message || "Metadata unavailable").slice(0, 160) }, 502, cors);
+    }
+  }
   if (url.pathname === "/api/token-image" && request.method === "GET") return tokenImageProxy(url,cors);
   if (url.pathname === "/api/market-feed" && request.method === "GET") return handleMarketFeed(request,cors);
   if (url.pathname === "/api/ohlcv" && request.method === "GET") return handleOhlcv(request,cors);
