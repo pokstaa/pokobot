@@ -29,11 +29,13 @@ try {
   const holderRequests = [];
   const ohlcvResponses = [];
   const ohlcvRequests = [];
+  const tokenImageResponses = [];
   page.on("request", request => {
     if (request.url().includes("/api/holder-profile")) holderRequests.push(request.url());
     if (request.url().includes("/ohlcv/")) ohlcvRequests.push(request.url());
   });
   page.on("response", response => {
+    if (response.url().includes("/api/token-image")) tokenImageResponses.push({ status: response.status(), source: response.headers()["x-pokobot-image"] || "header-unavailable" });
     if (response.url().includes("/api/holder-profile")) holderResponses.push({ status: response.status(), body: response.text() });
     if (response.url().includes("/api/coin-brief")) coinBriefResponses.push({ status: response.status(), body: response.json().catch(() => null) });
     if (response.url().includes("/ohlcv/")) ohlcvResponses.push({ status: response.status(), url: response.url(), body: response.text().then(text => text.slice(0, 1800)) });
@@ -54,7 +56,7 @@ try {
     unresolved: nodes.filter(img => img.complete && img.naturalWidth === 0).length
   }));
   const title = await page.title();
-  console.log(JSON.stringify({ title, status, rows, images, failures }, null, 2));
+  console.log(JSON.stringify({ title, status, rows, images, tokenImageResponses, imageSourceCounts: { upstream: tokenImageResponses.filter(x => x.source === "upstream").length, fallback: tokenImageResponses.filter(x => x.source === "fallback").length }, failures }, null, 2));
   if (failures.some(x => x.startsWith("pageerror:"))) throw new Error("Browser JavaScript runtime error");
   if (status === "Solana markets" || status.includes("Connecting")) throw new Error("Feed startup did not progress beyond its initial state");
   if (!rows) throw new Error("No live Solana token rows rendered; feed status: " + status);
