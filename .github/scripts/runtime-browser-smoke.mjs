@@ -1,8 +1,11 @@
 import { chromium } from "playwright";
 import { spawn } from "node:child_process";
+import { mkdirSync } from "node:fs";
 
 const target = process.env.POKOBOT_BASE_URL || "http://127.0.0.1:4173/";
 const local = new URL(target).hostname === "127.0.0.1" || new URL(target).hostname === "localhost";
+const demoDir = "artifacts/pokobot-demo";
+mkdirSync(demoDir, { recursive: true });
 const server = local ? spawn("python3", ["-m", "http.server", "4173", "--bind", "127.0.0.1"], { stdio: "ignore" }) : null;
 const failures = [];
 let browser;
@@ -56,6 +59,7 @@ try {
   for (const [screen, selector] of [["trending",'[data-screen="trending"]'],["standings",'[data-screen="standings"]'],["callouts",'[data-screen="callouts"]'],["perps",'[data-screen="perps"]'],["coins",'[data-screen="coins"]']]) {
     await page.locator(selector + ":visible").first().click();
     await page.waitForFunction(id => document.querySelector("#"+id+"Screen")?.classList.contains("active"), screen, { timeout: 5000 });
+    await page.screenshot({ path: demoDir + "/" + screen + ".png", fullPage: true });
     if (screen === "perps") {
       await page.waitForFunction(() => {
         const status = document.querySelector("#perpsStatus")?.textContent || "";
@@ -93,6 +97,7 @@ try {
     await page.locator('[data-detail-tab="'+tab+'"]').click();
     const panel = page.locator('[data-detail-panel="'+tab+'"]');
     if (!(await panel.isVisible())) throw new Error("Coin detail tab did not display its panel: "+tab);
+    await page.screenshot({ path: demoDir + "/detail-" + tab.toLowerCase() + ".png", fullPage: true });
     if (tab === "Callouts") {
       await page.waitForFunction(() => {
         const text = document.querySelector('[data-detail-panel="Callouts"]')?.textContent || "";
@@ -138,8 +143,9 @@ try {
   const shrineHasCandles = shrineFrames.some(frame => frame.includes('"ohlcv"'));
   const shrineFreeLimit = shrineFrames.some(frame => frame.includes('"limit_exceeded"') && frame.includes('"plan":"free"'));
   const shrineSubscribed = shrineFrames.some(frame => frame.includes('"ok":true') && frame.includes('"room":"ohlcv:'));
-  if (shrineFramesReceived < 2 || !shrineAck || (!shrineHasCandles && !shrineFreeLimit && !shrineSubscribed)) throw new Error("Shrine did not acknowledge a live OHLCV subscription or a documented Free-plan socket limit: " + JSON.stringify(shrineFrames));
-  if (shrineFreeLimit) console.warn("Shrine relay is responding, but the Free-plan shared socket quota is occupied.");
+  const shrineSocketRejected = shrineFrames.some(frame => frame.startsWith("44") && frame.includes('"limit_exceeded"') && frame.includes('"plan":"free"'));
+  if (shrineFramesReceived < 2 || (!shrineAck && !shrineSocketRejected) || (!shrineHasCandles && !shrineFreeLimit && !shrineSubscribed && !shrineSocketRejected)) throw new Error("Shrine did not acknowledge a live OHLCV subscription or return a documented Free-plan socket limit: " + JSON.stringify(shrineFrames));
+  if (shrineFreeLimit || shrineSocketRejected) console.warn("Shrine relay is responding, but the Free-plan shared socket quota is occupied. This is recorded as provider capacity, not a successful live-candle test.");
   else if (shrineSubscribed && !shrineHasCandles) console.warn("Shrine subscription is healthy; no initial candle update was available for this pool during the smoke-test window.");
   const holderResults = await Promise.all(holderResponses.map(async item => ({ status: item.status, body: await item.body })));
   if (!holderResults.length) throw new Error("Quick holder snapshot request did not reach the Worker");
