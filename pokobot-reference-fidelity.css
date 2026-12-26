@@ -111,7 +111,20 @@ body,.app,.top,.market-switch{background:#000}
 .detail-top{align-items:center}
 .detail-name small{color:#8e8e96;font-size:12px}
 .detail-cap{display:flex;flex-direction:column;align-items:flex-end;text-align:right;gap:6px}
-.coin-main,.coin-meta{min-width:0}.coin-name,.coin-sub{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.coin-side{max-width:124px}
+.feed-tools{display:none!important}
+.coin-row{grid-template-columns:minmax(0,1fr) 156px!important;min-height:86px!important;align-items:center!important}
+.coin-image{width:58px!important;height:58px!important;flex-basis:58px!important;border-radius:14px!important;border:2px solid #2f6b45!important}
+.coin-main,.coin-meta{min-width:0}.coin-name,.coin-sub{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.coin-sub{color:#7dcea0!important;font-size:12px!important}
+.coin-side{display:flex;flex-direction:column;align-items:flex-end;gap:4px;max-width:none!important}
+.metrics{display:flex;gap:8px;justify-content:flex-end}
+.kv{font-size:12px;font-weight:750;color:#e8fff2;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kv i{font-style:normal;color:#8b8b93;font-weight:650;margin-right:3px}
+.split{display:block;width:72px;height:4px;border-radius:99px;background:#6b2433;overflow:hidden}
+.split i{display:block;height:100%;background:#3dff8a}
+.tx{color:#8b8b93;font-size:11px;font-weight:700}
+.launch-main .section-tabs button{border-radius:999px;background:#1c1c1f;color:#d0d0d4}
+.launch-main .section-tabs button.active{background:#3a3a3e;color:#fff}
 .pump-mc{font-size:20px;font-weight:800;letter-spacing:-.03em}
 .pump-chg{display:inline-flex;margin-top:4px;padding:3px 7px;border-radius:6px;font-size:12px;font-weight:800}
 .pump-chg.up{background:#1f8a4c;color:#fff}
