@@ -14,6 +14,13 @@ test("uses configured private providers only and deduplicates endpoints", () => 
   assert.deepEqual(providers.map(x => x.host), ["mainnet.helius-rpc.com", "solana-mainnet.g.alchemy.com"]);
 });
 
+test("builds the Helius endpoint from the existing API-key secret when no URL is set", () => {
+  const providers = rpcProviderConfig({ HELIUS_API_KEY: "private-test-key" });
+  assert.equal(providers.length, 1);
+  assert.equal(providers[0].name, "helius");
+  assert.equal(providers[0].host, "mainnet.helius-rpc.com");
+});
+
 test("fails over from a throttled primary to a healthy backup", async () => {
   const originalFetch = globalThis.fetch;
   const calls = [];
