@@ -35,6 +35,28 @@ test("fails over from a throttled primary to a healthy backup", async () => {
   } finally { globalThis.fetch = originalFetch; }
 });
 
+test("coalesces concurrent identical RPC reads into one upstream request", async () => {
+  const originalFetch = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async () => {
+    calls++;
+    await new Promise(resolve => setTimeout(resolve, 25));
+    return new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result: { value: 42 } }), {
+      status: 200, headers: { "content-type": "application/json" }
+    });
+  };
+  try {
+    const env = { SOLANA_RPC_URL: "https://helius.test/rpc?key=unique-coalesce-test" };
+    const [a, b] = await Promise.all([
+      callSolanaRpc("getTokenSupply", ["mint"], 1000, env),
+      callSolanaRpc("getTokenSupply", ["mint"], 1000, env)
+    ]);
+    assert.deepEqual(a, { value: 42 });
+    assert.deepEqual(b, { value: 42 });
+    assert.equal(calls, 1);
+  } finally { globalThis.fetch = originalFetch; }
+});
+
 test("reports provider health without exposing endpoint URLs or credentials", async () => {
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async () => new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result: "ok" }), {
