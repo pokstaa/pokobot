@@ -1,5 +1,14 @@
 name: Verify live POKOBOT Pages deployment
 on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/verify-live-pages.yml'
+      - 'index.html'
+      - 'pokobot-reference.js'
+      - 'pokobot-reference.css'
+      - '.github/scripts/runtime-browser-smoke.mjs'
+      - 'workers/x-intel/**'
   workflow_run:
     workflows: ["pages build and deployment"]
     types: [completed]
