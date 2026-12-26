@@ -10,10 +10,15 @@ const server = local ? spawn("python3", ["-m", "http.server", "4173", "--bind", 
 const failures = [];
 const pairProbeUrl = "https://pokobot-intel.calebpoko12.workers.dev/token-pairs/v1/solana/So11111111111111111111111111111111111111112";
 const pairProbeResponse = await fetch(pairProbeUrl, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(15000) });
-if (!pairProbeResponse.ok) throw new Error("Live token-pairs Worker route failed: HTTP " + pairProbeResponse.status);
-const pairProbeRows = await pairProbeResponse.json();
-if (!Array.isArray(pairProbeRows) || pairProbeRows.length === 0) throw new Error("Live token-pairs Worker route did not return verified Solana pairs for wrapped SOL.");
-console.log("Live token-pairs endpoint verified against wrapped SOL:", pairProbeRows.length, "Solana pair records.");
+const pairProbeBody = await pairProbeResponse.json().catch(() => null);
+if (pairProbeResponse.status === 404) throw new Error("Live token-pairs Worker route is missing (HTTP 404).");
+if (pairProbeResponse.status === 502 && pairProbeBody?.error) {
+  console.warn("Token-pairs Worker route is reachable, but DexScreener is temporarily unavailable:", String(pairProbeBody.error).slice(0, 180));
+} else if (pairProbeResponse.ok && Array.isArray(pairProbeBody) && pairProbeBody.length > 0) {
+  console.log("Live token-pairs endpoint verified against wrapped SOL:", pairProbeBody.length, "Solana pair records.");
+} else {
+  throw new Error("Live token-pairs Worker returned an unexpected response: HTTP " + pairProbeResponse.status);
+}
 let browser;
 try {
   if (server) await new Promise(resolve => setTimeout(resolve, 800));
