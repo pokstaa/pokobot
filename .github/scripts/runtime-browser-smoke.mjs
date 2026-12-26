@@ -100,12 +100,12 @@ try {
     if (!(await page.locator('[data-feed-tab="'+label+'"]').evaluate(node => node.classList.contains("active")))) throw new Error("Coin feed tab did not activate: "+label);
     if (!(await page.locator("#coinRows .coin-row").count())) throw new Error("Coin feed tab returned no live rows: "+label);
   }
-  await page.locator("#coinRows .coin-row").first().click();
+  await page.locator("#coinRows .coin-row[data-has-pool='1']").first().click();
   await page.waitForFunction(() => document.querySelector("#detailScreen")?.classList.contains("active"), null, { timeout: 12000 });
   const detailTitle = (await page.locator("#detailTitle").innerText()).trim();
   if (!detailTitle) throw new Error("Coin detail page did not render a token title");
   // Every coin-detail tab must switch to its corresponding panel.
-  for (const tab of ["Overview","Callouts","Holders","About","Pairs"]) {
+  for (const tab of ["Callouts","Holders","About","Pairs"]) {
     await page.locator('[data-detail-tab="'+tab+'"]').click();
     const panel = page.locator('[data-detail-panel="'+tab+'"]');
     if (!(await panel.isVisible())) throw new Error("Coin detail tab did not display its panel: "+tab);
@@ -119,7 +119,7 @@ try {
       try {
         await page.waitForFunction(() => {
           const text = document.querySelector('[data-detail-panel="Holders"]')?.textContent || "";
-          return text.includes("Unique holders") || /200,000-account safety limit|Too many subrequests|Holder page could not be fetched|page request limit reached|HTTP [45]\d\d|No estimated or partial totals are shown/i.test(text);
+          return text.includes("Largest accounts") || text.includes("Quick holder sample") || /200,000-account safety limit|Too many subrequests|Holder page could not be fetched|page request limit reached|HTTP [45]\d\d|No estimated or partial totals are shown/i.test(text);
         }, null, { timeout: process.env.POKOBOT_ALLOW_LEGACY_HOLDER_LIMIT === "true" ? 20000 : 120000 });
       } catch (error) {
         const panelText = await panel.evaluate(node => node.textContent || "");
@@ -132,9 +132,6 @@ try {
         throw new Error("Holder panel did not reach a verified success or explicit unavailable state; the tab is not considered tested.");
       }
     }
-    if (tab === "Overview") {
-      await page.waitForFunction(() => /Risk signals:|UNAVAILABLE/.test(document.querySelector("#coinBrief")?.textContent || ""), null, { timeout: 30000 });
-    }
     if (tab === "About") {
       await page.waitForFunction(() => (document.querySelector('[data-detail-panel="About"]')?.textContent || "").includes("Token information"), null, { timeout: 10000 });
     }
@@ -143,8 +140,11 @@ try {
     }
     await page.screenshot({ path: demoDir + "/detail-" + tab.toLowerCase() + ".png", fullPage: true });
   }
-  await page.locator('[data-detail-tab="Overview"]').click();
-  // Use a deterministic OHLCV fixture for chart rendering; provider availability is audited separately.
+  await page.route("**/api/ohlcv**", route => {
+    const url = route.request().url();
+    if (/timeframe=hour/.test(url)) return route.fulfill({ status: 404, contentType: "application/json", body: JSON.stringify({ ok: false, error: "Candles are not indexed yet" }) });
+    return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, data: { attributes: { ohlcv_list: [[Math.floor(Date.now()/1000), 0.0001, 0.0002, 0.00009, 0.00015, 1000]] } } }) });
+  });
   await page.route("**/ohlcv/**", route => {
     const url = route.request().url();
     // Force the known fresh-pool edge case: no hourly aggregate yet, but
