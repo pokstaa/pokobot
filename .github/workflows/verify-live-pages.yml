@@ -1,7 +1,5 @@
 name: Verify live POKOBOT Pages deployment
 on:
-  push:
-    branches: [main]
   workflow_run:
     workflows: ["pages build and deployment"]
     types: [completed]
@@ -74,3 +72,11 @@ jobs:
           npm install --no-save playwright
           npx playwright install --with-deps chromium
           node .github/scripts/runtime-browser-smoke.mjs
+      - name: Publish live tab-by-tab demo screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pokobot-live-tab-demo-${{ github.run_id }}
+          path: artifacts/pokobot-demo/
+          if-no-files-found: warn
+          retention-days: 7

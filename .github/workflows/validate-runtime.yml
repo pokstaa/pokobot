@@ -1,8 +1,6 @@
 name: Validate POKOBOT runtime
 on:
   pull_request:
-  push:
-    branches: [main, fix/full-site-runtime]
 concurrency:
   group: pokobot-shrine-live-smoke
   cancel-in-progress: false
