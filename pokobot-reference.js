@@ -77,7 +77,7 @@ async function loadPools(force=false){
   let freshNew=[],freshTrending=[],feedStale=false;
   const keep=rows=>Array.isArray(rows)?rows.filter(c=>c&&c.mint&&c.pool):[];
   try{
-   const local=ON_PAGES?null:await get('/api/live-feed',8000);
+   const local=ON_PAGES?await get(INTEL_API_BASE+'/api/market-feed',8000):await get('/api/live-feed',8000);
    if(local?.ok){freshNew=keep(local.newPairs);freshTrending=keep(local.trending);feedStale=local.stale===true}
   }catch(_){}
   /* Resolve each feed independently: a healthy trending response must not suppress new-pair discovery. */
