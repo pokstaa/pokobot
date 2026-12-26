@@ -6,13 +6,10 @@ on:
     paths:
       - 'workers/x-intel/**'
       - '.github/workflows/deploy-intelligence-worker.yml'
-concurrency:
-  group: pokobot-shrine-live-smoke
-  cancel-in-progress: false
 permissions:
   contents: read
 concurrency:
-  group: pokobot-intelligence-worker-deploy
+  group: pokobot-shrine-live-smoke
   cancel-in-progress: false
 jobs:
   deploy:
