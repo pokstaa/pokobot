@@ -424,8 +424,8 @@ function connectShrineMarketStream(){
     }else if(name==='new_token'){
      const mint=data.mint||data.token_mint||data.address;
      if(mint&&/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(String(mint))){
-      const created=Number(data.time||data.timestamp||Date.now()/1000);
-      const coin={mint:String(mint),pool:data.pool||data.bonding_curve||'',name:data.name||data.token_name||data.symbol||'New token',symbol:data.symbol||'',price:0,priceNative:0,quoteSymbol:'',liquidity:0,volume:0,change:null,created:new Date(created<1e12?created*1000:created).toISOString(),source:'Shrine live launch stream',image:data.image_uri||data.image||null,marketCap:0,fdv:0,txns:null,launchpad:data.protocol||'PUMPFUN'};
+      const created=parseCreatedAt(data.time??data.timestamp??data.created_at??data.created??null);
+      const coin={mint:String(mint),pool:data.pool||data.bonding_curve||'',name:data.name||data.token_name||data.symbol||'New token',symbol:data.symbol||'',price:0,priceNative:0,quoteSymbol:'',liquidity:0,volume:0,change:null,created,source:'Shrine live launch stream',image:data.image_uri||data.image||null,marketCap:0,fdv:0,txns:null,launchpad:data.protocol||'PUMPFUN'};
       newPoolCache=[coin,...newPoolCache.filter(x=>x.mint!==coin.mint)].slice(0,100);
       poolCache=[coin,...poolCache.filter(x=>x.mint!==coin.mint)].slice(0,150);
       merge([coin]);status('Live launches · '+newPoolCache.length+' tracked');
