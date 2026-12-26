@@ -410,7 +410,7 @@ function connectShrineMarketStream(){
    // Shrine market-wide subscriptions are launches and migrations. Trades
    // require a specific mint or pool; protocols-only subscribe_trades is invalid.
    marketStreamStatus('listening');
-   ws.send('421["subscribe_new_tokens",'+JSON.stringify({protocols:['PUMPFUN','PUMPSWAP','BONK','STONKFUN','METEORA','RAYDIUM','ORCA']})+']');
+   ws.send('421["subscribe_new_tokens",'+JSON.stringify({protocols:['PUMPFUN']})+']');
    ws.send('422["subscribe_migrations",'+JSON.stringify({protocols:['PUMPFUN']})+']');
    subscribeLiveChart();
    if(liveTradeMint){try{ws.send('425["subscribe_trades",'+JSON.stringify({mint:liveTradeMint})+']')}catch{}}
@@ -425,10 +425,10 @@ function connectShrineMarketStream(){
      const mint=data.mint||data.token_mint||data.address;
      if(mint&&/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(String(mint))){
       const created=parseCreatedAt(data.time??data.timestamp??data.created_at??data.created??null);
-      const coin={mint:String(mint),pool:data.pool||data.bonding_curve||'',name:data.name||data.token_name||data.symbol||'New token',symbol:data.symbol||'',price:0,priceNative:0,quoteSymbol:'',liquidity:0,volume:0,change:null,created,firstSeenAt:Date.now(),source:'Shrine live launch stream',image:data.image_uri||data.image||null,marketCap:0,fdv:0,txns:null,launchpad:data.protocol||'PUMPFUN'};
+      const coin={mint:String(mint),pool:data.pool||data.bonding_curve||'',name:data.name||data.token_name||data.symbol||'New token',symbol:data.symbol||'',price:0,priceNative:0,quoteSymbol:'',liquidity:0,volume:0,change:null,created,firstSeenAt:Date.now(),source:'Shrine live launch stream',image:data.image_uri||data.image||null,uri:data.uri||null,deployer:data.creator||data.wallet||null,marketCap:0,fdv:0,txns:null,launchpad:data.protocol||'PUMPFUN'};
       newPoolCache=[coin,...newPoolCache.filter(x=>x.mint!==coin.mint)].slice(0,100);
       poolCache=[coin,...poolCache.filter(x=>x.mint!==coin.mint)].slice(0,150);
-      merge([coin]);status('Live launches · '+newPoolCache.length+' tracked');
+      merge([coin]);if(coin.uri)resolveLaunchImage(coin.mint,coin.uri);status('Live launches · '+newPoolCache.length+' tracked');
      }
     }else if(name==='trade'||name==='token_update'){
      const mint=data.mint||data.token_mint;
