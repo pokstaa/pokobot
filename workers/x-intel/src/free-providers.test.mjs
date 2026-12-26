@@ -103,7 +103,7 @@ test("uses documented free wallet and funding paths", async () => {
 test("serves a clearly marked stale response after an upstream failure", async () => {
   const originalFetch = globalThis.fetch;
   const originalNow = Date.now;
-  const mint = "So11111111111111111111111111111111111111112";
+  const mint = "22222222222222222222222222222222";
   const url = "https://worker.test/api/free/pumpdata/check?mint=" + mint;
   try {
     globalThis.fetch = async () => new Response(JSON.stringify({ price: "123" }), { status: 200 });
