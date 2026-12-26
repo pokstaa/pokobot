@@ -658,7 +658,13 @@ let pumpSocket=null,pumpRetry=null;
 function ingestPumpLaunch(raw){
  let msg;try{msg=JSON.parse(raw)}catch{return}
  if(msg?.txType!=='create'||typeof msg.mint!=='string'||!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(msg.mint))return;
- if(coins.some(c=>c.mint===msg.mint)||newPoolCache.some(c=>c.mint===msg.mint))return;
+ const existing=coins.find(c=>c.mint===msg.mint)||newPoolCache.find(c=>c.mint===msg.mint);
+ if(existing){
+  const uri=typeof msg.uri==='string'?msg.uri:'';
+  const updated={...existing,uri:existing.uri||uri,deployer:existing.deployer||(typeof msg.traderPublicKey==='string'?msg.traderPublicKey:''),name:existing.name&&existing.name!=='Unknown token'?existing.name:String(msg.name||existing.name||'New token').slice(0,40),symbol:existing.symbol||String(msg.symbol||'').slice(0,12),created:existing.created||new Date().toISOString()};
+  for(const collection of [coins,newPoolCache,trendingPoolCache,poolCache]){const index=collection.findIndex(c=>c.mint===msg.mint);if(index>=0)collection[index]={...collection[index],...updated,pool:collection[index].pool||updated.pool,price:collection[index].price||updated.price,liquidity:collection[index].liquidity||updated.liquidity,volume:collection[index].volume||updated.volume};}
+  writeCache();renderAll();if(uri)resolveLaunchImage(msg.mint,uri);return;
+ }
  const sol=Number(msg.marketCapSol);
  const spent=Number(msg.solAmount);
  const coin={mint:msg.mint,name:String(msg.name||'New token').slice(0,40),symbol:String(msg.symbol||'').slice(0,12),marketCap:null,fdv:null,marketCapSol:Number.isFinite(sol)&&sol>0?sol:null,vSol:Number.isFinite(Number(msg.vSolInBondingCurve))?Number(msg.vSolInBondingCurve):null,price:0,volume:0,liquidity:0,change:null,created:new Date().toISOString(),source:'PumpPortal',pool:'',dex:'pump',image:'',uri:typeof msg.uri==='string'?msg.uri:'',txns:{buys:0,sells:0},holdersComplete:false,deployer:typeof msg.traderPublicKey==='string'?msg.traderPublicKey:'',socials:[],devBuySol:Number.isFinite(spent)&&spent>0?spent:null};
