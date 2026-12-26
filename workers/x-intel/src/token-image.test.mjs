@@ -36,3 +36,37 @@ test("returns an upstream raster image when the host is allowlisted", async () =
   }));
   assert.equal(result.type, "image/png");
 });
+
+test("follows DexScreener's two allowlisted redirects to the cms image", async () => {
+  const calls = [];
+  const result = await fetchAllowlistedImage("https://dd.dexscreener.com/ds-data/tokens/solana/x.png", async (url) => {
+    calls.push(String(url));
+    if (String(url).includes("dd.dexscreener.com")) {
+      return new Response(null, { status: 301, headers: { location: "https://cdn.dexscreener.com/tokens/solana/x.png" } });
+    }
+    if (String(url).endsWith("/tokens/solana/x.png")) {
+      return new Response(null, { status: 302, headers: { location: "https://cdn.dexscreener.com/cms/images/abc?format=webp" } });
+    }
+    return new Response(new Uint8Array([1, 2, 3]), { status: 200, headers: { "content-type": "image/webp" } });
+  });
+  assert.equal(result?.type, "image/webp");
+  assert.equal(calls.length, 3);
+});
+
+test("rejects a runtime that follows a redirect off the allowlist", async () => {
+  const result = await fetchAllowlistedImage("https://cdn.dexscreener.com/tokens/solana/x.png", async () => {
+    const response = new Response(new Uint8Array([1]), { status: 200, headers: { "content-type": "image/png" } });
+    Object.defineProperty(response, "url", { value: "https://evil.example/stolen.png" });
+    return response;
+  });
+  assert.equal(result, null);
+});
+
+test("accepts a followed redirect when the final image URL stays allowlisted", async () => {
+  const result = await fetchAllowlistedImage("https://dd.dexscreener.com/ds-data/tokens/solana/x.png", async () => {
+    const response = new Response(new Uint8Array([137, 80, 78, 71]), { status: 200, headers: { "content-type": "image/png" } });
+    Object.defineProperty(response, "url", { value: "https://cdn.dexscreener.com/cms/images/abc?format=webp" });
+    return response;
+  });
+  assert.equal(result?.type, "image/png");
+});

@@ -36,25 +36,36 @@ export function initialsSvg(symbol) {
   return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><rect width="128" height="128" rx="24" fill="#171717"/><text x="64" y="75" text-anchor="middle" font-family="Arial,sans-serif" font-size="42" font-weight="700" fill="#b7b7b7">' + label + "</text></svg>";
 }
 
+function imageResponse(response) {
+  const type = (response.headers.get("content-type") || "").toLowerCase();
+  const length = Number(response.headers.get("content-length") || 0);
+  if (!response.ok || !type.startsWith("image/") || type.includes("svg") || (length > 0 && length > 2_000_000)) return null;
+  return { response, type: type.split(";")[0] };
+}
+
 export async function fetchAllowlistedImage(startUrl, fetchImpl = fetch) {
   let current = allowedTokenImageUrl(startUrl);
   if (!current) return null;
-  for (let hop = 0; hop < 3; hop++) {
+  // DexScreener's mint URL is a 301 to cdn, then a 302 to the cms webp.
+  for (let hop = 0; hop < 4; hop++) {
     const response = await fetchImpl(current, {
       headers: { Accept: "image/avif,image/webp,image/png,image/jpeg,image/*;q=0.8" },
       redirect: "manual",
       signal: AbortSignal.timeout(8000),
     });
     if (response.status >= 300 && response.status < 400) {
-      const next = allowedTokenImageUrl(new URL(response.headers.get("location") || "", current).href);
-      if (!next) return null;
+      const location = response.headers.get("location");
+      if (!location) return null;
+      const next = allowedTokenImageUrl(new URL(location, current).href);
+      if (!next || next === current) return null;
       current = next;
       continue;
     }
-    const type = (response.headers.get("content-type") || "").toLowerCase();
-    const length = Number(response.headers.get("content-length") || 0);
-    if (!response.ok || !type.startsWith("image/") || type.includes("svg") || (length > 0 && length > 2_000_000)) return null;
-    return { response, type: type.split(";")[0] };
+    // Runtimes that ignore redirect:"manual" return the final response.
+    // Reject it unless that final URL is still on the image allowlist.
+    const finalUrl = typeof response.url === "string" && response.url ? response.url : current;
+    if (!allowedTokenImageUrl(finalUrl)) return null;
+    return imageResponse(response);
   }
   return null;
 }

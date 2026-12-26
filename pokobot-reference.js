@@ -422,7 +422,7 @@ async function loadHolderProfile(c,mode='quick'){
  try{
   const cached=JSON.parse(localStorage.getItem('pokobot.holders.full.v1:'+c.mint)||'null');
   if(cached?.complete===true&&Date.now()-new Date(cached.fetched_at).getTime()<300000){
-   if(request===holderRequest&&selected?.mint===c.mint)renderHolderProfile(cached);
+   if(request===holderRequest&&selected?.mint===c.mint){c.holders=cached.holder_count;c.holdersComplete=true;renderAll();renderHolderProfile(cached)}
    return;
   }
  }catch{}
