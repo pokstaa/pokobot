@@ -5,7 +5,7 @@ const CACHE_KEY='pokobot.livefeed.v2',POLL_MARKET=20000,POLL_POOLS=60000;
 const renderedSignatures=new WeakMap();
 let cacheWriteTimer=null;
 let coins=[],activeFeed='New',activeScreen='coins',selected=null,lastMarketAt=0,lastPoolsAt=0,marketBusy=false,poolsBusy=false,chartBusy=false,chartRequest=0,chartRange='1h',chartTimer=null,chartSocket=null,liveCandles=[],livePool=null,liveReconnectTimer=null,liveReconnectDelay=1000,liveHistoryAt=0,poolCache=[],newPoolCache=[],trendingPoolCache=[],holderRequest=0,coinBriefRequest=0;
-let marketSocket=null,marketReconnectTimer=null,marketReconnectDelay=1000,marketStreamState='connecting',marketLastEventAt=0;
+let marketSocket=null,marketReconnectTimer=null,marketReconnectDelay=1000,marketStreamState='connecting',marketLastEventAt=0,marketSocketConnected=false,chartSubscribedPool=null;
 const INTEL_API_BASE=(window.POKOBOT_API_BASE||'https://pokobot-intel.calebpoko12.workers.dev').replace(/\/$/,'');
 const HOLDER_PROFILE_API=INTEL_API_BASE+'/api/holder-profile';
 let calloutRequest=0;const calloutCache=new Map(),coinBriefCache=new Map();let perpsRequest=0,perpsTimer=null,perpsCache=null;
@@ -207,12 +207,19 @@ function showCoin(mint){const c=coins.find(x=>x.mint===mint);if(!c)return;select
 
 function closeShrineMarketStream(){
  if(marketReconnectTimer){clearTimeout(marketReconnectTimer);marketReconnectTimer=null}
+ marketSocketConnected=false;chartSubscribedPool=null;
  if(marketSocket){const ws=marketSocket;marketSocket=null;try{ws.close(1000,'market stream closed')}catch(_){}}
 }
 function marketStreamStatus(label){
  marketStreamState=label;
  const el=$('#marketStatus');
  if(el)el.textContent=label==='live'?'Solana · LIVE STREAM':label==='listening'?'Solana · Connected · awaiting market events':label==='connecting'?'Solana · Connecting live feed':label==='retrying'?'Solana · Reconnecting live feed':'Solana · Live feed unavailable';
+}
+function subscribeLiveChart(){
+ if(!marketSocket||marketSocket.readyState!==WebSocket.OPEN||!marketSocketConnected||!livePool||activeScreen!=='detail'||chartRange!=='1s'||chartSubscribedPool===livePool)return;
+ chartSubscribedPool=livePool;
+ marketSocket.send('423["subscribe_ohlcv",'+JSON.stringify({pool:livePool})+']');
+ if(Date.now()-liveHistoryAt>55000){liveHistoryAt=Date.now();marketSocket.send('424["ohlcv_history",'+JSON.stringify({pool:livePool,limit:180})+']')}
 }
 function connectShrineMarketStream(){
  closeShrineMarketStream();
@@ -225,18 +232,21 @@ function connectShrineMarketStream(){
   if(packet.startsWith('0')){try{ws.send('40')}catch(_){};return}
   if(packet==='2'){try{ws.send('3')}catch(_){};return}
   if(packet.startsWith('40')){
-   if(connected)return;connected=true;marketReconnectDelay=1000;
+   if(connected)return;connected=true;marketSocketConnected=true;marketReconnectDelay=1000;
    // Shrine market-wide subscriptions are launches and migrations. Trades
    // require a specific mint or pool; protocols-only subscribe_trades is invalid.
    marketStreamStatus('listening');
    ws.send('421["subscribe_new_tokens",'+JSON.stringify({protocols:['PUMPFUN','PUMPSWAP','BONK','STONKFUN','METEORA','RAYDIUM','ORCA']})+']');
    ws.send('422["subscribe_migrations",'+JSON.stringify({protocols:['PUMPFUN']})+']');
+   subscribeLiveChart();
    return;
   }
   if(packet.startsWith('42')){
    try{
     const parsed=JSON.parse(packet.slice(2)),name=parsed[0],data=parsed[1]||{};
-    if(name==='new_token'){
+    if(name==='ohlcv'&&Array.isArray(data)){
+     if(activeScreen==='detail'&&chartRange==='1s'&&selected&&livePool===selected.pool){for(const row of data)mergeLiveCandle(row);renderLiveCandles()}
+    }else if(name==='new_token'){
      const mint=data.mint||data.token_mint||data.address;
      if(mint&&/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(String(mint))){
       const created=Number(data.time||data.timestamp||Date.now()/1000);
@@ -267,7 +277,7 @@ function connectShrineMarketStream(){
        const coin=collection.find(x=>x.mint===mint);
        if(coin&&data.new_pool){coin.pool=data.new_pool;coin.migrated=true;coin.source='Shrine live migration stream'}
       }
-      if(selected?.mint===mint&&data.new_pool)selected.pool=data.new_pool;
+      if(selected?.mint===mint&&data.new_pool){selected.pool=data.new_pool;if(activeScreen==='detail'&&chartRange==='1s')connectShrineStream(data.new_pool);}
       writeCache();renderAll();
      }
     }else if(name==='subscription_error'){
@@ -282,13 +292,18 @@ function connectShrineMarketStream(){
  ws.onerror=()=>{marketStreamStatus('retrying')};
  ws.onclose=()=>{
   if(marketSocket===ws)marketSocket=null;
+  marketSocketConnected=false;chartSubscribedPool=null;
   marketStreamStatus('retrying');
   marketReconnectTimer=setTimeout(connectShrineMarketStream,marketReconnectDelay);
   marketReconnectDelay=Math.min(30000,marketReconnectDelay*2);
  };
 }
 
-function closeShrineStream(){if(liveReconnectTimer){clearTimeout(liveReconnectTimer);liveReconnectTimer=null}if(chartSocket){const ws=chartSocket;chartSocket=null;try{ws.close(1000,'chart closed')}catch(_){}}}
+function closeShrineStream(){
+ if(liveReconnectTimer){clearTimeout(liveReconnectTimer);liveReconnectTimer=null}
+ if(chartSubscribedPool&&marketSocket&&marketSocket.readyState===WebSocket.OPEN){try{marketSocket.send('42["unsubscribe_ohlcv",'+JSON.stringify({pool:chartSubscribedPool})+']')}catch(_){}}
+ chartSubscribedPool=null;chartSocket=null;liveCandles=[];
+}
 function renderLiveCandles(){
  const boxes=$$('.chart-placeholder');if(!liveCandles.length)return;
  const candles=liveCandles.slice(-100),lo=Math.min(...candles.map(x=>x[3])),hi=Math.max(...candles.map(x=>x[2])),span=hi-lo||Math.max(Math.abs(hi)*.001,1e-12),step=576/candles.length,cw=Math.max(2,Math.min(7,step*.58)),y=v=>12+(hi-v)/span*112,maxVol=Math.max(1,...candles.map(x=>x[5]));
@@ -300,19 +315,9 @@ function renderLiveCandles(){
 function connectShrineStream(pool){
  closeShrineStream();livePool=pool;
  if(!SHRINE_STREAM_PROXY){$$('.chart-placeholder').forEach(box=>box.innerHTML='<div class="muted" style="padding:18px">1-second stream needs the POKOBOT Cloudflare relay URL. Historical chart remains available on other timeframes.</div>');return}
- let ws;try{ws=new WebSocket(SHRINE_STREAM_PROXY.replace(/\/$/,'')+'/socket.io/?EIO=4&transport=websocket')}catch(e){return}
- chartSocket=ws;let connected=false;
- ws.onmessage=event=>{
-  const packet=String(event.data||'');
-  if(packet.startsWith('0')){ws.send('40');return}
-  if(packet==='2'){ws.send('3');return}
-  if(packet.startsWith('40')){if(connected)return;connected=true;liveReconnectDelay=1000;ws.send('422["subscribe_ohlcv",'+JSON.stringify({pool})+']');ws.send('42["subscribe_migrations",'+JSON.stringify({protocols:['PUMPFUN']})+']');if(Date.now()-liveHistoryAt>55000){liveHistoryAt=Date.now();ws.send('421["ohlcv_history",'+JSON.stringify({pool,limit:180})+']')}return}
-  if(packet.startsWith('42')){try{const payload=JSON.parse(packet.slice(2)),name=payload[0],data=payload[1];if(name==='ohlcv'&&Array.isArray(data)){for(const row of data)mergeLiveCandle(row);renderLiveCandles()}else if(name==='migration'&&data?.mint===selected?.mint&&data?.new_pool){selected.pool=data.new_pool;connectShrineStream(data.new_pool)}else if(name==='token_update'&&data?.pool===livePool&&Number.isFinite(Number(data.priceUSD))){const cap=$('.detail-cap');if(cap)cap.innerHTML='<small>MARKET CAP</small>'+fmt(data.mcapUSD)}}catch(e){console.warn('POKOBOT Shrine packet parse failed',e)}}
-  if(packet.startsWith('42')){try{const payload=JSON.parse(packet.slice(2)),name=payload[0],data=payload[1];if(name==='subscription_error'){console.warn('Shrine subscription error',data);$$('.chart-placeholder').forEach(box=>{const n=document.createElement('small');n.className='chart-stale';n.textContent='Live stream: '+(data?.error||data?.message||'subscription unavailable');box.appendChild(n)})}}catch(e){console.warn('Shrine subscription error parse failed',e)}}
-  if(packet.startsWith('43')){try{const match=packet.match(/^43\\d+(.*)$/),ack=match?JSON.parse(match[1]):null;if(ack?.ok&&Array.isArray(ack.data)){liveCandles=ack.data.filter(row=>Array.isArray(row)&&row.length>=6).slice(-240);renderLiveCandles()}else if(ack?.error){console.warn('Shrine stream ack',ack);$$('.chart-placeholder').forEach(box=>{const n=document.createElement('small');n.className='chart-stale';n.textContent='Stream: '+(ack.error||'subscription error');box.appendChild(n)})}}catch(e){console.warn('Shrine history response parse failed',e)}}
- };
- ws.onerror=()=>{};
- ws.onclose=()=>{if(chartSocket===ws)chartSocket=null;if(activeScreen==='detail'&&selected&&chartRange==='1s'&&livePool===selected.pool){liveReconnectTimer=setTimeout(()=>connectShrineStream(selected.pool),liveReconnectDelay);liveReconnectDelay=Math.min(30000,liveReconnectDelay*2)}};
+ $$('.chart-placeholder').forEach(box=>box.innerHTML='<div class="muted" style="padding:18px">Using the shared market socket for one-second candles…</div>');
+ if(marketSocketConnected)subscribeLiveChart();
+ else if(!marketSocket)connectShrineMarketStream();
 }
 function mergeLiveCandle(row){
  if(!Array.isArray(row)||row.length<6)return;const candle=row.map(Number);if(!candle.every(Number.isFinite))return;

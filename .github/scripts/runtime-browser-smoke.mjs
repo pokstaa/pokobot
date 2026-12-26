@@ -14,11 +14,13 @@ try {
   browser = await chromium.launch({ headless: true });
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   let shrineSocketOpened = false;
+  let shrineOhlcvRequestSent = false;
   let shrineFramesReceived = 0;
   const shrineFrames = [];
   page.on("websocket", socket => {
     if (socket.url().includes("/api/shrine-stream/socket.io/")) {
       shrineSocketOpened = true;
+      socket.on("framesent", frame => { if (String(frame.payload || "").includes("subscribe_ohlcv")) shrineOhlcvRequestSent = true; });
       socket.on("framereceived", frame => { shrineFramesReceived++; shrineFrames.push(String(frame.payload || "")); });
     }
   });
@@ -155,7 +157,8 @@ try {
   await page.locator('[data-range="1s"]').click();
   await page.waitForTimeout(16000);
   console.log(JSON.stringify({ mobileViewport: "390x844", detailTitle, shrineSocketOpened, shrineFramesReceived, shrineFrames: shrineFrames.slice(0, 8), holderRequests, holderResponses, failures: failures.slice(-30) }, null, 2));
-  if (!shrineSocketOpened) throw new Error("Coin detail did not open the Shrine one-second WebSocket");
+  if (!shrineSocketOpened) throw new Error("POKOBOT did not open the shared Shrine market WebSocket");
+  if (!shrineOhlcvRequestSent) throw new Error("The selected-token 1-second chart did not subscribe over the shared market socket");
   const shrineAck = shrineFrames.find(frame => frame.startsWith("43")) || "";
   const shrineHasCandles = shrineFrames.some(frame => frame.includes('"ohlcv"'));
   const shrineFreeLimit = shrineFrames.some(frame => frame.includes('"limit_exceeded"') && frame.includes('"plan":"free"'));
