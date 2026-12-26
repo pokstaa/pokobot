@@ -10,12 +10,56 @@ permissions:
 jobs:
   source-qa:
     runs-on: ubuntu-latest
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - name: Verify navigation, token tabs, chart ranges and data loaders
+        run: node scripts/verify-pokobot.mjs
+      - name: Check browser and Worker JavaScript syntax
         run: |
-          node scripts/verify-pokobot.mjs
-          node --test workers/x-intel/src/ai-response.test.mjs
+          node --check pokobot-reference.js
+          node --check workers/x-intel/src/index.js
+          node --check workers/x-intel/src/holder-pagination.mjs
+          node --check workers/x-intel/src/free-providers.mjs
+          node --check workers/x-intel/src/ai-response.mjs
+          node --check workers/x-intel/src/rpc-resilience.mjs
+          node --check workers/x-intel/src/token-image.mjs
+          node --check workers/x-intel/src/token-pairs.mjs
+      - name: Run isolated Worker regression tests
+        run: |
+          node --test \
+            workers/x-intel/src/holder-pagination.test.mjs \
+            workers/x-intel/src/free-providers.test.mjs \
+            workers/x-intel/src/ai-response.test.mjs \
+            workers/x-intel/src/rpc-resilience.test.mjs \
+            workers/x-intel/src/token-image.test.mjs \
+            workers/x-intel/src/token-pairs.test.mjs
+      - name: Verify RPC routing and cost guardrails are wired
+        run: |
+          node --input-type=module <<'JS'
+          import { readFileSync } from "node:fs";
+          const source = readFileSync("workers/x-intel/src/index.js", "utf8");
+          const rpc = readFileSync("workers/x-intel/src/rpc-resilience.mjs", "utf8");
+          const config = readFileSync("workers/x-intel/wrangler.toml", "utf8");
+          const required = [
+            'import { callSolanaRpc, rpcProviderConfig, rpcProviderHealth } from "./rpc-resilience.mjs";',
+            'url.pathname === "/api/providers/rpc-health"',
+            'return callSolanaRpc(method,params,timeout,env)'
+          ];
+          for (const item of required) {
+            if (!source.includes(item)) throw new Error("Missing RPC integration: " + item);
+          }
+          for (const item of ["ALCHEMY_RPC_URL", "SOLANA_RPC_BACKUP_URL", "inflightRpc", "retryableRpcError", "lastSuccessAt"]) {
+            if (!rpc.includes(item)) throw new Error("Missing RPC resilience safeguard: " + item);
+          }
+          if (/demo|publicnode|api\.mainnet\.solana\.com/i.test(rpc)) {
+            throw new Error("RPC routing must not silently fall back to demo or public endpoints.");
+          }
+          if (!config.includes('name = "PUMPDATA_UPSTREAM_LIMITER"')) {
+            throw new Error("Missing shared PumpData upstream budget limiter.");
+          }
+          console.log("RPC routing, redacted health endpoint, request coalescing and provider budget safeguards are wired.");
+          JS
