@@ -126,6 +126,16 @@ jobs:
               raise SystemExit("No healthy configured Solana RPC provider: "+json.dumps(data))
           print("Solana RPC health verified: "+json.dumps({"configured":data.get("configured"),"healthy":data.get("healthy"),"providers":[{"name":p.get("name"),"healthy":p.get("healthy"),"latencyMs":p.get("latencyMs")} for p in data.get("providers",[])]}))
           PY
+          curl --fail --silent --show-error --max-time 90 -X POST "$WORKER_URL/api/coin-brief" -H "content-type: application/json" --data '{"mint":"So11111111111111111111111111111111111111112","narrative":"DEPLOYMENT_SMOKE","market":{"price":200,"fdv":120000000000,"liquidity":50000000,"volume24":100000000,"volume1h":5000000,"buys1h":100,"sells1h":80,"supply":1000000000}}' -o /tmp/pokobot-ai-brief.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          data=json.loads(Path("/tmp/pokobot-ai-brief.json").read_text())
+          brief=data.get("ai") or {}
+          if data.get("ok") is not True or not isinstance(brief.get("summary"),str) or not brief["summary"].strip():
+              raise SystemExit("Workers AI structured coin brief failed deployment verification: "+json.dumps({"ok":data.get("ok"),"error":data.get("error"),"model":data.get("model")}))
+          print("Workers AI structured brief verified: "+json.dumps({"model":data.get("model"),"riskLevel":brief.get("riskLevel"),"confidence":brief.get("confidence"),"summaryLength":len(brief["summary"])}))
+          PY
           curl -fsS "$WORKER_URL/api/providers/free-health" -o /tmp/pokobot-provider-health.json
           python - <<'PY'
           import json
