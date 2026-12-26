@@ -208,7 +208,7 @@ export default {
         max_completion_tokens:900,
         temperature:0.1,
         chat_template_kwargs:{enable_thinking:false,clear_thinking:true},
-        response_format:{type:"json_schema",json_schema:briefSchema}
+        response_format:{type:"json_schema",json_schema:{name:"pokobot_coin_risk_brief",strict:true,schema:briefSchema}}
       });
       const ai=parseWorkersAiResponse(result);
       const list=(v,max)=>Array.isArray(v)?v.slice(0,max).map(x=>safeText(x,220)):[];
