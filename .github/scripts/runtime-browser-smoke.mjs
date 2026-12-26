@@ -143,7 +143,12 @@ try {
       await page.waitForFunction(() => (document.querySelector('[data-detail-panel="About"]')?.textContent || "").includes("Token information"), null, { timeout: 10000 });
     }
     if (tab === "Pairs") {
-      await page.waitForFunction(() => /Verified trading pairs|No additional pairs|No valid Solana pair records|Pair data is temporarily unavailable/.test(document.querySelector('[data-detail-panel="Pairs"]')?.textContent || ""), null, { timeout: 20000 });
+      try {
+        await page.waitForFunction(() => /Verified trading pairs|No additional pairs|No valid Solana pair records|Pair data is temporarily unavailable/.test(document.querySelector('[data-detail-panel="Pairs"]')?.textContent || ""), null, { timeout: 20000 });
+      } catch (error) {
+        const panelText = await page.locator('[data-detail-panel="Pairs"]').evaluate(node => node.textContent || "");
+        throw new Error("Pairs tab did not reach a verified success or unavailable state: " + JSON.stringify({error:String(error),panel:panelText.slice(0,1000),requests:holderRequests}));
+      }
     }
     await page.screenshot({ path: demoDir + "/detail-" + tab.toLowerCase() + ".png", fullPage: true });
   }
