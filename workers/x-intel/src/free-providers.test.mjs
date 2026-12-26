@@ -98,3 +98,48 @@ test("uses documented free wallet and funding paths", async () => {
     assert.equal(requested[1], "https://pumpdata.fun/wallet/" + address + "/funding.json");
   } finally { globalThis.fetch = originalFetch; }
 });
+
+
+test("serves a clearly marked stale response after an upstream failure", async () => {
+  const originalFetch = globalThis.fetch;
+  const originalNow = Date.now;
+  const mint = "So11111111111111111111111111111111111111112";
+  const url = "https://worker.test/api/free/pumpdata/check?mint=" + mint;
+  try {
+    globalThis.fetch = async () => new Response(JSON.stringify({ price: "123" }), { status: 200 });
+    const first = await handleFreeProviderRequest(new Request(url), {}, cors);
+    assert.equal(first.status, 200);
+    globalThis.fetch = async () => new Response(JSON.stringify({ error: "upstream unavailable" }), { status: 503 });
+    Date.now = () => originalNow() + 61000;
+    const second = await handleFreeProviderRequest(new Request(url), {}, cors);
+    const body = await second.json();
+    assert.equal(second.status, 200);
+    assert.equal(body.stale, true);
+    assert.equal(body.data.price, "123");
+    assert.ok(body.staleAgeMs >= 61000);
+  } finally {
+    globalThis.fetch = originalFetch;
+    Date.now = originalNow;
+  }
+});
+
+test("coalesces concurrent identical PumpData requests", async () => {
+  const originalFetch = globalThis.fetch;
+  let calls = 0;
+  const window = "1h";
+  globalThis.fetch = async () => {
+    calls++;
+    await new Promise(resolve => setTimeout(resolve, 20));
+    return new Response(JSON.stringify({ new: [] }), { status: 200 });
+  };
+  try {
+    const request = () => new Request("https://worker.test/api/free/pumpdata/trending?window=" + window);
+    const [a,b] = await Promise.all([
+      handleFreeProviderRequest(request(), {}, cors),
+      handleFreeProviderRequest(request(), {}, cors)
+    ]);
+    assert.equal(a.status, 200);
+    assert.equal(b.status, 200);
+    assert.equal(calls, 1);
+  } finally { globalThis.fetch = originalFetch; }
+});
