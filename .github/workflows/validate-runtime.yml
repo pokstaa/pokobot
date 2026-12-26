@@ -31,6 +31,14 @@ jobs:
           npm install --no-save playwright
           npx playwright install --with-deps chromium
           node .github/scripts/runtime-browser-smoke.mjs
+      - name: Publish tab-by-tab demo screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pokobot-tab-demo-${{ github.run_id }}
+          path: artifacts/pokobot-demo/
+          if-no-files-found: warn
+          retention-days: 7
       - name: Check static site asset references and Worker config
         run: |
           python - <<'PY'
