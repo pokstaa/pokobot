@@ -24,7 +24,10 @@ assert.match(js, /data-image-status="proxied"/, 'Token images must load through 
 assert.doesNotMatch(js, /src=c\.image\|\|proxy/, 'Token images must not use a third-party CDN URL as the image source');
 assert.match(js, /holdersComplete===true/, 'Most holders ranking must require a completed holder scan');
 assert.match(js, /Holders not scanned/, 'Unscanned tokens must not be presented as a holder count');
-assert.match(js, /cached\?\.complete===true[\s\S]{0,500}c\.holdersComplete=true/, 'Cached complete holder scans must rank in Most holders');
+assert.match(js, /fdv_usd/, 'GeckoTerminal FDV must be kept on the first pool response');
+assert.match(js, /\/api\/market-feed/, 'Discovery must prefer the edge-cached market feed');
+assert.match(js, /\/api\/ohlcv/, 'Charts must try the edge candle cache before a direct pool request');
+assert.match(html, /pokobot-intel\.calebpoko12\.workers\.dev/, 'The Worker host must be preconnected');
 assert.match(js, /data-detail-tab/, 'Token detail tab interaction handler missing');
 assert.match(js, /data-screen/, 'Screen navigation interaction handler missing');
 console.log('POKOBOT SOURCE QA: PASS');

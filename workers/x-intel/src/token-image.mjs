@@ -36,11 +36,11 @@ export function initialsSvg(symbol) {
   return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><rect width="128" height="128" rx="24" fill="#171717"/><text x="64" y="75" text-anchor="middle" font-family="Arial,sans-serif" font-size="42" font-weight="700" fill="#b7b7b7">' + label + "</text></svg>";
 }
 
-function imageResponse(response) {
+function imageResponse(response, finalUrl) {
   const type = (response.headers.get("content-type") || "").toLowerCase();
   const length = Number(response.headers.get("content-length") || 0);
   if (!response.ok || !type.startsWith("image/") || type.includes("svg") || (length > 0 && length > 2_000_000)) return null;
-  return { response, type: type.split(";")[0] };
+  return { response, type: type.split(";")[0], finalUrl };
 }
 
 export async function fetchAllowlistedImage(startUrl, fetchImpl = fetch) {
@@ -52,6 +52,7 @@ export async function fetchAllowlistedImage(startUrl, fetchImpl = fetch) {
       headers: { Accept: "image/avif,image/webp,image/png,image/jpeg,image/*;q=0.8" },
       redirect: "manual",
       signal: AbortSignal.timeout(8000),
+      cf: { cacheEverything: true, cacheTtlByStatus: { "200-299": 86400, "300-399": 120, "400-499": 30, "500-599": 0 } }
     });
     if (response.status >= 300 && response.status < 400) {
       const location = response.headers.get("location");
@@ -65,7 +66,7 @@ export async function fetchAllowlistedImage(startUrl, fetchImpl = fetch) {
     // Reject it unless that final URL is still on the image allowlist.
     const finalUrl = typeof response.url === "string" && response.url ? response.url : current;
     if (!allowedTokenImageUrl(finalUrl)) return null;
-    return imageResponse(response);
+    return imageResponse(response, allowedTokenImageUrl(finalUrl) || current);
   }
   return null;
 }

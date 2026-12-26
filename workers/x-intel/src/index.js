@@ -2,7 +2,8 @@ import { fetchProgramAccountsV2, fetchProgramAccountsV2Page } from "./holder-pag
 import { handleFreeProviderRequest, freeProviderHealth } from "./free-providers.mjs";
 import { parseWorkersAiResponse } from "./ai-response.mjs";
 import { callSolanaRpc, rpcProviderConfig, rpcProviderHealth } from "./rpc-resilience.mjs";
-import { tokenImageCandidates, initialsSvg, fetchAllowlistedImage } from "./token-image.mjs";
+import { tokenImageCandidates, initialsSvg, fetchAllowlistedImage, allowedTokenImageUrl } from "./token-image.mjs";
+import { handleMarketFeed, handleOhlcv } from "./market-feed.mjs";
 const coinBriefCache = new Map();
 const aiRateWindows = new Map();
 async function edgeRateLimit(binding, key) {
@@ -18,6 +19,7 @@ const JUPITER_PERPS_MARKETS=[
 ];
 let jupiterPerpsCache=null;
 
+const resolvedTokenImages = new Map();
 async function tokenImageProxy(url,cors){
  const mint=String(url.searchParams.get("mint")||"").trim();
  if(!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(mint))return json({ok:false,error:"Valid Solana mint required"},400,cors);
@@ -31,18 +33,28 @@ async function tokenImageProxy(url,cors){
   headers.set("X-POKOBOT-Image","fallback");
   return new Response(initialsSvg(symbol),{status:200,headers});
  };
- for(const upstream of tokenImageCandidates(mint,url.searchParams.get("source"))){
+ const source=url.searchParams.get("source");
+ const cacheKey=mint+"\n"+(allowedTokenImageUrl(source)||"");
+ const candidates=[];
+ const known=resolvedTokenImages.get(cacheKey);
+ if(known)candidates.push(known);
+ for(const item of tokenImageCandidates(mint,source)) if(!candidates.includes(item))candidates.push(item);
+ for(const upstream of candidates){
   try{
    const found=await fetchAllowlistedImage(upstream);
    if(!found)continue;
+   if(found.finalUrl){resolvedTokenImages.set(cacheKey,found.finalUrl);if(resolvedTokenImages.size>500)resolvedTokenImages.delete(resolvedTokenImages.keys().next().value)}
    const headers=new Headers(cors);
    headers.set("Content-Type",found.type);
    headers.set("Cache-Control","public, max-age=86400, s-maxage=604800");
    headers.set("X-Content-Type-Options","nosniff");
    headers.set("Cross-Origin-Resource-Policy","cross-origin");
-   headers.set("X-POKOBOT-Image","upstream");
+   headers.set("X-POKOBOT-Image",known&&upstream===known?"resolved":"upstream");
    return new Response(found.response.body,{status:200,headers});
   }catch{}
+ }
+ return fallback();
+}
  }
  return fallback();
 }
@@ -77,6 +89,8 @@ export default {
   const url = new URL(request.url);
   if (!originAllowed) return json({error:"Origin not allowed"},403,cors);
   if (url.pathname === "/api/token-image" && request.method === "GET") return tokenImageProxy(url,cors);
+  if (url.pathname === "/api/market-feed" && request.method === "GET") return handleMarketFeed(request,cors);
+  if (url.pathname === "/api/ohlcv" && request.method === "GET") return handleOhlcv(request,cors);
   if (url.pathname.startsWith("/api/free/pumpdata/")) return handleFreeProviderRequest(request,env,cors);
   if (url.pathname === "/api/providers/free-health" && request.method === "GET") return json(await freeProviderHealth(env),200,{...cors,"Cache-Control":"public, max-age=10"});
   if (url.pathname === "/api/shrine-stream/socket.io/" || url.pathname === "/api/shrine-stream/socket.io") return shrineStream(request,env);
