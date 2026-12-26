@@ -521,7 +521,7 @@ async function loadChart(c,range){
  const request=++chartRequest;
  if(range==='1s'){liveCandles=[];$$('.chart-placeholder').forEach(box=>box.innerHTML='<div class="muted" style="padding:18px">Connecting to one-second market stream…</div>');connectShrineStream(c?.pool);return}
  closeShrineStream();
- if(!c?.pool){const boxes=$$('.chart-placeholder');const drawn=await drawPumpdataChart(c,range,request,boxes);if(request!==chartRequest)return;if(drawn)return;const mc=chartMarketCapUsd(c);if(mc>0){paintCandleChart(boxes,c,range,[{time:Math.floor(Date.now()/1000),open:mc,high:mc,low:mc,close:mc,volume:0}],'Live market cap · candle history not indexed yet');return}boxes.forEach(box=>box.innerHTML='<div class="muted" style="padding:18px">No chart is indexed for this token yet.</div>');return}
+ if(!c?.pool){const boxes=$('.chart-placeholder');const drawn=await drawPumpdataChart(c,range,request,boxes);if(request!==chartRequest)return;if(drawn)return;boxes.forEach(box=>box.innerHTML='<div class="muted" style="padding:18px">No historical candles are indexed for this token yet. Market-cap snapshots are not substituted for candle history.</div>');return}
  chartBusy=true;
  const boxes=$$('.chart-placeholder');
  boxes.forEach(box=>{if(!box.querySelector('svg'))box.innerHTML='<div class="muted" style="padding:18px">Loading '+esc(range)+' candles…</div>'});
@@ -545,8 +545,8 @@ async function loadChart(c,range){
   if(request!==chartRequest)return;
   const rows=data.data?.attributes?.ohlcv_list||[];
   const candles=rows.map(x=>({time:Number(x[0]),open:Number(x[1]),high:Number(x[2]),low:Number(x[3]),close:Number(x[4]),volume:Number(x[5])||0})).filter(x=>[x.time,x.open,x.high,x.low,x.close].every(Number.isFinite)).reverse();
-  // Newly launched pools can legitimately have one hourly OHLCV bucket.
-  if(candles.length<4&&(range==='1h'||range==='30m'||range==='15m'||range==='1d')){chartRange='1m';$$('[data-range]').forEach(b=>b.classList.toggle('active',b.dataset.range==='1m'));return loadChart(c,'1m')}
+  // Preserve the user's selected timeframe. A newly created pool may have
+  // only one genuine bucket; do not silently replace it with a different range.
   if(!paintCandleChart(boxes,c,range,candles,resolutionLabel))throw Error('No indexed candles');
  }catch(e){
   if(request!==chartRequest)return;
@@ -554,8 +554,6 @@ async function loadChart(c,range){
   if(!hasSvg){
    const drawn=await drawPumpdataChart(c,range,request,boxes);
    if(request!==chartRequest||drawn)return;
-   const mc=Number(c.marketCap)||Number(c.marketCapSol);
-   if(mc>0){paintCandleChart(boxes,c,range,[{time:Math.floor(Date.now()/1000),open:mc,high:mc,low:mc,close:mc,volume:Number(c.volume)||0}],'Live market cap · candle history not indexed yet');return}
   }
   console.warn('POKOBOT chart unavailable',e);
   boxes.forEach(box=>{if(!box.querySelector('svg'))box.innerHTML='<div class="muted" style="padding:18px">Chart data unavailable for this pool. Retry on the next refresh.</div>';else{const note=document.createElement('small');note.className='chart-stale';note.textContent='Refresh delayed · showing last successful chart';box.appendChild(note)}});
