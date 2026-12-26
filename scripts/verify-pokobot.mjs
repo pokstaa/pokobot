@@ -35,6 +35,11 @@ assert.match(js, /async function refreshSol\(\)\{if\(document\.visibilityState==
 assert.match(js, /async function pollPumpTape\(\)\{if\(document\.visibilityState==='hidden'\)return/, 'Local Pump tape polling must pause while hidden');
 assert.match(js, /async function loadStandingsBoard\(\)\{if\(document\.visibilityState==='hidden'\|\|standingsBusy\)return/, 'Standings requests must pause while hidden');
 assert.match(js, /async function loadPerps\(force=false\)\{\s*if\(document.visibilityState==='hidden'\)return/, 'Perpetuals refresh must pause while hidden');
+assert.match(js, /const collections=\[coins,newPoolCache,trendingPoolCache,poolCache\];[\s\S]{0,160}const existing=collections\.flat\(\)\.find\(c=>c\?\.mint===msg\.mint\)/, 'PumpPortal launch dedupe must search every feed cache');
+assert.match(js, /if\(!coins\.some\(c=>c\?\.mint===msg\.mint\)\)coins=\[updated,\.\.\.coins\]/, 'PumpPortal launch already in another cache must still be represented in the main coin list');
+assert.match(js, /if\(!migrated&&!newPoolCache\.some\(c=>c\?\.mint===msg\.mint\)\)newPoolCache=\[updated,\.\.\.newPoolCache\]/, 'Migrated pools must not be reintroduced into New Pairs');
+assert.match(js, /source:migrated\?existing\.source:'PumpPortal',dex:migrated\?existing\.dex:'pump'/, 'PumpPortal duplicate event must preserve migrated-pool identity');
+assert.match(js, /deployer:typeof msg\.traderPublicKey==='string'&&\/\^\[1-9A-HJ-NP-Za-km-z\]\{32,44\}\$\//, 'Launch deployer address must be validated');
 console.log('POKOBOT SOURCE QA: PASS');
 console.log('Screens: ' + requiredScreens.join(', '));
 console.log('Token detail tabs: Holders, About, Intel, Pairs');
