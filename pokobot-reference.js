@@ -25,7 +25,7 @@ function readCache(){try{const c=JSON.parse(localStorage.getItem(CACHE_KEY)||'nu
 function persistCache(){try{localStorage.setItem(CACHE_KEY,JSON.stringify({at:Date.now(),coins:coins.slice(0,60),newPools:newPoolCache.slice(0,60),trendingPools:trendingPoolCache.slice(0,60)}))}catch{}}
 function writeCache(){if(cacheWriteTimer)return;cacheWriteTimer=setTimeout(()=>{cacheWriteTimer=null;persistCache()},350)}
 function status(s){const el=$('.feed-tools span');if(el)el.textContent='Solana · '+s;const market=$('#marketStatus');if(market)market.textContent=s}
-function merge(list){const map=new Map();for(const c of [...list,...coins]){if(!c?.mint)continue;const old=map.get(c.mint);if(!old){map.set(c.mint,{...c});continue}const merged={...old,...c};for(const key of ['price','liquidity','volume','marketCap','marketCapSol','fdv','priceNative','vSol','devBuySol'])if(!(Number(c[key])>0)&&Number(old[key])>0)merged[key]=old[key];for(const key of ['change','change1h'])if(!Number.isFinite(Number(c[key])))merged[key]=old[key];for(const key of ['image','uri','deployer','pool','url','quoteSymbol','dex','name','symbol','created','socials','txns','holders','holdersComplete','firstSeenAt'])if((c[key]==null||c[key]===''||(Array.isArray(c[key])&&!c[key].length))&&old[key]!=null)merged[key]=old[key];if(old.migrated||c.migrated){merged.migrated=true;if(c.migrated&&c.pool)merged.pool=c.pool;else if(old.migrated&&old.pool)merged.pool=old.pool}const launchSources=['PumpPortal','PumpData','Shrine live launch stream','Shrine live migration stream'];if(launchSources.includes(old.source)&&!launchSources.includes(c.source))merged.source=old.source;if(c.source==='Shrine live migration stream'||c.source==='Shrine live launch stream')merged.source=c.source;map.set(c.mint,merged)}coins=[...map.values()].map(c=>{if(!c.raw)return c;const {raw,...rest}=c;return rest}).sort(newestFirst).slice(0,60);writeCache();renderAll()}
+function merge(list){const map=new Map();for(const c of [...list,...coins]){if(!c?.mint)continue;const old=map.get(c.mint);if(!old){map.set(c.mint,{...c});continue}const merged={...old,...c};for(const key of ['price','liquidity','volume','marketCap','marketCapSol','fdv','priceNative','vSol','devBuySol'])if(!(Number(c[key])>0)&&Number(old[key])>0)merged[key]=old[key];for(const key of ['change','change1h'])if(!Number.isFinite(Number(c[key])))merged[key]=old[key];for(const key of ['image','uri','deployer','pool','migrationPool','oldPool','url','quoteSymbol','dex','name','symbol','created','socials','txns','holders','holdersComplete','firstSeenAt'])if((c[key]==null||c[key]===''||(Array.isArray(c[key])&&!c[key].length))&&old[key]!=null)merged[key]=old[key];if(old.migrated||c.migrated){merged.migrated=true;merged.migrationPool=c.migrationPool||old.migrationPool||c.pool||old.pool||'';merged.pool=merged.migrationPool||merged.pool}const launchSources=['PumpPortal','PumpData','Shrine live launch stream','Shrine live migration stream'];if(launchSources.includes(old.source)&&!launchSources.includes(c.source))merged.source=old.source;if(c.source==='Shrine live migration stream'||c.source==='Shrine live launch stream')merged.source=c.source;map.set(c.mint,merged)}coins=[...map.values()].map(c=>{if(!c.raw)return c;const {raw,...rest}=c;return rest}).sort(newestFirst).slice(0,60);writeCache();renderAll()}
 async function loadDexFallback(){
  const profiles=await get(API+'/token-profiles/latest/v1',10000);
  if(!Array.isArray(profiles))throw Error('DEX Screener profiles returned an unexpected response');
@@ -450,22 +450,22 @@ function connectShrineMarketStream(){
     }else if(name==='migration'){
      const mint=String(data.mint||data.token_mint||'');
      if(mint&&/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(mint)){
-      const newPool=data.new_pool||data.pool_address||data.pool||null;
+      const newPool=data.new_pool||data.pool_address||data.pool||null,oldPool=data.old_pool||data.oldPool||null;
       const collections=[newPoolCache,trendingPoolCache,poolCache,coins];
       let existing=null;
       for(const collection of collections){const found=collection.find(x=>x.mint===mint);if(found){existing=found;break}}
-      const migrated={...(existing||{}),mint,pool:newPool||existing?.pool||'',migrated:true,source:'Shrine live migration stream',launchpad:existing?.launchpad||data.protocol||'PUMPFUN'};
+      const migrated={...(existing||{}),mint,pool:newPool||existing?.migrationPool||existing?.pool||'',migrationPool:newPool||existing?.migrationPool||existing?.pool||'',oldPool:oldPool||existing?.oldPool||existing?.pool||'',migrated:true,source:'Shrine live migration stream',launchpad:existing?.launchpad||data.protocol||'PUMPFUN'};
       if(data.name||data.token_name)migrated.name=data.name||data.token_name;
       if(data.symbol)migrated.symbol=data.symbol;
       if(data.image||data.image_uri)migrated.image=data.image||data.image_uri;
       if(data.timestamp||data.time){const created=parseCreatedAt(data.timestamp??data.time);if(created)migrated.created=migrated.created||created}
       for(const collection of collections){
        const at=collection.findIndex(x=>x.mint===mint);
-       if(at>=0)collection[at]={...collection[at],...migrated,pool:newPool||collection[at].pool||''};
+       if(at>=0)collection[at]={...collection[at],...migrated,pool:newPool||collection[at].migrationPool||collection[at].pool||'',migrationPool:newPool||collection[at].migrationPool||collection[at].pool||''};
       }
       if(!coins.some(x=>x.mint===mint))coins.unshift(migrated);
       if(!poolCache.some(x=>x.mint===mint))poolCache.unshift(migrated);
-      if(selected?.mint===mint){selected={...selected,...migrated};if(newPool&&activeScreen==='detail'&&chartRange==='1s')connectShrineStream(newPool);}
+      if(selected?.mint===mint){selected={...selected,...migrated,pool:newPool||selected.migrationPool||selected.pool||'',migrationPool:newPool||selected.migrationPool||selected.pool||''};if(newPool&&activeScreen==='detail'&&chartRange==='1s')connectShrineStream(newPool);}
       const moved=coins.find(x=>x.mint===mint)||migrated;
       if(watch.has(mint)||selected?.mint===mint)pushAlert(moved,'Graduated to a live pool');
       writeCache();renderAll();
