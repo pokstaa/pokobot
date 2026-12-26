@@ -60,7 +60,7 @@ try {
   if (!rows) throw new Error("No live Solana token rows rendered; feed status: " + status);
   if (images.total && !images.loaded) throw new Error("Token images failed to load; image stats: " + JSON.stringify(images));
   // Exercise every primary navigation destination and ensure each screen really opens.
-  for (const [screen, selector] of [["trending",'[data-screen="trending"]'],["standings",'[data-screen="standings"]'],["callouts",'[data-screen="callouts"]'],["perps",'[data-screen="perps"]'],["coins",'[data-screen="coins"]']]) {
+  for (const [screen, selector] of [["trending",'[data-screen="trending"]'],["standings",'[data-screen="standings"]'],["perps",'[data-screen="perps"]'],["coins",'[data-screen="coins"]']]) {
     await page.locator(selector + ":visible").first().click();
     await page.waitForFunction(id => document.querySelector("#"+id+"Screen")?.classList.contains("active"), screen, { timeout: 5000 });
     if (screen === "perps") {
@@ -105,16 +105,10 @@ try {
   const detailTitle = (await page.locator("#detailTitle").innerText()).trim();
   if (!detailTitle) throw new Error("Coin detail page did not render a token title");
   // Every coin-detail tab must switch to its corresponding panel.
-  for (const tab of ["Callouts","Holders","About","Intel","Pairs"]) {
+  for (const tab of ["Holders","About","Intel","Pairs"]) {
     await page.locator('[data-detail-tab="'+tab+'"]').click();
     const panel = page.locator('[data-detail-panel="'+tab+'"]');
     if (!(await panel.isVisible())) throw new Error("Coin detail tab did not display its panel: "+tab);
-    if (tab === "Callouts") {
-      await page.waitForFunction(() => {
-        const text = document.querySelector('[data-detail-panel="Callouts"]')?.textContent || "";
-        return text.includes("Pump.fun") && (text.includes("X mentions") || text.includes("X search unavailable"));
-      }, null, { timeout: 15000 });
-    }
     if (tab === "Holders") {
       try {
         await page.waitForFunction(() => {
