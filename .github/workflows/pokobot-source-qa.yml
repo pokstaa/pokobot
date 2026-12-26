@@ -36,7 +36,8 @@ jobs:
             workers/x-intel/src/ai-response.test.mjs \
             workers/x-intel/src/rpc-resilience.test.mjs \
             workers/x-intel/src/token-image.test.mjs \
-            workers/x-intel/src/token-pairs.test.mjs
+            workers/x-intel/src/token-pairs.test.mjs \
+            workers/x-intel/src/market-feed.test.mjs
       - name: Verify RPC routing and cost guardrails are wired
         run: |
           node --input-type=module <<'JS'
