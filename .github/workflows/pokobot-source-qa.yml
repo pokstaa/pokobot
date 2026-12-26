@@ -28,6 +28,7 @@ jobs:
           node --check workers/x-intel/src/rpc-resilience.mjs
           node --check workers/x-intel/src/token-image.mjs
           node --check workers/x-intel/src/token-pairs.mjs
+          node --check workers/x-intel/src/market-feed.mjs
       - name: Run isolated Worker regression tests
         run: |
           node --test \
@@ -36,7 +37,8 @@ jobs:
             workers/x-intel/src/ai-response.test.mjs \
             workers/x-intel/src/rpc-resilience.test.mjs \
             workers/x-intel/src/token-image.test.mjs \
-            workers/x-intel/src/token-pairs.test.mjs
+            workers/x-intel/src/token-pairs.test.mjs \
+            workers/x-intel/src/market-feed.test.mjs
       - name: Verify RPC routing and cost guardrails are wired
         run: |
           node --input-type=module <<'JS'
@@ -47,6 +49,7 @@ jobs:
           const required = [
             'import { callSolanaRpc, rpcProviderConfig, rpcProviderHealth } from "./rpc-resilience.mjs";',
             'url.pathname === "/api/providers/rpc-health"',
+            'url.pathname === "/api/market-feed"',
             'return callSolanaRpc(method,params,timeout,env)'
           ];
           for (const item of required) {
