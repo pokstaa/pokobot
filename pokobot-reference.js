@@ -666,7 +666,7 @@ function ingestPumpLaunch(raw){
  }
  const sol=Number(msg.marketCapSol);
  const spent=Number(msg.solAmount);
- const coin={mint:msg.mint,name:String(msg.name||'New token').slice(0,40),symbol:String(msg.symbol||'').slice(0,12),marketCap:null,fdv:null,marketCapSol:Number.isFinite(sol)&&sol>0?sol:null,vSol:Number.isFinite(Number(msg.vSolInBondingCurve))?Number(msg.vSolInBondingCurve):null,price:0,volume:0,liquidity:0,change:null,created:new Date().toISOString(),source:'PumpPortal',pool:'',dex:'pump',image:'',uri:typeof msg.uri==='string'?msg.uri:'',txns:{buys:0,sells:0},holdersComplete:false,deployer:typeof msg.traderPublicKey==='string'?msg.traderPublicKey:'',socials:[],devBuySol:Number.isFinite(spent)&&spent>0?spent:null};
+ const coin={mint:msg.mint,name:String(msg.name||'New token').slice(0,40),symbol:String(msg.symbol||'').slice(0,12),marketCap:null,fdv:null,marketCapSol:Number.isFinite(sol)&&sol>0?sol:null,vSol:Number.isFinite(Number(msg.vSolInBondingCurve))?Number(msg.vSolInBondingCurve):null,price:0,volume:0,liquidity:0,change:null,created:parseCreatedAt(msg.created_at??msg.createdAt??msg.timestamp??msg.time??null),source:'PumpPortal',pool:'',dex:'pump',image:'',uri:typeof msg.uri==='string'?msg.uri:'',txns:{buys:0,sells:0},holdersComplete:false,deployer:typeof msg.traderPublicKey==='string'?msg.traderPublicKey:'',socials:[],devBuySol:Number.isFinite(spent)&&spent>0?spent:null};
  newPoolCache=[coin,...newPoolCache].slice(0,60);
  coins=[coin,...coins].slice(0,80);
  writeCache();renderAll();
