@@ -25,6 +25,7 @@ jobs:
         env:
           POKOBOT_ALLOW_LEGACY_HOLDER_LIMIT: ${{ github.event_name == 'pull_request' && 'true' || 'false' }}
           POKOBOT_REQUIRE_FULL_HOLDER_SCAN: ${{ github.event_name == 'push' && 'true' || 'false' }}
+          POKOBOT_REQUIRE_AI_BRIEF: "false"
         run: |
           npm install --no-save playwright
           npx playwright install --with-deps chromium
