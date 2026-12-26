@@ -32,6 +32,16 @@ There is no root `package.json`, Playwright configuration, tab-verification scri
 | Token detail — About | Source-provided token metadata, mint, source, pool, creator and safe external links | Code-reviewed | Verify fields against the selected token; missing data must remain “not supplied/not verified” |
 | Token detail — Pairs | DexScreener token-pairs lookup; primary-pool fallback | Code-reviewed; provider-dependent | Verify every pair is Solana, sorted by reported liquidity, correct mint, links and fallback explanation |
 
+## Current deployed-browser evidence (2026-12-26)
+
+- Playwright smoke coverage is implemented in `.github/scripts/runtime-browser-smoke.mjs` and runs through GitHub Actions. It exercises the main navigation, five detail tabs, feed filters, chart ranges, holders, Perps and responsive layouts.
+- Live deployed-site browser verification passed on commits `a1839c5` and `e57aa45` (GitHub Actions runs `51895059045` and `51895213768`). The live demo artifact `17891096999` contains ten mobile screenshots covering Coins, Discover, Standings, Callouts, Perps and all five token-detail tabs.
+- The 30-minute chart interval has been added to the UI, chart aggregation and smoke test on commit `ff8f20d`; final deployed verification is pending.
+- The browser test records an explicit Shrine Free-plan `limit_exceeded` response as provider-capacity evidence. This is **not** proof that the 1-second chart stream delivered candles; the live 1s stream remains capacity-blocked when all three sockets are occupied.
+- Token artwork is not yet live-verified. The UI now falls back to a local initials SVG so broken images do not break the feed, but the cached Cloudflare image proxy cannot be deployed until the GitHub Actions Cloudflare token has Workers Scripts edit access.
+- Pump.fun callouts and X mentions correctly show “not configured”; the Worker health response indicates `PUMP_API_KEY` and `X_BEARER_TOKEN` are absent. No callout counts are fabricated.
+- The Cloudflare Worker deploy workflow successfully applies D1 migrations but the deploy step currently fails with `No access to the specified service` for `pokobot-intel`. Required permission: Cloudflare account-level Workers Scripts:Edit for the token stored in GitHub Actions.
+
 ## Known gaps found in source
 
 1. **Chart interval mismatch:** available controls are 1s, 1m, 5m, 15m, 1h and 1d. A 30m interval is not present.
@@ -41,7 +51,7 @@ There is no root `package.json`, Playwright configuration, tab-verification scri
 5. **Most holders ranking:** the sort uses the `holders` field. That value is only populated after a complete holder scan for a selected token; a broad feed-wide holder ranking is not evidenced.
 6. **Callouts need credentials:** official Pump.fun and X results are conditional on Worker health flags and server-side keys. The UI must show “not configured” rather than imply zero callouts.
 7. **Live stream is not equivalent to live market completeness:** the client subscribes to launch/migration events, while prices, liquidity and volume are refreshed from market APIs. A new launch event can initially have zero/unknown market fields.
-8. **No browser test harness is present:** automated end-to-end tab verification is not currently evidenced.
+8. **Wallet/bubblemap and header actions remain incomplete:** the holders bubblemap element is static; Deposit is intentionally disabled; notification and wallet-profile controls do not yet have connected workflows.
 
 ## Demo runbook
 
