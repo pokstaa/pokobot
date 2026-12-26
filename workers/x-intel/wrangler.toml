@@ -56,3 +56,11 @@ namespace_id = "2026122601"
 [ratelimits.simple]
 limit = 12
 period = 60
+
+# Shared outbound budget for the keyless PumpData allowance (4 upstream cache misses/minute).
+[[ratelimits]]
+name = "PUMPDATA_UPSTREAM_LIMITER"
+namespace_id = "2026122602"
+[ratelimits.simple]
+limit = 4
+period = 60
