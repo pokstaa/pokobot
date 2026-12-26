@@ -4,10 +4,10 @@ POKOBOT uses method-aware RPC routing in the Intelligence Worker.
 
 ## Provider configuration
 
-The existing Helius primary remains a Cloudflare Worker secret. To add the independent backup, set the following in **GitHub → Settings → Secrets and variables → Actions**:
+The existing Helius primary remains a Cloudflare Worker secret. Optional provider credentials can be stored in **GitHub → Settings → Secrets and variables → Actions**. The deploy workflow syncs only non-empty values to Worker secrets in one batch; absent values leave existing Worker secrets untouched:
 
 - `SOLANA_RPC_URL`: Helius mainnet RPC URL (existing primary).
-- `ALCHEMY_RPC_URL`: Alchemy Solana mainnet RPC URL (recommended independent backup). Add this GitHub Actions secret to activate the independent backup; it is automatically synced to the Worker.
+- `ALCHEMY_RPC_URL`: Alchemy Solana mainnet RPC URL (recommended independent backup). Alchemy Free currently includes 30M compute units/month and 15 requests/second.\n- `PUMP_API_KEY`: Pump.fun Developer API key for official callouts and profile data. Pump.fun documents a $10/month organisation subscription and approval/identity verification.\n- `JUPITER_API_KEY`: Jupiter Developer Platform key. The Free plan is $0 and offers 1 request/second; keyless access is lower.\n- `X_BEARER_TOKEN`: X API bearer token for external post search. X now uses pay-per-use credits; post reads are priced per returned post.
 - `SOLANA_RPC_BACKUP_URL`: optional third private Solana RPC endpoint; add this directly as a Cloudflare Worker secret under Workers & Pages → pokobot-intel → Settings → Variables and Secrets.
 
 The Worker never returns endpoint URLs or API keys from its health endpoint. Do not put RPC URLs in browser code, public `[vars]`, or GitHub commits.
