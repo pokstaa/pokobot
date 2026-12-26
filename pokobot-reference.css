@@ -128,3 +128,11 @@ body{background:#08090a}.app{max-width:none;min-height:100dvh;background:#08090a
 .holder-share{color:#8cf6a8;font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .holder-row .mark{display:inline-block;margin-left:5px;color:#e5c65a;font-size:9px;font-style:normal;font-weight:700}
 @media(max-width:600px){.holder-row{min-height:58px;padding:8px 5px}.holder-wallet{font-size:11px}.holder-share{font-size:11px}}
+
+.holder-wallet{display:flex;align-items:center;gap:9px;min-width:0}
+.holder-wallet-info{display:block;min-width:0;overflow-wrap:anywhere}
+.holder-avatar{width:32px;height:32px;flex:0 0 32px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;overflow:hidden;background:#25272c;border:1px solid #3a3c42;color:#c7c9ce;font-size:10px;font-weight:800}
+.holder-avatar img{display:block;width:100%;height:100%;object-fit:cover}
+.holder-wallet-info small{display:block;margin-top:4px;color:#85878d;font-size:10px;font-weight:500}
+.holder-row{grid-template-columns:30px minmax(0,1fr) auto auto}
+@media(max-width:600px){.holder-avatar{width:28px;height:28px;flex-basis:28px}.holder-row{grid-template-columns:24px minmax(0,1fr) auto}.holder-row .mini-btn{grid-column:2/4;justify-self:end}}
