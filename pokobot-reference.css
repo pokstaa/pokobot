@@ -76,3 +76,31 @@ body{background:#08090a}.app{max-width:none;min-height:100dvh;background:#08090a
 .brief-list li{margin:4px 0}.brief-disclaimer{margin-bottom:0}
 @media(max-width:560px){.brief-columns{grid-template-columns:1fr}}
 .pair-tape-wrap{padding-top:8px}.pair-tape-label{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;letter-spacing:.04em;color:#c8c8ce}.pair-tape{display:flex;gap:8px;overflow-x:auto;padding:8px 0 4px;scrollbar-width:none}.pair-tape::-webkit-scrollbar{display:none}.pair-tick{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:92px;padding:8px 10px;border-radius:12px;background:#141416;color:#f4f4f5;text-align:left}.pair-tick b{font-size:12px}.pair-tick span{font-size:10px;color:#9a9aa2}button.pair-card{display:block;width:100%;text-align:left;background:#121214;border-radius:12px;padding:12px;margin:0 0 8px;color:inherit}
+
+.coin-search{display:block;width:100%;height:34px;margin:0 0 8px;padding:0 10px;border-radius:8px;border:1px solid #2b2d30;background:#121416;color:#f4f5f6;font-size:12px}
+.coin-search::placeholder{color:#7d8086}
+.feed-controls{align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.copy-mint{margin-top:6px;padding:3px 7px;border-radius:6px;background:#1c1e21;color:#d5d7db;font-size:9px;font-weight:700}
+.star{display:inline-flex;margin-left:6px;color:#6e7177;font-size:14px;line-height:1}
+.star.on{color:#e7d05c}
+.row-curve{display:block;width:52px;height:3px;margin-top:4px;border-radius:4px;background:#26282c;overflow:hidden}
+.row-curve i{display:block;height:100%;background:#8cf6a8}
+.desk-sheet{position:sticky;top:58px;z-index:25;margin:8px 18px 0;padding:12px;border:1px solid #2a2c30;border-radius:12px;background:#121416}
+.desk-sheet label{display:flex;justify-content:space-between;gap:12px;align-items:center;margin:8px 0;font-size:11px;color:#c8cacf}
+.desk-sheet input{width:120px;height:30px;border-radius:7px;border:1px solid #33363b;background:#0c0e10;color:#fff;padding:0 8px}
+.desk-sheet-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.desk-sheet-head button,.alert-row{background:none;color:#d7d8dc}
+.alert-row{display:flex;flex-direction:column;align-items:flex-start;gap:3px;width:100%;padding:8px 0;border-top:1px solid #24262a;text-align:left}
+.alert-row b{font-size:12px}.alert-row span,.alert-row small{font-size:10px;color:#9a9da3}
+.notification-button.has-alerts{position:relative;color:#8cf6a8}
+.notification-button.has-alerts:after{content:attr(data-count);position:absolute;top:-4px;right:-6px;min-width:14px;height:14px;border-radius:8px;background:#ff5266;color:#fff;font-size:8px;line-height:14px}
+.buy-ticket{position:sticky;bottom:78px;z-index:24;margin:12px 0;padding:12px;border:1px solid #2a2c30;border-radius:12px;background:#101214f2;backdrop-filter:blur(10px)}
+.buy-head,.buy-amounts{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.buy-head span,.buy-ticket .muted{font-size:10px;color:#8d9096}
+.buy-amounts{justify-content:flex-start;margin:8px 0}
+.buy-amounts button,#buyConfirm{height:32px;padding:0 12px;border-radius:8px;background:#1c1e21;color:#e7e8ea;font-size:11px;font-weight:700}
+.buy-amounts button.active{background:#8cf6a8;color:#08110b}
+#buyConfirm{width:100%;background:#f4f5f5;color:#101113;margin-top:8px}
+.holder-tag .mark{color:#e7d05c;font-style:normal;font-size:9px}
+@media(max-width:390px){.notification-button{display:inline}}
+@media(min-width:901px){.buy-ticket{bottom:16px}}

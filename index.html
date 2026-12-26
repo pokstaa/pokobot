@@ -3,23 +3,31 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#090a0b"><title>POKOBOT — Solana Launchpad</title>
-<link rel="preconnect" href="https://pokobot-intel.calebpoko12.workers.dev" crossorigin><link rel="preconnect" href="https://api.dexscreener.com" crossorigin><link rel="preconnect" href="https://api.geckoterminal.com" crossorigin><link rel="stylesheet" href="./pokobot-reference.css?v=16"><link rel="stylesheet" href="./pokobot-reference-fidelity.css?v=23">
+<link rel="preconnect" href="https://pokobot-intel.calebpoko12.workers.dev" crossorigin><link rel="preconnect" href="https://api.dexscreener.com" crossorigin><link rel="preconnect" href="https://api.geckoterminal.com" crossorigin><link rel="stylesheet" href="./pokobot-reference.css?v=18"><link rel="stylesheet" href="./pokobot-reference-fidelity.css?v=23">
 </head>
 <body>
 <div class="app">
 <header class="top">
   <div class="brand"><span class="brand-mark">P</span><span>POKOBOT</span></div>
   <div class="top-market"><span class="status-dot"></span><span id="marketStatus">Solana · Connecting</span></div>
-  <div class="top-actions"><button class="deposit-button" type="button" disabled aria-disabled="true" title="Wallet deposit integration is not connected in this build">Deposit</button><button class="notification-button" type="button" aria-label="Notifications">♧</button><button class="avatar" type="button" aria-label="Wallet profile">P</button></div>
+  <div class="top-actions"><button class="deposit-button" type="button">Wallet</button><button class="notification-button" type="button" aria-label="Alerts">♧</button><button class="avatar" type="button" aria-label="Wallet profile">P</button></div>
 </header>
+<div id="alertSheet" class="desk-sheet" hidden></div>
+<div id="feedSettings" class="desk-sheet" hidden>
+  <div class="desk-sheet-head"><b>Feed filters</b></div>
+  <label>Min liquidity USD<input id="minLiq" type="number" min="0" step="100" inputmode="decimal" value="0"></label>
+  <label>Min market cap USD<input id="minCap" type="number" min="0" step="100" inputmode="decimal" value="0"></label>
+  <p class="muted">Coins with no liquidity figure yet stay visible. Set either field back to 0 to clear it.</p>
+</div>
 <nav class="market-switch"><button class="active" data-screen="coins">Coins</button><button data-screen="perps">Perps</button></nav>
 <main class="page">
 <section class="screen active" id="coinsScreen">
   <div class="launch-layout">
     <aside class="launch-rail"><div class="rail-label">MARKETS</div><button class="rail-link active" data-screen="coins">◉ <span>Coins</span></button><button class="rail-link" data-screen="trending">⌕ <span>Discover</span></button><button class="rail-link" data-screen="standings">♜ <span>Standings</span></button><button class="rail-link" data-screen="callouts">✳ <span>Callouts</span></button><button class="rail-link" data-screen="perps">↗ <span>Perps</span></button><div class="rail-foot">SOLANA NETWORK</div></aside>
     <section class="launch-main">
-      <nav class="section-tabs"><button data-feed-tab="Trending">Trending</button><button data-feed-tab="Movers">Movers</button><button class="active" data-feed-tab="New">New</button><button data-feed-tab="Most holders">Most holders</button><button data-feed-tab="Recently launched">Recently launched</button></nav>
-      <div class="feed-tools"><div><h1 id="feedTitle">New pairs</h1><span>Live Solana tokens</span></div><div class="feed-controls"><button class="feed-control active" type="button">◎ SOL</button><button class="feed-control" type="button" aria-label="Feed settings">☷</button></div></div>
+      <nav class="section-tabs"><button data-feed-tab="Trending">Trending</button><button data-feed-tab="Movers">Movers</button><button class="active" data-feed-tab="New">New</button><button data-feed-tab="Most holders">Most holders</button><button data-feed-tab="Recently launched">Recently launched</button><button data-feed-tab="Watch">Saved</button></nav>
+      <div class="feed-tools"><div><h1 id="feedTitle">New pairs</h1><span>Live Solana tokens</span></div><div class="feed-controls"><button class="feed-control" type="button" data-sol-filter>◎ SOL</button><button class="feed-control" type="button" data-feed-settings aria-label="Feed settings">☷</button></div></div>
+      <input id="coinSearch" class="coin-search" type="search" placeholder="Search name, ticker or mint" enterkeyhint="search" autocomplete="off">
       <div class="feed-list" id="coinRows"></div>
     </section>
     <aside class="launch-aside"><div class="aside-heading">Market pulse <span class="live-label">LIVE</span></div><div class="pulse-card"><span class="pulse-kicker">NETWORK</span><b>Solana</b><small>Live market feed</small></div><div class="aside-heading">Quick links</div><button class="aside-action" data-screen="standings">Market standings <span>→</span></button><button class="aside-action" data-screen="callouts">Community callouts <span>→</span></button></aside>
@@ -28,11 +36,17 @@
 <section class="screen" id="trendingScreen"><div class="feed-tools"><div><h1>Discover</h1><span>Explore live Solana markets</span></div></div><nav class="section-tabs" data-sort-scope="trending"><button class="active" data-local-sort="Trending">Trending</button><button data-local-sort="New">New</button><button data-local-sort="Movers">Movers</button><button data-local-sort="Most holders">Most holders</button></nav><div class="feed-list" id="trendingRows"></div></section>
 <section class="screen" id="perpsScreen"><div class="feed-tools"><div><h1>Perps</h1><span>Perpetual markets</span></div></div><div class="perps-overview"><div class="perps-status" id="perpsStatus">Loading live Jupiter Perps market data…</div><div class="perps-market-grid" id="perpsMarketRows"></div><div class="perps-jlp" id="perpsJlpSummary"></div><p class="perps-source-note">Read-only market information from Jupiter Perpetuals API. No wallet connection, order submission or simulated prices.</p></div></section>
 <section class="screen" id="detailScreen">
-  <div class="detail-top"><button class="back" data-screen="coins" aria-label="Back to coins">‹</button><div class="detail-avatar" id="detailAvatar" aria-label="Token image">—</div><div class="detail-name"><b id="detailTitle">Select a coin</b><small id="detailSymbol">Solana</small></div><div class="detail-cap"><small>MC</small><b>—</b></div></div>
+  <div class="detail-top"><button class="back" data-screen="coins" aria-label="Back to coins">‹</button><div class="detail-avatar" id="detailAvatar" aria-label="Token image">—</div><div class="detail-name"><b id="detailTitle">Select a coin</b><small id="detailSymbol">Solana</small><button type="button" class="copy-mint" data-copy-mint>Copy mint</button></div><div class="detail-cap"><small>MC</small><b>—</b></div></div>
   <p id="detailMeta" class="detail-meta" hidden></p>
   <div class="token-chart"><div class="chart-placeholder"></div><div class="chart-tools"><button type="button" data-chart-zoom="in" aria-label="Zoom in">+</button><button type="button" data-chart-zoom="out" aria-label="Zoom out">−</button><button type="button" data-chart-latest hidden>Latest</button><button type="button" data-chart-settings aria-label="Chart settings">Settings</button></div><div class="chart-settings" id="chartSettings" hidden><button type="button" class="active" data-chart-mode="mc">Market cap</button><button type="button" data-chart-mode="price">Price</button><button type="button" class="active" data-chart-style="candles">Candles</button><button type="button" data-chart-style="line">Line</button></div><div class="range token-range"><button data-range="1s">1s</button><button data-range="1m">1m</button><button data-range="5m">5m</button><button data-range="15m">15m</button><button data-range="30m">30m</button><button class="active" data-range="1h">1h</button><button data-range="1d">1d</button></div></div>
   <div id="detailStatsData" class="token-tape"></div>
   <div id="tradeTape" class="trade-tape" hidden></div>
+  <section class="buy-ticket" id="buyTicket">
+    <div class="buy-head"><b>Buy</b><span>Wallet approval required</span></div>
+    <div class="buy-amounts"><button type="button" data-buy-sol="0.05">0.05</button><button type="button" class="active" data-buy-sol="0.1">0.1</button><button type="button" data-buy-sol="0.5">0.5</button></div>
+    <p id="buyQuote" class="muted">Choose a size and get a quote. Nothing is sent until you approve it in your wallet.</p>
+    <button type="button" id="buyConfirm">Get quote</button>
+  </section>
   <div class="detail-layout"><nav class="detail-tabs"><button class="active" data-detail-tab="Callouts">Callouts</button><button data-detail-tab="Holders">Holders</button><button data-detail-tab="About">About</button><button data-detail-tab="Intel">Intel</button><button data-detail-tab="Pairs">Pairs</button></nav>
   <section class="detail-content" data-detail-panel="Callouts"><div class="callout-feed" id="detailCalloutRows"><div class="empty-note">Callouts load when this tab is open.</div></div><div data-live-chat></div><div data-linked-x></div></section>
   <section class="detail-content" data-detail-panel="Holders" hidden><div class="empty-note">Open Holders for the free top-account snapshot.</div></section>
@@ -45,5 +59,5 @@
 </main>
 <nav class="bottom-nav"><button data-screen="coins" class="active" aria-label="Coins"><span class="nav-glyph">◉</span><span>Coins</span></button><button data-screen="trending" aria-label="Discover"><span class="nav-glyph">⌕</span><span>Discover</span></button><button data-screen="standings" aria-label="Standings"><span class="nav-glyph">♜</span><span>Standings</span></button><button data-screen="callouts" aria-label="Callouts"><span class="nav-glyph">✳</span><span>Callouts</span></button><button data-screen="perps" aria-label="Perps"><span class="nav-glyph">↗</span><span>Perps</span></button></nav>
 </div>
-<script>window.POKOBOT_SHRINE_STREAM_URL=window.POKOBOT_SHRINE_STREAM_URL||"";</script><script src="./pokobot-reference.js?v=63"></script>
+<script>window.POKOBOT_SHRINE_STREAM_URL=window.POKOBOT_SHRINE_STREAM_URL||"";</script><script src="./pokobot-reference.js?v=64"></script>
 </body></html>
