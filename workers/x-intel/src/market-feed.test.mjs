@@ -38,7 +38,7 @@ test("coalesces concurrent feed loads and serves the short edge cache", async ()
 });
 test("serves stale verified feed when both upstream requests fail", async () => {
   const req = () => new Request("https://pokobot.test/api/market-feed");
-  const stale = await handleMarketFeed(req(), {}, async () => new Response("unavailable", { status: 503 }), 100000);
+  const stale = await handleMarketFeed(req(), {}, async () => new Response("unavailable", { status: 503 }), 80000);
   const body = await stale.json();
   assert.equal(stale.status, 200); assert.equal(body.stale, true); assert.equal(body.newPairs[0].mint, MINT);
 });
