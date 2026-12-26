@@ -33,7 +33,9 @@ body.token-open .detail-top{top:58px}
 .token-chart{margin:0 0 4px}
 .token-chart .chart-placeholder{min-height:0;height:auto;border:0;background:radial-gradient(circle,#191a1c 1px,transparent 1.5px) 0 0/13px 13px}
 .token-chart .chart-placeholder svg{display:block;width:100%;height:clamp(300px,48vh,460px);touch-action:none}
-.chart-tools,.chart-settings{display:flex;gap:6px;align-items:center;padding:0 12px 8px;flex-wrap:wrap}
+.chart-tools{display:flex;gap:6px;align-items:center;padding:0 12px 8px;flex-wrap:wrap}
+.chart-settings[hidden]{display:none !important}
+.chart-settings:not([hidden]){display:flex;gap:6px;align-items:center;padding:0 12px 8px;flex-wrap:wrap}
 .chart-tools button,.chart-settings button{height:28px;padding:0 10px;border-radius:8px;background:#16171a;color:#d7d8dc;font-size:12px;font-weight:750}
 .chart-settings button.active,.chart-tools button.active{background:#8cf6a8;color:#08110b}
 .token-chart .chart-placeholder{touch-action:none}
@@ -64,6 +66,7 @@ body.token-open .detail-top{top:58px}
 .brand-mark{width:36px;height:36px;border-radius:50%}
 .deposit-button{height:36px;padding:0 16px;border-radius:999px;background:#fff;color:#111;font-size:14px;font-weight:800}
 #coinsScreen .feed-tools{display:none}
+.top-market,.avatar{display:none}
 .launch-main .section-tabs{padding-top:8px}
 .launch-main .section-tabs button{border-radius:999px;background:#141416;color:#c8c8cc}
 .launch-main .section-tabs button.active{background:#2a2a2e;color:#fff}
