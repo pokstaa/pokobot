@@ -199,16 +199,17 @@ try {
   });
   if (!hasRealHolderSample) throw new Error("Live holder endpoint returned no verified non-empty on-chain sample or page: " + JSON.stringify(holderDiagnostics));
   const holderPanelText = await page.locator('[data-detail-panel="Holders"]').evaluate(node => node.textContent || "");
-  const hasCompletePageEvidence = holderResults.some(item => {
-    if (item.status !== 200) return false;
-    try {
-      const data = JSON.parse(item.body);
-      return data.success === true && data.done === true &&
-        Number(data.account_count) > 0 &&
-        typeof data.supply_amount === "string" && /^\\d+$/.test(data.supply_amount) &&
-        Number.isInteger(data.decimals);
-    } catch { return false; }
-  });
+  const holderPagePayloads = holderResults.filter(item => item.status === 200).map(item => {
+    try { return JSON.parse(item.body); } catch { return null; }
+  }).filter(data => data && data.success === true && data.program_index !== undefined);
+  const hasPageStartEvidence = holderPagePayloads.some(data =>
+    typeof data.supply_amount === "string" && /^\\d+$/.test(data.supply_amount) &&
+    Number.isInteger(data.decimals)
+  );
+  const hasFinalPageEvidence = holderPagePayloads.some(data =>
+    data.done === true && Number(data.account_count) > 0
+  );
+  const hasCompletePageEvidence = hasPageStartEvidence && hasFinalPageEvidence;
   const hasCompleteHolderScan = holderPanelText.includes("Unique holders") &&
     holderPanelText.includes("Top 10 supply") && hasCompletePageEvidence;
   if (!hasCompleteHolderScan && process.env.POKOBOT_REQUIRE_FULL_HOLDER_SCAN === "true") {
