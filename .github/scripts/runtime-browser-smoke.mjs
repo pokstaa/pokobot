@@ -57,6 +57,9 @@ try {
   }));
   const title = await page.title();
   console.log(JSON.stringify({ title, status, rows, images, tokenImageResponses, imageSourceCounts: { upstream: tokenImageResponses.filter(x => x.source === "upstream").length, fallback: tokenImageResponses.filter(x => x.source === "fallback").length }, failures }, null, 2));
+  const upstreamImageCount = tokenImageResponses.filter(x => x.status === 200 && x.source === "upstream").length;
+  if (tokenImageResponses.length && tokenImageResponses.some(x => x.status !== 200)) throw new Error("Token image proxy returned HTTP errors; loaded initials are not real token images: " + JSON.stringify(tokenImageResponses.slice(0,8)));
+  if (!upstreamImageCount) throw new Error("No real upstream token images were verified; SVG initials must not count as loaded token pictures.");
   if (failures.some(x => x.startsWith("pageerror:"))) throw new Error("Browser JavaScript runtime error");
   if (status === "Solana markets" || status.includes("Connecting")) throw new Error("Feed startup did not progress beyond its initial state");
   if (!rows) throw new Error("No live Solana token rows rendered; feed status: " + status);
