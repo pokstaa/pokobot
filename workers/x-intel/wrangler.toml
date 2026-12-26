@@ -64,3 +64,11 @@ namespace_id = "2026122602"
 [ratelimits.simple]
 limit = 4
 period = 60
+
+# Strict budget guard for X pay-per-use search; cache handles repeat token views.
+[[ratelimits]]
+name = "X_INTEL_RATE_LIMITER"
+namespace_id = "2026122603"
+[ratelimits.simple]
+limit = 1
+period = 60
