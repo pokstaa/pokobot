@@ -26,6 +26,7 @@ jobs:
           node --check workers/x-intel/src/rpc-resilience.mjs
           node --check workers/x-intel/src/token-image.mjs
           node --check workers/x-intel/src/token-pairs.mjs
+          node scripts/verify-pokobot.mjs
           node --test workers/x-intel/src/holder-pagination.test.mjs workers/x-intel/src/free-providers.test.mjs workers/x-intel/src/ai-response.test.mjs workers/x-intel/src/rpc-resilience.test.mjs workers/x-intel/src/token-image.test.mjs workers/x-intel/src/token-pairs.test.mjs
       - name: Run browser smoke test against live data providers
         env:
