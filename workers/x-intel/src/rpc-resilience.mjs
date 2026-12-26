@@ -1,4 +1,5 @@
 const providerState = new Map();
+const inflightRpc = new Map();
 let healthSnapshot = { at: 0, providers: [] };
 
 function safeUrl(value) {
@@ -66,7 +67,7 @@ function retryDelay(response, error) {
   return retryableRpcError(error) ? undefined : 5000;
 }
 
-export async function callSolanaRpc(method, params, timeout = 12000, env = {}) {
+async function callSolanaRpcUnshared(method, params, timeout = 12000, env = {}) {
   const providers = rpcProviderConfig(env);
   if (!providers.length) throw new Error("No private Solana RPC provider configured. Set SOLANA_RPC_URL (Helius) and ALCHEMY_RPC_URL (backup).");
   const now = Date.now();
@@ -116,6 +117,23 @@ export async function callSolanaRpc(method, params, timeout = 12000, env = {}) {
     }
   }
   throw new Error(failures.join("; ") || "All configured Solana RPC providers are unavailable");
+}
+
+
+export async function callSolanaRpc(method, params, timeout = 12000, env = {}) {
+  const providers = rpcProviderConfig(env);
+  const key = JSON.stringify([method, params, providers.map(provider => provider.url)]);
+  const existing = inflightRpc.get(key);
+  if (existing) return existing;
+  const task = (async () => {
+    try {
+      return await callSolanaRpcUnshared(method, params, timeout, env);
+    } finally {
+      inflightRpc.delete(key);
+    }
+  })();
+  inflightRpc.set(key, task);
+  return task;
 }
 
 export async function rpcProviderHealth(env = {}, force = false) {
