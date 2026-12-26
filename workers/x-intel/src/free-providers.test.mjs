@@ -66,3 +66,17 @@ test("rejects unknown provider routes", async () => {
   const response = await handleFreeProviderRequest(new Request("https://worker.test/api/free/pumpdata/not-a-route"), {}, cors);
   assert.equal(response.status, 404);
 });
+
+test("protects the shared keyless provider budget before outbound requests", async () => {
+  const originalFetch = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async () => { calls++; throw new Error("must not fetch"); };
+  try {
+    const env = { PUMPDATA_UPSTREAM_LIMITER: { limit: async () => ({ success: false }) } };
+    const response = await handleFreeProviderRequest(new Request("https://worker.test/api/free/pumpdata/trending?window=1h"), env, cors);
+    const body = await response.json();
+    assert.equal(response.status, 429);
+    assert.match(body.error, /shared PumpData free-tier budget/i);
+    assert.equal(calls, 0);
+  } finally { globalThis.fetch = originalFetch; }
+});
