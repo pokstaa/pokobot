@@ -100,7 +100,7 @@ try {
     if (!(await page.locator('[data-feed-tab="'+label+'"]').evaluate(node => node.classList.contains("active")))) throw new Error("Coin feed tab did not activate: "+label);
     if (!(await page.locator("#coinRows .coin-row").count())) throw new Error("Coin feed tab returned no live rows: "+label);
   }
-  await page.locator("#coinRows .coin-row").first().click();
+  await page.locator("#coinRows .coin-row[data-has-pool='1']").first().click();
   await page.waitForFunction(() => document.querySelector("#detailScreen")?.classList.contains("active"), null, { timeout: 12000 });
   const detailTitle = (await page.locator("#detailTitle").innerText()).trim();
   if (!detailTitle) throw new Error("Coin detail page did not render a token title");

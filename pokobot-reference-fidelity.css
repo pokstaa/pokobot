@@ -46,5 +46,6 @@ body.token-open .detail-top{top:58px}
 .tape b{font-size:12px;font-weight:700}
 .token-tape .buy-sell{margin:6px 0 2px}
 .coin-brief{margin:8px 0 4px}
-.scan-button{margin-top:12px;height:36px;padding:0 14px;border-radius:10px;background:#86efac;color:#08110b;font-weight:800}
+.coin-risk,.risk-note{color:#e7c15a}
+.risk-note{margin:4px 0 0;font-size:12px}
 .detail-content{padding-top:8px}

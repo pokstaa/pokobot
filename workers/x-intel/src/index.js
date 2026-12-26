@@ -469,10 +469,14 @@ async function holderProfile(request,env,cors){
  if(url.searchParams.get("mode")==="page")return holderProfilePage(url,mint,request,env,cors);
  const quick=url.searchParams.get("mode")==="quick",now=Date.now(),cache=quick?holderProfileQuickCache:holderProfileCache,ttl=quick?20000:60000,cached=cache.get(mint);
  if(cached&&now-cached.at<ttl)return json(cached.data,200,{...cors,"Cache-Control":"public, max-age=15","X-POKOBOT-Cache":"HIT"});
+ if(quick){
+  try{const hit=await caches.default.match("https://pokobot-cache.local/holder-quick/"+mint);if(hit){const data=await hit.json();if(data?.success===true){cache.set(mint,{at:now,data});return json(data,200,{...cors,"Cache-Control":"public, max-age=30","X-POKOBOT-Cache":"EDGE"})}}}catch{}
+ }
  const ip=request.headers.get("CF-Connecting-IP")||"unknown";
  if(!holderAllowed(ip,quick,now))return json({error:"Holder request limit reached. Retry shortly."},429,{...cors,"Retry-After":"60"});
  try{
   const data=quick?await holderQuick(mint,env):await holderFull(mint,env);cache.set(mint,{at:Date.now(),data});
+  if(quick){try{await caches.default.put("https://pokobot-cache.local/holder-quick/"+mint,new Response(JSON.stringify(data),{headers:{"content-type":"application/json","Cache-Control":"public, max-age=30"}}))}catch{}}
   if(cache.size>200)cache.delete(cache.keys().next().value);
   return json(data,200,{...cors,"Cache-Control":"public, max-age=15, stale-while-revalidate=30"});
  }catch(error){return json({success:false,error:quick?"Quick holder sample is temporarily unavailable.":"Complete holder scan could not finish. No partial totals were returned.",detail:String(error?.message||"Public RPC unavailable").slice(0,180)},503,cors)}
