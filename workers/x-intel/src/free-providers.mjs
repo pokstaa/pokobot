@@ -115,8 +115,8 @@ export async function handleFreeProviderRequest(request, env, cors) {
     const address = queryValue(url, "address", "", 44);
     if (!ADDRESS_RE.test(address)) return reply({ ok: false, error: "Valid Solana wallet address required" }, 400, cors);
     path = route === "wallet"
-      ? "/free/wallet/" + encodeURIComponent(address) + ".json"
-      : "/free/wallet/" + encodeURIComponent(address) + "/funding.json";
+      ? "/wallet/" + encodeURIComponent(address) + ".json"
+      : "/wallet/" + encodeURIComponent(address) + "/funding.json";
     key = route + ":" + address;
     ttl = 120000;
   } else if (route === "price") {
