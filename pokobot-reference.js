@@ -252,7 +252,7 @@ async function loadCoinBrief(c){
  host.innerHTML='<div class="coin-brief-card"><div class="coin-brief-head"><b>POKOBOT AI brief</b><span>Analysing supplied evidence…</span></div><p class="muted">Holder, authority and chart facts already on this coin are included. Missing ones stay unknown.</p></div>';
  const payload=briefEvidence(c);
  try{
-  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),6000);
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);
   let response;try{response=await fetch(INTEL_API_BASE+'/api/coin-brief',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:controller.signal})}finally{clearTimeout(timer)}
   const data=await response.json().catch(()=>({ok:false,error:'AI brief returned an unreadable response'}));
   if(request!==coinBriefRequest||selected?.mint!==c.mint)return;
