@@ -1,3 +1,35 @@
+
+async function readTweet(handle,status){
+  const user=String(handle||"").replace(/[^A-Za-z0-9_]/g,"").slice(0,15);
+  const id=String(status||"").replace(/\D/g,"").slice(0,22);
+  if(!user)return null;
+  const path=id?user+"/status/"+id:user;
+  const response=await fetch("https://api.fxtwitter.com/"+path,{headers:{"user-agent":"Mozilla/5.0","accept":"application/json"},signal:AbortSignal.timeout(8000)});
+  if(!response.ok)return null;
+  const body=await response.json().catch(()=>null);
+  return body&&body.code===200?body:null;
+}
+function tweetHeat(user,tweet){
+  const followers=Number(user?.followers)||0;
+  const joined=Date.parse(user?.joined||"");
+  const ageDays=Number.isFinite(joined)?(Date.now()-joined)/86400000:null;
+  const likes=Number(tweet?.likes)||0,reposts=Number(tweet?.retweets)||0,replies=Number(tweet?.replies)||0,buzz=likes+reposts+replies;
+  let heat="Quiet";
+  if(ageDays!=null&&ageDays<14)heat="New account";
+  else if(buzz>=500||(followers>=5000&&likes>=80))heat="Hot";
+  else if(buzz>=40)heat="Warm";
+  const since=ageDays==null?"age unknown":ageDays<1?"joined today":ageDays<365?Math.round(ageDays)+"d old":Math.round(ageDays/365)+"y old";
+  const why=since+" · "+followers.toLocaleString("en-US")+" followers"+(tweet?" · "+likes.toLocaleString("en-US")+" likes on this post":"");
+  return {heat,why};
+}
+function shortSay(text){
+  const s=String(text||"").replace(/\s+/g," ").trim();
+  if(!s)return "The post has no text.";
+  if(s.length<=180)return s;
+  const cut=s.slice(0,180),space=cut.lastIndexOf(" ");
+  return (space>80?cut.slice(0,space):cut)+"…";
+}
+
 import { fetchProgramAccountsV2, fetchProgramAccountsV2Page } from "./holder-pagination.mjs";
 import { handleFreeProviderRequest, freeProviderHealth } from "./free-providers.mjs";
 import { parseWorkersAiResponse } from "./ai-response.mjs";
@@ -155,6 +187,24 @@ export default {
       const ageParam=url.searchParams.get("age"),ageValue=ageParam==null||ageParam===""?null:Number(ageParam);const researchCohort=await getResearchCohort(env.DB,{liquidity:Number(url.searchParams.get("liquidity"))||null,fdv:Number(url.searchParams.get("fdv"))||null},ageValue);
       return json({ok:true,archive:{configured:true,sampleCount:Number(current?.sample_count)||0,firstSeenAt:current?.first_seen_at||null,lastSeenAt:current?.last_seen_at||null,peakFdv:current?.peak_fdv??null,outcome:current?.outcome||"UNKNOWN"},researchCohort,cohort:{narrative,count:peers.length,medianPeakFdv:median,similarTokens:peers.slice(0,12),methodology:"Same first-party narrative label; peers need at least two distinct five-minute archive samples. This is a cohort comparison, not a predictive probability."},wallets},200,{...cors,"Cache-Control":"private, max-age=30"});
     }catch(e){return json({ok:false,error:"Historical comparison failed: "+String(e.message||e).slice(0,160)},503,cors)}
+  }
+  if (url.pathname === "/api/x-look" && request.method === "GET") {
+    const handle=String(url.searchParams.get("handle")||"").replace(/[^A-Za-z0-9_]/g,"").slice(0,15);
+    const status=String(url.searchParams.get("status")||"").replace(/\D/g,"").slice(0,22);
+    if(!handle)return json({ok:false,error:"An X handle is required"},400,cors);
+    const key="x:"+handle+":"+status;
+    const hit=coinBriefCache.get(key);
+    if(hit&&Date.now()-hit.time<300000)return json({...hit.body,cached:true},200,cors);
+    try{
+      const body=await readTweet(handle,status);
+      const tweet=body?.tweet||null,user=tweet?.author||body?.user||null;
+      if(!user)return json({ok:false,error:"That post or account could not be read"},404,cors);
+      const heat=tweetHeat(user,tweet);
+      const text=tweet?.text||user.description||"";
+      const out={ok:true,handle:user.screen_name||handle,name:String(user.name||"").slice(0,80),url:tweet?.url||user.url||("https://x.com/"+handle),summary:shortSay(text),bio:shortSay(user.description||""),heat:heat.heat,why:heat.why,likes:Number(tweet?.likes)||0,reposts:Number(tweet?.retweets)||0,replies:Number(tweet?.replies)||0,followers:Number(user.followers)||0,note:"Public counts only. Not a credibility score."};
+      coinBriefCache.set(key,{time:Date.now(),body:out});
+      return json(out,200,{...cors,"Cache-Control":"private, max-age=60"});
+    }catch(error){return json({ok:false,error:String(error.message||error).slice(0,160)},502,cors)}
   }
   if (url.pathname === "/api/coin-brief" && request.method === "POST") {
     if (!env.AI || typeof env.AI.run !== "function") return json({ok:false,configured:false,error:"Cloudflare Workers AI binding is not configured. Add the AI binding; no OpenAI key is required."},503,cors);
