@@ -86,6 +86,15 @@ jobs:
               raise SystemExit("D1 history binding is not active; refusing to mark deployment healthy: "+json.dumps(health))
           print("Worker health and D1 binding OK; provider configuration: "+json.dumps({key:health.get(key,False) for key in ("xConfigured","pumpCalloutsConfigured","jupiterConfigured","aiConfigured","historyConfigured","shrineConfigured")}))
           PY
+          curl -fsS "$WORKER_URL/api/providers/rpc-health" -o /tmp/pokobot-rpc-health.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          data=json.loads(Path("/tmp/pokobot-rpc-health.json").read_text())
+          if int(data.get("configured",0)) < 1 or int(data.get("healthy",0)) < 1:
+              raise SystemExit("No healthy configured Solana RPC provider: "+json.dumps(data))
+          print("Solana RPC routing health verified: "+json.dumps({"configured":data.get("configured"),"healthy":data.get("healthy"),"providers":[{"name":p.get("name"),"healthy":p.get("healthy"),"latencyMs":p.get("latencyMs")} for p in data.get("providers",[])]}))
+          PY
           curl -fsS "$WORKER_URL/api/providers/free-health" -o /tmp/pokobot-provider-health.json
           python - <<'PY'
           import json
