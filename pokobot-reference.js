@@ -282,7 +282,8 @@ function connectShrineMarketStream(){
      }
     }else if(name==='subscription_error'){
      console.warn('POKOBOT market subscription error',data);
-     marketStreamStatus('retrying');
+     marketStreamStatus('listening');
+     return;
     }
     marketLastEventAt=Date.now();marketStreamStatus('live');
    }catch(error){console.warn('POKOBOT market stream packet parse failed',error)}
