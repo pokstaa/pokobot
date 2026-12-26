@@ -117,7 +117,7 @@ body,.app,.top,.market-switch{background:#000}
 .coin-name{font-size:16px!important;font-weight:800!important;letter-spacing:-.02em}
 .coin-main,.coin-meta{min-width:0}.coin-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .coin-sub{color:#8d8d95!important;font-size:12px!important}
-.extras{display:flex;flex-wrap:wrap;gap:6px;margin-top:3px;color:#7dcea0;font-size:11px;font-weight:700}
+.callout-picker{max-height:280px;overflow:auto;border-top:1px solid #1c1c1f}
 .extras .bad{color:#ff6b81}
 .soc{margin-left:6px;color:#b7b7be;font-style:normal;font-weight:800;font-size:11px}
 .coin-row{min-height:108px!important}
