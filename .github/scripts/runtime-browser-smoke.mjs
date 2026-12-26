@@ -218,7 +218,7 @@ try {
     try { return JSON.parse(item.body); } catch { return null; }
   }).filter(data => data && data.success === true && data.program_index !== undefined);
   const hasPageStartEvidence = holderPagePayloads.some(data =>
-    typeof data.supply_amount === "string" && /^\\d+$/.test(data.supply_amount) &&
+    typeof data.supply_amount === "string" && /^\d+$/.test(data.supply_amount) &&
     Number.isInteger(data.decimals)
   );
   const hasFinalPageEvidence = holderPagePayloads.some(data =>
