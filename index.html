@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#090a0b"><title>POKOBOT — Solana Launchpad</title>
-<link rel="preconnect" href="https://pokobot-intel.calebpoko12.workers.dev" crossorigin><link rel="preconnect" href="https://api.dexscreener.com" crossorigin><link rel="preconnect" href="https://api.geckoterminal.com" crossorigin><link rel="stylesheet" href="./pokobot-reference.css?v=19"><link rel="stylesheet" href="./pokobot-reference-fidelity.css?v=23">
+<link rel="preconnect" href="https://pokobot-intel.calebpoko12.workers.dev" crossorigin><link rel="preconnect" href="https://api.dexscreener.com" crossorigin><link rel="preconnect" href="https://api.geckoterminal.com" crossorigin><link rel="stylesheet" href="./pokobot-reference.css?v=20"><link rel="stylesheet" href="./pokobot-reference-fidelity.css?v=23">
 </head>
 <body>
 <div class="app">
@@ -39,6 +39,7 @@
   <div class="detail-top"><button class="back" data-screen="coins" aria-label="Back to coins">‹</button><div class="detail-avatar" id="detailAvatar" aria-label="Token image">—</div><div class="detail-name"><b id="detailTitle">Select a coin</b><small id="detailSymbol">Solana</small><button type="button" class="copy-mint" data-copy-mint>Copy mint</button></div><div class="detail-cap"><small>MC</small><b>—</b></div></div>
   <p id="detailMeta" class="detail-meta" hidden></p>
   <div class="token-chart"><div class="chart-placeholder"></div><div class="chart-tools"><button type="button" data-chart-zoom="in" aria-label="Zoom in">+</button><button type="button" data-chart-zoom="out" aria-label="Zoom out">−</button><button type="button" data-chart-latest hidden>Latest</button><button type="button" data-chart-settings aria-label="Chart settings">Settings</button></div><div class="chart-settings" id="chartSettings" hidden><button type="button" class="active" data-chart-mode="mc">Market cap</button><button type="button" data-chart-mode="price">Price</button><button type="button" class="active" data-chart-style="candles">Candles</button><button type="button" data-chart-style="line">Line</button></div><div class="range token-range"><button data-range="1s">1s</button><button data-range="1m">1m</button><button data-range="5m">5m</button><button data-range="15m">15m</button><button data-range="30m">30m</button><button class="active" data-range="1h">1h</button><button data-range="1d">1d</button></div></div>
+  <p id="chartRisk" class="chart-risk" hidden></p>
   <div id="detailStatsData" class="token-tape"></div>
   <div id="tradeTape" class="trade-tape" hidden></div>
   <section class="buy-ticket" id="buyTicket">
@@ -57,5 +58,5 @@
 </main>
 <nav class="bottom-nav"><button data-screen="coins" class="active" aria-label="Coins"><span class="nav-glyph">◉</span><span>Coins</span></button><button data-screen="trending" aria-label="Discover"><span class="nav-glyph">⌕</span><span>Discover</span></button><button data-screen="standings" aria-label="Standings"><span class="nav-glyph">♜</span><span>Standings</span></button><button data-screen="perps" aria-label="Perps"><span class="nav-glyph">↗</span><span>Perps</span></button></nav>
 </div>
-<script>window.POKOBOT_SHRINE_STREAM_URL=window.POKOBOT_SHRINE_STREAM_URL||"";</script><script src="./pokobot-reference.js?v=65"></script>
+<script>window.POKOBOT_SHRINE_STREAM_URL=window.POKOBOT_SHRINE_STREAM_URL||"";</script><script src="./pokobot-reference.js?v=66"></script>
 </body></html>

@@ -106,3 +106,5 @@ body{background:#08090a}.app{max-width:none;min-height:100dvh;background:#08090a
 @media(min-width:901px){.buy-ticket{bottom:16px}}
 
 .bottom-nav{grid-template-columns:repeat(4,1fr)}
+
+.chart-risk{margin:2px 12px 8px;padding:8px 10px;border-radius:8px;background:#2a1518;color:#ffb3bd;font-size:12px;line-height:1.35;font-weight:650}.chart-risk.clear{background:#141516;color:#9a9aa2;font-weight:550}
