@@ -117,3 +117,22 @@ await assert.rejects(
   'Holder RPC must fail fast on exhausted provider credits'
 );
 console.log('Holder pagination RPC tests: PASS');
+
+let imageFetches = 0;
+const imageResponse = await (await import('../workers/x-intel/src/token-image.mjs')).fetchAllowlistedImage(
+  'https://dd.dexscreener.com/ds-data/tokens/solana/test.png',
+  async url => {
+    imageFetches++;
+    if (imageFetches === 1) return new Response(null,{status:302,headers:{Location:'https://cdn.dexscreener.com/image.webp'}});
+    assert.equal(url,'https://cdn.dexscreener.com/image.webp');
+    return new Response('image-bytes',{status:200,headers:{'Content-Type':'image/webp'}});
+  }
+);
+assert.equal(imageFetches,2);
+assert.equal(imageResponse.type,'image/webp');
+const blockedImage = await (await import('../workers/x-intel/src/token-image.mjs')).fetchAllowlistedImage(
+  'https://dd.dexscreener.com/ds-data/tokens/solana/test.png',
+  async () => new Response(null,{status:302,headers:{Location:'https://attacker.example/pixel.png'}})
+);
+assert.equal(blockedImage,null,'Image proxy must reject redirects outside the allowlist');
+console.log('Image proxy redirect validation tests: PASS');
