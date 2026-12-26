@@ -5,6 +5,7 @@ const CACHE_KEY='pokobot.livefeed.v2',POLL_MARKET=20000,POLL_POOLS=60000;
 const renderedSignatures=new WeakMap();
 let cacheWriteTimer=null;
 let coins=[],activeFeed='New',activeScreen='coins',selected=null,lastMarketAt=0,lastPoolsAt=0,marketBusy=false,poolsBusy=false,chartBusy=false,chartRequest=0,chartRange='1h',chartTimer=null,chartSocket=null,liveCandles=[],livePool=null,liveReconnectTimer=null,liveReconnectDelay=1000,liveHistoryAt=0,poolCache=[],newPoolCache=[],trendingPoolCache=[],holderRequest=0;
+let marketSocket=null,marketReconnectTimer=null,marketReconnectDelay=1000,marketStreamState='connecting',marketLastEventAt=0;
 const INTEL_API_BASE=(window.POKOBOT_API_BASE||'https://pokobot-intel.calebpoko12.workers.dev').replace(/\/$/,'');
 const HOLDER_PROFILE_API=INTEL_API_BASE+'/api/holder-profile';
 let calloutRequest=0;const calloutCache=new Map();let perpsRequest=0,perpsTimer=null,perpsCache=null;
@@ -149,6 +150,89 @@ async function loadPerps(force=false){
  }
 }
 function showCoin(mint){const c=coins.find(x=>x.mint===mint);if(!c)return;selected=c;renderCoinStats(c);$('#detailAvatar').innerHTML=tokenImageMarkup(c,true);$('#detailTitle').textContent=c.name;$('#detailSymbol').textContent=(c.symbol||c.mint.slice(0,6))+' · Solana';$('.detail-cap').innerHTML='<small>MARKET CAP</small>'+fmt(c.marketCap||c.fdv);const info=$('.desktop-side .muted');if(info)info.textContent='Pool: '+(c.pool||'Not supplied')+' · Data: '+c.source+' · Updated '+new Date().toLocaleTimeString();$$('[data-detail-tab]').forEach(b=>b.classList.toggle('active',b.dataset.detailTab==='Overview'));$$('[data-detail-panel]').forEach(p=>p.hidden=p.dataset.detailPanel!=='Overview');showScreen('detail');loadChart(c,chartRange);loadHolderProfile(c,'quick')}
+
+function closeShrineMarketStream(){
+ if(marketReconnectTimer){clearTimeout(marketReconnectTimer);marketReconnectTimer=null}
+ if(marketSocket){const ws=marketSocket;marketSocket=null;try{ws.close(1000,'market stream closed')}catch(_){}}
+}
+function marketStreamStatus(label){
+ marketStreamState=label;
+ const el=$('#marketStatus');
+ if(el)el.textContent=label==='live'?'Solana · LIVE STREAM':label==='connecting'?'Solana · Connecting live feed':label==='retrying'?'Solana · Reconnecting live feed':'Solana · Live feed unavailable';
+}
+function connectShrineMarketStream(){
+ closeShrineMarketStream();
+ let ws;
+ try{ws=new WebSocket(SHRINE_STREAM_PROXY.replace(/\/$/,'')+'/socket.io/?EIO=4&transport=websocket')}
+ catch(_){marketStreamStatus('unavailable');return}
+ marketSocket=ws;let connected=false;
+ ws.onmessage=event=>{
+  const packet=String(event.data||'');
+  if(packet.startsWith('0')){try{ws.send('40')}catch(_){};return}
+  if(packet==='2'){try{ws.send('3')}catch(_){};return}
+  if(packet.startsWith('40')){
+   if(connected)return;connected=true;marketReconnectDelay=1000;marketStreamStatus('live');
+   // One Socket.IO connection carries all three market-wide free subscriptions.
+   ws.send('421["subscribe_new_tokens",'+JSON.stringify({protocols:['PUMPFUN','PUMPSWAP','BONK','STONKFUN','METEORA','RAYDIUM','ORCA']})+']');
+   ws.send('422["subscribe_trades",'+JSON.stringify({protocols:['PUMPFUN','PUMPSWAP','BONK','STONKFUN','METEORA','RAYDIUM','ORCA']})+']');
+   ws.send('423["subscribe_migrations",'+JSON.stringify({protocols:['PUMPFUN']})+']');
+   return;
+  }
+  if(packet.startsWith('42')){
+   try{
+    const parsed=JSON.parse(packet.slice(2)),name=parsed[0],data=parsed[1]||{};
+    if(name==='new_token'){
+     const mint=data.mint||data.token_mint||data.address;
+     if(mint&&/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(String(mint))){
+      const created=Number(data.time||data.timestamp||Date.now()/1000);
+      const coin={mint:String(mint),pool:data.pool||data.bonding_curve||'',name:data.name||data.token_name||data.symbol||'New token',symbol:data.symbol||'',price:0,priceNative:0,quoteSymbol:'',liquidity:0,volume:0,change:null,created:new Date(created<1e12?created*1000:created).toISOString(),source:'Shrine live launch stream',image:data.image_uri||data.image||null,marketCap:0,fdv:0,txns:null,launchpad:data.protocol||'PUMPFUN'};
+      newPoolCache=[coin,...newPoolCache.filter(x=>x.mint!==coin.mint)].slice(0,100);
+      poolCache=[coin,...poolCache.filter(x=>x.mint!==coin.mint)].slice(0,150);
+      merge([coin]);status('Live launches · '+newPoolCache.length+' tracked');
+     }
+    }else if(name==='trade'||name==='token_update'){
+     const mint=data.mint||data.token_mint;
+     if(mint){
+      const existing=coins.find(x=>x.mint===mint)||poolCache.find(x=>x.mint===mint);
+      if(existing){
+       const price=Number(data.priceUSD??data.price_usd??data.price);
+       const updated={...existing};
+       if(Number.isFinite(price)&&price>0)updated.price=price;
+       const vol=Number(data.volumeUSD??data.volume_usd);
+       if(Number.isFinite(vol)&&vol>=0)updated.volume=vol;
+       if(data.pool)updated.pool=data.pool;
+       updated.lastTradeAt=data.timestamp||data.time||Date.now()/1000;
+       merge([updated]);
+      }
+     }
+    }else if(name==='migration'){
+     const mint=data.mint||data.token_mint;
+     if(mint){
+      for(const collection of [newPoolCache,trendingPoolCache,poolCache,coins]){
+       const coin=collection.find(x=>x.mint===mint);
+       if(coin&&data.new_pool){coin.pool=data.new_pool;coin.migrated=true;coin.source='Shrine live migration stream'}
+      }
+      if(selected?.mint===mint&&data.new_pool)selected.pool=data.new_pool;
+      writeCache();renderAll();
+     }
+    }else if(name==='subscription_error'){
+     console.warn('POKOBOT market subscription error',data);
+     marketStreamStatus('retrying');
+    }
+    marketLastEventAt=Date.now();
+   }catch(error){console.warn('POKOBOT market stream packet parse failed',error)}
+  }
+  if(packet.startsWith('43')){try{const match=packet.match(/^43\d+(.*)$/),ack=match?JSON.parse(match[1]):null;if(ack?.error||ack?.ok===false){console.warn('POKOBOT market stream subscription rejected',ack);marketStreamStatus('retrying')}}catch(_){}}
+ };
+ ws.onerror=()=>{marketStreamStatus('retrying')};
+ ws.onclose=()=>{
+  if(marketSocket===ws)marketSocket=null;
+  marketStreamStatus('retrying');
+  marketReconnectTimer=setTimeout(connectShrineMarketStream,marketReconnectDelay);
+  marketReconnectDelay=Math.min(30000,marketReconnectDelay*2);
+ };
+}
+
 function closeShrineStream(){if(liveReconnectTimer){clearTimeout(liveReconnectTimer);liveReconnectTimer=null}if(chartSocket){const ws=chartSocket;chartSocket=null;try{ws.close(1000,'chart closed')}catch(_){}}}
 function renderLiveCandles(){
  const boxes=$$('.chart-placeholder');if(!liveCandles.length)return;
@@ -292,7 +376,7 @@ function setLocalSort(scope,mode){
 }
 function setFeed(tab){const mode=tab.dataset.feedTab;activeFeed=mode;$$('[data-feed-tab]').forEach(x=>x.classList.toggle('active',x===tab));$('#feedTitle').textContent=mode==='New'?'New pairs':mode;renderFeed(mode)}
 $('#coinRows').innerHTML='<div class="empty-note">Connecting to live Solana pools…</div>';$('#trendingRows').innerHTML='<div class="empty-note">Loading market activity…</div>';$('#standingsRows').innerHTML='<div class="empty-note">Loading movers…</div>';
-readCache();document.addEventListener('click',e=>{const target=e.target instanceof Element?e.target:e.target?.parentElement;if(!target)return;const c=target.closest('[data-coin-mint]');if(c){e.preventDefault();const mint=c.dataset.coinMint;const byMint=coins.find(x=>String(x.mint)===String(mint));const index=Number(c.dataset.coinIndex);const coin=byMint||(Number.isInteger(index)?coins[index]:null);if(coin){try{showCoin(coin.mint)}catch(error){console.error('POKOBOT coin page failed to open',error);showScreen('detail');const title=$('#detailTitle');if(title)title.textContent=coin.name||coin.symbol||'Token';const symbol=$('#detailSymbol');if(symbol)symbol.textContent=(coin.symbol||'')+' · Solana';}}return}const s=target.closest('[data-screen]');if(s){e.preventDefault();showScreen(s.dataset.screen);return}const sort=target.closest('[data-local-sort]');if(sort){e.preventDefault();setLocalSort(sort.closest('[data-sort-scope]')?.dataset.sortScope,sort.dataset.localSort);return}const t=target.closest('[data-detail-tab]');if(t){e.preventDefault();$$('[data-detail-tab]').forEach(b=>b.classList.toggle('active',b===t));$$('[data-detail-panel]').forEach(p=>p.hidden=p.dataset.detailPanel!==t.dataset.detailTab);if(t.dataset.detailTab==='Holders'&&selected)loadHolderProfile(selected,'full');if(t.dataset.detailTab==='Callouts')loadCallouts(selected)}} ,true);$$('[data-feed-tab]').forEach(b=>b.addEventListener('click',()=>setFeed(b)));$$('[data-range]').forEach(b=>b.addEventListener('click',()=>{$$('[data-range]').forEach(x=>x.classList.toggle('active',x===b));chartRange=b.dataset.range||b.textContent.trim().toLowerCase();if(selected)loadChart(selected,chartRange)}));$$('[data-detail-panel]').forEach(p=>p.hidden=p.dataset.detailPanel!=='Overview');
+readCache();connectShrineMarketStream();document.addEventListener('click',e=>{const target=e.target instanceof Element?e.target:e.target?.parentElement;if(!target)return;const c=target.closest('[data-coin-mint]');if(c){e.preventDefault();const mint=c.dataset.coinMint;const byMint=coins.find(x=>String(x.mint)===String(mint));const index=Number(c.dataset.coinIndex);const coin=byMint||(Number.isInteger(index)?coins[index]:null);if(coin){try{showCoin(coin.mint)}catch(error){console.error('POKOBOT coin page failed to open',error);showScreen('detail');const title=$('#detailTitle');if(title)title.textContent=coin.name||coin.symbol||'Token';const symbol=$('#detailSymbol');if(symbol)symbol.textContent=(coin.symbol||'')+' · Solana';}}return}const s=target.closest('[data-screen]');if(s){e.preventDefault();showScreen(s.dataset.screen);return}const sort=target.closest('[data-local-sort]');if(sort){e.preventDefault();setLocalSort(sort.closest('[data-sort-scope]')?.dataset.sortScope,sort.dataset.localSort);return}const t=target.closest('[data-detail-tab]');if(t){e.preventDefault();$$('[data-detail-tab]').forEach(b=>b.classList.toggle('active',b===t));$$('[data-detail-panel]').forEach(p=>p.hidden=p.dataset.detailPanel!==t.dataset.detailTab);if(t.dataset.detailTab==='Holders'&&selected)loadHolderProfile(selected,'full');if(t.dataset.detailTab==='Callouts')loadCallouts(selected)}} ,true);$$('[data-feed-tab]').forEach(b=>b.addEventListener('click',()=>setFeed(b)));$$('[data-range]').forEach(b=>b.addEventListener('click',()=>{$$('[data-range]').forEach(x=>x.classList.toggle('active',x===b));chartRange=b.dataset.range||b.textContent.trim().toLowerCase();if(selected)loadChart(selected,chartRange)}));$$('[data-detail-panel]').forEach(p=>p.hidden=p.dataset.detailPanel!=='Overview');
 loadPools(true).then(()=>loadMarket(true));setInterval(()=>loadPools(),POLL_POOLS);setInterval(()=>loadMarket(),POLL_MARKET);chartTimer=setInterval(()=>{if(activeScreen==='detail'&&selected&&document.visibilityState==='visible'&&!chartBusy&&chartRange!=='1s')loadChart(selected,chartRange)},60000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){loadPools(true);loadMarket(true);if(activeScreen==='detail'&&selected&&!chartBusy)loadChart(selected,chartRange)}});
-window.addEventListener('pagehide',()=>{if(cacheWriteTimer){clearTimeout(cacheWriteTimer);cacheWriteTimer=null;persistCache()}});
+window.addEventListener('pagehide',()=>{closeShrineMarketStream();if(cacheWriteTimer){clearTimeout(cacheWriteTimer);cacheWriteTimer=null;persistCache()}});
 })();
