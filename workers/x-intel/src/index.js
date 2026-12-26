@@ -14,6 +14,19 @@ const JUPITER_PERPS_MARKETS=[
  {symbol:"BTC",mint:"3NZ9JMVBmGAqocybic2c7LQCJScmgsAZ6vQqTDzcqmJh"}
 ];
 let jupiterPerpsCache=null;
+
+async function tokenImageProxy(url,cors){
+ const mint=String(url.searchParams.get("mint")||"").trim();
+ if(!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(mint))return json({ok:false,error:"Valid Solana mint required"},400,cors);
+ const upstream="https://dd.dexscreener.com/ds-data/tokens/solana/"+encodeURIComponent(mint)+".png";
+ try{
+  const response=await fetch(upstream,{headers:{Accept:"image/avif,image/webp,image/png,image/*;q=0.8"},cf:{cacheTtl:86400,cacheEverything:true}});
+  const type=response.headers.get("Content-Type")||"";
+  if(!response.ok||!type.toLowerCase().startsWith("image/"))return new Response(null,{status:404,headers:{...cors,"Cache-Control":"public, max-age=300"}});
+  const headers=new Headers(cors);headers.set("Content-Type",type);headers.set("Cache-Control","public, max-age=86400, s-maxage=604800, immutable");headers.set("X-Content-Type-Options","nosniff");headers.set("Cross-Origin-Resource-Policy","cross-origin");
+  return new Response(response.body,{status:200,headers});
+ }catch{return new Response(null,{status:502,headers:{...cors,"Cache-Control":"public, max-age=60"}})}
+}
 async function jupiterPerpsOverview(cors){
  if(jupiterPerpsCache&&Date.now()-jupiterPerpsCache.at<60000)return json(jupiterPerpsCache.data,200,{...cors,"Cache-Control":"public, max-age=60, s-maxage=60"});
  const markets=await Promise.all(JUPITER_PERPS_MARKETS.map(async market=>{
@@ -44,6 +57,7 @@ export default {
   if (request.method === "OPTIONS") return new Response(null,{status:originAllowed?204:403,headers:cors});
   const url = new URL(request.url);
   if (!originAllowed) return json({error:"Origin not allowed"},403,cors);
+  if (url.pathname === "/api/token-image" && request.method === "GET") return tokenImageProxy(url,cors);
   if (url.pathname.startsWith("/api/free/pumpdata/")) return handleFreeProviderRequest(request,env,cors);
   if (url.pathname === "/api/providers/free-health" && request.method === "GET") return json(await freeProviderHealth(env),200,{...cors,"Cache-Control":"public, max-age=10"});
   if (url.pathname === "/api/shrine-stream/socket.io/" || url.pathname === "/api/shrine-stream/socket.io") return shrineStream(request,env);
