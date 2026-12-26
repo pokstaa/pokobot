@@ -42,6 +42,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
       - name: Check static site asset references and Worker config
+        if: always()
         run: |
           python - <<'PY'
           from html.parser import HTMLParser
