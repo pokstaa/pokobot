@@ -80,3 +80,40 @@ assert.equal(allowedTokenImageUrl('https://images.pump.fun/coin-image/TokenMintp
 assert.ok(tokenImageCandidates('11111111111111111111111111111111pump').some(url => url.startsWith('https://images.pump.fun/coin-image/')));
 assert.ok(!tokenImageCandidates('11111111111111111111111111111111').some(url => url.includes('images.pump.fun')), 'Non-Pump mints must not incur a Pump.fun image request');
 console.log('Pump.fun launch image proxy tests: PASS');
+
+const { fetchProgramAccountsV2Page } = await import('../workers/x-intel/src/holder-pagination.mjs');
+let rpcCalls = 0;
+const pageResult = await fetchProgramAccountsV2Page('TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA', '11111111111111111111111111111111', 'https://rpc.example', null, {
+  pageSize: 25,
+  fetchImpl: async (_url, init) => {
+    rpcCalls++;
+    const body = JSON.parse(init.body);
+    assert.equal(body.method, 'getProgramAccountsV2');
+    assert.equal(body.params[1].limit, 25);
+    return new Response(JSON.stringify({jsonrpc:'2.0',id:1,result:{accounts:[{pubkey:'wallet-account'}],paginationKey:'cursor-next'}}), {status:200,headers:{'Content-Type':'application/json'}});
+  }
+});
+assert.equal(rpcCalls, 1);
+assert.equal(pageResult.accounts.length, 1);
+assert.equal(pageResult.paginationKey, 'cursor-next');
+let retries = 0;
+const recovered = await fetchProgramAccountsV2Page('TokenProgram', '11111111111111111111111111111111', 'https://rpc.example', null, {
+  fetchImpl: async () => {
+    retries++;
+    return retries === 1
+      ? new Response('rate limited', {status:429,headers:{'Retry-After':'1'}})
+      : new Response(JSON.stringify({result:{accounts:[],paginationKey:null}}), {status:200});
+  },
+  sleep: async () => {}
+});
+assert.equal(retries, 2, 'Holder RPC must retry a retryable rate limit once');
+assert.equal(recovered.accounts.length, 0);
+await assert.rejects(
+  () => fetchProgramAccountsV2Page('TokenProgram', '11111111111111111111111111111111', 'https://rpc.example', null, {
+    fetchImpl: async () => new Response('out of credits', {status:429}),
+    sleep: async () => {}
+  }),
+  /out of credits/,
+  'Holder RPC must fail fast on exhausted provider credits'
+);
+console.log('Holder pagination RPC tests: PASS');
