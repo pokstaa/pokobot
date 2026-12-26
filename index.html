@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#090a0b"><title>POKOBOT — Solana Launchpad</title>
-<link rel="preconnect" href="https://pokobot-intel.calebpoko12.workers.dev" crossorigin><link rel="preconnect" href="https://api.dexscreener.com" crossorigin><link rel="preconnect" href="https://api.geckoterminal.com" crossorigin><link rel="stylesheet" href="./pokobot-reference.css?v=12"><link rel="stylesheet" href="./pokobot-reference-fidelity.css?v=10">
+<link rel="preconnect" href="https://pokobot-intel.calebpoko12.workers.dev" crossorigin><link rel="preconnect" href="https://api.dexscreener.com" crossorigin><link rel="preconnect" href="https://api.geckoterminal.com" crossorigin><link rel="stylesheet" href="./pokobot-reference.css?v=12"><link rel="stylesheet" href="./pokobot-reference-fidelity.css?v=12">
 </head>
 <body>
 <div class="app">
@@ -39,10 +39,10 @@
   <section class="detail-content" data-detail-panel="Intel" hidden><div id="coinBrief" class="coin-brief"><div class="empty-note">Intel uses the price, liquidity and trade counts already on this token. It will not invent holders or a social story.</div></div></section>
   <section class="detail-content" data-detail-panel="Pairs" hidden><div class="empty-note">Pairs load when this tab is open.</div></section>
 </section>
-<section class="screen" id="standingsScreen"><div class="feed-tools"><div><h1>Standings</h1><span>Live Solana market rankings</span></div></div><nav class="section-tabs" data-sort-scope="standings"><button class="active" data-local-sort="Movers">Top movers</button><button data-local-sort="Trending">Top volume</button><button data-local-sort="Most holders">Most holders</button><button data-local-sort="New">New pairs</button></nav><div class="standings" id="standingsRows"></div></section>
-<section class="screen" id="calloutsScreen"><div class="feed-tools"><div><h1>Callouts</h1><span>Community</span></div></div><div class="callout-feed" id="calloutsRows"><div class="callout-box"><b>Select a token to inspect its callouts</b><p>Pump.fun room messages and the linked X post load with the selected token.</p></div></div><div data-live-chat></div><div data-linked-x></div></section>
+<section class="screen" id="standingsScreen"><div class="feed-tools"><div><h1>Standings</h1><span>Live Solana market rankings</span></div></div><nav class="section-tabs" data-sort-scope="standings"><button class="active" data-local-sort="Movers">Top movers</button><button data-local-sort="Trending">Top volume</button><button data-local-sort="Most holders">Most holders</button><button data-local-sort="New">New pairs</button></nav><div class="feed-list" id="standingsRows"></div></section>
+<section class="screen" id="calloutsScreen"><div class="feed-tools"><div><h1>Callouts</h1><span>Community</span></div></div><div class="feed-list" id="calloutCoinRows"></div><div class="callout-feed" id="calloutsRows"><div class="callout-box"><b>Select a token to inspect its callouts</b><p>Pump.fun room messages and the linked X post load with the selected token.</p></div></div><div data-live-chat></div><div data-linked-x></div></section>
 </main>
 <nav class="bottom-nav"><button data-screen="coins" class="active" aria-label="Coins"><span class="nav-glyph">◉</span><span>Coins</span></button><button data-screen="trending" aria-label="Discover"><span class="nav-glyph">⌕</span><span>Discover</span></button><button data-screen="standings" aria-label="Standings"><span class="nav-glyph">♜</span><span>Standings</span></button><button data-screen="callouts" aria-label="Callouts"><span class="nav-glyph">✳</span><span>Callouts</span></button><button data-screen="perps" aria-label="Perps"><span class="nav-glyph">↗</span><span>Perps</span></button></nav>
 </div>
-<script>window.POKOBOT_SHRINE_STREAM_URL=window.POKOBOT_SHRINE_STREAM_URL||"";</script><script src="./pokobot-reference.js?v=46"></script>
+<script>window.POKOBOT_SHRINE_STREAM_URL=window.POKOBOT_SHRINE_STREAM_URL||"";</script><script src="./pokobot-reference.js?v=48"></script>
 </body></html>

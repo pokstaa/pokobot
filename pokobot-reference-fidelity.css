@@ -62,10 +62,10 @@ body.token-open .detail-top{top:58px}
 
 .tape b.positive{color:#3ddc84}.tape b.negative{color:#ff4d6a}
 @media(max-width:900px){
-.brand span:last-child{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.brand span:last-child{position:static;width:auto;height:auto;overflow:visible;clip:auto}
 .brand-mark{width:36px;height:36px;border-radius:50%}
 .deposit-button{height:36px;padding:0 16px;border-radius:999px;background:#fff;color:#111;font-size:14px;font-weight:800}
-#coinsScreen .feed-tools{display:none}
+#coinsScreen .feed-tools{display:flex}
 .top-market,.avatar{display:none}
 .launch-main .section-tabs{padding-top:8px}
 .launch-main .section-tabs button{border-radius:999px;background:#141416;color:#c8c8cc}
@@ -80,6 +80,7 @@ body.token-open .detail-top{top:58px}
 .coin-curve i{display:block;height:100%;background:#8cf6a8}
 .curve-note{display:flex;align-items:center;gap:10px;margin:8px 0 0;color:#c8c8ce;font-size:12px}
 .curve-note .coin-curve{flex:1;width:auto;margin:0}
+.detail-curve{width:86px;margin-top:6px;margin-left:auto}
 .coin-side{justify-content:center;gap:0}
 .coin-capline b{color:#f4f4f5;font-size:12px}
 .detail-tabs{gap:14px;overflow-x:auto}
@@ -89,7 +90,7 @@ body.token-open .detail-top{top:58px}
 .tape{grid-template-columns:repeat(3,minmax(0,1fr))}
 .bottom-nav{height:58px;background:#121214;border:1px solid #2a2a2e}
 .bottom-nav button{position:relative}
-.bottom-nav button>span:last-child{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.bottom-nav button>span:last-child{position:static;width:auto;height:auto;overflow:visible;clip:auto;font-size:9px;font-weight:700}
 .bottom-nav .nav-glyph{font-size:20px}
 }
 
