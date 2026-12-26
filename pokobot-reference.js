@@ -158,7 +158,7 @@ function closeShrineMarketStream(){
 function marketStreamStatus(label){
  marketStreamState=label;
  const el=$('#marketStatus');
- if(el)el.textContent=label==='live'?'Solana · LIVE STREAM':label==='connecting'?'Solana · Connecting live feed':label==='retrying'?'Solana · Reconnecting live feed':'Solana · Live feed unavailable';
+ if(el)el.textContent=label==='live'?'Solana · LIVE STREAM':label==='listening'?'Solana · Connected · awaiting market events':label==='connecting'?'Solana · Connecting live feed':label==='retrying'?'Solana · Reconnecting live feed':'Solana · Live feed unavailable';
 }
 function connectShrineMarketStream(){
  closeShrineMarketStream();
@@ -171,11 +171,12 @@ function connectShrineMarketStream(){
   if(packet.startsWith('0')){try{ws.send('40')}catch(_){};return}
   if(packet==='2'){try{ws.send('3')}catch(_){};return}
   if(packet.startsWith('40')){
-   if(connected)return;connected=true;marketReconnectDelay=1000;marketStreamStatus('connecting');
-   // One Socket.IO connection carries all three market-wide free subscriptions.
+   if(connected)return;connected=true;marketReconnectDelay=1000;
+   // Shrine market-wide subscriptions are launches and migrations. Trades
+   // require a specific mint or pool; protocols-only subscribe_trades is invalid.
+   marketStreamStatus('listening');
    ws.send('421["subscribe_new_tokens",'+JSON.stringify({protocols:['PUMPFUN','PUMPSWAP','BONK','STONKFUN','METEORA','RAYDIUM','ORCA']})+']');
-   ws.send('422["subscribe_trades",'+JSON.stringify({protocols:['PUMPFUN','PUMPSWAP','BONK','STONKFUN','METEORA','RAYDIUM','ORCA']})+']');
-   ws.send('423["subscribe_migrations",'+JSON.stringify({protocols:['PUMPFUN']})+']');
+   ws.send('422["subscribe_migrations",'+JSON.stringify({protocols:['PUMPFUN']})+']');
    return;
   }
   if(packet.startsWith('42')){
@@ -222,7 +223,7 @@ function connectShrineMarketStream(){
     marketLastEventAt=Date.now();marketStreamStatus('live');
    }catch(error){console.warn('POKOBOT market stream packet parse failed',error)}
   }
-  if(packet.startsWith('43')){try{const match=packet.match(/^43\d+(.*)$/),ack=match?JSON.parse(match[1]):null;if(ack?.error||ack?.ok===false){console.warn('POKOBOT market stream subscription rejected',ack);marketStreamStatus('retrying')}}catch(_){}}
+  if(packet.startsWith('43')){try{const match=packet.match(/^43\\d+(.*)$/),ack=match?JSON.parse(match[1]):null;if(ack?.error||ack?.ok===false){console.warn('POKOBOT market stream subscription rejected',ack);marketStreamStatus('retrying')}else if(ack?.ok===true){marketStreamStatus('listening')}}catch(_){}}
  };
  ws.onerror=()=>{marketStreamStatus('retrying')};
  ws.onclose=()=>{
