@@ -665,7 +665,7 @@ async function loadChart(c,range){
   let data,resolutionLabel=range;
   try{const local=await get(localUrl,8000);if(local?.data?.attributes?.ohlcv_list){data={data:local.data};if(local.resolutionLabel)resolutionLabel=local.resolutionLabel}else throw Error('Local chart unavailable')}
   catch(_){try{const edge=await get(edgeUrl,3500);if(edge?.data?.attributes?.ohlcv_list)data={data:edge.data};else throw Error('Edge chart unavailable')}
-  catch(_){try{data=await get(url,12000)}
+  catch(edgeError){if(/HTTP 429/.test(String(edgeError?.message||edgeError)))throw edgeError;try{data=await get(url,12000)}
   catch(error){
    // Freshly created pools may not have an hourly aggregate yet. Fall back
    // to real one-minute candles and label the lower resolution explicitly.
