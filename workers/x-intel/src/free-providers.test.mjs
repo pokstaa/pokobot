@@ -106,9 +106,12 @@ test("serves a clearly marked stale response after an upstream failure", async (
   const mint = "22222222222222222222222222222222";
   const url = "https://worker.test/api/free/pumpdata/check?mint=" + mint;
   try {
-    globalThis.fetch = async () => new Response(JSON.stringify({ price: "123" }), { status: 200 });
+    globalThis.fetch = async () => new Response(JSON.stringify({ price: "123" }), {
+      status: 200, headers: { "X-Data-As-Of": "2026-12-26T01:00:00Z" }
+    });
     const first = await handleFreeProviderRequest(new Request(url), {}, cors);
     assert.equal(first.status, 200);
+    const firstBody = await first.json();
     globalThis.fetch = async () => new Response(JSON.stringify({ error: "upstream unavailable" }), { status: 503 });
     Date.now = () => originalNow() + 61000;
     const second = await handleFreeProviderRequest(new Request(url), {}, cors);
@@ -117,6 +120,8 @@ test("serves a clearly marked stale response after an upstream failure", async (
     assert.equal(body.stale, true);
     assert.equal(body.data.price, "123");
     assert.ok(body.staleAgeMs >= 61000);
+    assert.equal(body.dataAsOf, "2026-12-26T01:00:00Z");
+    assert.equal(body.fetchedAt, firstBody.fetchedAt);
   } finally {
     globalThis.fetch = originalFetch;
     Date.now = originalNow;
