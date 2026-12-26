@@ -33,3 +33,9 @@ console.log('Token detail tabs: Holders, About, Intel, Pairs');
 console.log('Chart ranges: 1s, 1m, 5m, 15m, 30m, 1h, 1d');
 console.log('Data loaders and navigation handlers: present');
 console.log('Note: source QA does not replace live browser/API verification.');
+
+assert.match(js, /function dataIntegrityReport\(c\)/, 'Token data integrity engine missing');
+assert.match(js, /function renderDataIntegrity\(c\)/, 'Token data integrity panel missing');
+assert.match(js, /marketUpdatedAt=Math\.max/, 'Market freshness must retain newest provider refresh timestamp');
+assert.match(js, /holdersComplete===true/, 'Holder provenance must require a complete scan');
+console.log('Data integrity engine and provenance checks: present');
