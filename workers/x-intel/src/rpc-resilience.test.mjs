@@ -11,7 +11,7 @@ test("uses configured private providers only and deduplicates endpoints", () => 
   });
   assert.deepEqual(providers.map(x => x.name), ["helius", "alchemy"]);
   assert.equal(providers.length, 2);
-  assert.ok(providers.every(x => !("url" in x) || !x.url.includes("api-key=")) === false, "internal config retains endpoint for requests");
+  assert.deepEqual(providers.map(x => x.host), ["mainnet.helius-rpc.com", "solana-mainnet.g.alchemy.com"]);
 });
 
 test("fails over from a throttled primary to a healthy backup", async () => {
