@@ -40,7 +40,7 @@ test("uses the bounded free check endpoint and caches duplicate requests", async
   let calls = 0;
   globalThis.fetch = async url => {
     calls++;
-    assert.match(String(url), /pumpdata\.fun\/free\/check\/So11111111111111111111111111111111111111112\.json$/);
+    assert.match(String(url), /pumpdata\.fun\/check\/So11111111111111111111111111111111111111112\.json$/);
     return new Response(JSON.stringify({ mint: "So11111111111111111111111111111111111111112", flags: [] }), { status: 200 });
   };
   try {
