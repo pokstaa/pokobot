@@ -22,6 +22,32 @@ if (pairProbeResponse.ok) {
 } else {
   throw new Error("Live token-pairs Worker route returned unexpected HTTP " + pairProbeResponse.status + ": " + JSON.stringify(pairProbeBody).slice(0, 300));
 }
+const workerBase = "https://pokobot-intel.calebpoko12.workers.dev";
+const feedProbeResponse = await fetch(workerBase + "/api/market-feed", { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(15000) });
+const feedProbeBody = await feedProbeResponse.json().catch(() => null);
+if (feedProbeResponse.ok && feedProbeBody?.ok === true) {
+  const candidate = [...(feedProbeBody.trending || []), ...(feedProbeBody.newPairs || [])].find(item => typeof item?.pool === "string" && /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(item.pool));
+  if (candidate) {
+    const candleUrl = workerBase + "/api/ohlcv?pool=" + encodeURIComponent(candidate.pool) + "&timeframe=minute&aggregate=1";
+    const candleResponse = await fetch(candleUrl, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(15000) });
+    const candleBody = await candleResponse.json().catch(() => null);
+    if (candleResponse.ok && candleBody?.ok === true && Array.isArray(candleBody.data?.attributes?.ohlcv_list)) {
+      const repeatResponse = await fetch(candleUrl, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(10000) });
+      const repeatBody = await repeatResponse.json().catch(() => null);
+      console.log("Live Worker OHLCV route verified:", candleBody.data.attributes.ohlcv_list.length, "candles; repeat cache flag:", repeatBody?.cached === true);
+    } else if ([404, 429, 503].includes(candleResponse.status) && candleBody?.source === "GeckoTerminal") {
+      console.warn("Live Worker OHLCV route is present; GeckoTerminal candle data is currently unavailable for the selected pool:", candleResponse.status, candleBody.error);
+    } else {
+      throw new Error("Live Worker OHLCV route returned an unexpected response: HTTP " + candleResponse.status + " " + JSON.stringify(candleBody).slice(0, 300));
+    }
+  } else {
+    console.warn("Market-feed Worker route is live, but no pool address was available for the OHLCV probe.");
+  }
+} else if ([429, 503].includes(feedProbeResponse.status) && feedProbeBody?.source === "GeckoTerminal") {
+  console.warn("Market-feed Worker route is present; GeckoTerminal feed provider is temporarily unavailable:", feedProbeResponse.status);
+} else {
+  throw new Error("Live Worker market-feed route failed: HTTP " + feedProbeResponse.status + " " + JSON.stringify(feedProbeBody).slice(0, 300));
+}
 let browser;
 try {
   if (server) await new Promise(resolve => setTimeout(resolve, 800));
