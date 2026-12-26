@@ -92,3 +92,11 @@ Do not call the deployment fully verified until all visible navigation and token
 
 - Repository: https://github.com/pokstaa/pokobot
 - GitHub Pages URL must be confirmed from repository Pages settings before publishing a live-verification claim.
+
+
+## Verification update — 2026-12-26
+
+- **Automated source QA: PASS.** GitHub Actions run [#1](https://github.com/pokstaa/pokobot/actions/runs/51895367935) completed successfully. It checks all five primary screens, all five token-detail tabs, the seven chart interval controls (including 30m), expected data-loader declarations, and the navigation/detail event hooks.
+- **30-minute chart source path: PRESENT.** Current `index.html` exposes the 30m control and current `pokobot-reference.js` maps it to GeckoTerminal minute candles with aggregate 30.
+- **Live browser/API verification: NOT VERIFIED.** The live Pages verification workflow runs associated with the latest QA commits were cancelled; no successful browser session, screenshot evidence, or provider-response validation is available from this run.
+- **Release status: SOURCE QA PASS / LIVE VERIFICATION BLOCKED.** The automated source test does not prove that external APIs, Worker credentials, live chart responses, or deployed Pages content work in a real browser.
