@@ -9,7 +9,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: pokobot-shrine-live-smoke
+  group: pokobot-worker-deploy
   cancel-in-progress: false
 jobs:
   deploy:
