@@ -270,7 +270,7 @@ function dataIntegrityReport(c){
  add('Pool address',valid(pool)?'pass':pool?'warn':'unknown',valid(pool)?'Valid address format':pool?'Malformed pool address':'No pool supplied');
  if(c?.migrated){const ok=valid(mp)&&pool===mp;add('Migration pool',ok?'pass':'fail',ok?'Active pool matches migration pool':'Authoritative migration pool missing or mismatched')}
  const age=Number(c?.marketUpdatedAt)>0?Date.now()-Number(c.marketUpdatedAt):null;
- add('Market freshness',age===null?'unknown':age<0?'warn':age<=90000?'pass':age<=300000?'warn':'fail',age===null?'Per-token refresh time unavailable':age<=90000?'Refreshed '+Math.max(0,Math.round(age/1000))+'s ago':'Market row is '+Math.round(age/60000)+'m old');
+ add('Market freshness',age===null?'unknown':age<0?'warn':age<=90000?'pass':age<=300000?'warn':'fail',age===null?'Per-token refresh time unavailable':age<0?'Provider refresh timestamp is in the future':age<=90000?'Refreshed '+Math.round(age/1000)+'s ago':'Market row is '+Math.round(age/60000)+'m old');
  const keys=['price','liquidity','volume','marketCap','fdv'],bad=keys.filter(k=>c?.[k]!=null&&c[k]!==''&&(!num(c[k])||Number(c[k])<0));
  add('Market metrics',bad.length?'fail':keys.some(k=>num(c?.[k])&&Number(c[k])>0)?'pass':'unknown',bad.length?'Invalid values: '+bad.join(', '):'No negative or non-numeric values detected');
  const liq=num(c?.liquidity)&&Number(c.liquidity)>0,cap=num(c?.marketCap||c?.fdv)&&Number(c.marketCap||c.fdv)>0;
