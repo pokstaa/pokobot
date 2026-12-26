@@ -111,3 +111,20 @@ body{background:#08090a}.app{max-width:none;min-height:100dvh;background:#08090a
 
 .trade-bot{margin:8px 12px 4px;padding:10px 12px;border-radius:12px;background:#141416;border:1px solid #2a2a2e}.trade-bot-head{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#9a9aa2}.trade-bot-head b{font-size:13px;color:#f4f5f5}.trade-bot.skip{background:#241316;border-color:#5a3036}.trade-bot.skip b{color:#ff8d9a}.trade-bot.caution b{color:#f0c36a}.trade-bot.clear b{color:#8cf6a8}.trade-bot.armed{border-color:#3d6b4e}.trade-bot p{margin:6px 0;font-size:13px;line-height:1.35}.trade-bot-chart,.trade-bot-tweet{color:#b7b8be;font-size:12px}.trade-bot-tweet{color:#f4f5f5}.trade-bot-actions{display:flex;gap:8px;margin-top:8px}.trade-bot button{height:32px;border:0;border-radius:8px;background:#f4f5f5;color:#111;font-weight:750;padding:0 12px}.trade-bot [data-bot-explain]{background:#2a2a2e;color:#f4f5f5}
 .tab-report{margin:0;padding:6px 14px 7px;font-size:11px;line-height:1.35;color:#9a9aa2;background:#0c0c0e;border-bottom:1px solid #1d1d20}.tab-report.ok{color:#8cf6a8}.tab-report.down{color:#ff8d9a}
+
+
+/* Ranked holder list: compact, scannable rows instead of dashboard cards. */
+.holder-list-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:16px 0 8px}
+.holder-list-head .audit-title{margin:0}
+.holder-list-head .muted{margin:4px 0 0}
+.holder-source{flex:0 0 auto;padding:5px 8px;border:1px solid #285b3c;border-radius:6px;color:#8cf6a8;font-size:9px;font-weight:800;letter-spacing:.08em}
+.holder-list{list-style:none;counter-reset:none;margin:12px 0;padding:0;border-top:1px solid #252629}
+.holder-row{display:grid;grid-template-columns:30px minmax(0,1fr) auto;align-items:center;gap:10px;min-height:62px;padding:9px 8px;border-bottom:1px solid #252629;background:transparent}
+.holder-rank{color:#85878d;font-size:11px;font-variant-numeric:tabular-nums}
+.holder-wallet{min-width:0;color:#f5f5f6;font-size:12px;font-weight:750;overflow-wrap:anywhere}
+.holder-wallet a{color:#e9eaed;text-decoration:none}
+.holder-wallet a:hover{text-decoration:underline;color:#8cf6a8}
+.holder-wallet small{display:block;margin-top:4px;color:#85878d;font-size:10px;font-weight:500}
+.holder-share{color:#8cf6a8;font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.holder-row .mark{display:inline-block;margin-left:5px;color:#e5c65a;font-size:9px;font-style:normal;font-weight:700}
+@media(max-width:600px){.holder-row{min-height:58px;padding:8px 5px}.holder-wallet{font-size:11px}.holder-share{font-size:11px}}
