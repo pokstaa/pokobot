@@ -86,5 +86,10 @@ jobs:
               raise SystemExit("Holder pages must resolve and scan only the mint owner program")
           if '"/api/perps-overview"' not in source or 'JUPITER_PERPS_MARKETS' not in source:
               raise SystemExit("Missing read-only Jupiter Perps market data endpoint")
+          for feature in ['api.x.com/2/tweets/search/recent','max_results","10"','xIntelCache','X research budget limit reached','s-maxage=600']:
+              if feature not in source:
+                  raise SystemExit("Missing X API cost-control safeguard: "+feature)
+          if 'api.x.com/2/tweets/search/all' in source:
+              raise SystemExit("X full-archive search must not be used for routine token intelligence")
           print("Static assets, Worker routes, edge rate limits and paged holder scanning validated.")
           PY
