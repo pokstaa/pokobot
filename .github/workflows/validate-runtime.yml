@@ -18,7 +18,8 @@ jobs:
           node --check pokobot-reference.js
           node --check workers/x-intel/src/index.js
           node --check workers/x-intel/src/holder-pagination.mjs
-          node --test workers/x-intel/src/holder-pagination.test.mjs
+          node --check workers/x-intel/src/free-providers.mjs
+          node --test workers/x-intel/src/holder-pagination.test.mjs workers/x-intel/src/free-providers.test.mjs
       - name: Run browser smoke test against live data providers
         env:
           POKOBOT_ALLOW_LEGACY_HOLDER_LIMIT: ${{ github.event_name == 'pull_request' && 'true' || 'false' }}
