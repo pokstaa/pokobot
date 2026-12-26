@@ -30,6 +30,7 @@ try {
   const ohlcvResponses = [];
   const ohlcvRequests = [];
   const tokenImageResponses = [];
+  let pairLookupFallback = false;
   page.on("request", request => {
     if (request.url().includes("/api/holder-profile")) holderRequests.push(request.url());
     if (request.url().includes("/ohlcv/")) ohlcvRequests.push(request.url());
@@ -168,7 +169,7 @@ try {
         throw new Error("Pairs tab did not reach a verified success or unavailable state: " + JSON.stringify({error:String(error),panel:panelText.slice(0,1000),requests:holderRequests}));
       }
       const pairsText = await page.locator('[data-detail-panel="Pairs"]').evaluate(node => node.textContent || "");
-      if (pairsText.includes("Additional pair lookup unavailable")) console.warn("Pairs tab reached its explicit primary-pool fallback; additional pairs are NOT live-verified:", pairsText.slice(0,240));
+      if (pairsText.includes("Additional pair lookup unavailable")) { pairLookupFallback = true; console.warn("Pairs tab reached its explicit primary-pool fallback; additional pairs are NOT live-verified:", pairsText.slice(0,240)); }
     }
     await page.screenshot({ path: demoDir + "/detail-" + tab.toLowerCase() + ".png", fullPage: true });
   }
@@ -324,7 +325,10 @@ try {
   if (!trendingFeedText.includes("TREND") || trendingFeedText.includes("NEW")) throw new Error("Trending contains mixed feed data: " + trendingFeedText);
   console.log(JSON.stringify({ feedIsolation: "passed", newFeed: newFeedText.slice(0, 120), trendingFeed: trendingFeedText.slice(0, 120) }));
   await feedPage.close();
-  if (imageProxyIssues || noUpstreamImages) throw new Error("Real token images remain unverified: the live image proxy must return upstream image responses, not HTTP errors or SVG initials.");
+  const productionBlockers = [];
+  if (imageProxyIssues || noUpstreamImages) productionBlockers.push("Real token images remain unverified: the live image proxy must return upstream image responses, not HTTP errors or SVG initials.");
+  if (pairLookupFallback) productionBlockers.push("Additional trading pairs remain unverified: the live Worker token-pairs endpoint returned its primary-pool fallback.");
+  if (productionBlockers.length) throw new Error("POKOBOT production-readiness blockers: " + productionBlockers.join(" | "));
 } finally {
   if (browser) await browser.close();
   if (server) server.kill("SIGTERM");
