@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const js = readFileSync(new URL('../pokobot-reference.js', import.meta.url), 'utf8');
+const worker = readFileSync(new URL('../workers/x-intel/src/index.js', import.meta.url), 'utf8');
 
 const requiredScreens = ['coins', 'trending', 'standings', 'perps'];
 for (const screen of requiredScreens) {
@@ -40,6 +41,11 @@ assert.match(js, /if\(!coins\.some\(c=>c\?\.mint===msg\.mint\)\)coins=\[updated,
 assert.match(js, /if\(!migrated&&!newPoolCache\.some\(c=>c\?\.mint===msg\.mint\)\)newPoolCache=\[updated,\.\.\.newPoolCache\]/, 'Migrated pools must not be reintroduced into New Pairs');
 assert.match(js, /source:migrated\?existing\.source:'PumpPortal',dex:migrated\?existing\.dex:'pump'/, 'PumpPortal duplicate event must preserve migrated-pool identity');
 assert.match(js, /deployer:typeof msg\.traderPublicKey==='string'&&\/\^\[1-9A-HJ-NP-Za-km-z\]\{32,44\}\$\//, 'Launch deployer address must be validated');
+assert.match(js, /const fdv=n\(c\.fdv\),marketCap=n\(c\.marketCap\)/, 'AI evidence must keep FDV separate from market cap');
+assert.match(js, /market:\{price:n\(c\.price\),fdv,marketCap,liquidity:liq/, 'AI brief must send distinct FDV and market-cap fields');
+assert.match(js, /function briefStamp\(c\)[\s\S]{0,400}e\.market\.price,e\.market\.fdv,e\.market\.marketCap,e\.market\.liquidity,e\.market\.volume24,e\.market\.priceChange1h,c\.marketUpdatedAt/, 'AI brief cache key must change when market evidence refreshes');
+assert.match(worker, /const numericKeys=\["price","fdv","marketCap","liquidity"/, 'Worker must validate separate FDV and market-cap fields');
+assert.match(worker, /liquidityToCapBasis:market\.fdv>0\?"FDV":market\.marketCap>0\?"market cap":"UNKNOWN"/, 'Worker must disclose the basis used for liquidity-to-cap ratio');
 console.log('POKOBOT SOURCE QA: PASS');
 console.log('Screens: ' + requiredScreens.join(', '));
 console.log('Token detail tabs: Holders, About, Intel, Pairs');
