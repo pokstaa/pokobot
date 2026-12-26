@@ -75,3 +75,8 @@ assert.equal(tokenImageCandidates('11111111111111111111111111111111', 'https://e
 assert.match(initialsSvg('<script>'), /<text[^>]*>SCR<\/text>/);
 assert.match((await readFileSync(new URL('../workers/x-intel/src/index.js', import.meta.url), 'utf8')), /const raw=await request\.text\(\);if\(raw\.length>12000\)/, 'Profile API must enforce actual body size');
 console.log('Worker image allowlist and profile API body-limit tests: PASS');
+
+assert.equal(allowedTokenImageUrl('https://images.pump.fun/coin-image/TokenMintpump'), 'https://images.pump.fun/coin-image/TokenMintpump');
+assert.ok(tokenImageCandidates('11111111111111111111111111111111pump').some(url => url.startsWith('https://images.pump.fun/coin-image/')));
+assert.ok(!tokenImageCandidates('11111111111111111111111111111111').some(url => url.includes('images.pump.fun')), 'Non-Pump mints must not incur a Pump.fun image request');
+console.log('Pump.fun launch image proxy tests: PASS');
