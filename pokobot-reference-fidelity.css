@@ -32,7 +32,11 @@ body.token-open .market-switch{display:none}
 body.token-open .detail-top{top:58px}
 .token-chart{margin:0 0 4px}
 .token-chart .chart-placeholder{min-height:0;height:auto;border:0;background:radial-gradient(circle,#191a1c 1px,transparent 1.5px) 0 0/13px 13px}
-.token-chart .chart-placeholder svg{display:block;width:100%;height:clamp(250px,38vh,360px)}
+.token-chart .chart-placeholder svg{display:block;width:100%;height:clamp(300px,48vh,460px);touch-action:none}
+.chart-tools,.chart-settings{display:flex;gap:6px;align-items:center;padding:0 12px 8px;flex-wrap:wrap}
+.chart-tools button,.chart-settings button{height:28px;padding:0 10px;border-radius:8px;background:#16171a;color:#d7d8dc;font-size:12px;font-weight:750}
+.chart-settings button.active,.chart-tools button.active{background:#8cf6a8;color:#08110b}
+.token-chart .chart-placeholder{touch-action:none}
 .token-range{display:flex;justify-content:flex-end;align-items:center;gap:2px;margin-top:2px}
 .token-range button{background:transparent;color:#8d8d93;font-size:12px;font-weight:650;padding:6px 7px;border-radius:6px}
 .token-range button.active{color:#fff;background:#1c1c1f}
