@@ -47,7 +47,7 @@ async function loadDexFallback(){
 }
 function poolsFromResult(result){if(result.status!=='fulfilled'||!Array.isArray(result.value?.data))return [];const tokenMap=Object.fromEntries((result.value.included||[]).map(x=>[x.id,x]));return result.value.data.map(p=>normalizePool(p,tokenMap)).filter(x=>x.mint&&x.pool)}
 function pumpDataRows(payload){if(Array.isArray(payload))return payload;if(Array.isArray(payload?.new)||Array.isArray(payload?.hot))return [...(payload.new||[]),...(payload.hot||[])];for(const key of ['launches','coins','tokens','data','results','items'])if(Array.isArray(payload?.[key]))return payload[key];return []}
-function parseCreatedAt(value){if(value==null||value==='')return null;const numeric=typeof value==='number'||(/^\\d{9,13}$/.test(String(value).trim()))?Number(value):NaN;const date=Number.isFinite(numeric)?new Date(numeric<1e12?numeric*1000:numeric):new Date(value);return Number.isNaN(date.getTime())?null:date.toISOString()}
+function parseCreatedAt(value){if(value==null||value==='')return null;const numeric=typeof value==='number'||(/^\d{9,13}$/.test(String(value).trim()))?Number(value):NaN;const date=Number.isFinite(numeric)?new Date(numeric<1e12?numeric*1000:numeric):new Date(value);return Number.isNaN(date.getTime())?null:date.toISOString()}
 function newestFirst(a,b){const at=Date.parse(a?.created||'');const bt=Date.parse(b?.created||'');const av=Number.isFinite(at)?at:-Infinity,bv=Number.isFinite(bt)?bt:-Infinity;return bv-av}
 function normalizePumpData(row){const mint=row?.mint||row?.token_mint||row?.address||row?.ca;if(!mint||!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(String(mint)))return null;const n=(...values)=>{for(const value of values){const x=Number(value);if(value!=null&&value!==''&&Number.isFinite(x))return x}return 0};const created=parseCreatedAt(row.created_at||row.created||row.timestamp||row.block_time||row.launch_time||null);return {mint:String(mint),pool:row.pool||row.pool_address||row.pair_address||row.pair?.address||'',name:row.name||row.token_name||row.symbol||'Unknown token',symbol:row.symbol||row.ticker||'',price:n(row.price_usd,row.price),priceNative:0,quoteSymbol:'',liquidity:n(row.liquidity_usd,row.liquidity),volume:n(row.volume_24h_usd,row.volume_24h,row.volume_usd),change:n(row.change_24h_pct,row.price_change_24h,row.change_24h)||null,created,source:'PumpData',image:row.image_url||row.image||row.icon||null,marketCap:n(row.market_cap_usd,row.market_cap,row.mcap_usd),fdv:n(row.fdv_usd,row.fdv),txns:{buys:n(row.buys_24h,row.buys),sells:n(row.sells_24h,row.sells)},deployer:row.deployer?.address||row.deployer||null,raw:row}}
 let pumpDataBusy=null,lastPumpDataAt=0;
@@ -89,7 +89,7 @@ async function loadPools(force=false){
    if(needTrending){freshTrending=poolsFromResult(results[at++]);}
    if(results.some(x=>x.status==='fulfilled'))feedStale=false;
   }
-  const liveLaunches=newPoolCache.filter(c=>c&&['PumpPortal','PumpData','Shrine live launch stream'].includes(c.source)&&c.mint);
+  const liveLaunches=newPoolCache.filter(c=>c&&['PumpPortal','PumpData','Shrine live launch stream','Shrine live migration stream'].includes(c.source)&&c.mint);
   if(freshNew.length){
    const byMint=new Map();
    for(const c of [...freshNew,...liveLaunches]){const old=byMint.get(c.mint);byMint.set(c.mint,old?{...old,...c,pool:c.pool||old.pool,created:c.created||old.created,image:c.image||old.image}:c)}
