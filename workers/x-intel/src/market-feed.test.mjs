@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { coinsFromGecko, handleMarketFeed } from "./market-feed.mjs";
+import { coinsFromGecko, handleMarketFeed, handleOhlcv } from "./market-feed.mjs";
 
 const MINT = "2SxmwakLzY2zZ3x2r3nqdEHHzaf1QDvg9qVpW381cJ7n";
 const POOL = "EQR3KxqM525CFW3UfBfkiHNbPJvrw5peQz9kGEwJpJoE";
@@ -41,4 +41,52 @@ test("serves stale verified feed when both upstream requests fail", async () => 
   const stale = await handleMarketFeed(req(), {}, async () => new Response("unavailable", { status: 503 }), 80000);
   const body = await stale.json();
   assert.equal(stale.status, 200); assert.equal(body.stale, true); assert.equal(body.newPairs[0].mint, MINT);
+});
+
+test("rejects invalid pool candle requests before upstream work", async () => {
+  const response = await handleOhlcv(
+    new Request("https://pokobot.test/api/ohlcv?pool=bad&timeframe=minute&aggregate=1"),
+    {},
+    async () => { throw new Error("must not fetch"); },
+    1
+  );
+  assert.equal(response.status, 400);
+});
+
+test("coalesces concurrent candle requests and serves cached OHLCV", async () => {
+  let calls = 0;
+  const fetchImpl = async () => {
+    calls++;
+    await new Promise(resolve => setTimeout(resolve, 10));
+    return new Response(JSON.stringify({ data: { attributes: { ohlcv_list: [[1, 2, 3, 1, 2, 4]] } } }), { status: 200 });
+  };
+  const url = "https://pokobot.test/api/ohlcv?pool=" + POOL + "&timeframe=minute&aggregate=1";
+  const [first, concurrent] = await Promise.all([
+    handleOhlcv(new Request(url), {}, fetchImpl, 1000),
+    handleOhlcv(new Request(url), {}, fetchImpl, 1000)
+  ]);
+  const [a, b] = await Promise.all([first.json(), concurrent.json()]);
+  assert.equal(a.ok, true);
+  assert.equal(a.cached, false);
+  assert.deepEqual(a.data.attributes.ohlcv_list, [[1, 2, 3, 1, 2, 4]]);
+  assert.equal(b.ok, true);
+  assert.equal(calls, 1);
+  const cached = await handleOhlcv(new Request(url), {}, async () => { throw new Error("should not fetch"); }, 2000);
+  assert.equal((await cached.json()).cached, true);
+  assert.equal(calls, 1);
+});
+
+test("serves stale verified candles when GeckoTerminal is temporarily unavailable", async () => {
+  const url = "https://pokobot.test/api/ohlcv?pool=" + POOL + "&timeframe=minute&aggregate=1";
+  const response = await handleOhlcv(
+    new Request(url),
+    {},
+    async () => new Response("temporarily unavailable", { status: 503 }),
+    20000
+  );
+  const body = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(body.ok, true);
+  assert.equal(body.stale, true);
+  assert.deepEqual(body.data.attributes.ohlcv_list, [[1, 2, 3, 1, 2, 4]]);
 });
