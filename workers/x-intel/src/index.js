@@ -278,7 +278,7 @@ export default {
   if(!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(mint))return json({error:"A valid Solana mint is required"},400,cors);
   if(handle&&!/^[A-Za-z0-9_]{1,15}$/.test(handle))return json({error:"Invalid linked X username"},400,cors);
   const cacheKey=mint+"|"+handle,now=Date.now(),cached=xIntelCache.get(cacheKey);
-  if(cached&&now-cached.at<600000)return json({...cached.data,cached:true},200,{...cors,"Cache-Control":"public, max-age=60"});
+  if(cached&&now-cached.at<600000)return json({...cached.data,cached:true},200,{...cors,"Cache-Control":"public, max-age=60, s-maxage=600, stale-while-revalidate=300"});
   const ip=request.headers.get("CF-Connecting-IP")||"unknown";
   if(env.X_INTEL_RATE_LIMITER){
     if(!await edgeRateLimit(env.X_INTEL_RATE_LIMITER,ip))return json({error:"X research budget limit reached. Retry shortly."},429,{...cors,"Retry-After":"60"});
@@ -320,7 +320,7 @@ export default {
   }catch(e){ai={available:false,reason:"AI analysis failed: "+String(e.message||e).slice(0,220),grade:"UNRATED",gradeReason:"The analysis service did not return a valid assessment."}}}
   const responseBody={ok:true,mint,handle:handle||null,query,searchWindow,count:posts.length,posts,projectPosts,ai,scannedAt:new Date().toISOString()};
   xIntelCache.set(cacheKey,{at:Date.now(),data:responseBody});if(xIntelCache.size>500)xIntelCache.delete(xIntelCache.keys().next().value);
-  return json(responseBody,200,{...cors,"Cache-Control":"public, max-age=60"});
+  return json(responseBody,200,{...cors,"Cache-Control":"public, max-age=60, s-maxage=600, stale-while-revalidate=300"});
  }
 };
 
