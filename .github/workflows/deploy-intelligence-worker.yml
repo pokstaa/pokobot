@@ -119,6 +119,21 @@ jobs:
               raise SystemExit("No private Solana RPC provider is configured on the deployed Worker: "+json.dumps(health))
           print("Worker health, D1 binding and private RPC configuration OK; provider configuration: "+json.dumps({key:health.get(key,False) for key in ("xConfigured","pumpCalloutsConfigured","jupiterConfigured","aiConfigured","historyConfigured","shrineConfigured","rpcConfigured")}))
           PY
+      - name: Verify at least one private Solana RPC provider is healthy
+        env:
+          WORKER_URL: https://pokobot-intel.calebpoko12.workers.dev
+        run: |
+          curl -fsS --max-time 15 "$WORKER_URL/api/providers/rpc-health" -o /tmp/pokobot-rpc-health.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          data=json.loads(Path("/tmp/pokobot-rpc-health.json").read_text())
+          configured=int(data.get("configured",0))
+          healthy=int(data.get("healthy",0))
+          if configured < 1 or healthy < 1:
+              raise SystemExit("No healthy private Solana RPC provider: "+json.dumps({"configured":configured,"healthy":healthy,"providers":data.get("providers",[])}))
+          print("Private Solana RPC health verified: "+json.dumps({"configured":configured,"healthy":healthy,"providers":[{"name":p.get("name"),"healthy":p.get("healthy"),"latencyMs":p.get("latencyMs")} for p in data.get("providers",[])]}))
+          PY
           curl --fail --silent --show-error --max-time 90 -X POST "$WORKER_URL/api/coin-brief" -H "content-type: application/json" --data '{"mint":"So11111111111111111111111111111111111111112","narrative":"DEPLOYMENT_SMOKE","market":{"price":200,"fdv":120000000000,"liquidity":50000000,"volume24":100000000,"volume1h":5000000,"buys1h":100,"sells1h":80,"supply":1000000000}}' -o /tmp/pokobot-ai-brief.json
           python - <<'PY'
           import json
