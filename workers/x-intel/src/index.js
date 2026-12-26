@@ -1,6 +1,7 @@
 import { fetchProgramAccountsV2, fetchProgramAccountsV2Page } from "./holder-pagination.mjs";
 import { handleFreeProviderRequest, freeProviderHealth } from "./free-providers.mjs";
 import { parseWorkersAiResponse } from "./ai-response.mjs";
+import { callSolanaRpc, rpcProviderConfig, rpcProviderHealth } from "./rpc-resilience.mjs";
 const coinBriefCache = new Map();
 const aiRateWindows = new Map();
 async function edgeRateLimit(binding, key) {
@@ -80,8 +81,9 @@ export default {
     const limited=await env.HISTORY_RATE_LIMITER.limit({key:ip+":"+url.pathname});
     if(!limited.success)return json({ok:false,error:"Historical API rate limit reached; retry shortly"},429,{...cors,"Retry-After":"60"});
   }
+  if (url.pathname === "/api/providers/rpc-health" && request.method === "GET") { const health=await rpcProviderHealth(env); return json({ok:health.healthy>0, ...health},200,{...cors,"Cache-Control":"public, max-age=10"}); }
   if (url.pathname === "/api/perps-overview" && request.method === "GET") return jupiterPerpsOverview(cors);
-  if (url.pathname === "/health") return json({ok:true,service:"POKOBOT Intelligence",xConfigured:!!env.X_BEARER_TOKEN,aiConfigured:!!env.AI,historyConfigured:!!env.DB,openAIConfigured:!!env.OPENAI_API_KEY,pumpCalloutsConfigured:!!env.PUMP_API_KEY,pumpDataConfigured:true,pumpDataKeyConfigured:!!env.PUMPDATA_API_KEY,freeProviderFallbacks:true,jupiterConfigured:!!env.JUPITER_API_KEY,shrineConfigured:!!env.SHRINE_API_KEY},200,cors);
+  if (url.pathname === "/health") return json({ok:true,service:"POKOBOT Intelligence",xConfigured:!!env.X_BEARER_TOKEN,aiConfigured:!!env.AI,historyConfigured:!!env.DB,openAIConfigured:!!env.OPENAI_API_KEY,pumpCalloutsConfigured:!!env.PUMP_API_KEY,pumpDataConfigured:true,pumpDataKeyConfigured:!!env.PUMPDATA_API_KEY,rpcConfigured:rpcProviderConfig(env).length>0,rpcProviderCount:rpcProviderConfig(env).length,jupiterConfigured:!!env.JUPITER_API_KEY,shrineConfigured:!!env.SHRINE_API_KEY},200,cors);
   if (url.pathname === "/api/history/import" && request.method === "POST") {
     if(!env.DB)return json({ok:false,configured:false,error:"Historical D1 database binding is not configured"},503,cors);
     if(!env.HISTORY_IMPORT_TOKEN||request.headers.get("Authorization")!=="Bearer "+env.HISTORY_IMPORT_TOKEN)return json({ok:false,error:"Valid dataset import credential required"},401,cors);
@@ -344,19 +346,7 @@ const holderProfileCache = new Map();
 const holderProfileQuickCache = new Map();
 const holderProfileRate = new Map();
 const HOLDER_TOKEN_PROGRAMS = ["TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA","TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"];
-const HOLDER_RPC_ENDPOINTS = ["https://solana-mainnet.g.alchemy.com/v2/demo","https://public-solana-mainnet.rpcnode.dev","https://solana-rpc.publicnode.com","https://api.mainnet.solana.com"];
-async function holderRpc(method,params,timeout=12000,env){
- const endpoints=[env?.SOLANA_RPC_URL,...HOLDER_RPC_ENDPOINTS].filter((url,index,all)=>typeof url==="string"&&url.startsWith("https://")&&all.indexOf(url)===index);
- const failures=[];
- for(const endpoint of endpoints){
-  try{
-   const response=await fetch(endpoint,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:1,method,params}),signal:AbortSignal.timeout(timeout)});
-   if(!response.ok)throw Error("HTTP "+response.status+" ("+new URL(endpoint).host+")");
-   const payload=await response.json();if(payload.error)throw Error((payload.error.message||"RPC error")+" ("+new URL(endpoint).host+")");return payload.result;
-  }catch(error){failures.push(String(error?.message||error))}
- }
- throw Error(failures.length?failures.join("; "):"No valid Solana RPC endpoint configured");
-}
+async function holderRpc(method,params,timeout=12000,env){ return callSolanaRpc(method,params,timeout,env); }
 function holderBase58(bytes){
  const alphabet="123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";let zeros=0;
  while(zeros<bytes.length&&bytes[zeros]===0)zeros++;
@@ -377,7 +367,7 @@ async function holderQuick(mint,env){
  const details=await holderRpc("getMultipleAccounts",[accounts.map(a=>a.address),{commitment:"confirmed",encoding:"jsonParsed"}],8000,env),wallets=new Map();
  (details?.value||[]).forEach(account=>{const info=account?.data?.parsed?.info,owner=info?.owner,raw=info?.tokenAmount?.amount;if(!owner||raw==null)return;const amount=BigInt(raw);wallets.set(owner,(wallets.get(owner)||0n)+amount)});
  const supply=BigInt(supplyInfo.amount),ranked=[...wallets.entries()].sort((a,b)=>a[1]===b[1]?0:a[1]>b[1]?-1:1),top10=ranked.slice(0,10).reduce((sum,x)=>sum+x[1],0n);
- return {success:true,mode:"quick",complete:false,source:"Solana public RPC · largest-account sample",sample_account_count:accounts.length,sample_wallet_count:wallets.size,sample_top10_percent:holderPct(top10,supply),decimals:supplyInfo.decimals,sample_holders:ranked.slice(0,20).map(([owner,amount])=>({owner,amount:holderUiAmount(amount.toString(),supplyInfo.decimals),percent_of_supply:holderPct(amount,supply)})),fetched_at:new Date().toISOString()};
+ return {success:true,mode:"quick",complete:false,source:"Solana RPC · largest-account sample",sample_account_count:accounts.length,sample_wallet_count:wallets.size,sample_top10_percent:holderPct(top10,supply),decimals:supplyInfo.decimals,sample_holders:ranked.slice(0,20).map(([owner,amount])=>({owner,amount:holderUiAmount(amount.toString(),supplyInfo.decimals),percent_of_supply:holderPct(amount,supply)})),fetched_at:new Date().toISOString()};
 }
 function holderHeliusEndpoint(env){
  const candidates=[env?.HELIUS_RPC_URL,env?.SOLANA_RPC_URL,env?.HELIUS_API_KEY?"https://mainnet.helius-rpc.com/?api-key="+env.HELIUS_API_KEY:null];
@@ -414,7 +404,7 @@ async function holderFull(mint,env){
  // guaranteed-empty scan while retaining bounded memory and serial pagination.
  await holderProgramAccountsFull(HOLDER_TOKEN_PROGRAMS[programIndex],mint,env,consumePage);
  const supply=BigInt(supplyInfo.amount),ranked=[...wallets.entries()].sort((a,b)=>a[1]===b[1]?0:a[1]>b[1]?-1:1),top10=ranked.slice(0,10).reduce((sum,x)=>sum+x[1],0n);
- return {success:true,mode:"full",complete:true,source:"Solana public RPC · complete on-chain account scan",coverage:"complete-visible-token-accounts",holder_count:wallets.size,top10_percent:holderPct(top10,supply),scanned_accounts:scannedAccounts,decimals:supplyInfo.decimals,top_holders:ranked.slice(0,20).map(([owner,amount])=>({owner,amount:holderUiAmount(amount.toString(),supplyInfo.decimals),percent_of_supply:holderPct(amount,supply)})),fetched_at:new Date().toISOString()};
+ return {success:true,mode:"full",complete:true,source:"Solana RPC · complete on-chain account scan",coverage:"complete-visible-token-accounts",holder_count:wallets.size,top10_percent:holderPct(top10,supply),scanned_accounts:scannedAccounts,decimals:supplyInfo.decimals,top_holders:ranked.slice(0,20).map(([owner,amount])=>({owner,amount:holderUiAmount(amount.toString(),supplyInfo.decimals),percent_of_supply:holderPct(amount,supply)})),fetched_at:new Date().toISOString()};
 }
 function holderPageAllowed(ip,now){
  const key="p:"+ip,limit=120,active=(holderProfileRate.get(key)||[]).filter(t=>now-t<60000);
