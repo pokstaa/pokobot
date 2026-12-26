@@ -409,9 +409,16 @@ async function loadChart(c,range){
   const candles=rows.map(x=>({time:Number(x[0]),open:Number(x[1]),high:Number(x[2]),low:Number(x[3]),close:Number(x[4]),volume:Number(x[5])||0})).filter(x=>[x.time,x.open,x.high,x.low,x.close].every(Number.isFinite)).reverse();
   // Newly launched pools can legitimately have one hourly OHLCV bucket.
   if(candles.length<4&&(range==='1h'||range==='30m'||range==='15m'||range==='1d')){chartRange='1m';$$('[data-range]').forEach(b=>b.classList.toggle('active',b.dataset.range==='1m'));return loadChart(c,'1m')}
-  paintCandleChart(boxes,c,range,candles,resolutionLabel);
+  if(!paintCandleChart(boxes,c,range,candles,resolutionLabel))throw Error('No indexed candles');
  }catch(e){
   if(request!==chartRequest)return;
+  const hasSvg=boxes.some(box=>box.querySelector('svg'));
+  if(!hasSvg){
+   const drawn=await drawPumpdataChart(c,range,request,boxes);
+   if(request!==chartRequest||drawn)return;
+   const mc=Number(c.marketCap)||Number(c.marketCapSol);
+   if(mc>0){paintCandleChart(boxes,c,range,[{time:Math.floor(Date.now()/1000),open:mc,high:mc,low:mc,close:mc,volume:Number(c.volume)||0}],'Live market cap · candle history not indexed yet');return}
+  }
   console.warn('POKOBOT chart unavailable',e);
   boxes.forEach(box=>{if(!box.querySelector('svg'))box.innerHTML='<div class="muted" style="padding:18px">Chart data unavailable for this pool. Retry on the next refresh.</div>';else{const note=document.createElement('small');note.className='chart-stale';note.textContent='Refresh delayed · showing last successful chart';box.appendChild(note)}});
  }finally{if(request===chartRequest)chartBusy=false}
