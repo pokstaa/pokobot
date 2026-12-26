@@ -79,3 +79,61 @@ export async function handleMarketFeed(request, cors, fetchImpl = fetch, now = D
     return reply({ ok: false, source: "GeckoTerminal", error: "Market feed unavailable" }, status, cors, "no-store");
   }
 }
+
+const CANDLE_FRESH_MS = 15_000;
+const CANDLE_STALE_MS = 180_000;
+const TIMEFRAMES = new Set(["minute", "hour", "day"]);
+const AGGREGATES = new Set([1, 5, 15, 30]);
+
+export async function handleOhlcv(request, cors, fetchImpl = fetch, now = Date.now()) {
+  if (request.method !== "GET") return reply({ ok: false, error: "GET only" }, 405, cors, "no-store");
+  const url = new URL(request.url);
+  const pool = String(url.searchParams.get("pool") || "").trim();
+  const timeframe = String(url.searchParams.get("timeframe") || "");
+  const aggregate = Number(url.searchParams.get("aggregate") || "");
+  if (!POOL_RE.test(pool) || !TIMEFRAMES.has(timeframe) || !AGGREGATES.has(aggregate)) {
+    return reply({ ok: false, error: "Valid pool, timeframe and aggregate are required" }, 400, cors, "no-store");
+  }
+
+  const key = pool + "|" + timeframe + "|" + aggregate;
+  const hit = candleCache.get(key);
+  if (hit && now - hit.at < CANDLE_FRESH_MS) {
+    return reply({ ok: true, source: "GeckoTerminal", cached: true, stale: false, ageMs: now - hit.at, data: hit.data }, 200, cors, "public, max-age=15, stale-while-revalidate=45");
+  }
+
+  if (!candleInflight.has(key)) {
+    const upstream = "https://api.geckoterminal.com/api/v2/networks/solana/pools/" +
+      encodeURIComponent(pool) + "/ohlcv/" + timeframe +
+      "?aggregate=" + aggregate + "&limit=100&currency=usd&token=base";
+    const task = (async () => {
+      const response = await fetchImpl(upstream, {
+        headers: { Accept: "application/json" },
+        signal: AbortSignal.timeout(8_000),
+        cf: { cacheEverything: true, cacheTtlByStatus: { "200-299": 15, "404": 10, "429": 5, "500-599": 0 } }
+      });
+      if (!response.ok) {
+        const error = new Error("GeckoTerminal candles HTTP " + response.status);
+        error.status = response.status;
+        throw error;
+      }
+      const payload = await response.json();
+      const data = payload?.data;
+      if (!Array.isArray(data?.attributes?.ohlcv_list)) throw new Error("GeckoTerminal candles were empty");
+      return data;
+    })().finally(() => candleInflight.delete(key));
+    candleInflight.set(key, task);
+  }
+
+  try {
+    const data = await candleInflight.get(key);
+    candleCache.set(key, { at: now, data });
+    if (candleCache.size > 200) candleCache.delete(candleCache.keys().next().value);
+    return reply({ ok: true, source: "GeckoTerminal", cached: false, stale: false, ageMs: 0, data }, 200, cors, "public, max-age=15, stale-while-revalidate=45");
+  } catch (error) {
+    if (hit && now - hit.at < CANDLE_STALE_MS) {
+      return reply({ ok: true, source: "GeckoTerminal", cached: true, stale: true, ageMs: now - hit.at, data: hit.data, staleReason: String(error.message || "upstream unavailable").slice(0, 140) }, 200, cors, "public, max-age=5, stale-while-revalidate=30");
+    }
+    const status = error.status === 404 ? 404 : error.status === 429 ? 429 : 503;
+    return reply({ ok: false, source: "GeckoTerminal", error: "Historical candles unavailable" }, status, cors, "no-store");
+  }
+}
