@@ -338,7 +338,7 @@ async function holderQuick(mint,env){
  const details=await holderRpc("getMultipleAccounts",[accounts.map(a=>a.address),{commitment:"confirmed",encoding:"jsonParsed"}],8000,env),wallets=new Map();
  (details?.value||[]).forEach(account=>{const info=account?.data?.parsed?.info,owner=info?.owner,raw=info?.tokenAmount?.amount;if(!owner||raw==null)return;const amount=BigInt(raw);wallets.set(owner,(wallets.get(owner)||0n)+amount)});
  const supply=BigInt(supplyInfo.amount),ranked=[...wallets.entries()].sort((a,b)=>a[1]===b[1]?0:a[1]>b[1]?-1:1),top10=ranked.slice(0,10).reduce((sum,x)=>sum+x[1],0n);
- return {success:true,mode:"quick",complete:false,source:"Solana public RPC · largest-account sample",sample_account_count:accounts.length,sample_wallet_count:wallets.size,sample_top10_percent:holderPct(top10,supply),decimals:supplyInfo.decimals,sample_holders:ranked.slice(0,20).map(([owner,amount])=>({owner,amount:holderUiAmount(amount.toString(),supplyInfo.decimals),percent_of_supply:holderPct(amount,supply)})),fetched_at:new Date().toISOString()};
+ return {success:true,mode:"quick",complete:false,source:"Solana RPC · largest-account sample",sample_account_count:accounts.length,sample_wallet_count:wallets.size,sample_top10_percent:holderPct(top10,supply),decimals:supplyInfo.decimals,sample_holders:ranked.slice(0,20).map(([owner,amount])=>({owner,amount:holderUiAmount(amount.toString(),supplyInfo.decimals),percent_of_supply:holderPct(amount,supply)})),fetched_at:new Date().toISOString()};
 }
 function holderHeliusEndpoint(env){
  const candidates=[env?.HELIUS_RPC_URL,env?.SOLANA_RPC_URL,env?.HELIUS_API_KEY?"https://mainnet.helius-rpc.com/?api-key="+env.HELIUS_API_KEY:null];
@@ -369,7 +369,7 @@ async function holderFull(mint,env){
  await holderProgramAccountsFull(HOLDER_TOKEN_PROGRAMS[0],mint,env,consumePage);
  await holderProgramAccountsFull(HOLDER_TOKEN_PROGRAMS[1],mint,env,consumePage);
  const supply=BigInt(supplyInfo.amount),ranked=[...wallets.entries()].sort((a,b)=>a[1]===b[1]?0:a[1]>b[1]?-1:1),top10=ranked.slice(0,10).reduce((sum,x)=>sum+x[1],0n);
- return {success:true,mode:"full",complete:true,source:"Solana public RPC · complete on-chain account scan",coverage:"complete-visible-token-accounts",holder_count:wallets.size,top10_percent:holderPct(top10,supply),scanned_accounts:scannedAccounts,decimals:supplyInfo.decimals,top_holders:ranked.slice(0,20).map(([owner,amount])=>({owner,amount:holderUiAmount(amount.toString(),supplyInfo.decimals),percent_of_supply:holderPct(amount,supply)})),fetched_at:new Date().toISOString()};
+ return {success:true,mode:"full",complete:true,source:"Solana RPC · complete on-chain account scan",coverage:"complete-visible-token-accounts",holder_count:wallets.size,top10_percent:holderPct(top10,supply),scanned_accounts:scannedAccounts,decimals:supplyInfo.decimals,top_holders:ranked.slice(0,20).map(([owner,amount])=>({owner,amount:holderUiAmount(amount.toString(),supplyInfo.decimals),percent_of_supply:holderPct(amount,supply)})),fetched_at:new Date().toISOString()};
 }
 function holderPageAllowed(ip,now){
  const key="p:"+ip,limit=120,active=(holderProfileRate.get(key)||[]).filter(t=>now-t<60000);
