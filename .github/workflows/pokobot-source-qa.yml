@@ -1,0 +1,19 @@
+name: POKOBOT source QA
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-qa:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify navigation, token tabs, chart ranges and data loaders
+        run: node scripts/verify-pokobot.mjs
