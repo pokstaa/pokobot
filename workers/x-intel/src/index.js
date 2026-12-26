@@ -363,8 +363,15 @@ async function holderProgramAccountsFull(program,mint,env,onPage){
  return fetchProgramAccountsV2(program,mint,endpoint,{maxPages:50,onPage});
 }
 async function holderFull(mint,env){
- const supplyResult=await holderRpc("getTokenSupply",[mint,{commitment:"confirmed"}],12000,env);
+ // Resolve the mint's owning SPL program first. Scanning both programs wastes
+ // a full paginated RPC traversal on every request and increases rate-limit risk.
+ const [supplyResult,mintResult]=await Promise.all([
+  holderRpc("getTokenSupply",[mint,{commitment:"confirmed"}],12000,env),
+  holderRpc("getAccountInfo",[mint,{commitment:"confirmed",encoding:"base64"}],12000,env)
+ ]);
  const supplyInfo=supplyResult?.value;if(!supplyInfo?.amount||!Number.isInteger(supplyInfo.decimals))throw Error("Token supply unavailable");
+ const mintOwner=mintResult?.value?.owner,programIndex=HOLDER_TOKEN_PROGRAMS.indexOf(mintOwner);
+ if(programIndex<0)throw Error("Mint is not owned by a supported SPL Token program");
  const wallets=new Map();let scannedAccounts=0;
  const consumePage=accounts=>{
   for(const account of accounts){
@@ -374,10 +381,9 @@ async function holderFull(mint,env){
    if(amount>0n)wallets.set(owner,(wallets.get(owner)||0n)+amount);
   }
  };
- // Stream pages directly into the owner aggregation map; do not retain all
- // token accounts in memory. Keep scans serial to respect RPC quotas.
- await holderProgramAccountsFull(HOLDER_TOKEN_PROGRAMS[0],mint,env,consumePage);
- await holderProgramAccountsFull(HOLDER_TOKEN_PROGRAMS[1],mint,env,consumePage);
+ // Stream only the mint's actual token program. This avoids a second
+ // guaranteed-empty scan while retaining bounded memory and serial pagination.
+ await holderProgramAccountsFull(HOLDER_TOKEN_PROGRAMS[programIndex],mint,env,consumePage);
  const supply=BigInt(supplyInfo.amount),ranked=[...wallets.entries()].sort((a,b)=>a[1]===b[1]?0:a[1]>b[1]?-1:1),top10=ranked.slice(0,10).reduce((sum,x)=>sum+x[1],0n);
  return {success:true,mode:"full",complete:true,source:"Solana public RPC · complete on-chain account scan",coverage:"complete-visible-token-accounts",holder_count:wallets.size,top10_percent:holderPct(top10,supply),scanned_accounts:scannedAccounts,decimals:supplyInfo.decimals,top_holders:ranked.slice(0,20).map(([owner,amount])=>({owner,amount:holderUiAmount(amount.toString(),supplyInfo.decimals),percent_of_supply:holderPct(amount,supply)})),fetched_at:new Date().toISOString()};
 }
