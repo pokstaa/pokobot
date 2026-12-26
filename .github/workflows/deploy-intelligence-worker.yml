@@ -96,9 +96,24 @@ jobs:
           wranglerVersion: "4"
           workingDirectory: workers/x-intel
           command: deploy
-          secrets: ${{ secrets.ALCHEMY_RPC_URL != '' && 'ALCHEMY_RPC_URL' || '' }}
+          preCommands: |
+            python3 - <<'PY'
+            import json, os
+            names = ["ALCHEMY_RPC_URL", "PUMP_API_KEY", "JUPITER_API_KEY", "X_BEARER_TOKEN"]
+            values = {name: os.environ[name] for name in names if os.environ.get(name)}
+            if values:
+                with open("/tmp/pokobot-worker-secrets.json", "w") as handle:
+                    json.dump(values, handle)
+                print("Syncing configured optional Worker secrets: " + ", ".join(sorted(values)))
+            else:
+                print("No optional provider secrets supplied; existing Worker secrets are preserved.")
+            PY
+            if [ -s /tmp/pokobot-worker-secrets.json ]; then wrangler secret bulk < /tmp/pokobot-worker-secrets.json; fi
         env:
           ALCHEMY_RPC_URL: ${{ secrets.ALCHEMY_RPC_URL }}
+          PUMP_API_KEY: ${{ secrets.PUMP_API_KEY }}
+          JUPITER_API_KEY: ${{ secrets.JUPITER_API_KEY }}
+          X_BEARER_TOKEN: ${{ secrets.X_BEARER_TOKEN }}
       - name: Verify Worker health, holder route and Shrine handshake
         env:
           WORKER_URL: https://pokobot-intel.calebpoko12.workers.dev
