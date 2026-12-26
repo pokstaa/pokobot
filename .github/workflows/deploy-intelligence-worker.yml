@@ -68,6 +68,9 @@ jobs:
           wranglerVersion: "4"
           workingDirectory: workers/x-intel
           command: deploy
+          secrets: ${{ secrets.ALCHEMY_RPC_URL != '' && 'ALCHEMY_RPC_URL' || '' }}
+        env:
+          ALCHEMY_RPC_URL: ${{ secrets.ALCHEMY_RPC_URL }}
       - name: Verify Worker health, holder route and Shrine handshake
         env:
           WORKER_URL: https://pokobot-intel.calebpoko12.workers.dev
