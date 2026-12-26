@@ -36,6 +36,7 @@ import { parseWorkersAiResponse } from "./ai-response.mjs";
 import { callSolanaRpc, rpcProviderConfig, rpcProviderHealth } from "./rpc-resilience.mjs";
 import { tokenImageCandidates, initialsSvg, fetchAllowlistedImage } from "./token-image.mjs";
 const coinBriefCache = new Map();
+const pumpProfileBatchCache = new Map();
 const aiRateWindows = new Map();
 async function edgeRateLimit(binding, key) {
  if (!binding || typeof binding.limit !== "function") return null;
@@ -323,6 +324,28 @@ export default {
     const ip=request.headers.get("CF-Connecting-IP")||"unknown";
     if(!await edgeRateLimit(env.JUPITER_EXECUTE_RATE_LIMITER,ip))return json({error:"Swap execution rate limit reached. Retry shortly."},429,{...cors,"Retry-After":"60"});
     try{const headers={"Content-Type":"application/json",Accept:"application/json"};if(env.JUPITER_API_KEY)headers["x-api-key"]=env.JUPITER_API_KEY;const upstream=await fetch("https://api.jup.ag/swap/v2/execute",{method:"POST",headers,body:JSON.stringify({signedTransaction:payload.signedTransaction,requestId:payload.requestId,lastValidBlockHeight:payload.lastValidBlockHeight})});const body=await upstream.json().catch(()=>({}));return json(body,upstream.status,{...cors,"Cache-Control":"no-store"});}catch(e){return json({error:"Jupiter execution service unavailable: "+String(e.message||e).slice(0,160)},502,cors)}
+  }
+  if (url.pathname === "/api/pump-profiles" && request.method === "POST") {
+    if (!env.PUMP_API_KEY) return json({ok:false,configured:false,error:"Pump.fun Developer API key is not configured server-side"},503,cors);
+    const declaredSize=Number(request.headers.get("Content-Length")||0);
+    if(declaredSize>12000)return json({ok:false,error:"Profile batch exceeds 12 KB"},413,cors);
+    let input;
+    try{input=await request.json()}catch{return json({ok:false,error:"Valid JSON body required"},400,cors)}
+    const addresses=Array.isArray(input?.addresses)?[...new Set(input.addresses.map(x=>String(x||"").trim()))]:[];
+    if(!addresses.length||addresses.length>50||addresses.some(x=>!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(x)))return json({ok:false,error:"Supply 1–50 valid Solana wallet addresses"},400,cors);
+    const cacheKey=addresses.slice().sort().join(",");
+    const cached=pumpProfileBatchCache.get(cacheKey);
+    if(cached&&Date.now()-cached.at<300000)return json({...cached.body,cached:true},200,{...cors,"Cache-Control":"public, max-age=300"});
+    try{
+      const upstream=await fetch("https://api.pump.fun/v1/users/batch",{method:"POST",headers:{Authorization:"Bearer "+env.PUMP_API_KEY,Accept:"application/json","Content-Type":"application/json"},body:JSON.stringify({addresses}),signal:AbortSignal.timeout(9000)});
+      const body=await upstream.json().catch(()=>({}));
+      if(!upstream.ok)return json({ok:false,configured:true,error:upstream.status===401?"Pump.fun rejected the server key":upstream.status===403?"Pump.fun key lacks profiles.read scope":"Pump.fun batch profile lookup failed",upstreamStatus:upstream.status},upstream.status,cors);
+      const rows=Array.isArray(body)?body:Array.isArray(body.data)?body.data:Array.isArray(body.users)?body.users:[];
+      const result={ok:true,configured:true,profiles:rows.map(p=>({address:p.address||p.canonical_svm_wallet||"",username:p.username||null,profile_image:p.profile_image||p.profile_image_url||null,x_username:p.x_username||null,wallet_label:p.wallet_label||null,is_pump_user:p.is_pump_user??null})).filter(p=>p.address),source:"Pump.fun Developer API",scannedAt:new Date().toISOString()};
+      pumpProfileBatchCache.set(cacheKey,{at:Date.now(),body:result});
+      if(pumpProfileBatchCache.size>80){const oldest=[...pumpProfileBatchCache.entries()].sort((a,b)=>a[1].at-b[1].at).slice(0,20);for(const [k] of oldest)pumpProfileBatchCache.delete(k)}
+      return json(result,200,{...cors,"Cache-Control":"public, max-age=300"});
+    }catch(e){return json({ok:false,configured:true,error:"Pump.fun batch profile lookup unavailable: "+String(e.message||e).slice(0,160)},502,cors)}
   }
   if (url.pathname === "/api/pump-profile" && request.method === "GET") {
     if (!env.PUMP_API_KEY) return json({ok:false,configured:false,error:"Pump.fun Developer API key is not configured server-side"},503,cors);
