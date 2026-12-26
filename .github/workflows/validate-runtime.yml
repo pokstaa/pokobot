@@ -2,13 +2,14 @@ name: Validate POKOBOT runtime
 on:
   pull_request:
 concurrency:
-  group: pokobot-shrine-live-smoke
-  cancel-in-progress: false
+  group: pokobot-pr-runtime-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
   validate:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
