@@ -131,6 +131,16 @@ try {
         }));
         throw new Error("Holder panel did not reach a verified success or explicit unavailable state; the tab is not considered tested.");
       }
+      const fullScan = page.locator('[data-holder-scan="full"]');
+      if (await fullScan.count()) {
+        await fullScan.click();
+        await page.waitForFunction(() => {
+          const text = document.querySelector('[data-detail-panel="Holders"]')?.textContent || "";
+          if (text.includes("Unique holders")) return true;
+          if (text.includes("Scanning complete on-chain holders")) return false;
+          return /safety limit|Too many subrequests|Holder page could not be fetched|page request limit reached|Token supply unavailable|Holder page unavailable/i.test(text);
+        }, null, { timeout: 180000 });
+      }
     }
     if (tab === "Intel") {
       await page.waitForFunction(() => /Risk signals:|UNAVAILABLE/.test(document.querySelector("#coinBrief")?.textContent || ""), null, { timeout: 30000 });
