@@ -20,6 +20,11 @@ for (const fn of ['loadPools', 'loadMarket', 'loadChart', 'loadPerps', 'loadCall
   assert.ok(js.includes('function ' + fn + '(') || js.includes('async function ' + fn + '('), 'Missing data loader: ' + fn);
 }
 assert.match(js, /range==='30m'\s*\?\s*\{tf:'minute',agg:30\}/, '30m chart must request 30-minute candles');
+assert.match(js, /data-image-status="proxied"/, 'Token images must load through the same-origin Worker proxy');
+assert.doesNotMatch(js, /src=c\.image\|\|proxy/, 'Token images must not use a third-party CDN URL as the image source');
+assert.match(js, /holdersComplete===true/, 'Most holders ranking must require a completed holder scan');
+assert.match(js, /Holders not scanned/, 'Unscanned tokens must not be presented as a holder count');
+assert.match(js, /cached\?\.complete===true[\s\S]{0,500}c\.holdersComplete=true/, 'Cached complete holder scans must rank in Most holders');
 assert.match(js, /data-detail-tab/, 'Token detail tab interaction handler missing');
 assert.match(js, /data-screen/, 'Screen navigation interaction handler missing');
 console.log('POKOBOT SOURCE QA: PASS');

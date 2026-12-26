@@ -2,6 +2,7 @@ import { fetchProgramAccountsV2, fetchProgramAccountsV2Page } from "./holder-pag
 import { handleFreeProviderRequest, freeProviderHealth } from "./free-providers.mjs";
 import { parseWorkersAiResponse } from "./ai-response.mjs";
 import { callSolanaRpc, rpcProviderConfig, rpcProviderHealth } from "./rpc-resilience.mjs";
+import { tokenImageCandidates, initialsSvg, fetchAllowlistedImage } from "./token-image.mjs";
 const coinBriefCache = new Map();
 const aiRateWindows = new Map();
 async function edgeRateLimit(binding, key) {
@@ -20,26 +21,30 @@ let jupiterPerpsCache=null;
 async function tokenImageProxy(url,cors){
  const mint=String(url.searchParams.get("mint")||"").trim();
  if(!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(mint))return json({ok:false,error:"Valid Solana mint required"},400,cors);
- const upstream="https://dd.dexscreener.com/ds-data/tokens/solana/"+encodeURIComponent(mint)+".png";
- try{
-  const response=await fetch(upstream,{headers:{Accept:"image/avif,image/webp,image/png,image/*;q=0.8"},cf:{cacheTtl:86400,cacheEverything:true}});
-  const type=response.headers.get("Content-Type")||"";
-  if(!response.ok||!type.toLowerCase().startsWith("image/")){
-  const symbol=String(url.searchParams.get("symbol")||"?").replace(/[^a-zA-Z0-9]/g,"").slice(0,3).toUpperCase()||"?";
-  const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><rect width="128" height="128" rx="24" fill="#171717"/><text x="64" y="75" text-anchor="middle" font-family="Arial,sans-serif" font-size="42" font-weight="700" fill="#b7b7b7">'+symbol+'</text></svg>';
-  const headers=new Headers(cors);headers.set("Content-Type","image/svg+xml; charset=utf-8");headers.set("Cache-Control","public, max-age=3600, s-maxage=86400");headers.set("X-Content-Type-Options","nosniff");headers.set("Cross-Origin-Resource-Policy","cross-origin");
-  return new Response(svg,{status:200,headers});
+ const symbol=String(url.searchParams.get("symbol")||"?").replace(/[^a-zA-Z0-9]/g,"").slice(0,3).toUpperCase()||"?";
+ const fallback=()=>{
+  const headers=new Headers(cors);
+  headers.set("Content-Type","image/svg+xml; charset=utf-8");
+  headers.set("Cache-Control","public, max-age=300, s-maxage=3600");
+  headers.set("X-Content-Type-Options","nosniff");
+  headers.set("Cross-Origin-Resource-Policy","cross-origin");
+  headers.set("X-POKOBOT-Image","fallback");
+  return new Response(initialsSvg(symbol),{status:200,headers});
+ };
+ for(const upstream of tokenImageCandidates(mint,url.searchParams.get("source"))){
+  try{
+   const found=await fetchAllowlistedImage(upstream);
+   if(!found)continue;
+   const headers=new Headers(cors);
+   headers.set("Content-Type",found.type);
+   headers.set("Cache-Control","public, max-age=86400, s-maxage=604800");
+   headers.set("X-Content-Type-Options","nosniff");
+   headers.set("Cross-Origin-Resource-Policy","cross-origin");
+   headers.set("X-POKOBOT-Image","upstream");
+   return new Response(found.response.body,{status:200,headers});
+  }catch{}
  }
-  const headers=new Headers(cors);headers.set("Content-Type",type);headers.set("Cache-Control","public, max-age=86400, s-maxage=604800, immutable");headers.set("X-Content-Type-Options","nosniff");headers.set("Cross-Origin-Resource-Policy","cross-origin");
-  return new Response(response.body,{status:200,headers});
- }catch{
-  // An upstream image outage must not surface as an empty/HTML response to
-  // an <img> element (which browsers block as ORB). Return a safe SVG fallback.
-  const symbol=String(url.searchParams.get("symbol")||"?").replace(/[^a-zA-Z0-9]/g,"").slice(0,3).toUpperCase()||"?";
-  const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><rect width="128" height="128" rx="24" fill="#171717"/><text x="64" y="75" text-anchor="middle" font-family="Arial,sans-serif" font-size="42" font-weight="700" fill="#b7b7b7">'+symbol+'</text></svg>';
-  const headers=new Headers(cors);headers.set("Content-Type","image/svg+xml; charset=utf-8");headers.set("Cache-Control","public, max-age=300, s-maxage=3600");headers.set("X-Content-Type-Options","nosniff");headers.set("Cross-Origin-Resource-Policy","cross-origin");
-  return new Response(svg,{status:200,headers});
- }
+ return fallback();
 }
 async function jupiterPerpsOverview(cors){
  if(jupiterPerpsCache&&Date.now()-jupiterPerpsCache.at<60000)return json(jupiterPerpsCache.data,200,{...cors,"Cache-Control":"public, max-age=60, s-maxage=60"});
