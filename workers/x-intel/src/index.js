@@ -330,7 +330,7 @@ export default {
     const declaredSize=Number(request.headers.get("Content-Length")||0);
     if(declaredSize>12000)return json({ok:false,error:"Profile batch exceeds 12 KB"},413,cors);
     let input;
-    try{input=await request.json()}catch{return json({ok:false,error:"Valid JSON body required"},400,cors)}
+    try{const raw=await request.text();if(raw.length>12000)return json({ok:false,error:"Profile batch exceeds 12 KB"},413,cors);input=JSON.parse(raw)}catch{return json({ok:false,error:"Valid JSON body required"},400,cors)}
     const addresses=Array.isArray(input?.addresses)?[...new Set(input.addresses.map(x=>String(x||"").trim()))]:[];
     if(!addresses.length||addresses.length>50||addresses.some(x=>!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(x)))return json({ok:false,error:"Supply 1–50 valid Solana wallet addresses"},400,cors);
     const cacheKey=addresses.slice().sort().join(",");
