@@ -7,6 +7,7 @@ const worker = readFileSync(new URL('../workers/x-intel/src/index.js', import.me
 
 const requiredScreens = ['coins', 'trending', 'standings', 'perps'];
 assert.match(worker, /handleTokenPairsRequest/, 'Worker token-pairs proxy route missing');
+assert.match(html, /id="walletFundingEvidence"/, 'Wallet funding evidence panel must exist independently of trade-tape rendering');
 assert.ok(worker.includes('token-pairs') && worker.includes('handleTokenPairsRequest'), 'Worker must route the frontend token-pairs path');
 for (const screen of requiredScreens) {
   assert.match(html, new RegExp('data-screen="' + screen + '"'), 'Missing navigation entry: ' + screen);
