@@ -57,3 +57,29 @@ body.token-open .detail-top{top:58px}
 .trade-row a,.trade-row span:last-child{color:#9a9aa2;text-decoration:none;overflow:hidden;text-overflow:ellipsis}
 .risk-note{margin:4px 0 0;font-size:12px}
 .detail-content{padding-top:8px}
+
+.tape b.positive{color:#3ddc84}.tape b.negative{color:#ff4d6a}
+@media(max-width:900px){
+.brand span:last-child{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.brand-mark{width:36px;height:36px;border-radius:50%}
+.deposit-button{height:36px;padding:0 16px;border-radius:999px;background:#fff;color:#111;font-size:14px;font-weight:800}
+#coinsScreen .feed-tools{display:none}
+.launch-main .section-tabs{padding-top:8px}
+.launch-main .section-tabs button{border-radius:999px;background:#141416;color:#c8c8cc}
+.launch-main .section-tabs button.active{background:#2a2a2e;color:#fff}
+.coin-row{min-height:78px;padding:8px 0;grid-template-columns:minmax(0,1fr) 112px;align-items:center}
+.coin-image{width:48px;height:48px;flex-basis:48px;border-radius:12px;border-width:2px}
+.coin-image img{border-radius:10px}
+.coin-name{font-size:14px}
+.coin-side{align-items:flex-end;text-align:right}
+.coin-capline b{color:#f4f4f5;font-size:12px}
+.detail-tabs{gap:14px;overflow-x:auto}
+.detail-tabs button{flex:0 0 auto;font-size:14px;color:#9a9aa2}
+.detail-tabs button.active{color:#fff}
+.chart-tools [data-chart-zoom]{display:none}
+.tape{grid-template-columns:repeat(3,minmax(0,1fr))}
+.bottom-nav{height:58px;background:#121214;border:1px solid #2a2a2e}
+.bottom-nav button{position:relative}
+.bottom-nav button>span:last-child{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.bottom-nav .nav-glyph{font-size:20px}
+}

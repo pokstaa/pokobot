@@ -9,7 +9,7 @@ for (const screen of requiredScreens) {
   assert.match(html, new RegExp('data-screen="' + screen + '"'), 'Missing navigation entry: ' + screen);
   assert.match(html, new RegExp('id="' + screen + 'Screen"'), 'Missing screen container: ' + screen);
 }
-for (const tab of ['Callouts', 'Holders', 'About', 'Pairs']) {
+for (const tab of ['Callouts', 'Holders', 'About', 'Intel', 'Pairs']) {
   assert.match(html, new RegExp('data-detail-tab="' + tab + '"'), 'Missing token detail tab: ' + tab);
   assert.match(html, new RegExp('data-detail-panel="' + tab + '"'), 'Missing token detail panel: ' + tab);
 }
@@ -32,7 +32,7 @@ assert.match(js, /data-detail-tab/, 'Token detail tab interaction handler missin
 assert.match(js, /data-screen/, 'Screen navigation interaction handler missing');
 console.log('POKOBOT SOURCE QA: PASS');
 console.log('Screens: ' + requiredScreens.join(', '));
-console.log('Token detail tabs: Callouts, Holders, About, Pairs');
+console.log('Token detail tabs: Callouts, Holders, About, Intel, Pairs');
 console.log('Chart ranges: 1s, 1m, 5m, 15m, 30m, 1h, 1d');
 console.log('Data loaders and navigation handlers: present');
 console.log('Note: source QA does not replace live browser/API verification.');
