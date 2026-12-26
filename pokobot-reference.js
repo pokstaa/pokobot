@@ -11,6 +11,8 @@ let marketSocket=null,marketReconnectTimer=null,marketReconnectDelay=1000,market
 const INTEL_API_BASE=(window.POKOBOT_API_BASE||'https://pokobot-intel.calebpoko12.workers.dev').replace(/\/$/,'');
 const ON_PAGES=location.hostname.endsWith('github.io');
 const HOLDER_PROFILE_API=INTEL_API_BASE+'/api/holder-profile';
+const holderAvatarCache=new Map();
+const holderAvatarInflight=new Map();
 let calloutRequest=0;const calloutCache=new Map(),coinBriefCache=new Map();let perpsRequest=0,perpsTimer=null,perpsCache=null;
 const SHRINE_STREAM_PROXY=window.POKOBOT_SHRINE_STREAM_URL||'wss://pokobot-intel.calebpoko12.workers.dev/api/shrine-stream';
 const fmt=(n,d=2)=>{n=Number(n);if(!Number.isFinite(n))return '—';if(n>=1e9)return '$'+(n/1e9).toFixed(2)+'B';if(n>=1e6)return '$'+(n/1e6).toFixed(2)+'M';if(n>=1e3)return '$'+(n/1e3).toFixed(1)+'K';if(n>=1)return '$'+n.toFixed(d);if(n>0)return '$'+n.toPrecision(3);return '—'};
@@ -617,11 +619,40 @@ async function loadChart(c,range){
 function deepFind(root,keys){const seen=new Set(),walk=o=>{if(!o||typeof o!=='object'||seen.has(o))return null;seen.add(o);for(const k of keys)if(o[k]!==undefined&&o[k]!==null)return o[k];for(const v of Object.values(o)){const found=walk(v);if(found!==null)return found}return null};return walk(root)}
 function holderValue(obj,...keys){const v=deepFind(obj,keys);return v===null?null:Number(v)}
 function pctLabel(v){return v===null||v===undefined||!Number.isFinite(Number(v))?'—':Number(v).toFixed(2)+'%'}
+async function loadHolderAvatars(holders){
+ const wallets=[...new Set((holders||[]).map(h=>String(h.owner||"")).filter(w=>/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(w)))].slice(0,50);
+ const now=Date.now(),missing=wallets.filter(w=>!holderAvatarCache.has(w)||now-holderAvatarCache.get(w).at>600000);
+ if(!missing.length)return;
+ const key=missing.slice().sort().join(",");
+ if(holderAvatarInflight.has(key))return holderAvatarInflight.get(key);
+ const task=(async()=>{
+  try{
+   const response=await fetch(INTEL_API_BASE+"/api/pump-profiles",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({addresses:missing}),signal:AbortSignal.timeout(10000)});
+   if(!response.ok)return;
+   const result=await response.json();
+   if(result?.ok!==true||!Array.isArray(result.profiles))return;
+   const found=new Map(result.profiles.map(p=>[p.address,p]));
+   for(const wallet of missing)holderAvatarCache.set(wallet,{at:Date.now(),profile:found.get(wallet)||null});
+   const panel=$('[data-detail-panel="Holders"]');
+   if(!panel||panel.hidden||!selected)return;
+   for(const host of panel.querySelectorAll("[data-holder-avatar]")){
+    const wallet=host.dataset.holderAvatar,profile=holderAvatarCache.get(wallet)?.profile;
+    if(!profile||typeof profile.profile_image!=="string"||profile.profile_image.length>2048)continue;
+    let imageUrl;try{imageUrl=new URL(profile.profile_image)}catch{continue}
+    if(imageUrl.protocol!=="https:"||imageUrl.username||imageUrl.password)continue;
+    const img=document.createElement("img");img.alt=profile.username?profile.username+" profile picture":"Pump.fun profile picture";img.loading="lazy";img.decoding="async";img.referrerPolicy="no-referrer";img.src=imageUrl.href;
+    img.onerror=()=>{img.remove();host.textContent=wallet.slice(0,2).toUpperCase()};
+    host.replaceChildren(img);host.title=profile.username||"Pump.fun profile";
+   }
+  }catch{}
+ })().finally(()=>holderAvatarInflight.delete(key));
+ holderAvatarInflight.set(key,task);return task;
+}
 function renderHolderRows(holders,kind){
  return holders.map((h,i)=>{
   const owner=String(h.owner||''),short=owner.length>14?owner.slice(0,6)+'…'+owner.slice(-6):owner;
   const amount=esc(h.amount??'—'),share=pctLabel(h.percent_of_supply);
-  return '<li class="holder-row"><span class="holder-rank">#'+(i+1)+'</span><div class="holder-wallet"><a href="https://solscan.io/account/'+encodeURIComponent(owner)+'" target="_blank" rel="noopener noreferrer">'+esc(short)+'</a>'+holderMarks(owner)+'<small>'+amount+' tokens</small></div><b class="holder-share">'+share+'</b><button type="button" class="mini-btn" data-wallet-funding="'+esc(owner)+'">Wallet intel</button></li>';
+  return '<li class="holder-row"><span class="holder-rank">#'+(i+1)+'</span><div class="holder-wallet"><span class="holder-avatar" data-holder-avatar="'+esc(owner)+'">'+esc(owner.slice(0,2).toUpperCase())+'</span><span class="holder-wallet-info"><a href="https://solscan.io/account/'+encodeURIComponent(owner)+'" target="_blank" rel="noopener noreferrer">'+esc(short)+'</a>'+holderMarks(owner)+'<small>'+amount+' tokens</small></span></div><b class="holder-share">'+share+'</b><button type="button" class="mini-btn" data-wallet-funding="'+esc(owner)+'">Wallet intel</button></li>';
  }).join('');
 }
 function renderHolderProfile(profile){
@@ -629,12 +660,16 @@ function renderHolderProfile(profile){
  if(cards[1]?.querySelector('b'))cards[1].querySelector('b').textContent=count(countValue);
  if(cards[2]?.querySelector('b'))cards[2].querySelector('b').textContent=pctLabel(top10);
  const panel=$('[data-detail-panel="Holders"]'),holders=Array.isArray(profile.top_holders)?profile.top_holders:[];
- if(panel)panel.innerHTML='<div class="holder-list-head"><div><h3 class="audit-title">Top holders</h3><p class="muted">Ranked by aggregated wallet balance</p></div><span class="holder-source">ON-CHAIN</span></div><div class="holder-summary"><span>Unique holders <b>'+count(countValue)+'</b></span><span>Top 10 supply <b>'+pctLabel(top10)+'</b></span></div><p class="muted">Source: Solana public RPC · '+count(profile.scanned_accounts)+' token accounts scanned. Balances are aggregated by wallet.</p><ol class="holder-list">'+renderHolderRows(holders,'full')+'</ol>'+(holders.length?'':'<p class="muted">No non-zero public holder accounts were returned.</p>')+'<div id="walletFundingEvidence" hidden></div><p class="muted">Developer, sniper and bundler labels require transaction-level evidence; they are not inferred from balances.</p>';
+ if(panel){
+  panel.innerHTML='<div class="holder-list-head"><div><h3 class="audit-title">Top holders</h3><p class="muted">Ranked by aggregated wallet balance</p></div><span class="holder-source">ON-CHAIN</span></div><div class="holder-summary"><span>Unique holders <b>'+count(countValue)+'</b></span><span>Top 10 supply <b>'+pctLabel(top10)+'</b></span></div><p class="muted">Source: Solana public RPC · '+count(profile.scanned_accounts)+' token accounts scanned. Balances are aggregated by wallet.</p><ol class="holder-list">'+renderHolderRows(holders,'full')+'</ol>'+(holders.length?'':'<p class="muted">No non-zero public holder accounts were returned.</p>')+'<div id="walletFundingEvidence" hidden></div><p class="muted">Developer, sniper and bundler labels require transaction-level evidence; they are not inferred from balances.</p>';
+  loadHolderAvatars(holders);
+ }
 }
 function renderQuickHolderProfile(profile){
  const panel=$('[data-detail-panel="Holders"]'),holders=Array.isArray(profile.sample_holders)?profile.sample_holders:[];
  if(!panel)return;
  panel.innerHTML='<div class="holder-list-head"><div><h3 class="audit-title">Top holder accounts</h3><p class="muted">Largest accounts in the free snapshot</p></div><span class="holder-source">SAMPLE</span></div><div class="holder-summary"><span>Wallets sampled <b>'+count(profile.sample_wallet_count)+'</b></span><span>Sample top 10 <b>'+pctLabel(profile.sample_top10_percent)+'</b></span></div><p class="muted">This is a sample of the largest accounts, not a complete holder count.</p><button type="button" class="scan-button" data-holder-scan="full">Run complete holder scan</button><ol class="holder-list">'+renderHolderRows(holders,'sample')+'</ol>'+(holders.length?'':'<p class="muted">No non-zero public holder accounts were returned.</p>')+'<div id="walletFundingEvidence" hidden></div>';
+ loadHolderAvatars(holders);
 }
 function holderUiAmountClient(raw,decimals){
  const value=BigInt(raw||"0"),base=10n**BigInt(decimals),whole=value/base,fraction=(value%base).toString().padStart(decimals,"0").replace(/0+$/,"");
