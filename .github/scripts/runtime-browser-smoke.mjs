@@ -140,7 +140,7 @@ try {
     body: JSON.stringify({ data: { attributes: { ohlcv_list: [[Math.floor(Date.now()/1000), 0.0001, 0.0002, 0.00009, 0.00015, 1000]] } } })
   }));
   // Every chart timeframe control must respond and remain selected.
-  for (const range of ["1s","1m","5m","15m","1h","1d"]) {
+  for (const range of ["1s","1m","5m","15m","30m","1h","1d"]) {
     await page.locator('[data-range="'+range+'"]').click();
     if (!(await page.locator('[data-range="'+range+'"]').evaluate(node => node.classList.contains("active")))) throw new Error("Chart timeframe did not activate: "+range);
   }
