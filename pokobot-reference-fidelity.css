@@ -74,7 +74,9 @@ body.token-open .detail-top{top:58px}
 .coin-image{width:48px;height:48px;flex-basis:48px;border-radius:12px;border-width:2px}
 .coin-image img{border-radius:10px}
 .coin-name{font-size:14px}
-.coin-side{align-items:flex-end;text-align:right}
+.coin-mc{display:block;font-size:16px;font-weight:800;color:#8cf6a8;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.coin-move{display:block;margin-top:4px;font-size:11px;font-weight:700}
+.coin-side{justify-content:center;gap:0}
 .coin-capline b{color:#f4f4f5;font-size:12px}
 .detail-tabs{gap:14px;overflow-x:auto}
 .detail-tabs button{flex:0 0 auto;font-size:14px;color:#9a9aa2}
