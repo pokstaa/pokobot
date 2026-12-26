@@ -29,11 +29,14 @@ try {
   const holderRequests = [];
   const ohlcvResponses = [];
   const ohlcvRequests = [];
+  const tokenImageResponses = [];
+  let pairLookupFallback = false;
   page.on("request", request => {
     if (request.url().includes("/api/holder-profile")) holderRequests.push(request.url());
     if (request.url().includes("/ohlcv/")) ohlcvRequests.push(request.url());
   });
   page.on("response", response => {
+    if (response.url().includes("/api/token-image")) tokenImageResponses.push({ status: response.status(), source: response.headers()["x-pokobot-image"] || "header-unavailable" });
     if (response.url().includes("/api/holder-profile")) holderResponses.push({ status: response.status(), body: response.text() });
     if (response.url().includes("/api/coin-brief")) coinBriefResponses.push({ status: response.status(), body: response.json().catch(() => null) });
     if (response.url().includes("/ohlcv/")) ohlcvResponses.push({ status: response.status(), url: response.url(), body: response.text().then(text => text.slice(0, 1800)) });
@@ -54,7 +57,11 @@ try {
     unresolved: nodes.filter(img => img.complete && img.naturalWidth === 0).length
   }));
   const title = await page.title();
-  console.log(JSON.stringify({ title, status, rows, images, failures }, null, 2));
+  console.log(JSON.stringify({ title, status, rows, images, tokenImageResponses, imageSourceCounts: { upstream: tokenImageResponses.filter(x => x.source === "upstream").length, fallback: tokenImageResponses.filter(x => x.source === "fallback").length }, failures }, null, 2));
+  const upstreamImageCount = tokenImageResponses.filter(x => x.status === 200 && x.source === "upstream").length;
+  const imageProxyIssues = tokenImageResponses.some(x => x.status !== 200);
+  const noUpstreamImages = upstreamImageCount === 0;
+  if (imageProxyIssues || noUpstreamImages) console.warn("TOKEN IMAGES NOT VERIFIED: HTTP errors or initials-only fallback detected; loaded SVG placeholders are not real token pictures.");
   if (failures.some(x => x.startsWith("pageerror:"))) throw new Error("Browser JavaScript runtime error");
   if (status === "Solana markets" || status.includes("Connecting")) throw new Error("Feed startup did not progress beyond its initial state");
   if (!rows) throw new Error("No live Solana token rows rendered; feed status: " + status);
@@ -135,6 +142,18 @@ try {
           return /safety limit|Too many subrequests|Holder page could not be fetched|page request limit reached|Token supply unavailable|Holder page unavailable/i.test(text);
         }, null, { timeout: 180000 });
       }
+      const fundingButton = page.locator('[data-detail-panel="Holders"] [data-wallet-funding]').first();
+      if (await fundingButton.count()) {
+        await fundingButton.click();
+        await page.waitForFunction(() => {
+          const text = document.querySelector('#walletFundingEvidence')?.textContent || "";
+          return /Funding path|Funding trace unavailable|No funding-path fields returned/.test(text);
+        }, null, { timeout: 20000 });
+        const fundingText = await page.locator('#walletFundingEvidence').innerText();
+        console.log("Wallet funding intelligence terminal state:", fundingText.slice(0,500));
+      } else {
+        throw new Error("Holder rows did not expose the on-demand wallet funding intelligence control.");
+      }
     }
     if (tab === "Intel") {
       await page.waitForFunction(() => /Risk signals:|UNAVAILABLE/.test(document.querySelector("#coinBrief")?.textContent || ""), null, { timeout: 30000 });
@@ -143,7 +162,14 @@ try {
       await page.waitForFunction(() => (document.querySelector('[data-detail-panel="About"]')?.textContent || "").includes("Token information"), null, { timeout: 10000 });
     }
     if (tab === "Pairs") {
-      await page.waitForFunction(() => /Verified trading pairs|No additional pairs|No valid Solana pair records|Pair data is temporarily unavailable/.test(document.querySelector('[data-detail-panel="Pairs"]')?.textContent || ""), null, { timeout: 20000 });
+      try {
+        await page.waitForFunction(() => /Verified trading pairs|No additional pairs|No valid Solana pair records|Pair data is temporarily unavailable|Additional pair lookup unavailable/.test(document.querySelector('[data-detail-panel="Pairs"]')?.textContent || ""), null, { timeout: 20000 });
+      } catch (error) {
+        const panelText = await page.locator('[data-detail-panel="Pairs"]').evaluate(node => node.textContent || "");
+        throw new Error("Pairs tab did not reach a verified success or unavailable state: " + JSON.stringify({error:String(error),panel:panelText.slice(0,1000),requests:holderRequests}));
+      }
+      const pairsText = await page.locator('[data-detail-panel="Pairs"]').evaluate(node => node.textContent || "");
+      if (pairsText.includes("Additional pair lookup unavailable")) { pairLookupFallback = true; console.warn("Pairs tab reached its explicit primary-pool fallback; additional pairs are NOT live-verified:", pairsText.slice(0,240)); }
     }
     await page.screenshot({ path: demoDir + "/detail-" + tab.toLowerCase() + ".png", fullPage: true });
   }
@@ -299,6 +325,10 @@ try {
   if (!trendingFeedText.includes("TREND") || trendingFeedText.includes("NEW")) throw new Error("Trending contains mixed feed data: " + trendingFeedText);
   console.log(JSON.stringify({ feedIsolation: "passed", newFeed: newFeedText.slice(0, 120), trendingFeed: trendingFeedText.slice(0, 120) }));
   await feedPage.close();
+  const productionBlockers = [];
+  if (imageProxyIssues || noUpstreamImages) productionBlockers.push("Real token images remain unverified: the live image proxy must return upstream image responses, not HTTP errors or SVG initials.");
+  if (pairLookupFallback) productionBlockers.push("Additional trading pairs remain unverified: the live Worker token-pairs endpoint returned its primary-pool fallback.");
+  if (productionBlockers.length) throw new Error("POKOBOT production-readiness blockers: " + productionBlockers.join(" | "));
 } finally {
   if (browser) await browser.close();
   if (server) server.kill("SIGTERM");

@@ -412,7 +412,7 @@ function renderTradeTape(){
  for(const t of liveTrades){if(!validWallet(t.wallet))continue;const row=wallets.get(t.wallet)||{buys:0,sells:0,signatures:0,last:0,firstBuy:0,buySol:0,sellSol:0};const at=tradeTime(t);if(t.is_buy===true){row.buys++;row.firstBuy=row.firstBuy?Math.min(row.firstBuy,at):at;const n=Number(t.quote_amount);if(Number.isFinite(n)&&n>0)row.buySol+=n}else if(t.is_buy===false){row.sells++;const n=Number(t.quote_amount);if(Number.isFinite(n)&&n>0)row.sellSol+=n}if(t.signature)row.signatures++;row.last=Math.max(row.last,at);wallets.set(t.wallet,row)}
  const ranked=[...wallets.entries()].sort((a,b)=>(a[1].firstBuy||Infinity)-(b[1].firstBuy||Infinity)).slice(0,5);
  const earlyHtml=ranked.length?'<div class="trade-cap">Earliest observed buyers · current sample</div>'+ranked.map(([wallet,row])=>{const short=wallet.slice(0,5)+'…'+wallet.slice(-5),marks=holderMarks(wallet),first=row.firstBuy?new Date(row.firstBuy).toLocaleTimeString():'—';return '<div class="trade-row"><span><a href="https://solscan.io/account/'+encodeURIComponent(wallet)+'" target="_blank" rel="noopener noreferrer">'+esc(short)+'</a>'+marks+' <small>'+esc(first)+'</small></span><b>'+(row.buys?'B '+row.buys:'')+(row.buys&&row.sells?' · ':'')+(row.sells?'S '+row.sells:'')+'</b><button type="button" class="mini-btn" data-wallet-funding="'+esc(wallet)+'">Trace funding</button></div>'}).join('')+'<p class="muted">Buy-side SOL total is an observed quote-amount sum; quote assets may not all be SOL. Earliest means first seen in this retained trade sample, not the wallet’s first-ever buy. No shared-funder or bundle claim is made.</p>':'<p class="muted">No validated buyer wallets in the current trade sample.</p>';
- const walletHtml='<div class="trade-cap">Wallet activity · '+wallets.size+' unique wallets</div>'+earlyHtml+'<div id="walletFundingEvidence" hidden></div>'
+ const walletHtml='<div class="trade-cap">Wallet activity · '+wallets.size+' unique wallets</div>'+earlyHtml
  host.innerHTML='<div class="trade-cap">Trades · latest '+Math.min(12,liveTrades.length)+' shown / '+liveTrades.length+' retained</div>'+liveTrades.slice(0,12).map(t=>{const side=t.is_buy?'Buy':'Sell',sol=Number(t.quote_amount),amt=Number.isFinite(sol)?(sol>=1?sol.toFixed(2):sol.toFixed(3)):'—',unit=t.quote_symbol||'',who=validWallet(t.wallet)?t.wallet.slice(0,4)+'…'+t.wallet.slice(-4):'',sig=typeof t.signature==='string'?t.signature:'',href=sig?'https://solscan.io/tx/'+encodeURIComponent(sig):'';return '<div class="trade-row '+(t.is_buy?'buy':'sell')+'"><b>'+side+'</b><span>'+amt+(unit?' '+unit:'')+'</span>'+(href?'<a href="'+href+'" target="_blank" rel="noopener noreferrer">'+esc(who)+'</a>':'<span>'+esc(who)+'</span>')+'</div>'}).join('')+walletHtml;
 }
 const historyArchive={last:new Map(),busy:false,tradeSeen:new Set()};
@@ -737,14 +737,14 @@ function renderHolderProfile(profile){
  if(cards[2]?.querySelector('b'))cards[2].querySelector('b').textContent=pctLabel(top10);
  const panel=$('[data-detail-panel="Holders"]'),holders=Array.isArray(profile.top_holders)?profile.top_holders:[];
  if(panel){
-  panel.innerHTML='<div class="holder-list-head"><div><h3 class="audit-title">Top holders</h3><p class="muted">Ranked by aggregated wallet balance</p></div><span class="holder-source">ON-CHAIN</span></div><div class="holder-summary"><span>Unique holders <b>'+count(countValue)+'</b></span><span>Top 10 supply <b>'+pctLabel(top10)+'</b></span></div><p class="muted">Source: Solana public RPC · '+count(profile.scanned_accounts)+' token accounts scanned. Balances are aggregated by wallet.</p><ol class="holder-list">'+renderHolderRows(holders,'full')+'</ol>'+(holders.length?'':'<p class="muted">No non-zero public holder accounts were returned.</p>')+'<div id="walletFundingEvidence" hidden></div><p class="muted">Developer, sniper and bundler labels require transaction-level evidence; they are not inferred from balances.</p>';
+  panel.innerHTML='<div class="holder-list-head"><div><h3 class="audit-title">Top holders</h3><p class="muted">Ranked by aggregated wallet balance</p></div><span class="holder-source">ON-CHAIN</span></div><div class="holder-summary"><span>Unique holders <b>'+count(countValue)+'</b></span><span>Top 10 supply <b>'+pctLabel(top10)+'</b></span></div><p class="muted">Source: Solana public RPC · '+count(profile.scanned_accounts)+' token accounts scanned. Balances are aggregated by wallet.</p><ol class="holder-list">'+renderHolderRows(holders,'full')+'</ol>'+(holders.length?'':'<p class="muted">No non-zero public holder accounts were returned.</p>')+'<p class="muted">Developer, sniper and bundler labels require transaction-level evidence; they are not inferred from balances.</p>';
   loadHolderAvatars(holders);
  }
 }
 function renderQuickHolderProfile(profile){
  const panel=$('[data-detail-panel="Holders"]'),holders=Array.isArray(profile.sample_holders)?profile.sample_holders:[];
  if(!panel)return;
- panel.innerHTML='<div class="holder-list-head"><div><h3 class="audit-title">Top holder accounts</h3><p class="muted">Largest accounts in the free snapshot</p></div><span class="holder-source">SAMPLE</span></div><div class="holder-summary"><span>Wallets sampled <b>'+count(profile.sample_wallet_count)+'</b></span><span>Sample top 10 <b>'+pctLabel(profile.sample_top10_percent)+'</b></span></div><p class="muted">This is a sample of the largest accounts, not a complete holder count.</p><button type="button" class="scan-button" data-holder-scan="full">Run complete holder scan</button><ol class="holder-list">'+renderHolderRows(holders,'sample')+'</ol>'+(holders.length?'':'<p class="muted">No non-zero public holder accounts were returned.</p>')+'<div id="walletFundingEvidence" hidden></div>';
+ panel.innerHTML='<div class="holder-list-head"><div><h3 class="audit-title">Top holder accounts</h3><p class="muted">Largest accounts in the free snapshot</p></div><span class="holder-source">SAMPLE</span></div><div class="holder-summary"><span>Wallets sampled <b>'+count(profile.sample_wallet_count)+'</b></span><span>Sample top 10 <b>'+pctLabel(profile.sample_top10_percent)+'</b></span></div><p class="muted">This is a sample of the largest accounts, not a complete holder count.</p><button type="button" class="scan-button" data-holder-scan="full">Run complete holder scan</button><ol class="holder-list">'+renderHolderRows(holders,'sample')+'</ol>'+(holders.length?'':'<p class="muted">No non-zero public holder accounts were returned.</p>')+'';
  loadHolderAvatars(holders);
 }
 function holderUiAmountClient(raw,decimals){
@@ -764,14 +764,14 @@ async function loadCompleteHolderProfile(c,request,panel){
   if(!Array.isArray(page.holders)||!Number.isSafeInteger(Number(page.account_count))||Number(page.account_count)<0)throw Error("Holder page was incomplete or malformed. No partial totals are shown.");
   if(Number.isInteger(page.program_index))programIndex=page.program_index;
   if(page.supply_amount!=null&&page.supply_amount!==""){
-   if(!/^\\d+$/.test(String(page.supply_amount))||!Number.isInteger(page.decimals)||page.decimals<0||page.decimals>18)throw Error("Token supply metadata was invalid. No holder percentages are shown.");
+   if(!/^\d+$/.test(String(page.supply_amount))||!Number.isInteger(page.decimals)||page.decimals<0||page.decimals>18)throw Error("Token supply metadata was invalid. No holder percentages are shown.");
    if(supplyRaw!==null&&(String(supplyRaw)!==String(page.supply_amount)||decimals!==page.decimals))throw Error("Token supply changed during pagination. Restart the scan to avoid mixed-supply percentages.");
    supplyRaw=String(page.supply_amount);decimals=page.decimals;
   }
   scannedAccounts+=Number(page.account_count);pages++;
   for(const holder of page.holders){
    const owner=String(holder?.owner||"");
-   if(!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(owner)||!/^\\d+$/.test(String(holder?.amount??"")))throw Error("Holder page contained an invalid wallet or balance. No partial totals are shown.");
+   if(!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(owner)||!/^\d+$/.test(String(holder?.amount??"")))throw Error("Holder page contained an invalid wallet or balance. No partial totals are shown.");
    const amount=BigInt(holder.amount);
    if(amount>0n)wallets.set(owner,(wallets.get(owner)||0n)+amount);
   }
