@@ -52,6 +52,9 @@ assert.match(js, /if\(!\(liquidity>0&&marketCapValue>0\)\)return \{level:'wait'/
 assert.match(js, /if\(!holdersKnown\)return \{level:'wait'/, 'Risk verdict must not clear tokens without holder concentration evidence');
 assert.match(js, /if\(!Number\.isFinite\(marketAt\)\|\|marketAt<=0\|\|marketAge>180000\)return \{level:'wait',label:'Stale data'/, 'Risk verdict must require a fresh market timestamp');
 assert.match(js, /const hasMetric=v=>v!==null&&v!==undefined&&v!==''&&Number\.isFinite\(Number\(v\)\)/, 'Null holder metrics must remain unknown, not be coerced to zero');
+assert.equal(js.includes(String.raw`!/^\\d+$/`), false, 'Holder amount validators must not use a double-escaped digit regex');
+assert.equal(js.includes(String.raw`!/^\d+$/`), true, 'Holder supply and balance validators must accept decimal digit strings');
+assert.equal(/^\d+$/.test('1000000000000000'), true, 'Integer token supply strings must pass validation');
 console.log('POKOBOT SOURCE QA: PASS');
 console.log('Screens: ' + requiredScreens.join(', '));
 console.log('Token detail tabs: Holders, About, Intel, Pairs');
