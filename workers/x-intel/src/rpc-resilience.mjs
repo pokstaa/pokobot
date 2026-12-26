@@ -122,7 +122,7 @@ async function callSolanaRpcUnshared(method, params, timeout = 12000, env = {}) 
 
 export async function callSolanaRpc(method, params, timeout = 12000, env = {}) {
   const providers = rpcProviderConfig(env);
-  const key = JSON.stringify([method, params, providers.map(provider => provider.url)]);
+  const key = JSON.stringify([method, params, timeout, providers.map(provider => provider.url)]);
   const existing = inflightRpc.get(key);
   if (existing) return existing;
   const task = (async () => {
