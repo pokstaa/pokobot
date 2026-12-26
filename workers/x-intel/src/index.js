@@ -32,6 +32,7 @@ function shortSay(text){
 
 import { fetchProgramAccountsV2, fetchProgramAccountsV2Page } from "./holder-pagination.mjs";
 import { handleFreeProviderRequest, freeProviderHealth } from "./free-providers.mjs";
+import { handleTokenPairsRequest } from "./token-pairs.mjs";
 import { parseWorkersAiResponse } from "./ai-response.mjs";
 import { callSolanaRpc, rpcProviderConfig, rpcProviderHealth } from "./rpc-resilience.mjs";
 import { tokenImageCandidates, initialsSvg, fetchAllowlistedImage } from "./token-image.mjs";
@@ -62,6 +63,7 @@ async function tokenImageProxy(url,cors){
   headers.set("X-Content-Type-Options","nosniff");
   headers.set("Cross-Origin-Resource-Policy","cross-origin");
   headers.set("X-POKOBOT-Image","fallback");
+  headers.set("Access-Control-Expose-Headers","X-POKOBOT-Image");
   return new Response(initialsSvg(symbol),{status:200,headers});
  };
  for(const upstream of tokenImageCandidates(mint,url.searchParams.get("source"))){
@@ -74,6 +76,7 @@ async function tokenImageProxy(url,cors){
    headers.set("X-Content-Type-Options","nosniff");
    headers.set("Cross-Origin-Resource-Policy","cross-origin");
    headers.set("X-POKOBOT-Image","upstream");
+   headers.set("Access-Control-Expose-Headers","X-POKOBOT-Image");
    return new Response(found.response.body,{status:200,headers});
   }catch{}
  }
@@ -110,6 +113,7 @@ export default {
   const url = new URL(request.url);
   if (!originAllowed) return json({error:"Origin not allowed"},403,cors);
   if (url.pathname === "/api/token-image" && request.method === "GET") return tokenImageProxy(url,cors);
+  if (url.pathname === "/api/token-pairs" || /^\/token-pairs\/v1\/solana\//.test(url.pathname)) return handleTokenPairsRequest(request,cors);
   if (url.pathname.startsWith("/api/free/pumpdata/")) return handleFreeProviderRequest(request,env,cors);
   if (url.pathname === "/api/providers/free-health" && request.method === "GET") return json(await freeProviderHealth(env),200,{...cors,"Cache-Control":"public, max-age=10"});
   if (url.pathname === "/api/shrine-stream/socket.io/" || url.pathname === "/api/shrine-stream/socket.io") return shrineStream(request,env);
