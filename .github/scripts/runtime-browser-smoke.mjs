@@ -124,6 +124,9 @@ try {
         console.warn("Holder responses so far:", holderResponses.length);
       }
     }
+    if (tab === "Overview") {
+      await page.waitForFunction(() => /POKOBOT AI brief|AI brief unavailable/.test(document.querySelector("#coinBrief")?.textContent || ""), null, { timeout: 30000 });
+    }
     if (tab === "About") {
       await page.waitForFunction(() => (document.querySelector('[data-detail-panel="About"]')?.textContent || "").includes("Token information"), null, { timeout: 10000 });
     }

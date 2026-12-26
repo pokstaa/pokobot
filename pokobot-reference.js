@@ -4,11 +4,11 @@ const API='https://api.dexscreener.com',GT='https://api.geckoterminal.com/api/v2
 const CACHE_KEY='pokobot.livefeed.v2',POLL_MARKET=20000,POLL_POOLS=60000;
 const renderedSignatures=new WeakMap();
 let cacheWriteTimer=null;
-let coins=[],activeFeed='New',activeScreen='coins',selected=null,lastMarketAt=0,lastPoolsAt=0,marketBusy=false,poolsBusy=false,chartBusy=false,chartRequest=0,chartRange='1h',chartTimer=null,chartSocket=null,liveCandles=[],livePool=null,liveReconnectTimer=null,liveReconnectDelay=1000,liveHistoryAt=0,poolCache=[],newPoolCache=[],trendingPoolCache=[],holderRequest=0;
+let coins=[],activeFeed='New',activeScreen='coins',selected=null,lastMarketAt=0,lastPoolsAt=0,marketBusy=false,poolsBusy=false,chartBusy=false,chartRequest=0,chartRange='1h',chartTimer=null,chartSocket=null,liveCandles=[],livePool=null,liveReconnectTimer=null,liveReconnectDelay=1000,liveHistoryAt=0,poolCache=[],newPoolCache=[],trendingPoolCache=[],holderRequest=0,coinBriefRequest=0;
 let marketSocket=null,marketReconnectTimer=null,marketReconnectDelay=1000,marketStreamState='connecting',marketLastEventAt=0;
 const INTEL_API_BASE=(window.POKOBOT_API_BASE||'https://pokobot-intel.calebpoko12.workers.dev').replace(/\/$/,'');
 const HOLDER_PROFILE_API=INTEL_API_BASE+'/api/holder-profile';
-let calloutRequest=0;const calloutCache=new Map();let perpsRequest=0,perpsTimer=null,perpsCache=null;
+let calloutRequest=0;const calloutCache=new Map(),coinBriefCache=new Map();let perpsRequest=0,perpsTimer=null,perpsCache=null;
 const SHRINE_STREAM_PROXY=window.POKOBOT_SHRINE_STREAM_URL||'wss://pokobot-intel.calebpoko12.workers.dev/api/shrine-stream';
 const fmt=(n,d=2)=>{n=Number(n);if(!Number.isFinite(n))return '—';if(n>=1e9)return '$'+(n/1e9).toFixed(2)+'B';if(n>=1e6)return '$'+(n/1e6).toFixed(2)+'M';if(n>=1e3)return '$'+(n/1e3).toFixed(1)+'K';if(n>=1)return '$'+n.toFixed(d);if(n>0)return '$'+n.toPrecision(3);return '—'};
 const pct=n=>Number.isFinite(Number(n))?(Number(n)>=0?'+':'')+Number(n).toFixed(1)+'%':'—';
@@ -149,6 +149,32 @@ async function loadPerps(force=false){
   renderPerpsOverview({ok:false,error:error.message||'Jupiter Perps market data unavailable',markets:[]});
  }
 }
+function renderCoinBrief(data){
+ const host=$('#coinBrief');if(!host)return;
+ if(!data?.ok||!data.ai){host.innerHTML='<div class="coin-brief-card"><div class="coin-brief-head"><b>POKOBOT AI brief</b><span class="brief-risk unknown">UNAVAILABLE</span></div><p class="muted">'+esc(data?.error||'Evidence-led analysis is temporarily unavailable.')+'</p></div>';return}
+ const a=data.ai,level=['LOW','MEDIUM','HIGH'].includes(a.riskLevel)?a.riskLevel:'UNKNOWN',confidence=['LOW','MEDIUM','HIGH'].includes(a.confidence)?a.confidence:'LOW';
+ const list=(title,items)=>items?.length?'<div class="brief-list"><b>'+title+'</b><ul>'+items.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></div>':'';
+ host.innerHTML='<article class="coin-brief-card"><div class="coin-brief-head"><b>POKOBOT AI brief</b><span class="brief-risk '+level.toLowerCase()+'">Risk signals: '+level+'</span></div><p class="brief-summary">'+esc(a.summary||'No concise summary was returned.')+'</p><p>'+esc(a.marketRead||'Market structure could not be assessed from supplied fields.')+'</p><div class="brief-meta"><span>Confidence: '+confidence+'</span><span>Model: '+esc(data.model||'Workers AI')+'</span><span>Updated: '+esc(new Date(data.scannedAt||Date.now()).toLocaleTimeString())+'</span></div><p class="brief-history">'+esc(a.historicalComparison||'Insufficient comparable historical evidence.')+'</p><div class="brief-columns">'+list('Strengths',a.strengths)+list('Risk signals',a.risks)+list('Missing evidence',a.missing)+list('Next checks',a.nextChecks)+'</div><p class="brief-disclaimer">Evidence-limited analysis, not a safety guarantee or a buy/sell instruction. UNKNOWN means the available evidence is insufficient.</p></article>';
+}
+async function loadCoinBrief(c){
+ const host=$('#coinBrief');if(!host||!c?.mint)return;
+ const request=++coinBriefRequest,cached=coinBriefCache.get(c.mint);
+ if(cached&&Date.now()-cached.at<180000){renderCoinBrief(cached.data);return}
+ host.innerHTML='<div class="coin-brief-card"><div class="coin-brief-head"><b>POKOBOT AI brief</b><span>Analysing supplied evidence…</span></div><p class="muted">No missing holder, creator or social facts will be assumed.</p></div>';
+ const n=v=>v==null||v===''||!Number.isFinite(Number(v))?null:Number(v);
+ const payload={mint:c.mint,name:c.name||'',symbol:c.symbol||'',description:c.raw?.description||'',launchpad:c.source||'Unknown source',narrative:'UNCLASSIFIED',narrativeEvidence:'No independently verified narrative evidence supplied by the current market record.',market:{price:n(c.price),fdv:n(c.fdv||c.marketCap),liquidity:n(c.liquidity),volume1h:null,volume24:n(c.volume),priceChange1h:null,buys1h:null,sells1h:null,supply:null},riskFlags:[],dataSources:[c.source||'Live market feed']};
+ try{
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),25000);
+  let response;try{response=await fetch(INTEL_API_BASE+'/api/coin-brief',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:controller.signal})}finally{clearTimeout(timer)}
+  const data=await response.json().catch(()=>({ok:false,error:'AI brief returned an unreadable response'}));
+  if(request!==coinBriefRequest||selected?.mint!==c.mint)return;
+  if(!response.ok||data.ok!==true)throw Error(data.error||'AI brief unavailable (HTTP '+response.status+')');
+  coinBriefCache.set(c.mint,{at:Date.now(),data});renderCoinBrief(data);
+ }catch(error){
+  if(request!==coinBriefRequest||selected?.mint!==c.mint)return;
+  renderCoinBrief({ok:false,error:String(error.message||'AI brief unavailable').slice(0,220)});
+ }
+}
 function loadTokenAbout(c){
  const panel=$('[data-detail-panel="About"]');if(!panel||!c)return;
  const links=(c.socials||[]).map(item=>({label:item.type||item.platform||'Website',url:safeExternalUrl(item.url)})).filter(x=>x.url);
@@ -177,7 +203,7 @@ async function loadTokenPairs(c){
   panel.innerHTML='<h3 class="audit-title">Trading pairs</h3>'+(primary?'<p class="muted">Additional pair lookup unavailable: '+esc(error.message||'provider unavailable')+'. Showing the selected token’s primary pool from the live market feed.</p><div class="pair-list">'+primary+'</div>':'<div class="empty-note">'+esc(error.message||'Pair data is temporarily unavailable')+'. No verified pool address is available for this token.</div>');
  }
 }
-function showCoin(mint){const c=coins.find(x=>x.mint===mint);if(!c)return;selected=c;renderCoinStats(c);$('#detailAvatar').innerHTML=tokenImageMarkup(c,true);$('#detailTitle').textContent=c.name;$('#detailSymbol').textContent=(c.symbol||c.mint.slice(0,6))+' · Solana';$('.detail-cap').innerHTML='<small>MARKET CAP</small>'+fmt(c.marketCap||c.fdv);const info=$('.desktop-side .muted');if(info)info.textContent='Pool: '+(c.pool||'Not supplied')+' · Data: '+c.source+' · Updated '+new Date().toLocaleTimeString();$$('[data-detail-tab]').forEach(b=>b.classList.toggle('active',b.dataset.detailTab==='Overview'));$$('[data-detail-panel]').forEach(p=>p.hidden=p.dataset.detailPanel!=='Overview');showScreen('detail');loadChart(c,chartRange);loadHolderProfile(c,'quick')}
+function showCoin(mint){const c=coins.find(x=>x.mint===mint);if(!c)return;selected=c;renderCoinStats(c);$('#detailAvatar').innerHTML=tokenImageMarkup(c,true);$('#detailTitle').textContent=c.name;$('#detailSymbol').textContent=(c.symbol||c.mint.slice(0,6))+' · Solana';$('.detail-cap').innerHTML='<small>MARKET CAP</small>'+fmt(c.marketCap||c.fdv);const info=$('.desktop-side .muted');if(info)info.textContent='Pool: '+(c.pool||'Not supplied')+' · Data: '+c.source+' · Updated '+new Date().toLocaleTimeString();$$('[data-detail-tab]').forEach(b=>b.classList.toggle('active',b.dataset.detailTab==='Overview'));$$('[data-detail-panel]').forEach(p=>p.hidden=p.dataset.detailPanel!=='Overview');showScreen('detail');loadChart(c,chartRange);loadHolderProfile(c,'quick');loadCoinBrief(c)}
 
 function closeShrineMarketStream(){
  if(marketReconnectTimer){clearTimeout(marketReconnectTimer);marketReconnectTimer=null}
