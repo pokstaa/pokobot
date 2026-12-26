@@ -137,7 +137,9 @@ body,.app,.top,.market-switch{background:#000}
 .token-range{justify-content:flex-start;background:transparent;border-radius:0;padding:8px 0 4px;gap:4px}
 .token-range button{background:transparent;color:#9a9aa2}
 .token-range button.active{background:#2c2c31;color:#fff}
-.detail-avatar{border-radius:12px;border:2px solid #3dff8a}
+.chart-readout,.trade-tape{display:none!important}
+.chart-placeholder{overflow:hidden}
+.split{width:72px!important;height:3px!important}
 @media(max-width:900px){
 .token-chart .chart-placeholder,.chart-placeholder{height:42vh!important;min-height:260px!important}
 .detail-cap{font-size:18px!important}
