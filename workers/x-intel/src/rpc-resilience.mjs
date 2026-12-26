@@ -14,8 +14,9 @@ function safeUrl(value) {
 }
 
 export function rpcProviderConfig(env = {}) {
+  const heliusUrl = env.HELIUS_RPC_URL || env.SOLANA_RPC_URL || (env.HELIUS_API_KEY ? "https://mainnet.helius-rpc.com/?api-key=" + encodeURIComponent(env.HELIUS_API_KEY) : null);
   const candidates = [
-    ["helius", env.HELIUS_RPC_URL || env.SOLANA_RPC_URL],
+    ["helius", heliusUrl],
     ["alchemy", env.ALCHEMY_RPC_URL],
     ["backup", env.SOLANA_RPC_BACKUP_URL]
   ];
