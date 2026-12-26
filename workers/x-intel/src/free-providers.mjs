@@ -68,6 +68,7 @@ async function upstream(path, key, ttl, env) {
     error.retryAfter = Math.max(1, Math.ceil((circuit.openUntil - Date.now()) / 1000));
     throw error;
   }
+  if (inFlight.has(key)) return inFlight.get(key);
   if (circuit.probeInFlight) {
     const fallback = staleResult("Provider recovery probe in progress");
     if (fallback) return fallback;
@@ -76,7 +77,6 @@ async function upstream(path, key, ttl, env) {
     error.retryAfter = 5;
     throw error;
   }
-  if (inFlight.has(key)) return inFlight.get(key);
 
   const task = (async () => {
     if (env.PUMPDATA_UPSTREAM_LIMITER) {
