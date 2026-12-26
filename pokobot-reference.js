@@ -40,7 +40,7 @@ async function loadDexFallback(){
  }
  if(fresh.length){
   const byMint=new Map(newPoolCache.filter(c=>c?.mint).map(c=>[c.mint,c]));
-  for(const c of fresh){const old=byMint.get(c.mint);byMint.set(c.mint,old?{...old,...c,pool:c.pool||old.pool,price:c.price||old.price,liquidity:c.liquidity||old.liquidity,image:c.image||old.image,marketCap:c.marketCap||old.marketCap,volume:c.volume||old.volume}:c)}
+  for(const c of fresh){const old=byMint.get(c.mint);byMint.set(c.mint,old?{...old,...c,pool:old.migrated?(old.migrationPool||old.pool||c.pool):(c.pool||old.pool),migrationPool:old.migrated?(old.migrationPool||old.pool||c.pool):old.migrationPool,oldPool:old.oldPool||c.oldPool,migrated:!!(old.migrated||c.migrated),source:old.migrated?'Shrine live migration stream':c.source,price:c.price||old.price,liquidity:c.liquidity||old.liquidity,image:c.image||old.image,marketCap:c.marketCap||old.marketCap,volume:c.volume||old.volume}:c)}
   newPoolCache=[...byMint.values()].sort((a,b)=>new Date(b.created||0)-new Date(a.created||0)).slice(0,80);merge(fresh)
  }
  return fresh.length;
@@ -59,7 +59,7 @@ async function loadPumpDataFallback(){
   const [launchResult,trendResult]=await Promise.allSettled([get(INTEL_API_BASE+'/api/free/pumpdata/launches',9000),get(INTEL_API_BASE+'/api/free/pumpdata/trending?window=6h',9000)]);
   const launches=launchResult.status==='fulfilled'&&launchResult.value?.ok?pumpDataRows(launchResult.value.data):[],trends=trendResult.status==='fulfilled'&&trendResult.value?.ok?pumpDataRows(trendResult.value.data):[];
   const freshLaunches=launches.map(normalizePumpData).filter(Boolean),freshTrends=trends.map(normalizePumpData).filter(Boolean);
-  const mergeByMint=(existing,incoming)=>{const byMint=new Map(existing.filter(c=>c?.mint).map(c=>[c.mint,c]));for(const c of incoming){const old=byMint.get(c.mint);byMint.set(c.mint,old?{...old,...c,pool:c.pool||old.pool,price:c.price||old.price,liquidity:c.liquidity||old.liquidity,image:c.image||old.image,marketCap:c.marketCap||old.marketCap,volume:c.volume||old.volume,firstSeenAt:old.firstSeenAt||c.firstSeenAt}:c)}return [...byMint.values()].sort((a,b)=>new Date(b.created||0)-new Date(a.created||0)).slice(0,80)};
+  const mergeByMint=(existing,incoming)=>{const byMint=new Map(existing.filter(c=>c?.mint).map(c=>[c.mint,c]));for(const c of incoming){const old=byMint.get(c.mint);byMint.set(c.mint,old?{...old,...c,pool:old.migrated?(old.migrationPool||old.pool||c.pool):(c.pool||old.pool),migrationPool:old.migrated?(old.migrationPool||old.pool||c.pool):old.migrationPool,oldPool:old.oldPool||c.oldPool,migrated:!!(old.migrated||c.migrated),source:old.migrated?'Shrine live migration stream':c.source,price:c.price||old.price,liquidity:c.liquidity||old.liquidity,image:c.image||old.image,marketCap:c.marketCap||old.marketCap,volume:c.volume||old.volume,firstSeenAt:old.firstSeenAt||c.firstSeenAt}:c)}return [...byMint.values()].sort((a,b)=>new Date(b.created||0)-new Date(a.created||0)).slice(0,80)};
   if(freshLaunches.length)newPoolCache=mergeByMint(newPoolCache,freshLaunches);
   if(freshTrends.length)trendingPoolCache=mergeByMint(trendingPoolCache,freshTrends);
   const combined=[...freshLaunches,...freshTrends];
@@ -92,7 +92,7 @@ async function loadPools(force=false){
   const liveLaunches=newPoolCache.filter(c=>c&&['PumpPortal','PumpData','Shrine live launch stream','Shrine live migration stream'].includes(c.source)&&c.mint);
   if(freshNew.length){
    const byMint=new Map();
-   for(const c of [...freshNew,...liveLaunches]){const old=byMint.get(c.mint);const merged=old?{...old,...c,pool:c.pool||old.pool,created:c.created||old.created,image:c.image||old.image,firstSeenAt:old.firstSeenAt||c.firstSeenAt}:c;if(old?.migrated){merged.migrated=true;merged.source='Shrine live migration stream';merged.pool=old.pool||merged.pool}byMint.set(c.mint,merged)}
+   for(const c of [...freshNew,...liveLaunches]){const old=byMint.get(c.mint);const merged=old?{...old,...c,pool:c.pool||old.pool,created:c.created||old.created,image:c.image||old.image,firstSeenAt:old.firstSeenAt||c.firstSeenAt}:c;if(old?.migrated||c.migrated){merged.migrated=true;merged.source='Shrine live migration stream';merged.migrationPool=old?.migrationPool||c.migrationPool||old?.pool||c.pool||'';merged.oldPool=old?.oldPool||c.oldPool||'';merged.pool=merged.migrationPool||old?.pool||merged.pool}byMint.set(c.mint,merged)}
    newPoolCache=[...byMint.values()].sort(newestFirst).slice(0,80);
   }
   if(freshTrending.length)trendingPoolCache=freshTrending;
