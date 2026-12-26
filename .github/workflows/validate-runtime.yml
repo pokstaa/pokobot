@@ -1,6 +1,8 @@
 name: Validate POKOBOT runtime
 on:
   pull_request:
+  push:
+    branches: ["qa/**"]
 concurrency:
   group: pokobot-pr-runtime-${{ github.event.pull_request.number }}
   cancel-in-progress: true
