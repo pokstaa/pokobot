@@ -5,6 +5,9 @@ on:
   workflow_run:
     workflows: ["pages build and deployment"]
     types: [completed]
+concurrency:
+  group: pokobot-shrine-live-smoke
+  cancel-in-progress: false
 permissions:
   contents: read
   actions: read
