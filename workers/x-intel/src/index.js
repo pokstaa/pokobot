@@ -1,8 +1,11 @@
 import { fetchProgramAccountsV2, fetchProgramAccountsV2Page } from "./holder-pagination.mjs";
 import { handleFreeProviderRequest, freeProviderHealth } from "./free-providers.mjs";
 import { parseWorkersAiResponse } from "./ai-response.mjs";
+import { callSolanaRpc, rpcProviderConfig, rpcProviderHealth } from "./rpc-resilience.mjs";
 const coinBriefCache = new Map();
 const aiRateWindows = new Map();
+const xIntelCache = new Map();
+const xIntelRateWindows = new Map();
 async function edgeRateLimit(binding, key) {
  if (!binding || typeof binding.limit !== "function") return null;
  const result = await binding.limit({key});
@@ -80,8 +83,9 @@ export default {
     const limited=await env.HISTORY_RATE_LIMITER.limit({key:ip+":"+url.pathname});
     if(!limited.success)return json({ok:false,error:"Historical API rate limit reached; retry shortly"},429,{...cors,"Retry-After":"60"});
   }
+  if (url.pathname === "/api/providers/rpc-health" && request.method === "GET") { const health=await rpcProviderHealth(env); return json({ok:health.healthy>0, ...health},200,{...cors,"Cache-Control":"public, max-age=10"}); }
   if (url.pathname === "/api/perps-overview" && request.method === "GET") return jupiterPerpsOverview(cors);
-  if (url.pathname === "/health") return json({ok:true,service:"POKOBOT Intelligence",xConfigured:!!env.X_BEARER_TOKEN,aiConfigured:!!env.AI,historyConfigured:!!env.DB,openAIConfigured:!!env.OPENAI_API_KEY,pumpCalloutsConfigured:!!env.PUMP_API_KEY,pumpDataConfigured:true,pumpDataKeyConfigured:!!env.PUMPDATA_API_KEY,freeProviderFallbacks:true,jupiterConfigured:!!env.JUPITER_API_KEY,shrineConfigured:!!env.SHRINE_API_KEY},200,cors);
+  if (url.pathname === "/health") return json({ok:true,service:"POKOBOT Intelligence",xConfigured:!!env.X_BEARER_TOKEN,aiConfigured:!!env.AI,historyConfigured:!!env.DB,openAIConfigured:!!env.OPENAI_API_KEY,pumpCalloutsConfigured:!!env.PUMP_API_KEY,pumpDataConfigured:true,pumpDataKeyConfigured:!!env.PUMPDATA_API_KEY,rpcConfigured:rpcProviderConfig(env).length>0,rpcProviderCount:rpcProviderConfig(env).length,jupiterConfigured:!!env.JUPITER_API_KEY,shrineConfigured:!!env.SHRINE_API_KEY},200,cors);
   if (url.pathname === "/api/history/import" && request.method === "POST") {
     if(!env.DB)return json({ok:false,configured:false,error:"Historical D1 database binding is not configured"},503,cors);
     if(!env.HISTORY_IMPORT_TOKEN||request.headers.get("Authorization")!=="Bearer "+env.HISTORY_IMPORT_TOKEN)return json({ok:false,error:"Valid dataset import credential required"},401,cors);
@@ -273,26 +277,29 @@ export default {
   const handle=(url.searchParams.get("handle")||"").trim().replace(/^@/,"").slice(0,15);
   if(!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(mint))return json({error:"A valid Solana mint is required"},400,cors);
   if(handle&&!/^[A-Za-z0-9_]{1,15}$/.test(handle))return json({error:"Invalid linked X username"},400,cors);
+  const cacheKey=mint+"|"+handle,now=Date.now(),cached=xIntelCache.get(cacheKey);
+  if(cached&&now-cached.at<600000)return json({...cached.data,cached:true},200,{...cors,"Cache-Control":"public, max-age=60, s-maxage=600, stale-while-revalidate=300"});
+  const ip=request.headers.get("CF-Connecting-IP")||"unknown";
+  if(env.X_INTEL_RATE_LIMITER){
+    if(!await edgeRateLimit(env.X_INTEL_RATE_LIMITER,ip))return json({error:"X research budget limit reached. Retry shortly."},429,{...cors,"Retry-After":"60"});
+  }else{
+    const window=(xIntelRateWindows.get(ip)||[]).filter(t=>now-t<60000);
+    if(window.length>=1)return json({error:"X research budget limit reached. Retry shortly."},429,{...cors,"Retry-After":"60"});
+    window.push(now);xIntelRateWindows.set(ip,window);
+  }
   const safe=s=>s.replace(/["\\]/g," ").replace(/\s+/g," ").trim();
   const terms=[symbol.length>=2?'"'+safe(symbol)+'"':"",name.length>=3?'"'+safe(name)+'"':"",mint].filter(Boolean);
   const query=(handle?"(from:"+handle+" OR ":"(")+terms.join(" OR ")+") -is:retweet";
-  const xurl=new URL("https://api.x.com/2/tweets/search/all");
+  const xurl=new URL("https://api.x.com/2/tweets/search/recent");
   xurl.searchParams.set("query",query.slice(0,500));
-  xurl.searchParams.set("max_results","100");
+  xurl.searchParams.set("max_results","10");
   xurl.searchParams.set("sort_order","recency");
   xurl.searchParams.set("tweet.fields","created_at,public_metrics,author_id,entities,lang,context_annotations");
   xurl.searchParams.set("expansions","author_id");
   xurl.searchParams.set("user.fields","name,username,verified,public_metrics,profile_image_url,description,created_at");
-  let xr=await fetch(xurl,{headers:{Authorization:"Bearer "+env.X_BEARER_TOKEN,Accept:"application/json"}});
-  let raw=await xr.json().catch(()=>({}));
-  let searchWindow="all-time";
-  if(!xr.ok&&(xr.status===400||xr.status===401||xr.status===403||xr.status===404)){
-    const recentUrl=new URL("https://api.x.com/2/tweets/search/recent");
-    recentUrl.search=xurl.search;
-    xr=await fetch(recentUrl,{headers:{Authorization:"Bearer "+env.X_BEARER_TOKEN,Accept:"application/json"}});
-    raw=await xr.json().catch(()=>({}));
-    searchWindow="last 7 days (full archive access unavailable)";
-  }
+  const xr=await fetch(xurl,{headers:{Authorization:"Bearer "+env.X_BEARER_TOKEN,Accept:"application/json"}});
+  const raw=await xr.json().catch(()=>({}));
+  const searchWindow="last 7 days";
   if(!xr.ok)return json({error:raw.detail||raw.title||"X API request failed",status:xr.status},xr.status,cors);
   const users=new Map((raw.includes?.users||[]).map(u=>[u.id,u]));
   const posts=(raw.data||[]).map(p=>{const u=users.get(p.author_id)||{};return {id:p.id,text:p.text,created_at:p.created_at,author:{id:u.id,name:u.name,username:u.username,verified:!!u.verified,followers_count:u.public_metrics?.followers_count||0,profile_image_url:u.profile_image_url,description:u.description,created_at:u.created_at},metrics:p.public_metrics||{},url:"https://x.com/"+(u.username||"i")+"/status/"+p.id,context:p.context_annotations||[]}});
@@ -311,7 +318,9 @@ export default {
     if(!["UNKNOWN","LOW","MEDIUM","HIGH"].includes(parsed.riskLevel))parsed.riskLevel="UNKNOWN";
     ai={available:true,...parsed};
   }catch(e){ai={available:false,reason:"AI analysis failed: "+String(e.message||e).slice(0,220),grade:"UNRATED",gradeReason:"The analysis service did not return a valid assessment."}}}
-  return json({ok:true,mint,handle:handle||null,query,searchWindow,count:posts.length,posts,projectPosts,ai,scannedAt:new Date().toISOString()},200,{...cors,"Cache-Control":"public, max-age=45"});
+  const responseBody={ok:true,mint,handle:handle||null,query,searchWindow,count:posts.length,posts,projectPosts,ai,scannedAt:new Date().toISOString()};
+  xIntelCache.set(cacheKey,{at:Date.now(),data:responseBody});if(xIntelCache.size>500)xIntelCache.delete(xIntelCache.keys().next().value);
+  return json(responseBody,200,{...cors,"Cache-Control":"public, max-age=60, s-maxage=600, stale-while-revalidate=300"});
  }
 };
 
@@ -344,19 +353,7 @@ const holderProfileCache = new Map();
 const holderProfileQuickCache = new Map();
 const holderProfileRate = new Map();
 const HOLDER_TOKEN_PROGRAMS = ["TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA","TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"];
-const HOLDER_RPC_ENDPOINTS = ["https://solana-mainnet.g.alchemy.com/v2/demo","https://public-solana-mainnet.rpcnode.dev","https://solana-rpc.publicnode.com","https://api.mainnet.solana.com"];
-async function holderRpc(method,params,timeout=12000,env){
- const endpoints=[env?.SOLANA_RPC_URL,...HOLDER_RPC_ENDPOINTS].filter((url,index,all)=>typeof url==="string"&&url.startsWith("https://")&&all.indexOf(url)===index);
- const failures=[];
- for(const endpoint of endpoints){
-  try{
-   const response=await fetch(endpoint,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:1,method,params}),signal:AbortSignal.timeout(timeout)});
-   if(!response.ok)throw Error("HTTP "+response.status+" ("+new URL(endpoint).host+")");
-   const payload=await response.json();if(payload.error)throw Error((payload.error.message||"RPC error")+" ("+new URL(endpoint).host+")");return payload.result;
-  }catch(error){failures.push(String(error?.message||error))}
- }
- throw Error(failures.length?failures.join("; "):"No valid Solana RPC endpoint configured");
-}
+async function holderRpc(method,params,timeout=12000,env){ return callSolanaRpc(method,params,timeout,env); }
 function holderBase58(bytes){
  const alphabet="123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";let zeros=0;
  while(zeros<bytes.length&&bytes[zeros]===0)zeros++;
@@ -377,7 +374,7 @@ async function holderQuick(mint,env){
  const details=await holderRpc("getMultipleAccounts",[accounts.map(a=>a.address),{commitment:"confirmed",encoding:"jsonParsed"}],8000,env),wallets=new Map();
  (details?.value||[]).forEach(account=>{const info=account?.data?.parsed?.info,owner=info?.owner,raw=info?.tokenAmount?.amount;if(!owner||raw==null)return;const amount=BigInt(raw);wallets.set(owner,(wallets.get(owner)||0n)+amount)});
  const supply=BigInt(supplyInfo.amount),ranked=[...wallets.entries()].sort((a,b)=>a[1]===b[1]?0:a[1]>b[1]?-1:1),top10=ranked.slice(0,10).reduce((sum,x)=>sum+x[1],0n);
- return {success:true,mode:"quick",complete:false,source:"Solana public RPC · largest-account sample",sample_account_count:accounts.length,sample_wallet_count:wallets.size,sample_top10_percent:holderPct(top10,supply),decimals:supplyInfo.decimals,sample_holders:ranked.slice(0,20).map(([owner,amount])=>({owner,amount:holderUiAmount(amount.toString(),supplyInfo.decimals),percent_of_supply:holderPct(amount,supply)})),fetched_at:new Date().toISOString()};
+ return {success:true,mode:"quick",complete:false,source:"Solana RPC · largest-account sample",sample_account_count:accounts.length,sample_wallet_count:wallets.size,sample_top10_percent:holderPct(top10,supply),decimals:supplyInfo.decimals,sample_holders:ranked.slice(0,20).map(([owner,amount])=>({owner,amount:holderUiAmount(amount.toString(),supplyInfo.decimals),percent_of_supply:holderPct(amount,supply)})),fetched_at:new Date().toISOString()};
 }
 function holderHeliusEndpoint(env){
  const candidates=[env?.HELIUS_RPC_URL,env?.SOLANA_RPC_URL,env?.HELIUS_API_KEY?"https://mainnet.helius-rpc.com/?api-key="+env.HELIUS_API_KEY:null];
@@ -414,7 +411,7 @@ async function holderFull(mint,env){
  // guaranteed-empty scan while retaining bounded memory and serial pagination.
  await holderProgramAccountsFull(HOLDER_TOKEN_PROGRAMS[programIndex],mint,env,consumePage);
  const supply=BigInt(supplyInfo.amount),ranked=[...wallets.entries()].sort((a,b)=>a[1]===b[1]?0:a[1]>b[1]?-1:1),top10=ranked.slice(0,10).reduce((sum,x)=>sum+x[1],0n);
- return {success:true,mode:"full",complete:true,source:"Solana public RPC · complete on-chain account scan",coverage:"complete-visible-token-accounts",holder_count:wallets.size,top10_percent:holderPct(top10,supply),scanned_accounts:scannedAccounts,decimals:supplyInfo.decimals,top_holders:ranked.slice(0,20).map(([owner,amount])=>({owner,amount:holderUiAmount(amount.toString(),supplyInfo.decimals),percent_of_supply:holderPct(amount,supply)})),fetched_at:new Date().toISOString()};
+ return {success:true,mode:"full",complete:true,source:"Solana RPC · complete on-chain account scan",coverage:"complete-visible-token-accounts",holder_count:wallets.size,top10_percent:holderPct(top10,supply),scanned_accounts:scannedAccounts,decimals:supplyInfo.decimals,top_holders:ranked.slice(0,20).map(([owner,amount])=>({owner,amount:holderUiAmount(amount.toString(),supplyInfo.decimals),percent_of_supply:holderPct(amount,supply)})),fetched_at:new Date().toISOString()};
 }
 function holderPageAllowed(ip,now){
  const key="p:"+ip,limit=120,active=(holderProfileRate.get(key)||[]).filter(t=>now-t<60000);

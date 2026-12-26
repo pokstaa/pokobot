@@ -21,7 +21,8 @@ jobs:
           node --check workers/x-intel/src/index.js
           node --check workers/x-intel/src/holder-pagination.mjs
           node --check workers/x-intel/src/free-providers.mjs
-          node --test workers/x-intel/src/holder-pagination.test.mjs workers/x-intel/src/free-providers.test.mjs workers/x-intel/src/ai-response.test.mjs
+          node --check workers/x-intel/src/rpc-resilience.mjs
+          node --test workers/x-intel/src/holder-pagination.test.mjs workers/x-intel/src/free-providers.test.mjs workers/x-intel/src/ai-response.test.mjs workers/x-intel/src/rpc-resilience.test.mjs
       - name: Run browser smoke test against live data providers
         env:
           POKOBOT_ALLOW_LEGACY_HOLDER_LIMIT: ${{ github.event_name == 'pull_request' && 'true' || 'false' }}
@@ -68,10 +69,10 @@ jobs:
               if route not in source:
                   raise SystemExit("Missing Worker route: "+route)
           # Swap and AI endpoints must fail closed unless Cloudflare edge limiters are bound.
-          for binding in ['name = "AI_RATE_LIMITER"','name = "JUPITER_ORDER_RATE_LIMITER"','name = "JUPITER_EXECUTE_RATE_LIMITER"']:
+          for binding in ['name = "AI_RATE_LIMITER"','name = "JUPITER_ORDER_RATE_LIMITER"','name = "JUPITER_EXECUTE_RATE_LIMITER"','name = "X_INTEL_RATE_LIMITER"']:
               if binding not in config:
                   raise SystemExit("Missing Worker rate-limit binding: "+binding)
-          for guard in ['env.AI_RATE_LIMITER','env.JUPITER_ORDER_RATE_LIMITER','env.JUPITER_EXECUTE_RATE_LIMITER']:
+          for guard in ['env.AI_RATE_LIMITER','env.JUPITER_ORDER_RATE_LIMITER','env.JUPITER_EXECUTE_RATE_LIMITER','env.X_INTEL_RATE_LIMITER']:
               if guard not in source:
                   raise SystemExit("Missing Worker rate-limit enforcement: "+guard)
           for feature in ['getProgramAccountsV2','paginationKey','DEFAULT_PAGE_SIZE=10_000','DEFAULT_MAX_PAGES=50','fetchProgramAccountsV2Page']:
@@ -85,5 +86,10 @@ jobs:
               raise SystemExit("Holder pages must resolve and scan only the mint owner program")
           if '"/api/perps-overview"' not in source or 'JUPITER_PERPS_MARKETS' not in source:
               raise SystemExit("Missing read-only Jupiter Perps market data endpoint")
+          for feature in ['api.x.com/2/tweets/search/recent','max_results","10"','xIntelCache','X research budget limit reached','s-maxage=600']:
+              if feature not in source:
+                  raise SystemExit("Missing X API cost-control safeguard: "+feature)
+          if 'api.x.com/2/tweets/search/all' in source:
+              raise SystemExit("X full-archive search must not be used for routine token intelligence")
           print("Static assets, Worker routes, edge rate limits and paged holder scanning validated.")
           PY
