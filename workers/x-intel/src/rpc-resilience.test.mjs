@@ -21,6 +21,13 @@ test("builds the Helius endpoint from the existing API-key secret when no URL is
   assert.equal(providers[0].host, "mainnet.helius-rpc.com");
 });
 
+test("supports a Helius API key when no full RPC URL is configured", () => {
+  const providers = rpcProviderConfig({ HELIUS_API_KEY: "helius-key-only", SOLANA_RPC_URL: "https://public-rpc.example" });
+  assert.equal(providers[0].name, "helius");
+  assert.equal(providers[0].host, "mainnet.helius-rpc.com");
+  assert.equal(providers.length, 1);
+});
+
 test("fails over from a throttled primary to a healthy backup", async () => {
   const originalFetch = globalThis.fetch;
   const calls = [];
