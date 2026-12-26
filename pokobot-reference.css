@@ -104,3 +104,5 @@ body{background:#08090a}.app{max-width:none;min-height:100dvh;background:#08090a
 .holder-tag .mark{color:#e7d05c;font-style:normal;font-size:9px}
 @media(max-width:390px){.notification-button{display:inline}}
 @media(min-width:901px){.buy-ticket{bottom:16px}}
+
+.bottom-nav{grid-template-columns:repeat(4,1fr)}
