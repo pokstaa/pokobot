@@ -63,6 +63,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          umask 077
+          trap 'rm -f /tmp/pokobot-wrangler-export.log' EXIT
           if ! (cd workers/x-intel && npx --yes wrangler@4 d1 export pokobot-history --remote --skip-confirmation --output=/tmp/pokobot-history.sql) >/tmp/pokobot-wrangler-export.log 2>&1; then
             echo "::error::Remote D1 export failed. Wrangler output was suppressed to prevent temporary export URLs from entering Actions logs."
             exit 1
