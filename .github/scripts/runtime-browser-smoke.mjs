@@ -144,11 +144,13 @@ try {
     }
     if (tab === "Pairs") {
       try {
-        await page.waitForFunction(() => /Verified trading pairs|No additional pairs|No valid Solana pair records|Pair data is temporarily unavailable/.test(document.querySelector('[data-detail-panel="Pairs"]')?.textContent || ""), null, { timeout: 20000 });
+        await page.waitForFunction(() => /Verified trading pairs|No additional pairs|No valid Solana pair records|Pair data is temporarily unavailable|Additional pair lookup unavailable/.test(document.querySelector('[data-detail-panel="Pairs"]')?.textContent || ""), null, { timeout: 20000 });
       } catch (error) {
         const panelText = await page.locator('[data-detail-panel="Pairs"]').evaluate(node => node.textContent || "");
         throw new Error("Pairs tab did not reach a verified success or unavailable state: " + JSON.stringify({error:String(error),panel:panelText.slice(0,1000),requests:holderRequests}));
       }
+      const pairsText = await page.locator('[data-detail-panel="Pairs"]').evaluate(node => node.textContent || "");
+      if (pairsText.includes("Additional pair lookup unavailable")) console.warn("Pairs tab reached its explicit primary-pool fallback; additional pairs are NOT live-verified:", pairsText.slice(0,240));
     }
     await page.screenshot({ path: demoDir + "/detail-" + tab.toLowerCase() + ".png", fullPage: true });
   }
