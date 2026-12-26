@@ -599,24 +599,32 @@ function holderUiAmountClient(raw,decimals){
 }
 function holderPercentClient(amount,supply){return supply>0n?Number(amount*100000n/supply)/1000:null}
 async function loadCompleteHolderProfile(c,request,panel){
- const wallets=new Map();let supplyRaw=null,decimals=null,scannedAccounts=0,pages=0,programIndex=0,cursor=null;
+ const wallets=new Map(),seenCursors=new Set();let supplyRaw=null,decimals=null,scannedAccounts=0,pages=0,programIndex=0,cursor=null;
  do{
   if(pages>=100)throw Error("Complete holder scan exceeded the 1,000,000-account safety limit. No partial totals are shown.");
+  if(cursor){if(seenCursors.has(cursor))throw Error("Holder pagination repeated a cursor. Scan stopped rather than double-counting wallets.");seenCursors.add(cursor)}
   const url=HOLDER_PROFILE_API+"?token_address="+encodeURIComponent(c.mint)+"&mode=page&program="+programIndex+(cursor?"&cursor="+encodeURIComponent(cursor):"");
   const page=await get(url,30000);
   if(request!==holderRequest||selected?.mint!==c.mint)return null;
   if(page?.success!==true)throw Error(page?.detail||page?.error||"Holder page unavailable");
+  if(!Array.isArray(page.holders)||!Number.isSafeInteger(Number(page.account_count))||Number(page.account_count)<0)throw Error("Holder page was incomplete or malformed. No partial totals are shown.");
   if(Number.isInteger(page.program_index))programIndex=page.program_index;
-  if(page.supply_amount){supplyRaw=page.supply_amount;decimals=page.decimals}
-  scannedAccounts+=Number(page.account_count)||0;pages++;
-  for(const holder of page.holders||[]){
-   const amount=BigInt(holder.amount||"0");
-   if(amount>0n)wallets.set(holder.owner,(wallets.get(holder.owner)||0n)+amount);
+  if(page.supply_amount!=null&&page.supply_amount!==""){
+   if(!/^\\d+$/.test(String(page.supply_amount))||!Number.isInteger(page.decimals)||page.decimals<0||page.decimals>18)throw Error("Token supply metadata was invalid. No holder percentages are shown.");
+   if(supplyRaw!==null&&(String(supplyRaw)!==String(page.supply_amount)||decimals!==page.decimals))throw Error("Token supply changed during pagination. Restart the scan to avoid mixed-supply percentages.");
+   supplyRaw=String(page.supply_amount);decimals=page.decimals;
+  }
+  scannedAccounts+=Number(page.account_count);pages++;
+  for(const holder of page.holders){
+   const owner=String(holder?.owner||"");
+   if(!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(owner)||!/^\\d+$/.test(String(holder?.amount??"")))throw Error("Holder page contained an invalid wallet or balance. No partial totals are shown.");
+   const amount=BigInt(holder.amount);
+   if(amount>0n)wallets.set(owner,(wallets.get(owner)||0n)+amount);
   }
   if(panel)panel.innerHTML='<div class="empty-note">Scanning complete on-chain holders… '+count(scannedAccounts)+' token accounts checked across '+pages+' pages. No partial totals are being presented.</div>';
   cursor=page.next_cursor||null;
  }while(cursor);
- if(!supplyRaw||!Number.isInteger(decimals))throw Error("Token supply unavailable after holder pagination");
+ if(supplyRaw===null||!Number.isInteger(decimals)||BigInt(supplyRaw)<=0n)throw Error("Token supply unavailable after holder pagination");
  const supply=BigInt(supplyRaw),ranked=[...wallets.entries()].sort((a,b)=>a[1]===b[1]?0:a[1]>b[1]?-1:1),top10=ranked.slice(0,10).reduce((sum,item)=>sum+item[1],0n);
  return {success:true,mode:"full",complete:true,source:"Solana public RPC · complete paginated on-chain scan",coverage:"complete-visible-token-accounts",holder_count:wallets.size,top10_percent:holderPercentClient(top10,supply),scanned_accounts:scannedAccounts,decimals,top_holders:ranked.slice(0,20).map(([owner,amount])=>({owner,amount:holderUiAmountClient(amount.toString(),decimals),percent_of_supply:holderPercentClient(amount,supply)})),fetched_at:new Date().toISOString()};
 }
@@ -639,7 +647,7 @@ async function loadHolderProfile(c,mode='quick'){
  }
  try{
   const cached=JSON.parse(localStorage.getItem('pokobot.holders.full.v1:'+c.mint)||'null');
-  if(cached?.complete===true&&Date.now()-new Date(cached.fetched_at).getTime()<300000){
+  if(cached?.complete===true&&Array.isArray(cached.top_holders)&&Number.isFinite(Number(cached.holder_count))&&Number.isFinite(Number(cached.top10_percent))&&Number.isFinite(Number(cached.scanned_accounts))&&Date.now()-new Date(cached.fetched_at).getTime()<300000){
    if(request===holderRequest&&selected?.mint===c.mint){c.holders=cached.holder_count;c.holdersComplete=true;renderAll();renderHolderProfile(cached)}
    return;
   }
