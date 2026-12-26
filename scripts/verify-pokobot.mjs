@@ -46,6 +46,8 @@ assert.match(js, /market:\{price:n\(c\.price\),fdv,marketCap,liquidity:liq/, 'AI
 assert.match(js, /function briefStamp\(c\)[\s\S]{0,400}e\.market\.price,e\.market\.fdv,e\.market\.marketCap,e\.market\.liquidity,e\.market\.volume24,e\.market\.priceChange1h,c\.marketUpdatedAt/, 'AI brief cache key must change when market evidence refreshes');
 assert.match(worker, /const numericKeys=\["price","fdv","marketCap","liquidity"/, 'Worker must validate separate FDV and market-cap fields');
 assert.match(worker, /liquidityToCapBasis:market\.fdv>0\?"FDV":market\.marketCap>0\?"market cap":"UNKNOWN"/, 'Worker must disclose the basis used for liquidity-to-cap ratio');
+assert.match(worker, /const liquidity=Number\(market\?\.liquidity\),fdv=Number\(market\?\.marketCap\)>0\?Number\(market\.marketCap\):Number\(market\?\.fdv\),capBasis=/, 'Historical cohort must prefer actual market cap over FDV proxy');
+assert.match(worker, /capBasis,matchMethod:/, 'Historical cohort must disclose its cap matching basis');
 console.log('POKOBOT SOURCE QA: PASS');
 console.log('Screens: ' + requiredScreens.join(', '));
 console.log('Token detail tabs: Holders, About, Intel, Pairs');
