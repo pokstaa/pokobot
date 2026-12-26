@@ -94,7 +94,7 @@ test("uses documented free wallet and funding paths", async () => {
     const funding = await handleFreeProviderRequest(new Request("https://worker.test/api/free/pumpdata/funding?address=" + address), {}, cors);
     assert.equal(wallet.status, 200);
     assert.equal(funding.status, 200);
-    assert.match(requested[0], /pumpdata\\.fun\\/wallet\\/So11111111111111111111111111111111111111112\\.json$/);
-    assert.match(requested[1], /pumpdata\\.fun\\/wallet\\/So11111111111111111111111111111111111111112\\/funding\\.json$/);
+    assert.equal(requested[0], "https://pumpdata.fun/wallet/" + address + ".json");
+    assert.equal(requested[1], "https://pumpdata.fun/wallet/" + address + "/funding.json");
   } finally { globalThis.fetch = originalFetch; }
 });
