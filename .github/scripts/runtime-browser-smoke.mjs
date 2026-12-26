@@ -145,15 +145,17 @@ try {
   }
   await page.locator('[data-detail-tab="Intel"]').click();
   // Use a deterministic OHLCV fixture for chart rendering; provider availability is audited separately.
-  await page.route("**/ohlcv/**", route => {
+  await page.route("**/ohlcv**", route => {
     const url = route.request().url();
     // Force the known fresh-pool edge case: no hourly aggregate yet, but
     // minute candles are available. The UI must fall back and label it.
-    if (/\/ohlcv\/hour\?/.test(url)) return route.fulfill({ status: 404, contentType: "application/json", body: JSON.stringify({ errors: [{ status: "404", title: "Not Found" }] }) });
+    if (/timeframe=hour|\/ohlcv\/hour/.test(url)) return route.fulfill({ status: 404, contentType: "application/json", body: JSON.stringify({ errors: [{ status: "404", title: "Not Found" }] }) });
+    const now = Math.floor(Date.now()/1000);
+    const candles = [0,1,2,3].map(i => [now - (3-i)*60, 0.0001, 0.0002, 0.00009, 0.00015, 1000]);
     return route.fulfill({
       status: 200,
       contentType: "application/json",
-      body: JSON.stringify({ data: { attributes: { ohlcv_list: [[Math.floor(Date.now()/1000), 0.0001, 0.0002, 0.00009, 0.00015, 1000]] } } })
+      body: JSON.stringify({ data: { attributes: { ohlcv_list: candles } } })
     });
   });
   await page.locator('[data-range="1h"]').click();
