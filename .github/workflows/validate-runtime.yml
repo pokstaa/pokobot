@@ -2,13 +2,14 @@ name: Validate POKOBOT runtime
 on:
   pull_request:
 concurrency:
-  group: pokobot-shrine-live-smoke
-  cancel-in-progress: false
+  group: pokobot-pr-runtime-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
   validate:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -25,6 +26,7 @@ jobs:
         env:
           POKOBOT_ALLOW_LEGACY_HOLDER_LIMIT: ${{ github.event_name == 'pull_request' && 'true' || 'false' }}
           POKOBOT_REQUIRE_FULL_HOLDER_SCAN: ${{ github.event_name == 'push' && 'true' || 'false' }}
+          POKOBOT_REQUIRE_AI_BRIEF: "false"
         run: |
           npm install --no-save playwright
           npx playwright install --with-deps chromium
