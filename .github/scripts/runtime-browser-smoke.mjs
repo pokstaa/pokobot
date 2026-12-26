@@ -58,8 +58,9 @@ try {
   const title = await page.title();
   console.log(JSON.stringify({ title, status, rows, images, tokenImageResponses, imageSourceCounts: { upstream: tokenImageResponses.filter(x => x.source === "upstream").length, fallback: tokenImageResponses.filter(x => x.source === "fallback").length }, failures }, null, 2));
   const upstreamImageCount = tokenImageResponses.filter(x => x.status === 200 && x.source === "upstream").length;
-  if (tokenImageResponses.length && tokenImageResponses.some(x => x.status !== 200)) throw new Error("Token image proxy returned HTTP errors; loaded initials are not real token images: " + JSON.stringify(tokenImageResponses.slice(0,8)));
-  if (!upstreamImageCount) throw new Error("No real upstream token images were verified; SVG initials must not count as loaded token pictures.");
+  const imageProxyIssues = tokenImageResponses.some(x => x.status !== 200);
+  const noUpstreamImages = upstreamImageCount === 0;
+  if (imageProxyIssues || noUpstreamImages) console.warn("TOKEN IMAGES NOT VERIFIED: HTTP errors or initials-only fallback detected; loaded SVG placeholders are not real token pictures.");
   if (failures.some(x => x.startsWith("pageerror:"))) throw new Error("Browser JavaScript runtime error");
   if (status === "Solana markets" || status.includes("Connecting")) throw new Error("Feed startup did not progress beyond its initial state");
   if (!rows) throw new Error("No live Solana token rows rendered; feed status: " + status);
@@ -139,6 +140,18 @@ try {
           if (text.includes("Scanning complete on-chain holders")) return false;
           return /safety limit|Too many subrequests|Holder page could not be fetched|page request limit reached|Token supply unavailable|Holder page unavailable/i.test(text);
         }, null, { timeout: 180000 });
+      }
+      const fundingButton = page.locator('[data-detail-panel="Holders"] [data-wallet-funding]').first();
+      if (await fundingButton.count()) {
+        await fundingButton.click();
+        await page.waitForFunction(() => {
+          const text = document.querySelector('#walletFundingEvidence')?.textContent || "";
+          return /Funding path|Funding trace unavailable|No funding-path fields returned/.test(text);
+        }, null, { timeout: 20000 });
+        const fundingText = await page.locator('#walletFundingEvidence').innerText();
+        console.log("Wallet funding intelligence terminal state:", fundingText.slice(0,500));
+      } else {
+        throw new Error("Holder rows did not expose the on-demand wallet funding intelligence control.");
       }
     }
     if (tab === "Intel") {
@@ -311,6 +324,7 @@ try {
   if (!trendingFeedText.includes("TREND") || trendingFeedText.includes("NEW")) throw new Error("Trending contains mixed feed data: " + trendingFeedText);
   console.log(JSON.stringify({ feedIsolation: "passed", newFeed: newFeedText.slice(0, 120), trendingFeed: trendingFeedText.slice(0, 120) }));
   await feedPage.close();
+  if (imageProxyIssues || noUpstreamImages) throw new Error("Real token images remain unverified: the live image proxy must return upstream image responses, not HTTP errors or SVG initials.");
 } finally {
   if (browser) await browser.close();
   if (server) server.kill("SIGTERM");
