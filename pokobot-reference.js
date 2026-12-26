@@ -250,6 +250,7 @@ function renderPerpsOverview(data){
  if(jlp)jlp.innerHTML=j.jlpPriceUsdFormatted?'<article class="perps-jlp-card"><div class="perps-market-head"><b>Jupiter Liquidity Pool (JLP)</b><span>Pool metrics</span></div><div class="perps-metrics"><span><small>JLP price</small><b>'+esc('$'+j.jlpPriceUsdFormatted)+'</b></span><span><small>APR</small><b>'+esc(j.jlpAprPct??'—')+'%</b></span><span><small>APY</small><b>'+esc(j.jlpApyPct??'—')+'%</b></span><span><small>AUM</small><b>'+esc('$'+(j.aumUsdFormatted||'—'))+'</b></span></div></article>':'';
 }
 async function loadPerps(force=false){
+ if(document.visibilityState==='hidden')return;
  if(perpsCache&&!force&&Date.now()-perpsCache.at<60000){renderPerpsOverview(perpsCache.data);return}
  const request=++perpsRequest,status=$('#perpsStatus');
  if(status)status.textContent='Refreshing Jupiter Perps markets…';
