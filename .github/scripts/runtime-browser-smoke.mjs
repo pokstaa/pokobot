@@ -25,6 +25,7 @@ try {
     }
   });
   const holderResponses = [];
+  const coinBriefResponses = [];
   const holderRequests = [];
   const ohlcvResponses = [];
   const ohlcvRequests = [];
@@ -34,6 +35,7 @@ try {
   });
   page.on("response", response => {
     if (response.url().includes("/api/holder-profile")) holderResponses.push({ status: response.status(), body: response.text() });
+    if (response.url().includes("/api/coin-brief")) coinBriefResponses.push({ status: response.status(), body: response.json().catch(() => null) });
     if (response.url().includes("/ohlcv/")) ohlcvResponses.push({ status: response.status(), url: response.url(), body: response.text().then(text => text.slice(0, 1800)) });
   });
   page.on("pageerror", error => failures.push("pageerror: " + (error.stack || error.message)));
@@ -127,7 +129,7 @@ try {
       }
     }
     if (tab === "Overview") {
-      await page.waitForFunction(() => /POKOBOT AI brief|AI brief unavailable/.test(document.querySelector("#coinBrief")?.textContent || ""), null, { timeout: 30000 });
+      await page.waitForFunction(() => /Risk signals:|UNAVAILABLE/.test(document.querySelector("#coinBrief")?.textContent || ""), null, { timeout: 30000 });
     }
     if (tab === "About") {
       await page.waitForFunction(() => (document.querySelector('[data-detail-panel="About"]')?.textContent || "").includes("Token information"), null, { timeout: 10000 });
@@ -154,6 +156,7 @@ try {
   const historicalChart = await page.locator(".chart-placeholder").first().evaluate(node => ({ html: node.innerHTML.slice(0, 1600), hasSvg: !!node.querySelector("svg"), readout: node.querySelector(".chart-readout")?.innerText || "" }));
   console.log(JSON.stringify({ historicalRange: "1h", historicalChart, ohlcvRequests, ohlcvResponses: await Promise.all(ohlcvResponses.map(async item => ({ status: item.status, url: item.url, body: await item.body }))) }, null, 2));
   if (!historicalChart.hasSvg || !/\d+ candles/.test(historicalChart.readout)) throw new Error("Historical 1h chart rendered no SVG/readout candle count; inspect GeckoTerminal request/response diagnostics above");
+  await page.screenshot({ path: demoDir + "/detail-overview.png", fullPage: true });
   await page.locator('[data-range="1s"]').click();
   await page.waitForTimeout(16000);
   console.log(JSON.stringify({ mobileViewport: "390x844", detailTitle, shrineSocketOpened, shrineFramesReceived, shrineFrames: shrineFrames.slice(0, 8), holderRequests, holderResponses, failures: failures.slice(-30) }, null, 2));
@@ -167,6 +170,10 @@ try {
   if (shrineFramesReceived < 2 || (!shrineAck && !shrineSocketRejected) || (!shrineHasCandles && !shrineFreeLimit && !shrineSubscribed && !shrineSocketRejected)) throw new Error("Shrine did not acknowledge a live OHLCV subscription or return a documented Free-plan socket limit: " + JSON.stringify(shrineFrames));
   if (shrineFreeLimit || shrineSocketRejected) console.warn("Shrine relay is responding, but the Free-plan shared socket quota is occupied. This is recorded as provider capacity, not a successful live-candle test.");
   else if (shrineSubscribed && !shrineHasCandles) console.warn("Shrine subscription is healthy; no initial candle update was available for this pool during the smoke-test window.");
+  const aiBriefDiagnostics = await Promise.all(coinBriefResponses.map(async item => ({ status: item.status, body: await item.body })));
+  console.log("AI brief diagnostics:", JSON.stringify(aiBriefDiagnostics.map(item => ({status:item.status,ok:item.body?.ok===true,model:item.body?.model||null,riskLevel:item.body?.ai?.riskLevel||null,confidence:item.body?.ai?.confidence||null,error:item.body?.error||null}))));
+  const hasVerifiedAiBrief = aiBriefDiagnostics.some(item => item.status === 200 && item.body?.ok === true && typeof item.body.ai?.summary === "string" && item.body.ai.summary.length > 0);
+  if (!hasVerifiedAiBrief) throw new Error("POKOBOT AI brief did not return a verified structured analysis: " + JSON.stringify(aiBriefDiagnostics.map(item => ({status:item.status,ok:item.body?.ok,error:item.body?.error||null}))));
   const holderResults = await Promise.all(holderResponses.map(async item => ({ status: item.status, body: await item.body })));
   if (!holderResults.length) throw new Error("Quick holder snapshot request did not reach the Worker");
   const holderDiagnostics = holderResults.map(item => {
