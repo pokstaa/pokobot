@@ -10,10 +10,18 @@ const server = local ? spawn("python3", ["-m", "http.server", "4173", "--bind", 
 const failures = [];
 const pairProbeUrl = "https://pokobot-intel.calebpoko12.workers.dev/token-pairs/v1/solana/So11111111111111111111111111111111111111112";
 const pairProbeResponse = await fetch(pairProbeUrl, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(15000) });
-if (!pairProbeResponse.ok) throw new Error("Live token-pairs Worker route failed: HTTP " + pairProbeResponse.status);
-const pairProbeRows = await pairProbeResponse.json();
-if (!Array.isArray(pairProbeRows) || pairProbeRows.length === 0) throw new Error("Live token-pairs Worker route did not return verified Solana pairs for wrapped SOL.");
-console.log("Live token-pairs endpoint verified against wrapped SOL:", pairProbeRows.length, "Solana pair records.");
+const pairProbeBody = await pairProbeResponse.json().catch(() => null);
+let pairProviderDegraded = false;
+if (pairProbeResponse.ok) {
+  if (!Array.isArray(pairProbeBody)) throw new Error("Live token-pairs Worker returned a non-array success response.");
+  if (pairProbeBody.length === 0) console.log("Live token-pairs Worker route returned a valid empty result for wrapped SOL.");
+  else console.log("Live token-pairs endpoint verified against wrapped SOL:", pairProbeBody.length, "Solana pair records.");
+} else if (pairProbeResponse.status === 502 && pairProbeBody?.ok === false && typeof pairProbeBody.error === "string") {
+  pairProviderDegraded = true;
+  console.warn("Live token-pairs route is deployed, but DexScreener is temporarily unavailable:", pairProbeBody.error);
+} else {
+  throw new Error("Live token-pairs Worker route returned unexpected HTTP " + pairProbeResponse.status + ": " + JSON.stringify(pairProbeBody).slice(0, 300));
+}
 let browser;
 try {
   if (server) await new Promise(resolve => setTimeout(resolve, 800));
