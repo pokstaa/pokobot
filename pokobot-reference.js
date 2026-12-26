@@ -342,7 +342,17 @@ async function loadTokenPairs(c){
 }
 let liveTrades=[],liveTradeMint=null,tradeTapeRequest=0;
 function tradeTime(t){if(typeof t?.timestamp==='number')return t.timestamp<1e12?t.timestamp*1000:t.timestamp;const n=Date.parse(t?.timestamp||'');return Number.isNaN(n)?0:n}
-function renderTradeTape(){const host=$('#tradeTape');if(!host)return;if(!liveTrades.length||activeScreen!=='detail'){host.hidden=true;host.innerHTML='';return}host.hidden=false;host.innerHTML='<div class="trade-cap">Trades</div>'+liveTrades.map(t=>{const side=t.is_buy?'Buy':'Sell',sol=Number(t.quote_amount),amt=Number.isFinite(sol)?(sol>=1?sol.toFixed(2):sol.toFixed(3)):'—',unit=t.quote_symbol||'',who=typeof t.wallet==='string'&&t.wallet.length>8?t.wallet.slice(0,4)+'…'+t.wallet.slice(-4):'',sig=typeof t.signature==='string'?t.signature:'',href=sig?'https://solscan.io/tx/'+encodeURIComponent(sig):'';return '<div class="trade-row '+(t.is_buy?'buy':'sell')+'"><b>'+side+'</b><span>'+amt+(unit?' '+unit:'')+'</span>'+(href?'<a href="'+href+'" target="_blank" rel="noopener noreferrer">'+esc(who)+'</a>':'<span>'+esc(who)+'</span>')+'</div>'}).join('')}
+function renderTradeTape(){
+ const host=$('#tradeTape');if(!host)return;
+ if(!liveTrades.length||activeScreen!=='detail'){host.hidden=true;host.innerHTML='';return}
+ host.hidden=false;
+ const validWallet=w=>typeof w==='string'&&/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(w);
+ const wallets=new Map();
+ for(const t of liveTrades){if(!validWallet(t.wallet))continue;const row=wallets.get(t.wallet)||{buys:0,sells:0,signatures:0,last:0};if(t.is_buy===true)row.buys++;else if(t.is_buy===false)row.sells++;if(t.signature)row.signatures++;row.last=Math.max(row.last,tradeTime(t));wallets.set(t.wallet,row)}
+ const ranked=[...wallets.entries()].sort((a,b)=>(b[1].signatures-a[1].signatures)||(b[1].last-a[1].last)).slice(0,5);
+ const walletHtml=ranked.length?'<div class="trade-cap">Wallet activity · recent pool trades</div>'+ranked.map(([wallet,row])=>{const short=wallet.slice(0,5)+'…'+wallet.slice(-5),marks=holderMarks(wallet);return '<div class="trade-row"><span><a href="https://solscan.io/account/'+encodeURIComponent(wallet)+'" target="_blank" rel="noopener noreferrer">'+esc(short)+'</a>'+marks+'</span><b>'+(row.buys?'B '+row.buys:'')+(row.buys&&row.sells?' · ':'')+(row.sells?'S '+row.sells:'')+'</b></div>'}).join('')+'<p class="muted">Observed '+wallets.size+' unique wallets across '+liveTrades.length+' recent trades. This is a recent sample, not a complete wallet history or bundle/funder verdict.</p>':'<p class="muted">No validated wallet addresses in the current trade sample.</p>';
+ host.innerHTML='<div class="trade-cap">Trades · latest '+liveTrades.length+'</div>'+liveTrades.map(t=>{const side=t.is_buy?'Buy':'Sell',sol=Number(t.quote_amount),amt=Number.isFinite(sol)?(sol>=1?sol.toFixed(2):sol.toFixed(3)):'—',unit=t.quote_symbol||'',who=validWallet(t.wallet)?t.wallet.slice(0,4)+'…'+t.wallet.slice(-4):'',sig=typeof t.signature==='string'?t.signature:'',href=sig?'https://solscan.io/tx/'+encodeURIComponent(sig):'';return '<div class="trade-row '+(t.is_buy?'buy':'sell')+'"><b>'+side+'</b><span>'+amt+(unit?' '+unit:'')+'</span>'+(href?'<a href="'+href+'" target="_blank" rel="noopener noreferrer">'+esc(who)+'</a>':'<span>'+esc(who)+'</span>')+'</div>'}).join('')+walletHtml;
+}
 const historyArchive={last:new Map(),busy:false,tradeSeen:new Set()};
 async function archivePost(path,payload){
  try{const response=await fetch(INTEL_API_BASE+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),keepalive:true,signal:AbortSignal.timeout(7000)});const data=await response.json().catch(()=>null);return response.ok&&data?.ok===true}catch{return false}
