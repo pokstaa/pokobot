@@ -303,10 +303,10 @@ async function archivePost(path,payload){
  try{const response=await fetch(INTEL_API_BASE+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),keepalive:true,signal:AbortSignal.timeout(7000)});const data=await response.json().catch(()=>null);return response.ok&&data?.ok===true}catch{return false}
 }
 function archiveMarketSnapshot(c){
- if(!c?.mint||historyArchive.busy)return;
+ if(!c?.mint)return;
  const now=Date.now(),last=historyArchive.last.get(c.mint)||0;if(now-last<290000)return;
  const tx=c.txns||{},cap=Number(c.fdv||c.marketCap)||null,price=Number(c.price)||null,liq=Number(c.liquidity)||null;
- const payload={mint:c.mint,name:c.name||'',symbol:c.symbol||'',launchpad:c.launchpad||c.source||'Unknown',narrative:c.narrative||'UNCLASSIFIED',ageSeconds:Math.max(0,Math.floor((now-new Date(c.created||now).getTime())/1000)),market:{price,fdv:cap,liquidity:liq,volume1h:null,volume24:Number(c.volume)||null,priceChange1h:Number.isFinite(Number(c.change1h))?Number(c.change1h):null,buys1h:Number.isFinite(Number(tx.buys))?Number(tx.buys):null,sells1h:Number.isFinite(Number(tx.sells))?Number(tx.sells):null},dataSources:[c.source||'market feed',c.dex||'']};
+ const payload={mint:c.mint,name:c.name||'',symbol:c.symbol||'',launchpad:c.launchpad||c.source||'Unknown',narrative:c.narrative||'UNCLASSIFIED',ageSeconds:Math.max(0,Math.floor((now-new Date(c.created||now).getTime())/1000)),market:{price,fdv:cap,liquidity:liq,volume1h:null,volume24:Number(c.volume)||null,priceChange1h:c.change1h!=null&&Number.isFinite(Number(c.change1h))?Number(c.change1h):null,buys1h:Number.isFinite(Number(tx.buys))?Number(tx.buys):null,sells1h:Number.isFinite(Number(tx.sells))?Number(tx.sells):null},dataSources:[c.source||'market feed',c.dex||'']};
  historyArchive.last.set(c.mint,now);
  return archivePost('/api/history/observe',payload).then(ok=>{if(!ok)historyArchive.last.delete(c.mint)});
 }
