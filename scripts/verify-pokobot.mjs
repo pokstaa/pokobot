@@ -48,6 +48,10 @@ assert.match(worker, /const numericKeys=\["price","fdv","marketCap","liquidity"/
 assert.match(worker, /liquidityToCapBasis:market\.fdv>0\?"FDV":market\.marketCap>0\?"market cap":"UNKNOWN"/, 'Worker must disclose the basis used for liquidity-to-cap ratio');
 assert.match(worker, /const liquidity=Number\(market\?\.liquidity\),fdv=Number\(market\?\.marketCap\)>0\?Number\(market\.marketCap\):Number\(market\?\.fdv\),capBasis=/, 'Historical cohort must prefer actual market cap over FDV proxy');
 assert.match(worker, /capBasis,matchMethod:/, 'Historical cohort must disclose its cap matching basis');
+assert.match(js, /if\(!\(liquidity>0&&marketCapValue>0\)\)return \{level:'wait'/, 'Risk verdict must not clear tokens without liquidity and valuation');
+assert.match(js, /if\(!holdersKnown\)return \{level:'wait'/, 'Risk verdict must not clear tokens without holder concentration evidence');
+assert.match(js, /if\(!Number\.isFinite\(marketAt\)\|\|marketAt<=0\|\|marketAge>180000\)return \{level:'wait',label:'Stale data'/, 'Risk verdict must require a fresh market timestamp');
+assert.match(js, /const hasMetric=v=>v!==null&&v!==undefined&&v!==''&&Number\.isFinite\(Number\(v\)\)/, 'Null holder metrics must remain unknown, not be coerced to zero');
 console.log('POKOBOT SOURCE QA: PASS');
 console.log('Screens: ' + requiredScreens.join(', '));
 console.log('Token detail tabs: Holders, About, Intel, Pairs');
