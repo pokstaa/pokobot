@@ -171,7 +171,7 @@ function connectShrineMarketStream(){
   if(packet.startsWith('0')){try{ws.send('40')}catch(_){};return}
   if(packet==='2'){try{ws.send('3')}catch(_){};return}
   if(packet.startsWith('40')){
-   if(connected)return;connected=true;marketReconnectDelay=1000;marketStreamStatus('live');
+   if(connected)return;connected=true;marketReconnectDelay=1000;marketStreamStatus('connecting');
    // One Socket.IO connection carries all three market-wide free subscriptions.
    ws.send('421["subscribe_new_tokens",'+JSON.stringify({protocols:['PUMPFUN','PUMPSWAP','BONK','STONKFUN','METEORA','RAYDIUM','ORCA']})+']');
    ws.send('422["subscribe_trades",'+JSON.stringify({protocols:['PUMPFUN','PUMPSWAP','BONK','STONKFUN','METEORA','RAYDIUM','ORCA']})+']');
@@ -219,7 +219,7 @@ function connectShrineMarketStream(){
      console.warn('POKOBOT market subscription error',data);
      marketStreamStatus('retrying');
     }
-    marketLastEventAt=Date.now();
+    marketLastEventAt=Date.now();marketStreamStatus('live');
    }catch(error){console.warn('POKOBOT market stream packet parse failed',error)}
   }
   if(packet.startsWith('43')){try{const match=packet.match(/^43\d+(.*)$/),ack=match?JSON.parse(match[1]):null;if(ack?.error||ack?.ok===false){console.warn('POKOBOT market stream subscription rejected',ack);marketStreamStatus('retrying')}}catch(_){}}
