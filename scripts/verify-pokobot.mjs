@@ -39,3 +39,8 @@ assert.match(js, /function renderDataIntegrity\(c\)/, 'Token data integrity pane
 assert.match(js, /marketUpdatedAt=Math\.max/, 'Market freshness must retain newest provider refresh timestamp');
 assert.match(js, /holdersComplete===true/, 'Holder provenance must require a complete scan');
 console.log('Data integrity engine and provenance checks: present');
+
+assert.match(js, /pair=candidates\.find\(x=>x\?\.pairAddress===authoritative\)\|\|null/, 'Migrated pool refresh must match the authoritative migration pool');
+assert.match(js, /const src=proxy;/, 'Token images must use the same-origin image proxy');
+assert.doesNotMatch(js, /https:\/\/images\.pump\.fun\/coin-image\//, 'Token images must not bypass the image proxy');
+console.log('Migration pool integrity and proxied image checks: present');
