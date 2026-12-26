@@ -80,7 +80,20 @@ body.token-open .detail-top{top:58px}
 .coin-curve i{display:block;height:100%;background:#8cf6a8}
 .curve-note{display:flex;align-items:center;gap:10px;margin:8px 0 0;color:#c8c8ce;font-size:12px}
 .curve-note .coin-curve{flex:1;width:auto;margin:0}
-.detail-curve{width:86px;margin-top:6px;margin-left:auto}
+@media(max-width:900px){
+body,.app,.top,.market-switch{background:#000}
+.coin-image{border:0!important;box-shadow:none!important;border-radius:10px!important;width:54px!important;height:54px!important;flex-basis:54px!important}
+.coin-row{min-height:70px!important;padding:8px 0!important;margin:0!important;border:0!important;border-bottom:1px solid #19191c!important;border-radius:0!important;background:transparent!important}
+.coin-name{font-size:15px!important;font-weight:700!important}
+.coin-sub,.coin-age{color:#8e8e96!important;font-size:12px!important}
+.coin-mc{color:#f5f5f6!important;font-size:15px!important;font-weight:700!important}
+.token-chart .chart-placeholder,.chart-placeholder{height:48vh!important;min-height:300px!important;background:#000!important}
+.detail-cap{font-size:20px!important;font-weight:800}
+.detail-cap small{font-size:9px;letter-spacing:.04em}
+.token-range button{background:transparent;color:#8e8e96;border-radius:8px;padding:6px 8px}
+.token-range button.active{background:#2c2c31;color:#fff}
+.top{border-bottom-color:#141416}
+}
 .coin-side{justify-content:center;gap:0}
 .coin-capline b{color:#f4f4f5;font-size:12px}
 .detail-tabs{gap:14px;overflow-x:auto}
