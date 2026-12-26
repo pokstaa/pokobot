@@ -6,7 +6,8 @@ POKOBOT uses method-aware RPC routing in the Intelligence Worker.
 
 The existing Helius primary remains a Cloudflare Worker secret. To add the independent backup, set the following in **GitHub → Settings → Secrets and variables → Actions**:
 
-- `SOLANA_RPC_URL`: Helius mainnet RPC URL (existing primary).
+- `SOLANA_RPC_URL`: existing primary RPC URL. If `HELIUS_RPC_URL` or `HELIUS_API_KEY` is configured, Helius takes priority for the primary route.
+- `HELIUS_RPC_URL` or `HELIUS_API_KEY`: optional explicit Helius primary configuration (the existing `SOLANA_RPC_URL` is still supported).
 - `ALCHEMY_RPC_URL`: Alchemy Solana mainnet RPC URL (recommended independent backup). Add this GitHub Actions secret to activate the independent backup; it is automatically synced to the Worker.
 - `SOLANA_RPC_BACKUP_URL`: optional third private Solana RPC endpoint; add this directly as a Cloudflare Worker secret under Workers & Pages → pokobot-intel → Settings → Variables and Secrets.
 
