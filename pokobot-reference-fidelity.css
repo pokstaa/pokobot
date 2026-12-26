@@ -86,3 +86,5 @@ body.token-open .detail-top{top:58px}
 .bottom-nav button>span:last-child{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .bottom-nav .nav-glyph{font-size:20px}
 }
+
+.coin-main,.coin-meta{min-width:0}.coin-name,.coin-sub{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.coin-side{max-width:124px}
