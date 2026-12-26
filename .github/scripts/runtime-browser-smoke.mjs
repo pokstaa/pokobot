@@ -198,7 +198,7 @@ try {
   const holderDiagnostics = holderResults.map(item => {
     try {
       const data = JSON.parse(item.body);
-      return {status:item.status,success:data.success===true,mode:data.mode||(data.done!==undefined?"page":"full"),complete:data.complete===true,done:data.done===true,error:data.error||null,detail:data.detail||null,sample_accounts:data.sample_account_count??null,sample_wallets:data.sample_wallet_count??null,account_count:data.account_count??null,page_holders:Array.isArray(data.holders)?data.holders.length:null,full_holders:data.holder_count??null,top_holders:Array.isArray(data.top_holders)?data.top_holders.length:null,supply_amount:data.supply_amount??null,top10_percent:data.top10_percent??data.sample_top10_percent??null};
+      return {status:item.status,success:data.success===true,mode:data.mode||(data.done!==undefined?"page":"full"),complete:data.complete===true,done:data.done===true,error:data.error||null,detail:data.detail||null,sample_accounts:data.sample_account_count??null,sample_wallets:data.sample_wallet_count??null,account_count:data.account_count??null,page_holders:Array.isArray(data.holders)?data.holders.length:null,full_holders:data.holder_count??null,program_index:data.program_index??null,decimals:data.decimals??null,next_cursor:!!data.next_cursor,top_holders:Array.isArray(data.top_holders)?data.top_holders.length:null,supply_amount:data.supply_amount??null,top10_percent:data.top10_percent??data.sample_top10_percent??null};
     } catch { return {status:item.status,body:"non-JSON response"}; }
   });
   console.log("Holder endpoint diagnostics:", JSON.stringify(holderDiagnostics));
