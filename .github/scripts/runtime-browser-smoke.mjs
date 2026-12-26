@@ -145,11 +145,20 @@ try {
   }
   await page.locator('[data-detail-tab="Overview"]').click();
   // Use a deterministic OHLCV fixture for chart rendering; provider availability is audited separately.
-  await page.route("**/ohlcv/**", route => route.fulfill({
-    status: 200,
-    contentType: "application/json",
-    body: JSON.stringify({ data: { attributes: { ohlcv_list: [[Math.floor(Date.now()/1000), 0.0001, 0.0002, 0.00009, 0.00015, 1000]] } } })
-  }));
+  await page.route("**/ohlcv/**", route => {
+    const url = route.request().url();
+    // Force the known fresh-pool edge case: no hourly aggregate yet, but
+    // minute candles are available. The UI must fall back and label it.
+    if (/\/ohlcv\/hour\?/.test(url)) return route.fulfill({ status: 404, contentType: "application/json", body: JSON.stringify({ errors: [{ status: "404", title: "Not Found" }] }) });
+    return route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ data: { attributes: { ohlcv_list: [[Math.floor(Date.now()/1000), 0.0001, 0.0002, 0.00009, 0.00015, 1000]] } } })
+    });
+  });
+  await page.locator('[data-range="1h"]').click();
+  await page.waitForFunction(() => (document.querySelector(".chart-placeholder .chart-readout")?.textContent || "").includes("1h view · 1m fallback"), null, { timeout: 12000 });
+  console.log("Fresh-pool hourly fallback verified:", await page.locator(".chart-placeholder .chart-readout").first().innerText());
   // Every chart timeframe control must respond and remain selected.
   for (const range of ["1s","1m","5m","15m","30m","1h","1d"]) {
     await page.locator('[data-range="'+range+'"]').click();

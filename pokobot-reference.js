@@ -336,7 +336,16 @@ async function loadChart(c,range){
  try{
   const config=range==='1d'?{tf:'day',agg:1}:range==='1h'?{tf:'hour',agg:1}:range==='30m'?{tf:'minute',agg:30}:range==='15m'?{tf:'minute',agg:15}:range==='5m'?{tf:'minute',agg:5}:{tf:'minute',agg:1};
   const url=GT+'/networks/solana/pools/'+encodeURIComponent(c.pool)+'/ohlcv/'+config.tf+'?aggregate='+config.agg+'&limit=100&currency=usd&token=base';
-  const data=await get(url,12000);
+  let data,resolutionLabel=range;
+  try{data=await get(url,12000)}
+  catch(error){
+   // Freshly created pools may not have an hourly aggregate yet. Fall back
+   // to real one-minute candles and label the lower resolution explicitly.
+   if(range!=='1h'||!String(error?.message||error).includes('404'))throw error;
+   const fallbackUrl=GT+'/networks/solana/pools/'+encodeURIComponent(c.pool)+'/ohlcv/minute?aggregate=1&limit=100&currency=usd&token=base';
+   data=await get(fallbackUrl,12000);
+   resolutionLabel='1h view · 1m fallback (hourly data not indexed yet)';
+  }
   if(request!==chartRequest)return;
   const rows=data.data?.attributes?.ohlcv_list||[];
   const candles=rows.map(x=>({time:Number(x[0]),open:Number(x[1]),high:Number(x[2]),low:Number(x[3]),close:Number(x[4]),volume:Number(x[5])||0})).filter(x=>[x.time,x.open,x.high,x.low,x.close].every(Number.isFinite)).reverse();
@@ -349,7 +358,7 @@ async function loadChart(c,range){
   const sticks=candles.map((x,i)=>{const cx=12+(i+.5)*step,up=x.close>=x.open,color=up?'#79efa7':'#ff5266',top=Math.min(y(x.open),y(x.close)),body=Math.max(1,Math.abs(y(x.open)-y(x.close))),volH=x.volume/maxVol*28;return '<line x1="'+cx.toFixed(2)+'" y1="'+y(x.high).toFixed(2)+'" x2="'+cx.toFixed(2)+'" y2="'+y(x.low).toFixed(2)+'" stroke="'+color+'" stroke-width="1.2"/><rect x="'+(cx-cw/2).toFixed(2)+'" y="'+top.toFixed(2)+'" width="'+cw.toFixed(2)+'" height="'+body.toFixed(2)+'" fill="'+color+'"/><rect x="'+(cx-cw/2).toFixed(2)+'" y="'+(158-volH).toFixed(2)+'" width="'+cw.toFixed(2)+'" height="'+volH.toFixed(2)+'" fill="'+color+'" opacity=".42"/>'}).join('');
   const last=candles[candles.length-1],change=((last.close-candles[0].open)/candles[0].open)*100,updated=new Date().toLocaleTimeString();
   const svg='<svg viewBox="0 0 600 170" preserveAspectRatio="none" role="img" aria-label="'+esc(c.name)+' '+esc(range)+' live candlestick chart">'+grid+sticks+'</svg>';
-  boxes.forEach(box=>box.innerHTML=svg+'<div class="chart-readout"><b>'+fmt(last.close,6)+'</b><span class="'+(change>=0?'positive':'negative')+'">'+pct(change)+'</span><small>Updated '+updated+' · '+candles.length+' candles</small></div>');
+  boxes.forEach(box=>box.innerHTML=svg+'<div class="chart-readout"><b>'+fmt(last.close,6)+'</b><span class="'+(change>=0?'positive':'negative')+'">'+pct(change)+'</span><small>'+esc(resolutionLabel)+' · Updated '+updated+' · '+candles.length+' candles</small></div>');
  }catch(e){
   if(request!==chartRequest)return;
   console.warn('POKOBOT chart unavailable',e);
