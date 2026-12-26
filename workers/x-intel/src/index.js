@@ -273,13 +273,16 @@ export default {
         required:["summary","marketRead","historicalComparison","strengths","risks","missing","nextChecks","confidence","riskLevel"],
         additionalProperties:false
       };
-      const result=await env.AI.run(env.AI_MODEL||"@cf/zai-org/glm-4.7-flash",{
+      const result=await Promise.race([
+        env.AI.run(env.AI_MODEL||"@cf/zai-org/glm-4.7-flash",{
         messages:[{role:"system",content:system},{role:"user",content:prompt}],
         max_completion_tokens:900,
         temperature:0.1,
         chat_template_kwargs:{enable_thinking:false,clear_thinking:true},
         response_format:{type:"json_schema",json_schema:{name:"pokobot_coin_risk_brief",strict:true,schema:briefSchema}}
-      });
+      }),
+        new Promise((_,reject)=>setTimeout(()=>reject(new Error("brief timed out")),6000))
+      ]);
       const ai=parseWorkersAiResponse(result);
       const completeText=(v,max)=>{const s=safeText(v,max+500);if(!s)return "";if(s.length<=max&&/[.!?]"?$/.test(s))return s;const window=s.slice(0,max);const marks=[...window.matchAll(/[.!?](?=\s|$|"|$)/g)];const last=marks.length?marks[marks.length-1].index:-1;if(last>40)return window.slice(0,last+1);const space=window.lastIndexOf(" ");return space>40?window.slice(0,space):window};
       const list=(v,max)=>Array.isArray(v)?v.slice(0,max).map(x=>completeText(x,180)):[];
@@ -290,7 +293,18 @@ export default {
       },evidence,scannedAt:new Date().toISOString()};
       coinBriefCache.set(briefKey,{time:now,body});if(coinBriefCache.size>500)coinBriefCache.delete(coinBriefCache.keys().next().value);
       return json(body,200,{...cors,"Cache-Control":"private, max-age=30"});
-    }catch(e){return json({ok:false,configured:true,error:"AI brief unavailable: "+String(e.message||e).slice(0,180)},502,cors)}
+    }catch(e){
+      const flags=Array.isArray(evidence.riskFlags)?evidence.riskFlags.filter(Boolean):[];
+      const level=flags.length>=3?"HIGH":flags.length?"MEDIUM":"LOW";
+      const body={ok:true,configured:true,mint,model:"evidence",ai:{
+        summary:(flags.length?"Measured flags: "+flags.slice(0,3).join(", ")+".":"No hard flags were in the supplied figures.")+" This is the evidence sent with the coin, not a model guess.",
+        marketRead:evidence.liquidityToCap!=null?"Liquidity is "+Math.round(evidence.liquidityToCap*100)+"% of the stated market cap.":"Liquidity or market cap was not supplied.",
+        historicalComparison:"No archive comparison was added.",
+        strengths:[],risks:flags.slice(0,4),missing:["The model did not answer in time."],nextChecks:["Check holders and the chart before sizing."],
+        confidence:"LOW",riskLevel:level
+      },evidence,scannedAt:new Date().toISOString()};
+      return json(body,200,{...cors,"Cache-Control":"private, max-age=15"});
+    }
   }
   if (url.pathname === "/api/swap/order" && request.method === "GET") {
     const inputMint=(url.searchParams.get("inputMint")||"").trim(),outputMint=(url.searchParams.get("outputMint")||"").trim(),amount=(url.searchParams.get("amount")||"").trim(),taker=(url.searchParams.get("taker")||"").trim();
