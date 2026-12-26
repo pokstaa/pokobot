@@ -64,3 +64,14 @@ assert.equal(reportIntegrity({...base,price:-1}).failed > 0, true, 'Negative mar
 assert.equal(reportIntegrity({...base,marketUpdatedAt:Date.now()+600000}).warnings > 0, true, 'Future refresh time must be warned');
 assert.match(js, /const integrity=renderDataIntegrity\(selected\);host\.innerHTML=integrity\+/, 'Integrity panel must render when AI brief is unavailable');
 console.log('Data integrity behaviour tests: PASS');
+
+const { allowedTokenImageUrl, tokenImageCandidates, initialsSvg } = await import('../workers/x-intel/src/token-image.mjs');
+assert.equal(allowedTokenImageUrl('https://cdn.dexscreener.com/cms/images/a.webp'), 'https://cdn.dexscreener.com/cms/images/a.webp');
+assert.equal(allowedTokenImageUrl('http://cdn.dexscreener.com/a.png'), '');
+assert.equal(allowedTokenImageUrl('https://cdn.dexscreener.com.evil.example/a.png'), '');
+assert.equal(allowedTokenImageUrl('https://user:pass@cdn.dexscreener.com/a.png'), '');
+assert.equal(allowedTokenImageUrl('https://evil.example/a.png'), '');
+assert.equal(tokenImageCandidates('11111111111111111111111111111111', 'https://evil.example/a.png').length, 1);
+assert.match(initialsSvg('<script>'), /<text[^>]*>SCRIPT<\/text>/);
+assert.match((await readFileSync(new URL('../workers/x-intel/src/index.js', import.meta.url), 'utf8')), /const raw=await request\.text\(\);if\(raw\.length>12000\)/, 'Profile API must enforce actual body size');
+console.log('Worker image allowlist and profile API body-limit tests: PASS');
