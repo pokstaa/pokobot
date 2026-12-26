@@ -44,3 +44,23 @@ assert.match(js, /pair=candidates\.find\(x=>x\?\.pairAddress===authoritative\)\|
 assert.match(js, /const src=proxy;/, 'Token images must use the same-origin image proxy');
 assert.doesNotMatch(js, /https:\/\/images\.pump\.fun\/coin-image\//, 'Token images must not bypass the image proxy');
 console.log('Migration pool integrity and proxied image checks: present');
+
+const integrityStart = js.indexOf('function dataIntegrityReport(c){');
+assert.ok(integrityStart >= 0, 'Data integrity function missing');
+let depth = 0, integrityEnd = -1, opened = false;
+for (let i = js.indexOf('{', integrityStart); i < js.length; i++) {
+  if (js[i] === '{') { depth++; opened = true; }
+  else if (js[i] === '}') { depth--; if (opened && depth === 0) { integrityEnd = i + 1; break; } }
+}
+assert.ok(integrityEnd > integrityStart, 'Could not isolate data integrity function');
+const reportIntegrity = new Function('return (' + js.slice(integrityStart, integrityEnd) + ')')();
+const validMint = '11111111111111111111111111111111';
+const validPool = 'So11111111111111111111111111111111111111112';
+const base = {mint:validMint,pool:validPool,price:1,liquidity:10000,volume:5000,marketCap:100000,fdv:100000,marketUpdatedAt:Date.now(),holders:100,holdersComplete:true,txns:{buys:10,sells:4},txnsSource:'test provider',txnsWindow:'1h',created:Date.now()-60000};
+assert.equal(reportIntegrity(base).failed, 0, 'Valid data should not produce hard integrity failures');
+assert.equal(reportIntegrity({...base,holdersComplete:false}).warnings > 0, true, 'Sampled holders must be warned');
+assert.equal(reportIntegrity({...base,migrated:true,migrationPool:'11111111111111111111111111111111'}).failed > 0, true, 'Mismatched migration pool must fail');
+assert.equal(reportIntegrity({...base,price:-1}).failed > 0, true, 'Negative market price must fail');
+assert.equal(reportIntegrity({...base,marketUpdatedAt:Date.now()+600000}).warnings > 0, true, 'Future refresh time must be warned');
+assert.match(js, /const integrity=renderDataIntegrity\(selected\);host\.innerHTML=integrity\+/, 'Integrity panel must render when AI brief is unavailable');
+console.log('Data integrity behaviour tests: PASS');
