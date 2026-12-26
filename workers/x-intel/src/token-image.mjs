@@ -8,6 +8,7 @@ const ALLOWED_IMAGE_HOSTS = [
   "gateway.pinata.cloud",
   "pump.mypinata.cloud",
   "metadata.pumployer.fun",
+  "images.pump.fun",
   "arweave.net",
 ];
 
@@ -27,6 +28,7 @@ export function tokenImageCandidates(mint, source) {
   const list = [];
   const verified = allowedTokenImageUrl(source);
   if (verified) list.push(verified);
+  if (String(mint).endsWith("pump")) list.push("https://images.pump.fun/coin-image/" + encodeURIComponent(mint));
   list.push("https://dd.dexscreener.com/ds-data/tokens/solana/" + encodeURIComponent(mint) + ".png");
   return [...new Set(list)];
 }
