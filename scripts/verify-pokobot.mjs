@@ -7,6 +7,10 @@ const worker = readFileSync(new URL('../workers/x-intel/src/index.js', import.me
 
 const requiredScreens = ['coins', 'trending', 'standings', 'perps'];
 assert.match(worker, /handleTokenPairsRequest/, 'Worker token-pairs proxy route missing');
+assert.match(worker, /handleMarketFeed/, 'Worker edge-cached market feed route missing');
+assert.match(js, /INTEL_API_BASE\+'\/api\/market-feed'/, 'Browser must prefer the edge-cached market feed');
+assert.match(js, /const proxy=INTEL_API_BASE\+'\/api\/token-image\?'/, 'Token images must use the Worker proxy in local and published clients');
+assert.match(js, /INTEL_API_BASE\+'\/token-pairs\/v1\/solana\/'/, 'Trading pairs must use the Worker proxy in local and published clients');
 assert.match(html, /id="walletFundingEvidence"/, 'Wallet funding evidence panel must exist independently of trade-tape rendering');
 assert.equal((js.match(/id="walletFundingEvidence"/g) || []).length, 0, 'Wallet funding evidence panel must not be duplicated by dynamic tab rendering');
 assert.ok(worker.includes('token-pairs') && worker.includes('handleTokenPairsRequest'), 'Worker must route the frontend token-pairs path');
