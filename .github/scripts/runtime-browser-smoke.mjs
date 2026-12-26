@@ -97,7 +97,6 @@ try {
     await page.locator('[data-detail-tab="'+tab+'"]').click();
     const panel = page.locator('[data-detail-panel="'+tab+'"]');
     if (!(await panel.isVisible())) throw new Error("Coin detail tab did not display its panel: "+tab);
-    await page.screenshot({ path: demoDir + "/detail-" + tab.toLowerCase() + ".png", fullPage: true });
     if (tab === "Callouts") {
       await page.waitForFunction(() => {
         const text = document.querySelector('[data-detail-panel="Callouts"]')?.textContent || "";
@@ -117,6 +116,13 @@ try {
         console.warn("Holder responses so far:", holderResponses.length);
       }
     }
+    if (tab === "About") {
+      await page.waitForFunction(() => (document.querySelector('[data-detail-panel="About"]')?.textContent || "").includes("Token information"), null, { timeout: 10000 });
+    }
+    if (tab === "Pairs") {
+      await page.waitForFunction(() => /Verified trading pairs|No additional pairs|No valid Solana pair records|Pair data is temporarily unavailable/.test(document.querySelector('[data-detail-panel="Pairs"]')?.textContent || ""), null, { timeout: 20000 });
+    }
+    await page.screenshot({ path: demoDir + "/detail-" + tab.toLowerCase() + ".png", fullPage: true });
   }
   await page.locator('[data-detail-tab="Overview"]').click();
   // Use a deterministic OHLCV fixture for chart rendering; provider availability is audited separately.
