@@ -343,14 +343,30 @@ async function loadTokenPairs(c){
 let liveTrades=[],liveTradeMint=null,tradeTapeRequest=0;
 function tradeTime(t){if(typeof t?.timestamp==='number')return t.timestamp<1e12?t.timestamp*1000:t.timestamp;const n=Date.parse(t?.timestamp||'');return Number.isNaN(n)?0:n}
 const fundingEvidenceCache=new Map();
+const fundingAddressPattern=/^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 function fundingScalarRows(value,path='',rows=[],depth=0){
  if(depth>5||rows.length>=60||value==null)return rows;
  if(Array.isArray(value)){value.slice(0,12).forEach((v,i)=>fundingScalarRows(v,path+'['+i+']',rows,depth+1));return rows}
  if(typeof value==='object'){for(const [k,v] of Object.entries(value).slice(0,24))fundingScalarRows(v,path?path+'.'+k:k,rows,depth+1);return rows}
  if(typeof value==='string'||typeof value==='number'||typeof value==='boolean')rows.push([path,String(value)]);return rows
 }
+function fundingPathAddresses(value,set=new Set(),depth=0,field=''){
+ if(depth>7||value==null)return set;
+ if(Array.isArray(value)){value.slice(0,20).forEach(v=>fundingPathAddresses(v,set,depth+1,field));return set}
+ if(typeof value==='object'){for(const [k,v] of Object.entries(value).slice(0,32))fundingPathAddresses(v,set,depth+1,k);return set}
+ if(typeof value==='string'&&fundingAddressPattern.test(value)&&/(wallet|address|funder|sender|from|account|owner)/i.test(field))set.add(value);
+ return set
+}
+function renderFundingOverlap(){
+ const now=Date.now(),byAddress=new Map(),traced=[];
+ for(const [wallet,item] of fundingEvidenceCache){if(now-item.at>120000)continue;const addresses=fundingPathAddresses(item.data);addresses.delete(wallet);if(!addresses.size)continue;traced.push(wallet);for(const address of addresses){const set=byAddress.get(address)||new Set();set.add(wallet);byAddress.set(address,set)}}
+ const overlaps=[...byAddress.entries()].filter(([,wallets])=>wallets.size>=2).sort((a,b)=>b[1].size-a[1].size).slice(0,5);
+ if(traced.length<2)return '<p class="muted">Trace at least two early buyers to compare their first-SOL paths. Comparisons use cached traces for 2 minutes.</p>';
+ if(!overlaps.length)return '<div class="trade-cap">Funding-path comparison · '+traced.length+' wallets checked</div><p class="muted">No repeated wallet/address was found in the parsed first-SOL paths. This does not rule out later shared funding.</p>';
+ return '<div class="trade-cap">Repeated funding-path addresses · '+traced.length+' wallets checked</div>'+overlaps.map(([address,wallets])=>'<div class="trade-row"><span><a href="https://solscan.io/account/'+encodeURIComponent(address)+'" target="_blank" rel="noopener noreferrer">'+esc(address.slice(0,5)+'…'+address.slice(-5))+'</a></span><b>'+wallets.size+' buyer paths</b></div>').join('')+'<p class="muted">Repeated address values in first-SOL paths are leads, not proof of common ownership. Exchanges, services, shared hubs or public funders can create overlap. The provider traces first incoming SOL only, up to five hops.</p>'
+}
 async function loadWalletFunding(wallet,button){const host=$('#walletFundingEvidence');if(!host||!wallet)return;const old=fundingEvidenceCache.get(wallet);if(old&&Date.now()-old.at<120000){renderWalletFunding(wallet,old.data,host);return}button.disabled=true;button.textContent='Tracing…';host.hidden=false;host.innerHTML='<p class="muted">Checking first SOL funding path…</p>';try{const data=await get(INTEL_API_BASE+'/api/free/pumpdata/funding?address='+encodeURIComponent(wallet),12000);if(!data||data.error||data.ok===false)throw new Error(data?.error||'Funding record unavailable');const payload=data.data||data;fundingEvidenceCache.set(wallet,{at:Date.now(),data:payload});renderWalletFunding(wallet,payload,host)}catch(error){host.hidden=false;host.innerHTML='<p class="muted">Funding trace unavailable: '+esc(String(error?.message||error))+'</p>'}finally{button.disabled=false;button.textContent='Trace funding'}}
-function renderWalletFunding(wallet,data,host){const rows=fundingScalarRows(data),addrRe=/^[1-9A-HJ-NP-Za-km-z]{32,44}$/;host.hidden=false;host.innerHTML='<div class="trade-cap">Funding path · <a href="https://solscan.io/account/'+encodeURIComponent(wallet)+'" target="_blank" rel="noopener noreferrer">'+esc(wallet.slice(0,5)+'…'+wallet.slice(-5))+'</a></div>'+(rows.length?rows.map(([key,value])=>'<div class="trade-row"><span>'+esc(key)+'</span><b>'+(addrRe.test(value)?'<a href="https://solscan.io/account/'+encodeURIComponent(value)+'" target="_blank" rel="noopener noreferrer">'+esc(value.slice(0,5)+'…'+value.slice(-5))+'</a>':esc(value))+'</b></div>').join(''):'<p class="muted">No funding-path fields returned.</p>')+'<p class="muted">PumpData first-SOL funding trail, up to five hops. A common funder is a lead, not proof of common ownership or coordination.</p>'}
+function renderWalletFunding(wallet,data,host){const rows=fundingScalarRows(data);host.hidden=false;host.innerHTML='<div class="trade-cap">Funding path · <a href="https://solscan.io/account/'+encodeURIComponent(wallet)+'" target="_blank" rel="noopener noreferrer">'+esc(wallet.slice(0,5)+'…'+wallet.slice(-5))+'</a></div>'+(rows.length?rows.map(([key,value])=>'<div class="trade-row"><span>'+esc(key)+'</span><b>'+(fundingAddressPattern.test(value)?'<a href="https://solscan.io/account/'+encodeURIComponent(value)+'" target="_blank" rel="noopener noreferrer">'+esc(value.slice(0,5)+'…'+value.slice(-5))+'</a>':esc(value))+'</b></div>').join(''):'<p class="muted">No funding-path fields returned.</p>')+renderFundingOverlap()+'<p class="muted">PumpData first-SOL funding trail, up to five hops. A common path address is a lead, not proof of common ownership or coordination.</p>'}
 function renderTradeTape(){
  const host=$('#tradeTape');if(!host)return;
  if(!liveTrades.length||activeScreen!=='detail'){host.hidden=true;host.innerHTML='';return}
