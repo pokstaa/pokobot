@@ -488,7 +488,7 @@ async function loadHolderProfile(c,mode='quick'){
  }
 }
 function setLocalSort(scope,mode){if(scope==='standings')standingsSort=mode;else discoverSort=mode;const list=feedRows(mode);const host=scope==='standings'?$('#standingsRows'):$('#trendingRows');const nav=$('[data-sort-scope="'+scope+'"]');if(nav)nav.querySelectorAll('button[data-local-sort]').forEach(b=>b.classList.toggle('active',b.dataset.localSort===mode));renderList(host,scope==='standings'?list.slice(0,10):list,mode)}
-function setFeed(tab){const mode=tab.dataset.feedTab;activeFeed=mode;$$('[data-feed-tab]').forEach(x=>x.classList.toggle('active',x===tab));$('#feedTitle').textContent=mode==='New'?'New pairs':mode;renderFeed(mode)}
+function setFeed(tab){const mode=tab.dataset.feedTab;activeFeed=mode;$$('[data-feed-tab]').forEach(x=>x.classList.toggle('active',x===tab));$('#feedTitle').textContent=mode==='New'?'New pairs':mode;renderFeed(mode);loadRowStats()}
 $('#coinRows').innerHTML='<div class="empty-note">Connecting to live Solana pools…</div>';$('#trendingRows').innerHTML='<div class="empty-note">Loading market activity…</div>';$('#standingsRows').innerHTML='<div class="empty-note">Loading movers…</div>';
 async function resolveLaunchImage(mint,uri){
  try{
