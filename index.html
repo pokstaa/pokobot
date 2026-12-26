@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#090a0b"><title>POKOBOT — Solana Launchpad</title>
-<link rel="preconnect" href="https://pokobot-intel.calebpoko12.workers.dev" crossorigin><link rel="preconnect" href="https://api.dexscreener.com" crossorigin><link rel="preconnect" href="https://api.geckoterminal.com" crossorigin><link rel="stylesheet" href="./pokobot-reference.css?v=10"><link rel="stylesheet" href="./pokobot-reference-fidelity.css?v=3">
+<link rel="preconnect" href="https://pokobot-intel.calebpoko12.workers.dev" crossorigin><link rel="preconnect" href="https://api.dexscreener.com" crossorigin><link rel="preconnect" href="https://api.geckoterminal.com" crossorigin><link rel="stylesheet" href="./pokobot-reference.css?v=10"><link rel="stylesheet" href="./pokobot-reference-fidelity.css?v=4">
 </head>
 <body>
 <div class="app">
@@ -31,6 +31,7 @@
   <div class="detail-top"><button class="back" data-screen="coins" aria-label="Back to coins">‹</button><div class="detail-avatar" id="detailAvatar" aria-label="Token image">—</div><div class="detail-name"><b id="detailTitle">Select a coin</b><small id="detailSymbol">Solana</small></div><div class="detail-cap"><small>MC</small><b>—</b></div></div>
   <div class="token-chart"><div class="chart-placeholder"></div><div class="range token-range"><button data-range="1s">1s</button><button data-range="1m">1m</button><button data-range="5m">5m</button><button data-range="15m">15m</button><button data-range="30m">30m</button><button class="active" data-range="1h">1h</button><button data-range="1d">1d</button><button type="button" class="brief-link" data-ai-brief="1">Brief</button></div></div>
   <div id="detailStatsData" class="token-tape"></div>
+  <div id="tradeTape" class="trade-tape" hidden></div>
   <div id="coinBrief" class="coin-brief" hidden></div>
   <div class="detail-layout"><nav class="detail-tabs"><button class="active" data-detail-tab="Callouts">Callouts</button><button data-detail-tab="Holders">Holders</button><button data-detail-tab="About">About</button><button data-detail-tab="Pairs">Pairs</button></nav>
   <section class="detail-content" data-detail-panel="Callouts"><div class="callout-feed" id="detailCalloutRows"><div class="empty-note">Callouts load when this tab is open.</div></div></section>
@@ -43,5 +44,5 @@
 </main>
 <nav class="bottom-nav"><button data-screen="coins" class="active"><span class="nav-glyph">◉</span><span>Coins</span></button><button data-screen="trending"><span class="nav-glyph">⌕</span><span>Discover</span></button><button data-screen="standings"><span class="nav-glyph">♜</span><span>Standings</span></button><button data-screen="callouts"><span class="nav-glyph">✳</span><span>Callouts</span></button><button data-screen="perps"><span class="nav-glyph">↗</span><span>Perps</span></button></nav>
 </div>
-<script>window.POKOBOT_SHRINE_STREAM_URL=window.POKOBOT_SHRINE_STREAM_URL||"";</script><script src="./pokobot-reference.js?v=31"></script>
+<script>window.POKOBOT_SHRINE_STREAM_URL=window.POKOBOT_SHRINE_STREAM_URL||"";</script><script src="./pokobot-reference.js?v=32"></script>
 </body></html>

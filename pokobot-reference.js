@@ -205,7 +205,13 @@ async function loadTokenPairs(c){
   panel.innerHTML='<h3 class="audit-title">Trading pairs</h3>'+(primary?'<p class="muted">Additional pair lookup unavailable: '+esc(error.message||'provider unavailable')+'. Showing the selected token’s primary pool from the live market feed.</p><div class="pair-list">'+primary+'</div>':'<div class="empty-note">'+esc(error.message||'Pair data is temporarily unavailable')+'. No verified pool address is available for this token.</div>');
  }
 }
-function showCoin(mint){const c=coins.find(x=>x.mint===mint);if(!c)return;selected=c;renderCoinStats(c);const briefHost=$('#coinBrief');if(briefHost){briefHost.hidden=true;briefHost.innerHTML=''}$('#detailAvatar').innerHTML=tokenImageMarkup(c,true);$('#detailTitle').textContent=c.name;$('#detailSymbol').textContent=c.symbol||'SOL';$('.detail-cap').innerHTML='<small>MC</small><b>'+capText(c)+'</b>';$$('[data-detail-tab]').forEach(b=>b.classList.toggle('active',b.dataset.detailTab==='Callouts'));$$('[data-detail-panel]').forEach(p=>p.hidden=p.dataset.detailPanel!=='Callouts');showScreen('detail');loadChart(c,chartRange);loadCallouts(c)}
+let liveTrades=[],liveTradeMint=null,tradeTapeRequest=0;
+function tradeTime(t){if(typeof t?.timestamp==='number')return t.timestamp<1e12?t.timestamp*1000:t.timestamp;const n=Date.parse(t?.timestamp||'');return Number.isNaN(n)?0:n}
+function renderTradeTape(){const host=$('#tradeTape');if(!host)return;if(!liveTrades.length||activeScreen!=='detail'){host.hidden=true;host.innerHTML='';return}host.hidden=false;host.innerHTML='<div class="trade-cap">Trades</div>'+liveTrades.map(t=>{const side=t.is_buy?'Buy':'Sell',sol=Number(t.quote_amount),amt=Number.isFinite(sol)?(sol>=1?sol.toFixed(2):sol.toFixed(3)):'—',who=typeof t.wallet==='string'&&t.wallet.length>8?t.wallet.slice(0,4)+'…'+t.wallet.slice(-4):'',sig=typeof t.signature==='string'?t.signature:'',href=sig?'https://solscan.io/tx/'+encodeURIComponent(sig):'';return '<div class="trade-row '+(t.is_buy?'buy':'sell')+'"><b>'+side+'</b><span>'+amt+'</span>'+(href?'<a href="'+href+'" target="_blank" rel="noopener noreferrer">'+esc(who)+'</a>':'<span>'+esc(who)+'</span>')+'</div>'}).join('')}
+function pushTrade(t){if(!t||typeof t.signature!=='string'||!t.signature)return;if(liveTrades.some(x=>x.signature===t.signature))return;liveTrades.push(t);liveTrades.sort((a,b)=>tradeTime(b)-tradeTime(a));liveTrades=liveTrades.slice(0,12);renderTradeTape()}
+function subscribeLiveTrades(mint){if(!mint)return;const prev=liveTradeMint;liveTradeMint=mint;if(!marketSocket||marketSocket.readyState!==WebSocket.OPEN||!marketSocketConnected)return;if(prev&&prev!==mint){try{marketSocket.send('426["unsubscribe_trades",'+JSON.stringify({mint:prev})+']')}catch{}}try{marketSocket.send('425["subscribe_trades",'+JSON.stringify({mint})+']')}catch{}}
+async function loadTradeTape(c){const request=++tradeTapeRequest;liveTrades=[];renderTradeTape();if(c?.mint)subscribeLiveTrades(c.mint);if(!c?.pool)return;try{const data=await get(GT+'/networks/solana/pools/'+encodeURIComponent(c.pool)+'/trades',6000);if(request!==tradeTapeRequest||selected?.mint!==c.mint||!Array.isArray(data?.data))return;for(const row of data.data){const a=row.attributes||{};const buy=a.kind==='buy';pushTrade({is_buy:buy,quote_amount:Number(buy?a.from_token_amount:a.to_token_amount),wallet:a.tx_from_address,signature:a.tx_hash,timestamp:a.block_timestamp})} }catch{}}
+function showCoin(mint){const c=coins.find(x=>x.mint===mint);if(!c)return;selected=c;renderCoinStats(c);const briefHost=$('#coinBrief');if(briefHost){briefHost.hidden=true;briefHost.innerHTML=''}$('#detailAvatar').innerHTML=tokenImageMarkup(c,true);$('#detailTitle').textContent=c.name;$('#detailSymbol').textContent=c.symbol||'SOL';$('.detail-cap').innerHTML='<small>MC</small><b>'+capText(c)+'</b>';$$('[data-detail-tab]').forEach(b=>b.classList.toggle('active',b.dataset.detailTab==='Callouts'));$$('[data-detail-panel]').forEach(p=>p.hidden=p.dataset.detailPanel!=='Callouts');showScreen('detail');loadChart(c,chartRange);loadCallouts(c);loadTradeTape(c)}
 
 function closeShrineMarketStream(){
  if(marketReconnectTimer){clearTimeout(marketReconnectTimer);marketReconnectTimer=null}
@@ -241,6 +247,7 @@ function connectShrineMarketStream(){
    ws.send('421["subscribe_new_tokens",'+JSON.stringify({protocols:['PUMPFUN','PUMPSWAP','BONK','STONKFUN','METEORA','RAYDIUM','ORCA']})+']');
    ws.send('422["subscribe_migrations",'+JSON.stringify({protocols:['PUMPFUN']})+']');
    subscribeLiveChart();
+   if(liveTradeMint){try{ws.send('425["subscribe_trades",'+JSON.stringify({mint:liveTradeMint})+']')}catch{}}
    return;
   }
   if(packet.startsWith('42')){
@@ -259,6 +266,7 @@ function connectShrineMarketStream(){
      }
     }else if(name==='trade'||name==='token_update'){
      const mint=data.mint||data.token_mint;
+     if(name==='trade'&&data.signature&&String(mint)===liveTradeMint&&activeScreen==='detail')pushTrade({is_buy:data.is_buy===true,quote_amount:Number(data.quote_amount),wallet:data.wallet,signature:data.signature,timestamp:data.timestamp});
      if(mint){
       const existing=coins.find(x=>x.mint===mint)||poolCache.find(x=>x.mint===mint);
       if(existing){
