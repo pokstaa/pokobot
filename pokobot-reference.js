@@ -48,7 +48,7 @@ async function loadDexFallback(){
 function poolsFromResult(result){if(result.status!=='fulfilled'||!Array.isArray(result.value?.data))return [];const tokenMap=Object.fromEntries((result.value.included||[]).map(x=>[x.id,x]));return result.value.data.map(p=>normalizePool(p,tokenMap)).filter(x=>x.mint&&x.pool)}
 function pumpDataRows(payload){if(Array.isArray(payload))return payload;if(Array.isArray(payload?.new)||Array.isArray(payload?.hot))return [...(payload.new||[]),...(payload.hot||[])];for(const key of ['launches','coins','tokens','data','results','items'])if(Array.isArray(payload?.[key]))return payload[key];return []}
 function parseCreatedAt(value){if(value==null||value==='')return null;const numeric=typeof value==='number'||(/^\d{9,13}$/.test(String(value).trim()))?Number(value):NaN;const date=Number.isFinite(numeric)?new Date(numeric<1e12?numeric*1000:numeric):new Date(value);return Number.isNaN(date.getTime())?null:date.toISOString()}
-function newestFirst(a,b){const at=Date.parse(a?.created||'');const bt=Date.parse(b?.created||'');const av=Number.isFinite(at)?at:-Infinity,bv=Number.isFinite(bt)?bt:-Infinity;return bv-av}
+function newestFirst(a,b){const at=Date.parse(a?.created||'');const bt=Date.parse(b?.created||'');const av=Number.isFinite(at)?at:(Number(a?.firstSeenAt)||-Infinity),bv=Number.isFinite(bt)?bt:(Number(b?.firstSeenAt)||-Infinity);return bv-av}
 function normalizePumpData(row){const mint=row?.mint||row?.token_mint||row?.address||row?.ca;if(!mint||!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(String(mint)))return null;const n=(...values)=>{for(const value of values){const x=Number(value);if(value!=null&&value!==''&&Number.isFinite(x))return x}return 0};const created=parseCreatedAt(row.created_at||row.created||row.timestamp||row.block_time||row.launch_time||null);return {mint:String(mint),pool:row.pool||row.pool_address||row.pair_address||row.pair?.address||'',firstSeenAt:Number(row.first_seen_at||row.firstSeenAt)||Date.now(),name:row.name||row.token_name||row.symbol||'Unknown token',symbol:row.symbol||row.ticker||'',price:n(row.price_usd,row.price),priceNative:0,quoteSymbol:'',liquidity:n(row.liquidity_usd,row.liquidity),volume:n(row.volume_24h_usd,row.volume_24h,row.volume_usd),change:n(row.change_24h_pct,row.price_change_24h,row.change_24h)||null,created,source:'PumpData',image:row.image_url||row.image||row.icon||null,marketCap:n(row.market_cap_usd,row.market_cap,row.mcap_usd),fdv:n(row.fdv_usd,row.fdv),txns:{buys:n(row.buys_24h,row.buys),sells:n(row.sells_24h,row.sells)},deployer:row.deployer?.address||row.deployer||null,raw:row}}
 let pumpDataBusy=null,lastPumpDataAt=0;
 async function loadPumpDataFallback(){
@@ -448,15 +448,26 @@ function connectShrineMarketStream(){
       }
      }
     }else if(name==='migration'){
-     const mint=data.mint||data.token_mint;
-     if(mint){
-      for(const collection of [newPoolCache,trendingPoolCache,poolCache,coins]){
-       const coin=collection.find(x=>x.mint===mint);
-       if(coin&&data.new_pool){coin.pool=data.new_pool;coin.migrated=true;coin.source='Shrine live migration stream'}
+     const mint=String(data.mint||data.token_mint||'');
+     if(mint&&/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(mint)){
+      const newPool=data.new_pool||data.pool_address||data.pool||null;
+      const collections=[newPoolCache,trendingPoolCache,poolCache,coins];
+      let existing=null;
+      for(const collection of collections){const found=collection.find(x=>x.mint===mint);if(found){existing=found;break}}
+      const migrated={...(existing||{}),mint,pool:newPool||existing?.pool||'',migrated:true,source:'Shrine live migration stream',launchpad:existing?.launchpad||data.protocol||'PUMPFUN'};
+      if(data.name||data.token_name)migrated.name=data.name||data.token_name;
+      if(data.symbol)migrated.symbol=data.symbol;
+      if(data.image||data.image_uri)migrated.image=data.image||data.image_uri;
+      if(data.timestamp||data.time){const created=parseCreatedAt(data.timestamp??data.time);if(created)migrated.created=migrated.created||created}
+      for(const collection of collections){
+       const at=collection.findIndex(x=>x.mint===mint);
+       if(at>=0)collection[at]={...collection[at],...migrated,pool:newPool||collection[at].pool||''};
       }
-      if(selected?.mint===mint&&data.new_pool){selected.pool=data.new_pool;if(activeScreen==='detail'&&chartRange==='1s')connectShrineStream(data.new_pool);}
-      const moved=coins.find(x=>x.mint===mint)||poolCache.find(x=>x.mint===mint);
-      if(moved&&(watch.has(String(mint))||selected?.mint===mint))pushAlert(moved,'Graduated to a live pool');
+      if(!coins.some(x=>x.mint===mint))coins.unshift(migrated);
+      if(!poolCache.some(x=>x.mint===mint))poolCache.unshift(migrated);
+      if(selected?.mint===mint){selected={...selected,...migrated};if(newPool&&activeScreen==='detail'&&chartRange==='1s')connectShrineStream(newPool);}
+      const moved=coins.find(x=>x.mint===mint)||migrated;
+      if(watch.has(mint)||selected?.mint===mint)pushAlert(moved,'Graduated to a live pool');
       writeCache();renderAll();
      }
     }else if(name==='subscription_error'){
