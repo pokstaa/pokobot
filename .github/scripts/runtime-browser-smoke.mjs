@@ -105,7 +105,7 @@ try {
   const detailTitle = (await page.locator("#detailTitle").innerText()).trim();
   if (!detailTitle) throw new Error("Coin detail page did not render a token title");
   // Every coin-detail tab must switch to its corresponding panel.
-  for (const tab of ["Overview","Callouts","Holders","About","Pairs"]) {
+  for (const tab of ["Callouts","Holders","About","Intel","Pairs"]) {
     await page.locator('[data-detail-tab="'+tab+'"]').click();
     const panel = page.locator('[data-detail-panel="'+tab+'"]');
     if (!(await panel.isVisible())) throw new Error("Coin detail tab did not display its panel: "+tab);
@@ -132,7 +132,7 @@ try {
         throw new Error("Holder panel did not reach a verified success or explicit unavailable state; the tab is not considered tested.");
       }
     }
-    if (tab === "Overview") {
+    if (tab === "Intel") {
       await page.waitForFunction(() => /Risk signals:|UNAVAILABLE/.test(document.querySelector("#coinBrief")?.textContent || ""), null, { timeout: 30000 });
     }
     if (tab === "About") {
@@ -143,7 +143,7 @@ try {
     }
     await page.screenshot({ path: demoDir + "/detail-" + tab.toLowerCase() + ".png", fullPage: true });
   }
-  await page.locator('[data-detail-tab="Overview"]').click();
+  await page.locator('[data-detail-tab="Intel"]').click();
   // Use a deterministic OHLCV fixture for chart rendering; provider availability is audited separately.
   await page.route("**/ohlcv/**", route => {
     const url = route.request().url();
@@ -166,7 +166,7 @@ try {
   }
   await page.locator('[data-range="1h"]').click();
   await page.waitForFunction(() => !!document.querySelector(".chart-placeholder .chart-readout"), null, { timeout: 15000 });
-  const historicalChart = await page.locator(".chart-placeholder").first().evaluate(node => ({ html: node.innerHTML.slice(0, 1600), hasSvg: !!node.querySelector("svg"), readout: node.querySelector(".chart-readout")?.innerText || "" }));
+  const historicalChart = await page.locator(".chart-placeholder").first().evaluate(node => ({ html: node.innerHTML.slice(0, 1600), hasSvg: !!node.querySelector("svg"), readout: node.querySelector(".chart-readout")?.textContent || "" }));
   console.log(JSON.stringify({ historicalRange: "1h", historicalChart, ohlcvRequests, ohlcvResponses: await Promise.all(ohlcvResponses.map(async item => ({ status: item.status, url: item.url, body: await item.body }))) }, null, 2));
   if (!historicalChart.hasSvg || !/\d+ candles/.test(historicalChart.readout)) throw new Error("Historical 1h chart rendered no SVG/readout candle count; inspect GeckoTerminal request/response diagnostics above");
   await page.screenshot({ path: demoDir + "/detail-overview.png", fullPage: true });
