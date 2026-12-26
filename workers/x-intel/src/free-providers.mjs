@@ -23,17 +23,23 @@ function reply(body, status, cors, extra = {}) {
 function cached(key, ttl) {
   const hit = cache.get(key);
   if (!hit || Date.now() - hit.at > ttl) return null;
-  return hit.body;
+  return { body: hit.body, cachedAt: hit.at, dataAsOf: hit.dataAsOf || null, remaining: hit.remaining || null };
 }
 
 function staleCached(key) {
   const hit = cache.get(key);
   if (!hit || Date.now() - hit.at > MAX_STALE_MS) return null;
-  return { body: hit.body, ageMs: Date.now() - hit.at };
+  return {
+    body: hit.body,
+    cachedAt: hit.at,
+    dataAsOf: hit.dataAsOf || null,
+    remaining: hit.remaining || null,
+    ageMs: Date.now() - hit.at
+  };
 }
 
-function remember(key, body) {
-  cache.set(key, { at: Date.now(), body });
+function remember(key, body, metadata = {}) {
+  cache.set(key, { at: Date.now(), body, dataAsOf: metadata.dataAsOf || null, remaining: metadata.remaining || null });
   if (cache.size > CACHE_LIMIT) {
     const oldest = [...cache.entries()].sort((a, b) => a[1].at - b[1].at).slice(0, 32);
     for (const [key] of oldest) cache.delete(key);
@@ -46,7 +52,7 @@ function queryValue(url, key, fallback, max = 80) {
 
 async function upstream(path, key, ttl, env) {
   const hit = cached(key, ttl);
-  if (hit) return { body: hit, cached: true, stale: false, status: 200 };
+  if (hit) return { ...hit, cached: true, stale: false, status: 200 };
 
   const staleResult = reason => {
     const previous = staleCached(key);
@@ -55,6 +61,9 @@ async function upstream(path, key, ttl, env) {
       cached: true,
       stale: true,
       staleAgeMs: previous.ageMs,
+      cachedAt: previous.cachedAt,
+      dataAsOf: previous.dataAsOf,
+      remaining: previous.remaining,
       staleReason: reason ? String(reason).slice(0, 120) : null,
       status: 200
     } : null;
@@ -105,7 +114,9 @@ async function upstream(path, key, ttl, env) {
       error.retryAfter = response.headers.get("Retry-After") || body?.retry_after_s || null;
       throw error;
     }
-    remember(key, body);
+    const dataAsOf = response.headers.get("X-Data-As-Of") || null;
+    const remaining = response.headers.get("X-RateLimit-Remaining") || null;
+    remember(key, body, { dataAsOf, remaining });
     circuit.failures = 0;
     circuit.openUntil = 0;
     return {
@@ -113,8 +124,9 @@ async function upstream(path, key, ttl, env) {
       cached: false,
       stale: false,
       status: 200,
-      dataAsOf: response.headers.get("X-Data-As-Of") || null,
-      remaining: response.headers.get("X-RateLimit-Remaining") || null
+      cachedAt: Date.now(),
+      dataAsOf,
+      remaining
     };
   })();
 
@@ -213,7 +225,7 @@ export async function handleFreeProviderRequest(request, env, cors) {
       stale: result.stale === true,
       staleAgeMs: result.staleAgeMs || null,
       staleReason: result.staleReason || null,
-      fetchedAt: new Date().toISOString(),
+      fetchedAt: result.cachedAt ? new Date(result.cachedAt).toISOString() : new Date().toISOString(),
       dataAsOf: result.dataAsOf || null,
       rateLimitRemaining: result.remaining || null,
       data: result.body
