@@ -764,14 +764,14 @@ async function loadCompleteHolderProfile(c,request,panel){
   if(!Array.isArray(page.holders)||!Number.isSafeInteger(Number(page.account_count))||Number(page.account_count)<0)throw Error("Holder page was incomplete or malformed. No partial totals are shown.");
   if(Number.isInteger(page.program_index))programIndex=page.program_index;
   if(page.supply_amount!=null&&page.supply_amount!==""){
-   if(!/^\\d+$/.test(String(page.supply_amount))||!Number.isInteger(page.decimals)||page.decimals<0||page.decimals>18)throw Error("Token supply metadata was invalid. No holder percentages are shown.");
+   if(!/^\d+$/.test(String(page.supply_amount))||!Number.isInteger(page.decimals)||page.decimals<0||page.decimals>18)throw Error("Token supply metadata was invalid. No holder percentages are shown.");
    if(supplyRaw!==null&&(String(supplyRaw)!==String(page.supply_amount)||decimals!==page.decimals))throw Error("Token supply changed during pagination. Restart the scan to avoid mixed-supply percentages.");
    supplyRaw=String(page.supply_amount);decimals=page.decimals;
   }
   scannedAccounts+=Number(page.account_count);pages++;
   for(const holder of page.holders){
    const owner=String(holder?.owner||"");
-   if(!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(owner)||!/^\\d+$/.test(String(holder?.amount??"")))throw Error("Holder page contained an invalid wallet or balance. No partial totals are shown.");
+   if(!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(owner)||!/^\d+$/.test(String(holder?.amount??"")))throw Error("Holder page contained an invalid wallet or balance. No partial totals are shown.");
    const amount=BigInt(holder.amount);
    if(amount>0n)wallets.set(owner,(wallets.get(owner)||0n)+amount);
   }
