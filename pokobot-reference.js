@@ -629,8 +629,12 @@ function connectShrineStream(pool){
  else if(!marketSocket)connectShrineMarketStream();
 }
 function mergeLiveCandle(row){
- if(!Array.isArray(row)||row.length<6)return;const candle=row.map(Number);if(!candle.every(Number.isFinite))return;
- const last=liveCandles[liveCandles.length-1];if(last&&last[0]===candle[0])liveCandles[liveCandles.length-1]=candle;else if(!last||candle[0]>last[0])liveCandles.push(candle);
+ if(!Array.isArray(row)||row.length<6)return;
+ const normalized=normalizeCandleRows([{time:row[0],open:row[1],high:row[2],low:row[3],close:row[4],volume:row[5]}]);
+ if(!normalized.length)return;
+ const candle=normalized[0],last=liveCandles[liveCandles.length-1];
+ if(last&&last[0]===candle.time)liveCandles[liveCandles.length-1]=[candle.time,candle.open,candle.high,candle.low,candle.close,candle.volume];
+ else if(!last||candle.time>last[0])liveCandles.push([candle.time,candle.open,candle.high,candle.low,candle.close,candle.volume]);
  if(liveCandles.length>240)liveCandles=liveCandles.slice(-240);
 }
 async function drawPumpdataChart(c,range,request,boxes){
