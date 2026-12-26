@@ -63,6 +63,7 @@ async function tokenImageProxy(url,cors){
   headers.set("X-Content-Type-Options","nosniff");
   headers.set("Cross-Origin-Resource-Policy","cross-origin");
   headers.set("X-POKOBOT-Image","fallback");
+  headers.set("Access-Control-Expose-Headers","X-POKOBOT-Image");
   return new Response(initialsSvg(symbol),{status:200,headers});
  };
  for(const upstream of tokenImageCandidates(mint,url.searchParams.get("source"))){
@@ -75,6 +76,7 @@ async function tokenImageProxy(url,cors){
    headers.set("X-Content-Type-Options","nosniff");
    headers.set("Cross-Origin-Resource-Policy","cross-origin");
    headers.set("X-POKOBOT-Image","upstream");
+   headers.set("Access-Control-Expose-Headers","X-POKOBOT-Image");
    return new Response(found.response.body,{status:200,headers});
   }catch{}
  }
