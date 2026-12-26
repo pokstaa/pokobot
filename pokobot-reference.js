@@ -66,7 +66,50 @@ async function loadPumpDataFallback(){
  })();
  try{return await pumpDataBusy}finally{pumpDataBusy=null}
 }
-async function loadPools(force=false){if(document.visibilityState==='hidden'||poolsBusy||(!force&&Date.now()-lastPoolsAt<POLL_POOLS))return;poolsBusy=true;try{let freshNew=[],freshTrending=[],feedStale=false;const keep=rows=>Array.isArray(rows)?rows.filter(c=>c&&c.mint&&c.pool):[];try{const local=ON_PAGES?null:await get('/api/live-feed',8000);if(local?.ok){freshNew=keep(local.newPairs);freshTrending=keep(local.trending);feedStale=local.stale===true}}catch(_){}if(!freshNew.length&&!freshTrending.length){const [newResult,trendingResult]=await Promise.allSettled([get(GT+'/networks/solana/new_pools?page=1&include=base_token'),get(GT+'/networks/solana/trending_pools?page=1&include=base_token')]);freshNew=poolsFromResult(newResult);freshTrending=poolsFromResult(trendingResult);feedStale=false}const pumpLaunches=newPoolCache.filter(c=>c&&['PumpPortal','PumpData','Shrine live launch stream'].includes(c.source)&&c.mint);if(freshNew.length){const seen=new Set(freshNew.map(c=>c.mint));newPoolCache=[...pumpLaunches.filter(c=>!seen.has(c.mint)),...freshNew].slice(0,80)}if(freshTrending.length)trendingPoolCache=freshTrending;poolCache=[...newPoolCache,...trendingPoolCache].filter((x,i,a)=>a.findIndex(y=>y.mint===x.mint)===i);if(poolCache.length)merge(poolCache);loadPumpDataFallback().catch(()=>{});if(!newPoolCache.length){status('New-pair index unavailable · checking DexScreener');const fallbackCount=await loadDexFallback();if(!fallbackCount&&!newPoolCache.length){status('DEX discovery unavailable · checking PumpData live launch index');const pump=await loadPumpDataFallback();if(!pump.launches&&!pump.trending)throw Error('No verified Solana launches returned by GeckoTerminal, DexScreener or PumpData')}}else if(!trendingPoolCache.length){const pump=await loadPumpDataFallback();if(pump.trending)status('GeckoTerminal + PumpData feeds · '+pump.trending+' trending tokens')}if(newPoolCache.length){status((feedStale?'Cached feed · ':'New pairs · ')+newPoolCache.length+' tokens · '+new Date().toLocaleTimeString());renderAll()}else{status('New-pair feed unavailable · retrying');renderAll()}}catch(error){status('Discovery providers delayed · cached data shown');renderAll()}finally{lastPoolsAt=Date.now();poolsBusy=false}}
+async function loadPools(force=false){
+ if(document.visibilityState==='hidden'||poolsBusy||(!force&&Date.now()-lastPoolsAt<POLL_POOLS))return;
+ poolsBusy=true;
+ try{
+  let freshNew=[],freshTrending=[],feedStale=false;
+  const keep=rows=>Array.isArray(rows)?rows.filter(c=>c&&c.mint&&c.pool):[];
+  try{
+   const local=ON_PAGES?null:await get('/api/live-feed',8000);
+   if(local?.ok){freshNew=keep(local.newPairs);freshTrending=keep(local.trending);feedStale=local.stale===true}
+  }catch(_){}
+  /* Resolve each feed independently: a healthy trending response must not suppress new-pair discovery. */
+  const needNew=!freshNew.length,needTrending=!freshTrending.length;
+  if(needNew||needTrending){
+   const requests=[];
+   if(needNew)requests.push(get(GT+'/networks/solana/new_pools?page=1&include=base_token'));
+   if(needTrending)requests.push(get(GT+'/networks/solana/trending_pools?page=1&include=base_token'));
+   const results=await Promise.allSettled(requests);let at=0;
+   if(needNew){freshNew=poolsFromResult(results[at++]);}
+   if(needTrending){freshTrending=poolsFromResult(results[at++]);}
+   if(results.some(x=>x.status==='fulfilled'))feedStale=false;
+  }
+  const liveLaunches=newPoolCache.filter(c=>c&&['PumpPortal','PumpData','Shrine live launch stream'].includes(c.source)&&c.mint);
+  if(freshNew.length){
+   const byMint=new Map();
+   for(const c of [...freshNew,...liveLaunches]){const old=byMint.get(c.mint);byMint.set(c.mint,old?{...old,...c,pool:c.pool||old.pool,created:c.created||old.created,image:c.image||old.image}:c)}
+   newPoolCache=[...byMint.values()].sort((a,b)=>coinAge(a)-coinAge(b)).slice(0,80);
+  }
+  if(freshTrending.length)trendingPoolCache=freshTrending;
+  poolCache=[...newPoolCache,...trendingPoolCache].filter((x,i,a)=>a.findIndex(y=>y.mint===x.mint)===i);
+  if(poolCache.length)merge(poolCache);
+  const pump=await loadPumpDataFallback();
+  if(!newPoolCache.length){
+   status('New-pair index unavailable · checking DexScreener');
+   const fallbackCount=await loadDexFallback();
+   if(!fallbackCount&&!newPoolCache.length&&!pump.launches)throw Error('No verified Solana launches returned by GeckoTerminal, DexScreener or PumpData');
+  }
+  if(newPoolCache.length){
+   status((feedStale?'Cached feed · ':'New pairs · ')+newPoolCache.length+' tokens · '+new Date().toLocaleTimeString());
+   renderAll();
+  }else{status('New-pair feed unavailable · retrying');renderAll()}
+  if(!trendingPoolCache.length&&pump.trending)status('PumpData trending feed · '+pump.trending+' tokens');
+ }catch(error){status('Discovery providers delayed · cached data shown');renderAll()}
+ finally{lastPoolsAt=Date.now();poolsBusy=false}
+}
 async function loadMarket(force=false){if(document.visibilityState==='hidden'||marketBusy||(!force&&Date.now()-lastMarketAt<POLL_MARKET))return;const addresses=[...new Set([...coins,...poolCache].map(c=>c.mint).filter(Boolean))].slice(0,60);if(!addresses.length){await loadPools(true);return}marketBusy=true;try{const chunks=[];for(let i=0;i<addresses.length;i+=30)chunks.push(addresses.slice(i,i+30));const results=await Promise.allSettled(chunks.map(a=>get(ON_PAGES?API+'/tokens/v1/solana/'+a.join(','):'/api/dex-tokens?mints='+encodeURIComponent(a.join(',')))));const fresh=[];for(const r of results)if(r.status==='fulfilled'&&Array.isArray(r.value))fresh.push(...r.value.map(normalizeDex));if(fresh.length)merge(fresh);lastMarketAt=Date.now();status('Live market refresh · '+new Date().toLocaleTimeString())}catch(e){status('Market refresh delayed · cached data shown')}finally{marketBusy=false}}
 function tokenImageMarkup(c,detail=false){const fallback=esc((c.symbol||c.name||'?').slice(0,2).toUpperCase()),direct=typeof c.image==='string'&&c.image.startsWith('https://')&&c.image.length<500?c.image:'',params=new URLSearchParams({mint:c.mint||'',symbol:(c.symbol||c.name||'?').slice(0,12)});if(direct)params.set('source',direct);const proxy=(ON_PAGES?INTEL_API_BASE+'/api/token-image?':'/api/token-image?')+params.toString();const pumpImg=String(c.mint||'').endsWith('pump')?'https://images.pump.fun/coin-image/'+c.mint:'',src=pumpImg||direct||proxy;return '<span class="ph">'+fallback+'</span><img data-token-image="1" data-mint="'+esc(c.mint||'')+'" data-fallback-text="'+fallback+'" data-proxy-src="'+esc(proxy)+'" data-image-status="proxied" src="'+esc(src)+'" alt="" decoding="async" referrerpolicy="no-referrer"'+(detail?' style="width:100%;height:100%;object-fit:cover;border-radius:10px"':'')+'>'}
 document.addEventListener('error',function(e){const img=e.target;if(!(img instanceof HTMLImageElement)||!img.hasAttribute('data-token-image'))return;if(!img.dataset.fallback){const mint=img.dataset.mint||'';if(mint.endsWith('pump')&&img.dataset.retried!=='1'){img.dataset.retried='1';setTimeout(()=>{if(img.dataset.fallback)return;img.src='https://images.pump.fun/coin-image/'+mint+'?r='+Date.now()},2000);return}img.dataset.fallback='1';img.src=img.dataset.proxySrc||'/api/token-image?mint='+encodeURIComponent(img.dataset.mint)+'&symbol='+encodeURIComponent(img.dataset.fallbackText||'?');return}if(img.dataset.fallback==='1'){img.dataset.fallback='2';const label=(img.dataset.fallbackText||'?').replace(/[^A-Z0-9]/gi,'').slice(0,3)||'?';const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><rect width="128" height="128" rx="24" fill="#171717"/><text x="64" y="75" text-anchor="middle" font-family="Arial,sans-serif" font-size="42" font-weight="700" fill="#b7b7b7">'+label+'</text></svg>';img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);return}const holder=img.parentElement;if(holder){holder.textContent=img.dataset.fallbackText||'?';holder.setAttribute('aria-label','Token image unavailable')}} ,true);
@@ -81,7 +124,7 @@ function renderList(el,arr,mode){if(!el)return;const signature=JSON.stringify([m
 function coinAge(c){const n=Date.now()-new Date(c?.created||0).getTime();return Number.isFinite(n)&&n>=0?n:Infinity}
 function passesDesk(c){if(!c?.mint)return false;if(solOnly){const q=String(c.quoteSymbol||'').toUpperCase();const pump=c.dex==='pump'||c.source==='PumpPortal'||c.source==='PumpData'||String(c.mint).endsWith('pump');if(q&&q!=='SOL'&&q!=='WSOL'&&!pump)return false}if(minLiq>0&&Number(c.liquidity)>0&&Number(c.liquidity)<minLiq)return false;if(minCap>0&&usdCap(c)>0&&usdCap(c)<minCap)return false;if(searchQuery){const q=searchQuery.toLowerCase();if(!((c.name||'')+' '+(c.symbol||'')+' '+(c.mint||'')).toLowerCase().includes(q))return false}return true}
 function sortByMode(rows,mode){if(mode==='Trending'||mode==='Standings')rows.sort((a,b)=>(b.volume||0)-(a.volume||0));else if(mode==='Movers')rows.sort((a,b)=>{const move=c=>Number.isFinite(c.change1h)?c.change1h:(c.change??-Infinity);return move(b)-move(a)});else if(mode==='Most holders')rows.sort((a,b)=>{const rank=c=>c.holdersComplete===true&&Number.isFinite(Number(c.holders))?Number(c.holders):-1;const av=rank(a),bv=rank(b);if(av<0&&bv<0)return new Date(b.created||0)-new Date(a.created||0);return bv-av});else if(mode==='Recently launched')rows.sort((a,b)=>(b.volume||0)-(a.volume||0));else rows.sort((a,b)=>new Date(b.created||0)-new Date(a.created||0));return rows}
-function feedRows(mode=activeFeed){let rows;if(mode==='Watch')rows=coins.filter(c=>watch.has(c.mint));else if(mode==='New')rows=newPoolCache.map(x=>coins.find(c=>c.mint===x.mint)||x);else if(mode==='Trending')rows=trendingPoolCache.map(x=>coins.find(c=>c.mint===x.mint)||x);else rows=coins.slice();rows=rows.filter(passesDesk);if(mode==='New'){const fresh=rows.filter(c=>coinAge(c)<45*60*1000);return fresh.sort((a,b)=>coinAge(a)-coinAge(b))}if(mode==='Recently launched'){const day=rows.filter(c=>coinAge(c)<24*3600000);return sortByMode((day.length?day:rows).slice(),'Recently launched')}return sortByMode(rows.slice(),mode)}
+function feedRows(mode=activeFeed){let rows;if(mode==='Watch')rows=coins.filter(c=>watch.has(c.mint));else if(mode==='New')rows=newPoolCache.map(x=>coins.find(c=>c.mint===x.mint)||x);else if(mode==='Trending')rows=trendingPoolCache.map(x=>coins.find(c=>c.mint===x.mint)||x);else rows=coins.slice();rows=rows.filter(passesDesk);if(mode==='New'){const fresh=rows.filter(c=>{const age=coinAge(c);return age<45*60*1000||(!Number.isFinite(age)&&c.source==='PumpData')});return fresh.sort((a,b)=>coinAge(a)-coinAge(b))}if(mode==='Recently launched'){const day=rows.filter(c=>coinAge(c)<24*3600000);return sortByMode((day.length?day:rows).slice(),'Recently launched')}return sortByMode(rows.slice(),mode)}
 function standingsList(){const source=(standingsBoard.length?standingsBoard:coins).map(x=>coins.find(c=>c.mint===x.mint)||x).filter(passesDesk);return sortByMode(source.slice(),standingsSort).slice(0,40)}
 function renderFeed(mode=activeFeed){renderList($('#coinRows'),feedRows(mode),mode)}
 const tabHealth={},tabJobs={Coins:'coin list',Discover:'trending list',Standings:'rankings',Perps:'perps feed',Holders:'holder snapshot',About:'token record',Intel:'evidence brief',Pairs:'pair list'};
