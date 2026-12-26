@@ -76,10 +76,17 @@ async function loadPools(force=false){
  try{
   let freshNew=[],freshTrending=[],feedStale=false;
   const keep=rows=>Array.isArray(rows)?rows.filter(c=>c&&c.mint&&c.pool):[];
+  /* Prefer one edge-cached Worker response for both feeds; fall back to local development data and direct GeckoTerminal only when needed. */
   try{
-   const local=ON_PAGES?null:await get('/api/live-feed',8000);
-   if(local?.ok){freshNew=keep(local.newPairs);freshTrending=keep(local.trending);feedStale=local.stale===true}
+   const edge=await get(INTEL_API_BASE+'/api/market-feed',8000);
+   if(edge?.ok){freshNew=keep(edge.newPairs);freshTrending=keep(edge.trending);feedStale=edge.stale===true}
   }catch(_){}
+  if(!freshNew.length||!freshTrending.length){
+   try{
+    const local=ON_PAGES?null:await get('/api/live-feed',8000);
+    if(local?.ok){if(!freshNew.length)freshNew=keep(local.newPairs);if(!freshTrending.length)freshTrending=keep(local.trending);feedStale=feedStale||local.stale===true}
+   }catch(_){}
+  }
   /* Resolve each feed independently: a healthy trending response must not suppress new-pair discovery. */
   const needNew=!freshNew.length,needTrending=!freshTrending.length;
   if(needNew||needTrending){
