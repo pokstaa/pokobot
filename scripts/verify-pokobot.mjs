@@ -34,6 +34,7 @@ assert.match(js, /closePumpLaunches\(\);closeShrineMarketStream\(\);closeShrineS
 assert.match(js, /async function refreshSol\(\)\{if\(document\.visibilityState==='hidden'\)return/, 'SOL price refresh must pause while hidden');
 assert.match(js, /async function pollPumpTape\(\)\{if\(document\.visibilityState==='hidden'\)return/, 'Local Pump tape polling must pause while hidden');
 assert.match(js, /async function loadStandingsBoard\(\)\{if\(document\.visibilityState==='hidden'\|\|standingsBusy\)return/, 'Standings requests must pause while hidden');
+assert.match(js, /async function loadPerps\(force=false\)\{\s*if\(document.visibilityState==='hidden'\)return/, 'Perpetuals refresh must pause while hidden');
 console.log('POKOBOT SOURCE QA: PASS');
 console.log('Screens: ' + requiredScreens.join(', '));
 console.log('Token detail tabs: Holders, About, Intel, Pairs');
