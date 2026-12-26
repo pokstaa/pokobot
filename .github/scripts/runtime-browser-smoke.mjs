@@ -41,7 +41,7 @@ try {
     if (request.url().includes("/api/holder-profile")) holderRequests.push(request.url());
     if (request.url().includes("/ohlcv/")) ohlcvRequests.push(request.url());
   });
-  page.on("response", response => {
+  page.on("response", async response => {
     if (response.url().includes("/api/token-image")) { const body = response.status() >= 400 ? await response.text().catch(() => "") : ""; tokenImageResponses.push({ status: response.status(), source: response.headers()["x-pokobot-image"] || "header-unavailable", url: response.url(), errorBody: body.slice(0, 240) }); }
     if (response.url().includes("/api/holder-profile")) holderResponses.push({ status: response.status(), body: response.text() });
     if (response.url().includes("/api/coin-brief")) coinBriefResponses.push({ status: response.status(), body: response.json().catch(() => null) });
