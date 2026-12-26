@@ -4,10 +4,10 @@ POKOBOT uses method-aware RPC routing in the Intelligence Worker.
 
 ## Provider configuration
 
-Set these as **Worker secrets** in Cloudflare (Workers & Pages → pokobot-intel → Settings → Variables and Secrets):
+Set these in **GitHub → Settings → Secrets and variables → Actions**. The deployment workflow uploads the optional Alchemy secret to Cloudflare during deployment:
 
 - `SOLANA_RPC_URL`: Helius mainnet RPC URL (existing primary).
-- `ALCHEMY_RPC_URL`: Alchemy Solana mainnet RPC URL (recommended independent backup).
+- `ALCHEMY_RPC_URL`: Alchemy Solana mainnet RPC URL (recommended independent backup). Add this GitHub Actions secret to activate the independent backup; it is automatically synced to the Worker.
 - `SOLANA_RPC_BACKUP_URL`: optional third private Solana RPC endpoint.
 
 The Worker never returns endpoint URLs or API keys from its health endpoint. Do not put RPC URLs in browser code, public `[vars]`, or GitHub commits.
