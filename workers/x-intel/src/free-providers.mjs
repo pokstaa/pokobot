@@ -1,5 +1,10 @@
 const cache = new Map();
+const inFlight = new Map();
 const CACHE_LIMIT = 160;
+const MAX_STALE_MS = 5 * 60 * 1000;
+const CIRCUIT_FAILURE_THRESHOLD = 3;
+const CIRCUIT_OPEN_MS = 15 * 1000;
+const circuit = { failures: 0, openUntil: 0, probeInFlight: false };
 const MINT_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 const ADDRESS_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 
@@ -17,11 +22,14 @@ function reply(body, status, cors, extra = {}) {
 
 function cached(key, ttl) {
   const hit = cache.get(key);
-  if (!hit || Date.now() - hit.at > ttl) {
-    if (hit) cache.delete(key);
-    return null;
-  }
+  if (!hit || Date.now() - hit.at > ttl) return null;
   return hit.body;
+}
+
+function staleCached(key) {
+  const hit = cache.get(key);
+  if (!hit || Date.now() - hit.at > MAX_STALE_MS) return null;
+  return { body: hit.body, ageMs: Date.now() - hit.at };
 }
 
 function remember(key, body) {
@@ -38,41 +46,94 @@ function queryValue(url, key, fallback, max = 80) {
 
 async function upstream(path, key, ttl, env) {
   const hit = cached(key, ttl);
-  if (hit) return { body: hit, cached: true, status: 200 };
-  if (env.PUMPDATA_UPSTREAM_LIMITER) {
-    const allowed = await env.PUMPDATA_UPSTREAM_LIMITER.limit({ key: "pumpdata-shared-egress" });
-    if (!allowed.success) {
-      const error = new Error("Shared PumpData free-tier budget reached; cached responses remain available. Retry shortly.");
-      error.status = 429;
-      error.retryAfter = 60;
-      throw error;
-    }
-  }
-  const headers = { Accept: "application/json" };
-  if (env.PUMPDATA_API_KEY) headers["x-api-key"] = env.PUMPDATA_API_KEY;
-  const response = await fetch("https://pumpdata.fun" + path, {
-    headers,
-    signal: AbortSignal.timeout(8500)
-  });
-  const text = await response.text();
-  let body;
-  try { body = JSON.parse(text); }
-  catch { throw new Error("PumpData returned non-JSON data (HTTP " + response.status + ")"); }
-  if (!response.ok) {
-    const error = new Error(body?.error || body?.message || "PumpData HTTP " + response.status);
-    error.status = response.status;
-    error.providerCode = body?.code || null;
-    error.retryAfter = response.headers.get("Retry-After") || body?.retry_after_s || null;
+  if (hit) return { body: hit, cached: true, stale: false, status: 200 };
+
+  const staleResult = reason => {
+    const previous = staleCached(key);
+    return previous ? {
+      body: previous.body,
+      cached: true,
+      stale: true,
+      staleAgeMs: previous.ageMs,
+      staleReason: reason ? String(reason).slice(0, 120) : null,
+      status: 200
+    } : null;
+  };
+
+  if (Date.now() < circuit.openUntil) {
+    const fallback = staleResult("Provider circuit breaker open");
+    if (fallback) return fallback;
+    const error = new Error("PumpData circuit breaker is open; no fresh or safely cached response is available.");
+    error.status = 503;
+    error.retryAfter = Math.max(1, Math.ceil((circuit.openUntil - Date.now()) / 1000));
     throw error;
   }
-  remember(key, body);
-  return {
-    body,
-    cached: false,
-    status: 200,
-    dataAsOf: response.headers.get("X-Data-As-Of") || null,
-    remaining: response.headers.get("X-RateLimit-Remaining") || null
-  };
+  if (circuit.probeInFlight) {
+    const fallback = staleResult("Provider recovery probe in progress");
+    if (fallback) return fallback;
+    const error = new Error("PumpData recovery probe is already in progress.");
+    error.status = 503;
+    error.retryAfter = 5;
+    throw error;
+  }
+  if (inFlight.has(key)) return inFlight.get(key);
+
+  const task = (async () => {
+    if (env.PUMPDATA_UPSTREAM_LIMITER) {
+      const allowed = await env.PUMPDATA_UPSTREAM_LIMITER.limit({ key: "pumpdata-shared-egress" });
+      if (!allowed.success) {
+        const error = new Error("Shared PumpData free-tier budget reached; cached responses remain available. Retry shortly.");
+        error.status = 429;
+        error.retryAfter = 60;
+        throw error;
+      }
+    }
+    const headers = { Accept: "application/json" };
+    if (env.PUMPDATA_API_KEY) headers["x-api-key"] = env.PUMPDATA_API_KEY;
+    const response = await fetch("https://pumpdata.fun" + path, {
+      headers,
+      signal: AbortSignal.timeout(8500)
+    });
+    const text = await response.text();
+    let body;
+    try { body = JSON.parse(text); }
+    catch { throw new Error("PumpData returned non-JSON data (HTTP " + response.status + ")"); }
+    if (!response.ok) {
+      const error = new Error(body?.error || body?.message || "PumpData HTTP " + response.status);
+      error.status = response.status;
+      error.providerCode = body?.code || null;
+      error.retryAfter = response.headers.get("Retry-After") || body?.retry_after_s || null;
+      throw error;
+    }
+    remember(key, body);
+    circuit.failures = 0;
+    circuit.openUntil = 0;
+    return {
+      body,
+      cached: false,
+      stale: false,
+      status: 200,
+      dataAsOf: response.headers.get("X-Data-As-Of") || null,
+      remaining: response.headers.get("X-RateLimit-Remaining") || null
+    };
+  })();
+
+  inFlight.set(key, task);
+  if (circuit.openUntil > 0) circuit.probeInFlight = true;
+  try {
+    return await task;
+  } catch (error) {
+    if (error.status !== 429) {
+      circuit.failures += 1;
+      if (circuit.failures >= CIRCUIT_FAILURE_THRESHOLD) circuit.openUntil = Date.now() + CIRCUIT_OPEN_MS;
+    }
+    const fallback = staleResult(error.message || "Provider unavailable");
+    if (fallback) return fallback;
+    throw error;
+  } finally {
+    inFlight.delete(key);
+    circuit.probeInFlight = false;
+  }
 }
 
 export async function handleFreeProviderRequest(request, env, cors) {
@@ -149,6 +210,9 @@ export async function handleFreeProviderRequest(request, env, cors) {
       provider: "PumpData",
       endpoint: route,
       cached: result.cached,
+      stale: result.stale === true,
+      staleAgeMs: result.staleAgeMs || null,
+      staleReason: result.staleReason || null,
       fetchedAt: new Date().toISOString(),
       dataAsOf: result.dataAsOf || null,
       rateLimitRemaining: result.remaining || null,
