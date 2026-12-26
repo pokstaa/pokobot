@@ -16,4 +16,6 @@ jobs:
         with:
           node-version: 22
       - name: Verify navigation, token tabs, chart ranges and data loaders
-        run: node scripts/verify-pokobot.mjs
+        run: |
+          node scripts/verify-pokobot.mjs
+          node --test workers/x-intel/src/ai-response.test.mjs

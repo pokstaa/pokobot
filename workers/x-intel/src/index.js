@@ -1,5 +1,6 @@
 import { fetchProgramAccountsV2, fetchProgramAccountsV2Page } from "./holder-pagination.mjs";
 import { handleFreeProviderRequest, freeProviderHealth } from "./free-providers.mjs";
+import { parseWorkersAiResponse } from "./ai-response.mjs";
 const coinBriefCache = new Map();
 const aiRateWindows = new Map();
 async function edgeRateLimit(binding, key) {
@@ -178,19 +179,7 @@ export default {
     const prompt="Analyse this token using only the supplied evidence. Explain market structure, liquidity/exit fragility, observed flow, narrative coherence, missing checks and historical comparisons. Historical cohort is comparable only with at least 3 archived peers; disclose sample size, never turn cohort outcomes into a probability, and never claim the archive is chain-wide or complete. The researchCohort is a retrospective matched sample from an MIT-licensed June 2026 dataset: describe its median forward max-return and reach-2x share only as observed historical outcomes, never as prediction probabilities. Its feature columns are pre-detection inputs and forward-return columns are post-detection labels; do not mix labels into risk features. State its single-regime window and survivorship/selection bias. Treat outcomes UNKNOWN unless explicitly sourced. Do not call a token safe. A high volume/liquidity ratio can be bots or churn; buys/sells are counts, not net capital; FDV is not realised value. If evidence is missing, say unknown. Return JSON with keys summary (2 concise sentences), marketRead (one sentence), historicalComparison (one concise sentence describing available archive sample or saying insufficient history), strengths (up to 3 strings), risks (up to 4 strings), missing (up to 4 strings), nextChecks (up to 3 strings), confidence (LOW/MEDIUM/HIGH), riskLevel (UNKNOWN/LOW/MEDIUM/HIGH). HIGH confidence requires multiple independent data fields; riskLevel LOW only if the supplied evidence has no material red flags and sufficient coverage, otherwise UNKNOWN or higher. Evidence: "+JSON.stringify(evidence);
     try{
       const result=await env.AI.run(env.AI_MODEL||"@cf/zai-org/glm-4.7-flash",{messages:[{role:"system",content:system},{role:"user",content:prompt}],max_tokens:700,temperature:0.15,response_format:{type:"json_object"}});
-      const message=result?.choices?.[0]?.message;
-      const structured=(result?.response&&typeof result.response==="object"&&!Array.isArray(result.response))?result.response:
-        (message?.parsed&&typeof message.parsed==="object")?message.parsed:
-        (result?.result?.response&&typeof result.result.response==="object"&&!Array.isArray(result.result.response))?result.result.response:null;
-      const messageContent=Array.isArray(message?.content)?message.content.map(part=>part?.text||"").join(""):message?.content;
-      const raw=typeof result==="string"?result:
-        (typeof result?.response==="string"?result.response:
-        (typeof messageContent==="string"?messageContent:
-        (typeof result?.result?.response==="string"?result.result.response:"")));
-      const cleaned=String(raw).replace(/^\s*\x60\x60\x60(?:json)?/i,"").replace(/\x60\x60\x60\s*$/,"").trim();
-      const start=cleaned.indexOf("{"),end=cleaned.lastIndexOf("}");
-      if(!structured&&(start<0||end<=start))throw Error("Model did not return structured JSON");
-      const ai=structured||JSON.parse(cleaned.slice(start,end+1));
+      const ai=parseWorkersAiResponse(result);
       const list=(v,max)=>Array.isArray(v)?v.slice(0,max).map(x=>safeText(x,220)):[];
       const body={ok:true,configured:true,mint,model:env.AI_MODEL||"@cf/zai-org/glm-4.7-flash",ai:{
         summary:safeText(ai.summary,420),marketRead:safeText(ai.marketRead,240),historicalComparison:safeText(ai.historicalComparison,320),strengths:list(ai.strengths,3),risks:list(ai.risks,4),missing:list(ai.missing,4),nextChecks:list(ai.nextChecks,3),
