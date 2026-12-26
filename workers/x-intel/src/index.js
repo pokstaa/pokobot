@@ -22,7 +22,12 @@ async function tokenImageProxy(url,cors){
  try{
   const response=await fetch(upstream,{headers:{Accept:"image/avif,image/webp,image/png,image/*;q=0.8"},cf:{cacheTtl:86400,cacheEverything:true}});
   const type=response.headers.get("Content-Type")||"";
-  if(!response.ok||!type.toLowerCase().startsWith("image/"))return new Response(null,{status:404,headers:{...cors,"Cache-Control":"public, max-age=300"}});
+  if(!response.ok||!type.toLowerCase().startsWith("image/")){
+  const symbol=String(url.searchParams.get("symbol")||"?").replace(/[^a-zA-Z0-9]/g,"").slice(0,3).toUpperCase()||"?";
+  const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><rect width="128" height="128" rx="24" fill="#171717"/><text x="64" y="75" text-anchor="middle" font-family="Arial,sans-serif" font-size="42" font-weight="700" fill="#b7b7b7">'+symbol+'</text></svg>';
+  const headers=new Headers(cors);headers.set("Content-Type","image/svg+xml; charset=utf-8");headers.set("Cache-Control","public, max-age=3600, s-maxage=86400");headers.set("X-Content-Type-Options","nosniff");headers.set("Cross-Origin-Resource-Policy","cross-origin");
+  return new Response(svg,{status:200,headers});
+ }
   const headers=new Headers(cors);headers.set("Content-Type",type);headers.set("Cache-Control","public, max-age=86400, s-maxage=604800, immutable");headers.set("X-Content-Type-Options","nosniff");headers.set("Cross-Origin-Resource-Policy","cross-origin");
   return new Response(response.body,{status:200,headers});
  }catch{return new Response(null,{status:502,headers:{...cors,"Cache-Control":"public, max-age=60"}})}
