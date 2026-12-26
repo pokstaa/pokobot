@@ -39,6 +39,15 @@ function queryValue(url, key, fallback, max = 80) {
 async function upstream(path, key, ttl, env) {
   const hit = cached(key, ttl);
   if (hit) return { body: hit, cached: true, status: 200 };
+  if (env.PUMPDATA_UPSTREAM_LIMITER) {
+    const allowed = await env.PUMPDATA_UPSTREAM_LIMITER.limit({ key: "pumpdata-shared-egress" });
+    if (!allowed.success) {
+      const error = new Error("Shared PumpData free-tier budget reached; cached responses remain available. Retry shortly.");
+      error.status = 429;
+      error.retryAfter = 60;
+      throw error;
+    }
+  }
   const headers = { Accept: "application/json" };
   if (env.PUMPDATA_API_KEY) headers["x-api-key"] = env.PUMPDATA_API_KEY;
   const response = await fetch("https://pumpdata.fun" + path, {
