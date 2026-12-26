@@ -36,7 +36,7 @@ import { handleTokenPairsRequest } from "./token-pairs.mjs";
 import { parseWorkersAiResponse } from "./ai-response.mjs";
 import { callSolanaRpc, rpcProviderConfig, rpcProviderHealth } from "./rpc-resilience.mjs";
 import { tokenImageCandidates, initialsSvg, fetchAllowlistedImage } from "./token-image.mjs";
-import { handleMarketFeed } from "./market-feed.mjs";
+import { handleMarketFeed, handleOhlcv } from "./market-feed.mjs";
 const coinBriefCache = new Map();
 const pumpProfileBatchCache = new Map();
 const aiRateWindows = new Map();
@@ -126,6 +126,7 @@ export default {
   }
   if (url.pathname === "/api/providers/rpc-health" && request.method === "GET") { const health=await rpcProviderHealth(env); return json({ok:health.healthy>0, ...health},200,{...cors,"Cache-Control":"public, max-age=10"}); }
   if (url.pathname === "/api/market-feed" && request.method === "GET") return handleMarketFeed(request,cors);
+  if (url.pathname === "/api/ohlcv" && request.method === "GET") return handleOhlcv(request,cors);
   if (url.pathname === "/api/perps-overview" && request.method === "GET") return jupiterPerpsOverview(cors);
   if (url.pathname === "/health") return json({ok:true,service:"POKOBOT Intelligence",xConfigured:!!env.X_BEARER_TOKEN,aiConfigured:!!env.AI,historyConfigured:!!env.DB,openAIConfigured:!!env.OPENAI_API_KEY,pumpCalloutsConfigured:!!env.PUMP_API_KEY,pumpDataConfigured:true,pumpDataKeyConfigured:!!env.PUMPDATA_API_KEY,rpcConfigured:rpcProviderConfig(env).length>0,rpcProviderCount:rpcProviderConfig(env).length,jupiterConfigured:!!env.JUPITER_API_KEY,shrineConfigured:!!env.SHRINE_API_KEY},200,cors);
   if (url.pathname === "/api/history/import" && request.method === "POST") {
