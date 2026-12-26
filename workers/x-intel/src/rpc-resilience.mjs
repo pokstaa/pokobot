@@ -60,6 +60,7 @@ function retryableRpcError(error) {
 }
 
 function retryDelay(response, error) {
+  if (response?.status === 401 || response?.status === 403) return 60000;
   const retryAfter = Number(response?.headers?.get("Retry-After"));
   if (Number.isFinite(retryAfter) && retryAfter > 0) return Math.min(60000, retryAfter * 1000);
   return retryableRpcError(error) ? undefined : 5000;
@@ -92,7 +93,7 @@ export async function callSolanaRpc(method, params, timeout = 12000, env = {}) {
         const error = new Error("HTTP " + response.status + " (" + provider.name + ")");
         markFailure(provider, error, retryDelay(response, error));
         failures.push(error.message);
-        if (response.status !== 429 && response.status < 500) break;
+        if (![401, 403, 429].includes(response.status) && response.status < 500) break;
         continue;
       }
       const payload = await response.json();
