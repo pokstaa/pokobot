@@ -55,7 +55,9 @@ Never:
 Cloudflare D1 is the current application database target. The checked-in Wrangler configuration intentionally leaves the D1 binding commented because deployment workflow injects the real database UUID from the GitHub Actions variable `HISTORY_DATABASE_ID`. Production state must be verified through Worker `/health` (`historyConfigured`) and a read-only database probe before relying on D1.
 
 Required backup controls:
-- scheduled exports outside the production D1 account;
+- scheduled encrypted SQL exports outside the production D1 account;
+- GitHub Actions artifact retention for 30 days, with manual download to a separate long-term location for retention beyond that window;
+- encryption using an age public recipient stored as the repository variable `D1_BACKUP_AGE_RECIPIENT`; keep the matching private identity offline and never add it to GitHub;
 - encryption at rest and in transit;
 - export timestamp, schema version and checksum;
 - multiple retained known-good snapshots;
@@ -63,7 +65,7 @@ Required backup controls:
 - restore drills against a separate test database;
 - no API secrets or wallet signing material in backups.
 
-A backup is not verified until a restore has succeeded.
+A backup is not verified until a restore has succeeded. The scheduled workflow is `.github/workflows/backup-d1.yml`; it requires `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `HISTORY_DATABASE_ID` and `D1_BACKUP_AGE_RECIPIENT`. It exports the remote D1 database, encrypts the SQL dump, removes the plaintext file and uploads only the encrypted artifact. Artifacts expire after 30 days, so download important snapshots to independent long-term storage. The workflow does not yet perform an automated restore drill; that remains a separate acceptance requirement.
 
 ## Deployment recovery
 
