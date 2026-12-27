@@ -177,7 +177,7 @@ export async function handleFreeProviderRequest(request, env, cors) {
     ttl = 5000;
   } else if (route === "events") {
     const since = queryValue(url, "since", "", 40);
-    const kinds = queryValue(url, "kinds", "create,complete,migrate,dev_sell", 80);
+    const kinds = queryValue(url, "kinds", "create,graduation,migration,dev_sell", 80);
     path = "/events/since.json" + (since ? "?since=" + encodeURIComponent(since) + "&kinds=" + encodeURIComponent(kinds) : "?kinds=" + encodeURIComponent(kinds));
     key = "events:" + since + ":" + kinds;
     ttl = 3000;
