@@ -31,7 +31,7 @@ test("proxies free PumpData trending data and preserves provider timestamp", asy
     assert.equal(body.ok, true);
     assert.equal(body.provider, "PumpData");
     assert.equal(body.dataAsOf, "2026-12-26T00:00:00Z");
-    assert.match(requested, /pumpdata\.fun\/trending\.json\?window=6h$/);
+    assert.match(requested, /pumpdata\.fun\/free\/trending\.json\?window=6h$/);
   } finally { globalThis.fetch = originalFetch; }
 });
 
@@ -40,7 +40,7 @@ test("uses the bounded free check endpoint and caches duplicate requests", async
   let calls = 0;
   globalThis.fetch = async url => {
     calls++;
-    assert.match(String(url), /pumpdata\.fun\/check\/So11111111111111111111111111111111111111112\.json$/);
+    assert.match(String(url), /pumpdata\.fun\/free\/check\/So11111111111111111111111111111111111111112\.json$/);
     return new Response(JSON.stringify({ mint: "So11111111111111111111111111111111111111112", flags: [] }), { status: 200 });
   };
   try {
@@ -73,7 +73,7 @@ test("protects the shared keyless provider budget before outbound requests", asy
   globalThis.fetch = async () => { calls++; throw new Error("must not fetch"); };
   try {
     const env = { PUMPDATA_UPSTREAM_LIMITER: { limit: async () => ({ success: false }) } };
-    const response = await handleFreeProviderRequest(new Request("https://worker.test/api/free/pumpdata/trending?window=1h"), env, cors);
+    const response = await handleFreeProviderRequest(new Request("https://worker.test/api/free/pumpdata/trending?window=12h"), env, cors);
     const body = await response.json();
     assert.equal(response.status, 429);
     assert.match(body.error, /shared PumpData free-tier budget/i);
@@ -94,8 +94,8 @@ test("uses documented free wallet and funding paths", async () => {
     const funding = await handleFreeProviderRequest(new Request("https://worker.test/api/free/pumpdata/funding?address=" + address), {}, cors);
     assert.equal(wallet.status, 200);
     assert.equal(funding.status, 200);
-    assert.equal(requested[0], "https://pumpdata.fun/wallet/" + address + ".json");
-    assert.equal(requested[1], "https://pumpdata.fun/wallet/" + address + "/funding.json");
+    assert.equal(requested[0], "https://pumpdata.fun/free/wallet/" + address + ".json");
+    assert.equal(requested[1], "https://pumpdata.fun/free/wallet/" + address + "/funding.json");
   } finally { globalThis.fetch = originalFetch; }
 });
 
@@ -146,5 +146,90 @@ test("coalesces concurrent identical PumpData requests", async () => {
     assert.equal(a.status, 200);
     assert.equal(b.status, 200);
     assert.equal(calls, 1);
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+
+test("uses the explicit unauthenticated /free path for the events cursor endpoint", async () => {
+  const originalFetch = globalThis.fetch;
+  let requested = "";
+  globalThis.fetch = async url => {
+    requested = String(url);
+    return new Response(JSON.stringify({ events: [], next_since: 1798464000 }), { status: 200 });
+  };
+  try {
+    const response = await handleFreeProviderRequest(
+      new Request("https://worker.test/api/free/pumpdata/events?since=1798463990&kinds=create,migration"),
+      {}, cors
+    );
+    assert.equal(response.status, 200);
+    const parsed = new URL(requested);
+    assert.equal(parsed.pathname, "/free/events/since.json");
+    assert.equal(parsed.searchParams.get("since"), "1798463990");
+    assert.equal(parsed.searchParams.get("kinds"), "create,migration");
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+test("uses the authenticated PumpData endpoint and skips the keyless shared limiter when a key exists", async () => {
+  const originalFetch = globalThis.fetch;
+  let requested = "";
+  let auth = "";
+  let limiterCalls = 0;
+  globalThis.fetch = async (url, options) => {
+    requested = String(url);
+    auth = options.headers["x-api-key"];
+    return new Response(JSON.stringify({ new: [] }), { status: 200 });
+  };
+  try {
+    const env = {
+      PUMPDATA_API_KEY: "test-provider-key",
+      PUMPDATA_UPSTREAM_LIMITER: { limit: async () => { limiterCalls++; return { success: false }; } }
+    };
+    const response = await handleFreeProviderRequest(
+      new Request("https://worker.test/api/free/pumpdata/trending?window=12h"), env, cors
+    );
+    assert.equal(response.status, 200);
+    assert.equal(requested, "https://pumpdata.fun/trending.json?window=12h");
+    assert.equal(auth, "test-provider-key");
+    assert.equal(limiterCalls, 0);
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+
+test("uses PumpData event API's documented default event kinds", async () => {
+  const originalFetch = globalThis.fetch;
+  let requested = "";
+  globalThis.fetch = async url => {
+    requested = String(url);
+    return new Response(JSON.stringify({ events: [], next_since: 1798464000 }), { status: 200 });
+  };
+  try {
+    const response = await handleFreeProviderRequest(
+      new Request("https://worker.test/api/free/pumpdata/events"), {}, cors
+    );
+    assert.equal(response.status, 200);
+    const parsed = new URL(requested);
+    assert.equal(parsed.pathname, "/free/events/since.json");
+    assert.equal(parsed.searchParams.get("kinds"), "create,graduation,migration,dev_sell");
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+
+test("requests PumpData launch prices so new tokens have real market-cap evidence", async () => {
+  const originalFetch = globalThis.fetch;
+  let requested = "";
+  globalThis.fetch = async url => {
+    requested = String(url);
+    return new Response(JSON.stringify({ columns: ["mint"], launches: [] }), { status: 200 });
+  };
+  try {
+    const response = await handleFreeProviderRequest(
+      new Request("https://worker.test/api/free/pumpdata/launches?t=1798463990"), {}, cors
+    );
+    assert.equal(response.status, 200);
+    const parsed = new URL(requested);
+    assert.equal(parsed.pathname, "/free/launches/since.json");
+    assert.equal(parsed.searchParams.get("t"), "1798463990");
+    assert.equal(parsed.searchParams.get("price"), "1");
   } finally { globalThis.fetch = originalFetch; }
 });

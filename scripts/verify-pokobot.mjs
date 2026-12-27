@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const js = readFileSync(new URL('../pokobot-reference.js', import.meta.url), 'utf8');
 const worker = readFileSync(new URL('../workers/x-intel/src/index.js', import.meta.url), 'utf8');
+const pumpProvider = readFileSync(new URL('../workers/x-intel/src/free-providers.mjs', import.meta.url), 'utf8');
 
 const requiredScreens = ['coins', 'trending', 'standings', 'perps'];
 assert.match(worker, /handleTokenPairsRequest/, 'Worker token-pairs proxy route missing');
@@ -31,6 +32,71 @@ for (const range of ['1s', '1m', '5m', '15m', '30m', '1h', '1d']) {
 for (const fn of ['loadPools', 'loadMarket', 'loadChart', 'loadPerps', 'loadCallouts', 'loadTokenAbout', 'loadTokenPairs', 'loadHolderProfile']) {
   assert.ok(js.includes('function ' + fn + '(') || js.includes('async function ' + fn + '('), 'Missing data loader: ' + fn);
 }
+
+assert.match(js, /Array\.isArray\(payload\?\.launches\)[\s\S]{0,350}Object\.fromEntries\(columns\.map/, 'PumpData column-based launch rows must be decoded before normalization');
+assert.match(js, /prices\[index\][\s\S]{0,300}market_cap_usd_now/, 'PumpData launch price arrays must be joined to launch records');
+assert.match(pumpProvider, /params\.set\("price", "1"\)/, 'PumpData launch requests must ask for live market-cap and price arrays');
+assert.match(js, /marketCap:n\(row\.market_cap_usd_now/, 'PumpData market cap must map from market_cap_usd_now');
+assert.match(js, /netSol:optional\(row\.net_sol\)/, 'PumpData net SOL flow must remain a distinct metric');
+assert.match(js, /buyersInWindow,tradesInWindow:n\(row\.trades\)/, 'PumpData trader and trade counts must be mapped');
+assert.match(js, /if\(mode==='Trending'\)rows\.sort\(\(a,b\)=>\{const rank=c=>c\.netSol/, 'Trending feed must rank PumpData rows by net SOL flow');
+assert.match(js, /<i>NET ◎<\/i>/, 'Token rows must show PumpData net SOL flow');
+const normalizeStart = js.indexOf('function normalizePumpData(row){');
+assert.ok(normalizeStart >= 0, 'PumpData normalizer missing');
+let normalizeDepth = 0, normalizeEnd = -1, normalizeOpened = false;
+for (let i = js.indexOf('{', normalizeStart); i < js.length; i++) {
+  if (js[i] === '{') { normalizeDepth++; normalizeOpened = true; }
+  else if (js[i] === '}') { normalizeDepth--; if (normalizeOpened && normalizeDepth === 0) { normalizeEnd = i + 1; break; } }
+}
+assert.ok(normalizeEnd > normalizeStart, 'Could not isolate PumpData normalizer');
+const normalizePump = new Function('parseCreatedAt', 'return (' + js.slice(normalizeStart, normalizeEnd) + ')')(value => value);
+const rowsStart = js.indexOf('function pumpDataRows(payload){');
+let rowsDepth = 0, rowsEnd = -1, rowsOpened = false;
+for (let i = js.indexOf('{', rowsStart); i < js.length; i++) {
+  if (js[i] === '{') { rowsDepth++; rowsOpened = true; }
+  else if (js[i] === '}') { rowsDepth--; if (rowsOpened && rowsDepth === 0) { rowsEnd = i + 1; break; } }
+}
+assert.ok(rowsEnd > rowsStart, 'Could not isolate PumpData launch decoder');
+const decodePumpRows = new Function('return (' + js.slice(rowsStart, rowsEnd) + ')')();
+const decodedLaunches = decodePumpRows({
+  columns: ['mint', 'created', 'creator', 'buyers_first_10s', 'bundle_supply_share', 'deployer_launches_before'],
+  launches: [['11111111111111111111111111111111', '2026-12-28T00:00:00Z', 'wallet-deployer', 8, 0.025, 3]],
+  prices: [[820, 125000, 0.00001, 'curve', 0.35]]
+});
+assert.equal(decodedLaunches.length, 1, 'Column-based PumpData launch row must be decoded');
+assert.equal(decodedLaunches[0].market_cap_usd_now, 125000, 'PumpData price array must be joined by row index');
+const decodedLaunch = normalizePump(decodedLaunches[0]);
+assert.equal(decodedLaunch.marketCap, 125000, 'Decoded PumpData launch must carry live market cap');
+assert.equal(decodedLaunch.marketCapSol, 820, 'Decoded PumpData launch must carry SOL market cap');
+assert.equal(decodedLaunch.priceNative, 0.00001, 'Decoded PumpData launch must carry native SOL price');
+assert.equal(decodedLaunch.curveProgress, 0.35, 'Decoded PumpData launch must carry bonding-curve progress');
+assert.equal(decodedLaunch.deployer, 'wallet-deployer', 'PumpData creator must be mapped to deployer');
+const pumpSample = normalizePump({
+  mint: '11111111111111111111111111111111',
+  market_cap_usd_now: 125000,
+  market_cap_sol_now: 820,
+  net_sol: 17.5,
+  net_sol_1h: 4.25,
+  buy_sol: 23,
+  sell_sol: 5.5,
+  buyers_in_window: ['wallet-a', 'wallet-b', 'wallet-c'],
+  trades: 41
+});
+assert.equal(pumpSample.marketCap, 125000, 'PumpData current market cap must be displayed');
+assert.equal(pumpSample.marketCapSol, 820, 'PumpData SOL market cap must be preserved');
+assert.equal(pumpSample.netSol, 17.5, 'PumpData net SOL must not be confused with volume');
+assert.equal(pumpSample.buyersInWindow, 3, 'PumpData unique buyer count must be normalized');
+assert.equal(pumpSample.tradesInWindow, 41, 'PumpData trade count must be normalized');
+const sortStart = js.indexOf('function sortByMode(rows,mode){');
+let sortDepth = 0, sortEnd = -1, sortOpened = false;
+for (let i = js.indexOf('{', sortStart); i < js.length; i++) {
+  if (js[i] === '{') { sortDepth++; sortOpened = true; }
+  else if (js[i] === '}') { sortDepth--; if (sortOpened && sortDepth === 0) { sortEnd = i + 1; break; } }
+}
+assert.ok(sortEnd > sortStart, 'Could not isolate feed sorter');
+const sortFeed = new Function('newestFirst', 'return (' + js.slice(sortStart, sortEnd) + ')')((a,b) => 0);
+const ranked = sortFeed([{mint:'a',netSol:2,volume:9000},{mint:'b',netSol:8,volume:10},{mint:'c',netSol:4,volume:500}], 'Trending');
+assert.deepEqual(ranked.map(row => row.mint), ['b','c','a'], 'Trending must rank net SOL flow ahead of volume');
 assert.match(js, /range==='30m'\s*\?\s*\{tf:'minute',agg:30\}/, '30m chart must request 30-minute candles');
 assert.match(js, /data-image-status="proxied"/, 'Token images must load through the same-origin Worker proxy');
 assert.doesNotMatch(js, /src=c\.image\|\|proxy/, 'Token images must not use a third-party CDN URL as the image source');
