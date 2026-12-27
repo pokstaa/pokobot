@@ -71,3 +71,10 @@ export async function fetchAllowlistedImage(startUrl, fetchImpl = fetch) {
   }
   return null;
 }
+
+// Successful images can be cached for a day; placeholders must expire quickly so
+// a recovered upstream image is visible without waiting for the old edge TTL.
+export const TOKEN_IMAGE_CACHE_CONTROL = Object.freeze({
+  upstream: "public, max-age=86400, s-maxage=604800",
+  fallback: "public, max-age=30, s-maxage=60",
+});
