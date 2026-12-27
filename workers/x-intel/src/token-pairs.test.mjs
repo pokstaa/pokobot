@@ -63,7 +63,7 @@ test("coalesces concurrent identical requests", async () => {
   globalThis.fetch = async () => {
     calls++;
     await new Promise(resolve => setTimeout(resolve, 15));
-    return new Response("[]", { status: 200 });
+    return new Response(JSON.stringify([{ chainId: "solana", pairAddress: pair }]), { status: 200 });
   };
   try {
     const request = () => new Request("https://worker.test/api/token-pairs?mint=" + uniqueMint);
@@ -101,4 +101,72 @@ test("fails safely on provider errors and oversized or malformed responses", asy
       assert.equal((await response.json()).ok, false);
     }
   } finally { globalThis.fetch = original; }
+});
+
+
+test("falls back to GeckoTerminal when DexScreener is throttled", async () => {
+  const original = globalThis.fetch;
+  const uniqueMint = "88888888888888888888888888888888";
+  const quoteMint = "So11111111111111111111111111111111111111112";
+  const poolAddress = "99999999999999999999999999999999";
+  const requested = [];
+  globalThis.fetch = async url => {
+    requested.push(String(url));
+    if (String(url).startsWith("https://api.dexscreener.com/")) return new Response("rate limited", { status: 429 });
+    return new Response(JSON.stringify({
+      data: [{
+        id: "solana_" + poolAddress,
+        attributes: {
+          address: poolAddress, dex_id: "pump", reserve_in_usd: "9500",
+          volume_usd: { h24: "4200" }, price_change_percentage: { h24: "12.5" }
+        },
+        relationships: {
+          base_token: { data: { id: "solana_" + uniqueMint } },
+          quote_token: { data: { id: "solana_" + quoteMint } }
+        }
+      }],
+      included: [
+        { id: "solana_" + uniqueMint, attributes: { address: uniqueMint, name: "Fallback Coin", symbol: "FALL" } },
+        { id: "solana_" + quoteMint, attributes: { address: quoteMint, name: "Wrapped SOL", symbol: "SOL" } }
+      ]
+    }), { status: 200, headers: { "content-type": "application/json" } });
+  };
+  try {
+    const response = await handleTokenPairsRequest(new Request("https://worker.test/token-pairs/v1/solana/" + uniqueMint), cors);
+    const rows = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("X-POKOBOT-SOURCE"), "GeckoTerminal");
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0].pairAddress, poolAddress);
+    assert.equal(rows[0].baseToken.address, uniqueMint);
+    assert.equal(rows[0].baseToken.symbol, "FALL");
+    assert.equal(rows[0].quoteToken.symbol, "SOL");
+    assert.equal(rows[0].liquidity.usd, 9500);
+    assert.equal(requested.length, 2);
+    assert.ok(requested[1].includes("/tokens/" + uniqueMint + "/pools"));
+  } finally { globalThis.fetch = original; }
+});
+
+test("serves a recently verified pair list when both providers are unavailable", async () => {
+  const originalFetch = globalThis.fetch;
+  const originalNow = Date.now;
+  const uniqueMint = "ABCD22222222222222222222222222222222";
+  const poolAddress = "ABCD33333333333333333333333333333333";
+  try {
+    Date.now = () => 1_000_000;
+    globalThis.fetch = async () => new Response(JSON.stringify([{ chainId: "solana", pairAddress: poolAddress }]), { status: 200 });
+    const first = await handleTokenPairsRequest(new Request("https://worker.test/token-pairs/v1/solana/" + uniqueMint), cors);
+    assert.equal(first.status, 200);
+    assert.equal((await first.json())[0].pairAddress, poolAddress);
+
+    Date.now = () => 1_021_001;
+    globalThis.fetch = async () => new Response("temporarily unavailable", { status: 503 });
+    const stale = await handleTokenPairsRequest(new Request("https://worker.test/token-pairs/v1/solana/" + uniqueMint), cors);
+    assert.equal(stale.status, 200);
+    assert.equal(stale.headers.get("X-POKOBOT-CACHE"), "STALE");
+    assert.equal((await stale.json())[0].pairAddress, poolAddress);
+  } finally {
+    Date.now = originalNow;
+    globalThis.fetch = originalFetch;
+  }
 });
