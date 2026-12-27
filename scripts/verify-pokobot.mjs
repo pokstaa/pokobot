@@ -43,6 +43,12 @@ assert.ok(js.includes("maybeRefreshBrief();") && js.includes("localStorage.setIt
 assert.match(js, /Number\(c\.holders\)>0&&c\.holdersComplete/, 'Unscanned tokens must not be presented as a holder count');
 assert.match(js, /cached\?\.complete===true[\s\S]{0,500}c\.holdersComplete=true/, 'Cached complete holder scans must rank in Most holders');
 assert.match(js, /data-detail-tab/, 'Token detail tab interaction handler missing');
+assert.match(html, />Jarvis</, 'Jarvis bot label missing');
+assert.match(html, /data-bot-scan/, 'Jarvis deep scan control missing');
+assert.match(js, /async function runJarvisDeepScan/, 'Jarvis deep scan capability missing');
+assert.match(js, /api\/swap\/order/, 'Jupiter v2 order route missing');
+assert.match(js, /api\/swap\/execute/, 'Jupiter v2 execute route missing');
+assert.match(html, /data-feed-tab="Migrated"/, 'Migrated-pair feed tab missing');
 assert.match(js, /data-screen/, 'Screen navigation interaction handler missing');
 assert.match(js, /function closePumpLaunches\(\)/, 'PumpPortal socket must have an explicit shutdown path');
 assert.match(js, /document\.visibilityState==='hidden'\)return;[\s\S]{0,120}if\(pumpSocket/, 'PumpPortal must not connect while the page is hidden');

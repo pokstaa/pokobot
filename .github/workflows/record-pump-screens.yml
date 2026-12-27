@@ -1,0 +1,39 @@
+name: Record pump.fun new-pair screens
+
+on:
+  schedule:
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+    inputs:
+      tab_seconds:
+        description: Seconds captured per screen/tab
+        required: true
+        default: "5"
+      url:
+        description: Public Pump.fun URL to record
+        required: true
+        default: "https://pump.fun"
+      back_url:
+        description: POKOBOT URL to open after the Pump.fun screens
+        required: true
+        default: "https://pokstaa.github.io/pokobot/"
+
+permissions:
+  contents: read
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: browser-actions/setup-chrome@v1
+      - name: Install FFmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Record screens
+        run: node scripts/record-pump-screens.mjs --url "${{ inputs.url }}" --back-url "${{ inputs.back_url }}" --tab-seconds "${{ inputs.tab_seconds }}" --output artifacts/pump-screens
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pump-screen-recording
+          path: artifacts/pump-screens/pump-screens.mp4
+          if-no-files-found: error
