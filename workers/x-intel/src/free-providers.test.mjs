@@ -194,3 +194,22 @@ test("uses the authenticated PumpData endpoint and skips the keyless shared limi
     assert.equal(limiterCalls, 0);
   } finally { globalThis.fetch = originalFetch; }
 });
+
+
+test("uses PumpData event API's documented default event kinds", async () => {
+  const originalFetch = globalThis.fetch;
+  let requested = "";
+  globalThis.fetch = async url => {
+    requested = String(url);
+    return new Response(JSON.stringify({ events: [], next_since: 1798464000 }), { status: 200 });
+  };
+  try {
+    const response = await handleFreeProviderRequest(
+      new Request("https://worker.test/api/free/pumpdata/events"), {}, cors
+    );
+    assert.equal(response.status, 200);
+    const parsed = new URL(requested);
+    assert.equal(parsed.pathname, "/free/events/since.json");
+    assert.equal(parsed.searchParams.get("kinds"), "create,graduation,migration,dev_sell");
+  } finally { globalThis.fetch = originalFetch; }
+});
