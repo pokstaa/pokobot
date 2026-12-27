@@ -52,6 +52,8 @@ jobs:
             'import { callSolanaRpc, rpcProviderConfig, rpcProviderHealth } from "./rpc-resilience.mjs";',
             'url.pathname === "/api/providers/rpc-health"',
             'url.pathname === "/api/market-feed"',
+            'url.pathname === "/api/wallet-funding"',
+            'WALLET_FUNDING_RATE_LIMITER',
             'return callSolanaRpc(method,params,timeout,env)'
           ];
           for (const item of required) {
@@ -66,5 +68,8 @@ jobs:
           if (!config.includes('name = "PUMPDATA_UPSTREAM_LIMITER"')) {
             throw new Error("Missing shared PumpData upstream budget limiter.");
           }
-          console.log("RPC routing, redacted health endpoint, request coalescing and provider budget safeguards are wired.");
+          if (!config.includes('name = "WALLET_FUNDING_RATE_LIMITER"')) {
+            throw new Error("Missing wallet funding RPC scan rate limiter.");
+          }
+          console.log("RPC routing, wallet funding limits, redacted health endpoint, request coalescing and provider budget safeguards are wired.");
           JS
