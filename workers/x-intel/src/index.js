@@ -35,7 +35,7 @@ import { handleFreeProviderRequest, freeProviderHealth } from "./free-providers.
 import { handleTokenPairsRequest } from "./token-pairs.mjs";
 import { parseWorkersAiResponse } from "./ai-response.mjs";
 import { callSolanaRpc, rpcProviderConfig, rpcProviderHealth } from "./rpc-resilience.mjs";
-import { tokenImageCandidates, initialsSvg, fetchAllowlistedImage } from "./token-image.mjs";
+import { tokenImageCandidates, initialsSvg, fetchAllowlistedImage, FALLBACK_IMAGE_CACHE_CONTROL } from "./token-image.mjs";
 import { handleMarketFeed, handleOhlcv } from "./market-feed.mjs";
 import { handleWalletFunding } from "./wallet-funding.mjs";
 const coinBriefCache = new Map();
@@ -61,7 +61,7 @@ async function tokenImageProxy(url,cors){
  const fallback=()=>{
   const headers=new Headers(cors);
   headers.set("Content-Type","image/svg+xml; charset=utf-8");
-  headers.set("Cache-Control","public, max-age=300, s-maxage=3600");
+  headers.set("Cache-Control",FALLBACK_IMAGE_CACHE_CONTROL);
   headers.set("X-Content-Type-Options","nosniff");
   headers.set("Cross-Origin-Resource-Policy","cross-origin");
   headers.set("X-POKOBOT-Image","fallback");
