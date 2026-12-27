@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const js = readFileSync(new URL('../pokobot-reference.js', import.meta.url), 'utf8');
 const worker = readFileSync(new URL('../workers/x-intel/src/index.js', import.meta.url), 'utf8');
+const pumpProvider = readFileSync(new URL('../workers/x-intel/src/free-providers.mjs', import.meta.url), 'utf8');
 
 const requiredScreens = ['coins', 'trending', 'standings', 'perps'];
 assert.match(worker, /handleTokenPairsRequest/, 'Worker token-pairs proxy route missing');
@@ -32,6 +33,9 @@ for (const fn of ['loadPools', 'loadMarket', 'loadChart', 'loadPerps', 'loadCall
   assert.ok(js.includes('function ' + fn + '(') || js.includes('async function ' + fn + '('), 'Missing data loader: ' + fn);
 }
 
+assert.match(js, /Array\.isArray\(payload\?\.launches\)[\s\S]{0,350}Object\.fromEntries\(columns\.map/, 'PumpData column-based launch rows must be decoded before normalization');
+assert.match(js, /prices\[index\][\s\S]{0,300}market_cap_usd_now/, 'PumpData launch price arrays must be joined to launch records');
+assert.match(pumpProvider, /params\.set\("price", "1"\)/, 'PumpData launch requests must ask for live market-cap and price arrays');
 assert.match(js, /marketCap:n\(row\.market_cap_usd_now/, 'PumpData market cap must map from market_cap_usd_now');
 assert.match(js, /netSol:optional\(row\.net_sol\)/, 'PumpData net SOL flow must remain a distinct metric');
 assert.match(js, /buyersInWindow,tradesInWindow:n\(row\.trades\)/, 'PumpData trader and trade counts must be mapped');
