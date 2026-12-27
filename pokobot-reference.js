@@ -803,7 +803,7 @@ async function loadHolderProfile(c,mode='quick'){
  try{
   const cached=JSON.parse(localStorage.getItem('pokobot.holders.full.v1:'+c.mint)||'null');
   if(cached?.complete===true&&Array.isArray(cached.top_holders)&&Number.isFinite(Number(cached.holder_count))&&Number.isFinite(Number(cached.top10_percent))&&Number.isFinite(Number(cached.scanned_accounts))&&Date.now()-new Date(cached.fetched_at).getTime()<300000){
-   if(request===holderRequest&&selected?.mint===c.mint){c.holders=cached.holder_count;c.holdersComplete=true;renderAll();renderHolderProfile(cached)}
+   if(request===holderRequest&&selected?.mint===c.mint){c.holders=cached.holder_count;c.top10Pct=Number(cached.top10_percent);c.holdersComplete=true;renderAll();maybeRefreshBrief();renderHolderProfile(cached)}
    return;
   }
  }catch{}
@@ -811,7 +811,7 @@ async function loadHolderProfile(c,mode='quick'){
  try{
   const profile=await loadCompleteHolderProfile(c,request,panel);
   if(!profile||request!==holderRequest||selected?.mint!==c.mint)return;
-  c.holders=profile.holder_count;c.holdersComplete=profile.complete===true;renderAll();
+  c.holders=profile.holder_count;c.top10Pct=Number(profile.top10_percent);c.holdersComplete=profile.complete===true;renderAll();maybeRefreshBrief();
   try{localStorage.setItem('pokobot.holders.full.v1:'+c.mint,JSON.stringify(profile))}catch{}
   renderHolderProfile(profile);reportTab('Holders',true,(Number(profile?.holder_count)||Number(c.holders)||0)+' holders');
  }catch(error){
