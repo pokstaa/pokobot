@@ -357,7 +357,8 @@ try {
     const created = new Date().toISOString();
     const fresh = { mint: "NewPairMint111111111111111111111111111111111", name: "New Feed Coin", symbol: "NEW", created, price: 0.0001, liquidity: 25000, volume: 1200, change: 8, marketCap: 100000, fdv: 100000, txns: { buys: 12, sells: 3 }, image: null, pool: "NewPool1111111111111111111111111111111111" };
     const trending = { mint: "TrendingMint1111111111111111111111111111111", name: "Trending Feed Coin", symbol: "TREND", created: new Date(Date.now() - 86400000).toISOString(), price: 0.0002, liquidity: 50000, volume: 5000, change: 15, marketCap: 200000, fdv: 200000, txns: { buys: 25, sells: 4 }, image: null, pool: "TrendingPool111111111111111111111111111111" };
-    localStorage.setItem("pokobot.livefeed.v2", JSON.stringify({ at: Date.now(), coins: [fresh, trending], newPools: [fresh], trendingPools: [trending] }));
+    const migrated = { mint: "MigratedPairMint111111111111111111111111111111", name: "Migrated Feed Coin", symbol: "MIGRATED", created: new Date(Date.now() - 3600000).toISOString(), price: 0.0003, liquidity: 75000, volume: 8000, change: 20, marketCap: 300000, fdv: 300000, txns: { buys: 30, sells: 5 }, image: null, pool: "MigratedPool11111111111111111111111111111111", migrationPool: "MigratedPool11111111111111111111111111111111", migrated: true, source: "PumpData migration" };
+    localStorage.setItem("pokobot.livefeed.v2", JSON.stringify({ at: Date.now(), coins: [fresh, trending, migrated], newPools: [fresh], trendingPools: [trending], migratedPools: [migrated] }));
   });
   await feedPage.goto(target, { waitUntil: "domcontentloaded" });
   await feedPage.waitForFunction(() => document.querySelector("#coinRows .coin-row")?.textContent?.includes("NEW"), null, { timeout: 20000 });
@@ -367,7 +368,17 @@ try {
   await feedPage.waitForFunction(() => document.querySelector("#coinRows .coin-row")?.textContent?.includes("TREND"), null, { timeout: 10000 });
   const trendingFeedText = await feedPage.locator("#coinRows").evaluate(node => node.textContent || "");
   if (!trendingFeedText.includes("TREND") || trendingFeedText.includes("NEW")) throw new Error("Trending contains mixed feed data: " + trendingFeedText);
-  console.log(JSON.stringify({ feedIsolation: "passed", newFeed: newFeedText.slice(0, 120), trendingFeed: trendingFeedText.slice(0, 120) }));
+  await feedPage.locator('[data-feed-tab="Migrated"]').click();
+  await feedPage.waitForFunction(() => document.querySelector("#coinRows .coin-row")?.textContent?.includes("MIGRATED"), null, { timeout: 10000 });
+  const migratedFeedText = await feedPage.locator("#coinRows").evaluate(node => node.textContent || "");
+  if (!migratedFeedText.includes("MIGRATED") || migratedFeedText.includes("TREND")) throw new Error("Migrated feed contains mixed feed data: " + migratedFeedText);
+  await feedPage.locator('[data-feed-tab="New"]').click();
+  await feedPage.locator('#coinRows .coin-row [data-watch]').first().click();
+  await feedPage.locator('[data-feed-tab="Watch"]').click();
+  await feedPage.waitForFunction(() => document.querySelector("#coinRows .coin-row")?.textContent?.includes("NEW"), null, { timeout: 10000 });
+  await feedPage.locator('#coinRows .coin-row [data-watch]').first().click();
+  await feedPage.waitForFunction(() => document.querySelector("#coinRows .empty-note")?.textContent?.includes("No saved coins yet"), null, { timeout: 10000 });
+  console.log(JSON.stringify({ feedIsolation: "passed", migratedFeed: migratedFeedText.slice(0, 120), savedAndUnsave: "passed", newFeed: newFeedText.slice(0, 120), trendingFeed: trendingFeedText.slice(0, 120) }));
   await feedPage.close();
   const productionBlockers = [];
   if (imageProxyIssues || noUpstreamImages) productionBlockers.push("Real token images remain unverified: the live image proxy must return upstream image responses, not HTTP errors or SVG initials.");

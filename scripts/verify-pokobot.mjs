@@ -49,6 +49,8 @@ assert.match(js, /async function runJarvisDeepScan/, 'Jarvis deep scan capabilit
 assert.match(js, /api\/swap\/order/, 'Jupiter v2 order route missing');
 assert.match(js, /api\/swap\/execute/, 'Jupiter v2 execute route missing');
 assert.match(html, /data-feed-tab="Migrated"/, 'Migrated-pair feed tab missing');
+assert.match(js, /Migrated:'No verified migrations are available in the current provider window\./, 'Migrated feed must disclose an honest empty state');
+assert.match(js, /if\(mode==='Trending'\)rows\.sort\(\(a,b\)=>\{const rank=c=>c\.netSol!=null/, 'Trending must prefer verified PumpData net SOL over volume fallback');
 assert.match(js, /data-screen/, 'Screen navigation interaction handler missing');
 assert.match(js, /function closePumpLaunches\(\)/, 'PumpPortal socket must have an explicit shutdown path');
 assert.match(js, /document\.visibilityState==='hidden'\)return;[\s\S]{0,120}if\(pumpSocket/, 'PumpPortal must not connect while the page is hidden');
@@ -130,6 +132,44 @@ assert.equal(allowedTokenImageUrl('https://images.pump.fun/coin-image/TokenMintp
 assert.ok(tokenImageCandidates('11111111111111111111111111111111pump').some(url => url.startsWith('https://images.pump.fun/coin-image/')));
 assert.ok(!tokenImageCandidates('11111111111111111111111111111111').some(url => url.includes('images.pump.fun')), 'Non-Pump mints must not incur a Pump.fun image request');
 console.log('Pump.fun launch image proxy tests: PASS');
+
+const pumpDataNormalizerStart = js.indexOf('function pumpDataRows(payload){');
+const pumpDataNormalizerEnd = js.indexOf('function normalizePumpDataMigration(row){', pumpDataNormalizerStart);
+assert.ok(pumpDataNormalizerStart >= 0 && pumpDataNormalizerEnd > pumpDataNormalizerStart, 'PumpData normalizers missing');
+const { pumpDataRows, normalizePumpData } = new Function(
+  js.slice(pumpDataNormalizerStart, pumpDataNormalizerEnd) + 'return {pumpDataRows,normalizePumpData};'
+)();
+const launchMint = 'So11111111111111111111111111111111111111112';
+const sortFunctionStart = js.indexOf('function sortByMode(rows,mode){');
+const sortFunctionEnd = js.indexOf('function feedRows(', sortFunctionStart);
+assert.ok(sortFunctionStart >= 0 && sortFunctionEnd > sortFunctionStart, 'Trending ranking function missing');
+const sortByMode = new Function(
+  'newestFirst',
+  js.slice(sortFunctionStart, sortFunctionEnd) + 'return sortByMode;'
+)(() => 0);
+const netSolRanked = sortByMode([
+  { mint: '11111111111111111111111111111111', netSol: 2, volume: 100000 },
+  { mint: '22222222222222222222222222222222', netSol: 12, volume: 10 }
+], 'Trending');
+assert.equal(netSolRanked[0].netSol, 12, 'Trending must rank by verified net SOL when present');
+const [launchRow] = pumpDataRows({
+  columns: ['mint','token_name','symbol','created_at','net_sol','trades','image_url'],
+  launches: [[launchMint,'Verified Launch','VFY',1700000000,12.5,31,'https://cdn.example/token.png']],
+  prices: [[83,42000,0.0000042,'pump',64]]
+});
+const normalizedLaunch = normalizePumpData(launchRow);
+assert.equal(normalizedLaunch.mint, launchMint);
+assert.equal(normalizedLaunch.name, 'Verified Launch');
+assert.equal(normalizedLaunch.symbol, 'VFY');
+assert.equal(normalizedLaunch.price, 0, 'Unknown USD token price must remain unavailable');
+assert.equal(normalizedLaunch.priceNative, 0.0000042);
+assert.equal(normalizedLaunch.marketCap, 42000);
+assert.equal(normalizedLaunch.marketCapSol, 83);
+assert.equal(normalizedLaunch.curveProgress, 64);
+assert.equal(normalizedLaunch.netSol, 12.5);
+assert.equal(normalizedLaunch.tradesInWindow, 31);
+assert.equal(normalizedLaunch.image, 'https://cdn.example/token.png');
+console.log('PumpData positional launch and verified market-cap mapping tests: PASS');
 
 const { fetchProgramAccountsV2Page } = await import('../workers/x-intel/src/holder-pagination.mjs');
 let rpcCalls = 0;

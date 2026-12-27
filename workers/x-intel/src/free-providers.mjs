@@ -88,7 +88,7 @@ async function upstream(path, key, ttl, env) {
   }
 
   const task = (async () => {
-    if (env.PUMPDATA_UPSTREAM_LIMITER) {
+    if (!env.PUMPDATA_API_KEY && env.PUMPDATA_UPSTREAM_LIMITER) {
       const allowed = await env.PUMPDATA_UPSTREAM_LIMITER.limit({ key: "pumpdata-shared-egress" });
       if (!allowed.success) {
         const error = new Error("Shared PumpData free-tier budget reached; cached responses remain available. Retry shortly.");
@@ -99,7 +99,8 @@ async function upstream(path, key, ttl, env) {
     }
     const headers = { Accept: "application/json" };
     if (env.PUMPDATA_API_KEY) headers["x-api-key"] = env.PUMPDATA_API_KEY;
-    const response = await fetch("https://pumpdata.fun" + path, {
+    const upstreamPath = env.PUMPDATA_API_KEY ? path : "/free" + path;
+    const response = await fetch("https://pumpdata.fun" + upstreamPath, {
       headers,
       signal: AbortSignal.timeout(8500)
     });
@@ -162,19 +163,22 @@ export async function handleFreeProviderRequest(request, env, cors) {
   let path, key, ttl = 15000;
 
   if (route === "trending") {
-    const window = queryValue(url, "window", "6h", 2);
+    const window = queryValue(url, "window", "6h", 3);
     if (!["1h", "6h", "12h"].includes(window)) return reply({ ok: false, error: "window must be 1h, 6h or 12h" }, 400, cors);
     path = "/trending.json?window=" + encodeURIComponent(window);
     key = "trending:" + window;
     ttl = 20000;
   } else if (route === "launches") {
     const since = queryValue(url, "t", "", 40);
-    path = "/launches/since.json" + (since ? "?t=" + encodeURIComponent(since) : "");
+    const params = new URLSearchParams();
+    params.set("price", "1");
+    if (since) params.set("t", since);
+    path = "/launches/since.json?" + params.toString();
     key = "launches:" + since;
     ttl = 5000;
   } else if (route === "events") {
     const since = queryValue(url, "since", "", 40);
-    const kinds = queryValue(url, "kinds", "create,complete,migrate,dev_sell", 80);
+    const kinds = queryValue(url, "kinds", "create,graduation,migration,dev_sell", 80);
     path = "/events/since.json" + (since ? "?since=" + encodeURIComponent(since) + "&kinds=" + encodeURIComponent(kinds) : "?kinds=" + encodeURIComponent(kinds));
     key = "events:" + since + ":" + kinds;
     ttl = 3000;
