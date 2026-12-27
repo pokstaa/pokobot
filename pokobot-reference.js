@@ -357,7 +357,8 @@ async function loadTokenPairs(c){
   if(!Array.isArray(rows)||!rows.length)throw Error('No additional pairs were returned by DexScreener');
   const pairs=rows.filter(x=>x?.chainId==='solana'&&x?.pairAddress).sort((a,b)=>(Number(b.liquidity?.usd)||0)-(Number(a.liquidity?.usd)||0)).slice(0,20);
   if(!pairs.length)throw Error('No valid Solana pair records were returned');
-  panel.innerHTML='<h3 class="audit-title">Verified trading pairs</h3><p class="muted">Source: DexScreener token-pairs endpoint · sorted by reported liquidity. Pair records are not proof of executable liquidity.</p><div class="pair-list">'+pairs.map((p,i)=>{
+  const pairSource=pairs.some(x=>x?.source==='GeckoTerminal')?'GeckoTerminal':'DexScreener';
+  panel.innerHTML='<h3 class="audit-title">Verified trading pairs</h3><p class="muted">Source: '+pairSource+' · sorted by reported liquidity. Pair records are not proof of executable liquidity.</p><div class="pair-list">'+pairs.map((p,i)=>{
    const url=safeExternalUrl(p.url),pair=String(p.pairAddress),quote=p.quoteToken?.symbol||'Unknown quote';
    return '<button type="button" class="pair-card" data-use-pair="'+esc(pair)+'" data-pair-dex="'+esc(p.dexId||'')+'" data-pair-liq="'+esc(String(Number(p.liquidity?.usd)||0))+'"><div class="pair-card-head"><b>#'+(i+1)+' '+esc(p.dexId||'DEX')+'</b><span>'+esc(p.baseToken?.symbol||c.symbol||'TOKEN')+' / '+esc(quote)+'</span></div><div class="pair-metrics"><span>Liquidity <b>'+fmt(Number(p.liquidity?.usd)||0)+'</b></span><span>24h volume <b>'+fmt(Number(p.volume?.h24)||0)+'</b></span><span>24h change <b>'+pct(Number(p.priceChange?.h24))+'</b></span></div><div class="pair-card-foot"><code>'+esc(pair.slice(0,8)+'…'+pair.slice(-6))+'</code><span>Open here</span></div></button>';
   }).join('')+'</div>';
@@ -801,8 +802,8 @@ async function loadHolderProfile(c,mode='quick'){
  }
  try{
   const cached=JSON.parse(localStorage.getItem('pokobot.holders.full.v1:'+c.mint)||'null');
-  if(cached?.complete===true&&Array.isArray(cached.top_holders)&&Number.isFinite(Number(cached.holder_count))&&Number.isFinite(Number(cached.top10_percent))&&Number.isFinite(Number(cached.scanned_accounts))&&Date.now()-new Date(cached.fetched_at).getTime()<300000){
-   if(request===holderRequest&&selected?.mint===c.mint){c.holders=cached.holder_count;c.holdersComplete=true;renderAll();renderHolderProfile(cached)}
+  if(cached?.complete===true&&Array.isArray(cached.top_holders)&&Number.isFinite(Number(cached.holder_count))&&cached.top10_percent!=null&&Number.isFinite(Number(cached.top10_percent))&&Number.isFinite(Number(cached.scanned_accounts))&&Date.now()-new Date(cached.fetched_at).getTime()<300000){
+   if(request===holderRequest&&selected?.mint===c.mint){c.holders=cached.holder_count;c.top10Pct=Number.isFinite(Number(cached.top10_percent))&&cached.top10_percent!=null?Number(cached.top10_percent):null;c.holdersComplete=true;renderAll();maybeRefreshBrief();renderHolderProfile(cached)}
    return;
   }
  }catch{}
@@ -810,7 +811,7 @@ async function loadHolderProfile(c,mode='quick'){
  try{
   const profile=await loadCompleteHolderProfile(c,request,panel);
   if(!profile||request!==holderRequest||selected?.mint!==c.mint)return;
-  c.holders=profile.holder_count;c.holdersComplete=profile.complete===true;renderAll();
+  c.holders=profile.holder_count;c.top10Pct=Number.isFinite(Number(profile.top10_percent))&&profile.top10_percent!=null?Number(profile.top10_percent):null;c.holdersComplete=profile.complete===true;renderAll();maybeRefreshBrief();
   try{localStorage.setItem('pokobot.holders.full.v1:'+c.mint,JSON.stringify(profile))}catch{}
   renderHolderProfile(profile);reportTab('Holders',true,(Number(profile?.holder_count)||Number(c.holders)||0)+' holders');
  }catch(error){
