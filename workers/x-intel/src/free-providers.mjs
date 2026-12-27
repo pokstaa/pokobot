@@ -165,7 +165,7 @@ export async function handleFreeProviderRequest(request, env, cors) {
   let path, key, ttl = 15000;
 
   if (route === "trending") {
-    const window = queryValue(url, "window", "6h", 2);
+    const window = queryValue(url, "window", "6h", 3);
     if (!["1h", "6h", "12h"].includes(window)) return reply({ ok: false, error: "window must be 1h, 6h or 12h" }, 400, cors);
     path = "/trending.json?window=" + encodeURIComponent(window);
     key = "trending:" + window;
