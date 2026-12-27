@@ -352,7 +352,16 @@ async function loadTokenPairs(c){
  const panel=$('[data-detail-panel="Pairs"]');if(!panel||!c?.mint)return;
  panel.innerHTML='<div class="empty-note">Loading verified Solana trading pairs…</div>';
  try{
-  const rows=await get(INTEL_API_BASE+'/token-pairs/v1/solana/'+encodeURIComponent(c.mint),12000);
+  const pairResponse=await fetch(INTEL_API_BASE+'/token-pairs/v1/solana/'+encodeURIComponent(c.mint),{signal:AbortSignal.timeout(12000)});
+  let pairBody;
+  try{pairBody=await pairResponse.json()}catch{throw Error('Pair provider returned an unreadable response')}
+  if(!pairResponse.ok){
+   const providers=pairBody?.providers||{};
+   const describe=(name,label)=>{const item=providers[name];return item?(label+' '+(item.status?'HTTP '+item.status:item.error||'unavailable')):label+' status unknown'};
+   const detail=[describe('dexscreener','DexScreener'),describe('geckoterminal','GeckoTerminal')].join(' · ');
+   throw Error((pairBody?.error||'Pair providers unavailable')+' ('+detail+')');
+  }
+  const rows=pairBody;
   if(selected?.mint!==c.mint)return;
   if(!Array.isArray(rows)||!rows.length)throw Error('No additional pairs were returned by DexScreener');
   const pairs=rows.filter(x=>x?.chainId==='solana'&&x?.pairAddress).sort((a,b)=>(Number(b.liquidity?.usd)||0)-(Number(a.liquidity?.usd)||0)).slice(0,20);
