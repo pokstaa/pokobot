@@ -88,7 +88,7 @@ async function upstream(path, key, ttl, env) {
   }
 
   const task = (async () => {
-    if (env.PUMPDATA_UPSTREAM_LIMITER) {
+    if (!env.PUMPDATA_API_KEY && env.PUMPDATA_UPSTREAM_LIMITER) {
       const allowed = await env.PUMPDATA_UPSTREAM_LIMITER.limit({ key: "pumpdata-shared-egress" });
       if (!allowed.success) {
         const error = new Error("Shared PumpData free-tier budget reached; cached responses remain available. Retry shortly.");
@@ -99,7 +99,10 @@ async function upstream(path, key, ttl, env) {
     }
     const headers = { Accept: "application/json" };
     if (env.PUMPDATA_API_KEY) headers["x-api-key"] = env.PUMPDATA_API_KEY;
-    const response = await fetch("https://pumpdata.fun" + path, {
+    // PumpData requires the explicit /free prefix for unauthenticated free-tier calls.
+    // With a configured key, use the normal endpoint and authenticate via x-api-key.
+    const upstreamPath = env.PUMPDATA_API_KEY ? path : "/free" + path;
+    const response = await fetch("https://pumpdata.fun" + upstreamPath, {
       headers,
       signal: AbortSignal.timeout(8500)
     });
