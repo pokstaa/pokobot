@@ -4,6 +4,7 @@ import { handleWalletFunding } from "./wallet-funding.mjs";
 
 const cors = { "Access-Control-Allow-Origin": "https://pokstaa.github.io" };
 const wallet = "So11111111111111111111111111111111111111112";
+const walletForCoalescing = "Vote111111111111111111111111111111111111111";
 
 test("rejects invalid wallet before RPC use", async () => {
   const response = await handleWalletFunding(new Request("https://worker.test/api/wallet-funding?address=bad"), {});
@@ -41,7 +42,7 @@ test("coalesces concurrent identical wallet traces", async () => {
     return new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result: request.method === "getSignaturesForAddress" ? [] : null }), { status: 200 });
   };
   try {
-    const url = "https://worker.test/api/wallet-funding?address=" + wallet;
+    const url = "https://worker.test/api/wallet-funding?address=" + walletForCoalescing;
     const [a, b] = await Promise.all([
       handleWalletFunding(new Request(url), { SOLANA_RPC_URL: "https://rpc.example" }, cors),
       handleWalletFunding(new Request(url), { SOLANA_RPC_URL: "https://rpc.example" }, cors)
