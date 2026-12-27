@@ -50,6 +50,27 @@ for (let i = js.indexOf('{', normalizeStart); i < js.length; i++) {
 }
 assert.ok(normalizeEnd > normalizeStart, 'Could not isolate PumpData normalizer');
 const normalizePump = new Function('parseCreatedAt', 'return (' + js.slice(normalizeStart, normalizeEnd) + ')')(value => value);
+const rowsStart = js.indexOf('function pumpDataRows(payload){');
+let rowsDepth = 0, rowsEnd = -1, rowsOpened = false;
+for (let i = js.indexOf('{', rowsStart); i < js.length; i++) {
+  if (js[i] === '{') { rowsDepth++; rowsOpened = true; }
+  else if (js[i] === '}') { rowsDepth--; if (rowsOpened && rowsDepth === 0) { rowsEnd = i + 1; break; } }
+}
+assert.ok(rowsEnd > rowsStart, 'Could not isolate PumpData launch decoder');
+const decodePumpRows = new Function('return (' + js.slice(rowsStart, rowsEnd) + ')')();
+const decodedLaunches = decodePumpRows({
+  columns: ['mint', 'created', 'creator', 'buyers_first_10s', 'bundle_supply_share', 'deployer_launches_before'],
+  launches: [['11111111111111111111111111111111', '2026-12-28T00:00:00Z', 'wallet-deployer', 8, 0.025, 3]],
+  prices: [[820, 125000, 0.00001, 'curve', 0.35]]
+});
+assert.equal(decodedLaunches.length, 1, 'Column-based PumpData launch row must be decoded');
+assert.equal(decodedLaunches[0].market_cap_usd_now, 125000, 'PumpData price array must be joined by row index');
+const decodedLaunch = normalizePump(decodedLaunches[0]);
+assert.equal(decodedLaunch.marketCap, 125000, 'Decoded PumpData launch must carry live market cap');
+assert.equal(decodedLaunch.marketCapSol, 820, 'Decoded PumpData launch must carry SOL market cap');
+assert.equal(decodedLaunch.priceNative, 0.00001, 'Decoded PumpData launch must carry native SOL price');
+assert.equal(decodedLaunch.curveProgress, 0.35, 'Decoded PumpData launch must carry bonding-curve progress');
+assert.equal(decodedLaunch.deployer, 'wallet-deployer', 'PumpData creator must be mapped to deployer');
 const pumpSample = normalizePump({
   mint: '11111111111111111111111111111111',
   market_cap_usd_now: 125000,
