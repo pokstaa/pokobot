@@ -16,7 +16,7 @@ const holderAvatarInflight=new Map();
 let calloutRequest=0;const calloutCache=new Map(),coinBriefCache=new Map();let perpsRequest=0,perpsTimer=null,perpsCache=null;
 const SHRINE_STREAM_PROXY=window.POKOBOT_SHRINE_STREAM_URL||'wss://pokobot-intel.calebpoko12.workers.dev/api/shrine-stream';
 const fmt=(n,d=2)=>{n=Number(n);if(!Number.isFinite(n))return '—';if(n>=1e9)return '$'+(n/1e9).toFixed(2)+'B';if(n>=1e6)return '$'+(n/1e6).toFixed(2)+'M';if(n>=1e3)return '$'+(n/1e3).toFixed(1)+'K';if(n>=1)return '$'+n.toFixed(d);if(n>0)return '$'+n.toPrecision(3);return '—'};
-const pct=n=>Number.isFinite(Number(n))?(Number(n)>=0?'+':'')+Number(n).toFixed(1)+'%':'—';
+const pct=n=>n===null||n===undefined||n===''||!Number.isFinite(Number(n))?'—':(Number(n)>=0?'+':'')+Number(n).toFixed(1)+'%';
 const count=n=>{n=Number(n);if(!Number.isFinite(n))return '—';if(n>=1e6)return (n/1e6).toFixed(1)+'M';if(n>=1e3)return (n/1e3).toFixed(1)+'K';return String(Math.round(n))};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ago=t=>{const n=Date.now()-new Date(t||0).getTime();if(!Number.isFinite(n)||n<0)return '—';if(n<60000)return Math.max(1,Math.floor(n/1000))+'s';if(n<3600000)return Math.floor(n/60000)+'m';if(n<86400000)return Math.floor(n/3600000)+'h';return Math.floor(n/86400000)+'d'};

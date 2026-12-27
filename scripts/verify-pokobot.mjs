@@ -12,6 +12,7 @@ assert.match(worker, /handleOhlcv/, 'Worker edge-cached OHLCV route missing');
 assert.match(js, /edgeUrl=INTEL_API_BASE\+'\/api\/ohlcv\?pool='/, 'Charts must try the Worker OHLCV cache before direct GeckoTerminal');
 assert.match(js, /catch\(edgeError\)\{if\(\/HTTP 429\/\.test\(String\(edgeError\?\.message\|\|edgeError\)\)\)throw edgeError;/, 'Charts must not double-fetch GeckoTerminal after an upstream 429 from the Worker cache');
 assert.match(js, /const proxy=INTEL_API_BASE\+'\/api\/token-image\?'/, 'Token images must use the Worker proxy in local and published clients');
+assert.match(js, /const pct=n=>n===null\|\|n===undefined\|\|n===''\|\|!Number\.isFinite\(Number\(n\)\)/, 'Missing percentage data must remain unknown instead of rendering as +0.0%');
 assert.match(js, /INTEL_API_BASE\+'\/token-pairs\/v1\/solana\/'/, 'Trading pairs must use the Worker proxy in local and published clients');
 assert.match(html, /id="walletFundingEvidence"/, 'Wallet funding evidence panel must exist independently of trade-tape rendering');
 assert.equal((js.match(/id="walletFundingEvidence"/g) || []).length, 0, 'Wallet funding evidence panel must not be duplicated by dynamic tab rendering');
