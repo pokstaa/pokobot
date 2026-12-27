@@ -164,11 +164,15 @@ try {
         }, null, { timeout: process.env.POKOBOT_ALLOW_LEGACY_HOLDER_LIMIT === "true" ? 20000 : 120000 });
       } catch (error) {
         const panelText = await panel.evaluate(node => node.textContent || "");
+        const holderResponseDetails = await Promise.all(holderResponses.map(async item => ({
+          status: item.status,
+          body: String(await item.body || "").slice(0, 1200)
+        })));
         console.error("Holder panel failed to reach a verified terminal state:", JSON.stringify({
           error: String(error),
           panel: panelText.slice(0, 1000),
           requests: holderRequests,
-          responseCount: holderResponses.length
+          responses: holderResponseDetails
         }));
         throw new Error("Holder panel did not reach a verified success or explicit unavailable state; the tab is not considered tested.");
       }

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { allowedTokenImageUrl, tokenImageCandidates, fetchAllowlistedImage } from "./token-image.mjs";
+import { allowedTokenImageUrl, tokenImageCandidates, fetchAllowlistedImage, TOKEN_IMAGE_CACHE_CONTROL } from "./token-image.mjs";
 
 const MINT = "So11111111111111111111111111111111111111112";
 
@@ -69,4 +69,9 @@ test("accepts a followed redirect when the final image URL stays allowlisted", a
     return response;
   });
   assert.equal(result?.type, "image/png");
+});
+
+test("keeps successful token images cached but expires fallback placeholders quickly", () => {
+  assert.equal(TOKEN_IMAGE_CACHE_CONTROL.upstream, "public, max-age=86400, s-maxage=604800");
+  assert.equal(TOKEN_IMAGE_CACHE_CONTROL.fallback, "public, max-age=30, s-maxage=60");
 });
