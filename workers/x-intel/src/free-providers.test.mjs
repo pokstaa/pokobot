@@ -94,8 +94,8 @@ test("uses documented free wallet and funding paths", async () => {
     const funding = await handleFreeProviderRequest(new Request("https://worker.test/api/free/pumpdata/funding?address=" + address), {}, cors);
     assert.equal(wallet.status, 200);
     assert.equal(funding.status, 200);
-    assert.equal(requested[0], "https://pumpdata.fun/wallet/" + address + ".json");
-    assert.equal(requested[1], "https://pumpdata.fun/wallet/" + address + "/funding.json");
+    assert.equal(requested[0], "https://pumpdata.fun/free/wallet/" + address + ".json");
+    assert.equal(requested[1], "https://pumpdata.fun/free/wallet/" + address + "/funding.json");
   } finally { globalThis.fetch = originalFetch; }
 });
 
@@ -146,5 +146,51 @@ test("coalesces concurrent identical PumpData requests", async () => {
     assert.equal(a.status, 200);
     assert.equal(b.status, 200);
     assert.equal(calls, 1);
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+
+test("uses the explicit unauthenticated /free path for the events cursor endpoint", async () => {
+  const originalFetch = globalThis.fetch;
+  let requested = "";
+  globalThis.fetch = async url => {
+    requested = String(url);
+    return new Response(JSON.stringify({ events: [], next_since: 1798464000 }), { status: 200 });
+  };
+  try {
+    const response = await handleFreeProviderRequest(
+      new Request("https://worker.test/api/free/pumpdata/events?since=1798463990&kinds=create,migration"),
+      {}, cors
+    );
+    assert.equal(response.status, 200);
+    const parsed = new URL(requested);
+    assert.equal(parsed.pathname, "/free/events/since.json");
+    assert.equal(parsed.searchParams.get("since"), "1798463990");
+    assert.equal(parsed.searchParams.get("kinds"), "create,migration");
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+test("uses the authenticated PumpData endpoint and skips the keyless shared limiter when a key exists", async () => {
+  const originalFetch = globalThis.fetch;
+  let requested = "";
+  let auth = "";
+  let limiterCalls = 0;
+  globalThis.fetch = async (url, options) => {
+    requested = String(url);
+    auth = options.headers["x-api-key"];
+    return new Response(JSON.stringify({ new: [] }), { status: 200 });
+  };
+  try {
+    const env = {
+      PUMPDATA_API_KEY: "test-provider-key",
+      PUMPDATA_UPSTREAM_LIMITER: { limit: async () => { limiterCalls++; return { success: false }; } }
+    };
+    const response = await handleFreeProviderRequest(
+      new Request("https://worker.test/api/free/pumpdata/trending?window=1h"), env, cors
+    );
+    assert.equal(response.status, 200);
+    assert.equal(requested, "https://pumpdata.fun/trending.json?window=1h");
+    assert.equal(auth, "test-provider-key");
+    assert.equal(limiterCalls, 0);
   } finally { globalThis.fetch = originalFetch; }
 });
