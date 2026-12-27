@@ -213,3 +213,23 @@ test("uses PumpData event API's documented default event kinds", async () => {
     assert.equal(parsed.searchParams.get("kinds"), "create,graduation,migration,dev_sell");
   } finally { globalThis.fetch = originalFetch; }
 });
+
+
+test("requests PumpData launch prices so new tokens have real market-cap evidence", async () => {
+  const originalFetch = globalThis.fetch;
+  let requested = "";
+  globalThis.fetch = async url => {
+    requested = String(url);
+    return new Response(JSON.stringify({ columns: ["mint"], launches: [] }), { status: 200 });
+  };
+  try {
+    const response = await handleFreeProviderRequest(
+      new Request("https://worker.test/api/free/pumpdata/launches?t=1798463990"), {}, cors
+    );
+    assert.equal(response.status, 200);
+    const parsed = new URL(requested);
+    assert.equal(parsed.pathname, "/free/launches/since.json");
+    assert.equal(parsed.searchParams.get("t"), "1798463990");
+    assert.equal(parsed.searchParams.get("price"), "1");
+  } finally { globalThis.fetch = originalFetch; }
+});
