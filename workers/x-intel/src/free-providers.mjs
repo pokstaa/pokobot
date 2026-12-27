@@ -172,7 +172,9 @@ export async function handleFreeProviderRequest(request, env, cors) {
     ttl = 20000;
   } else if (route === "launches") {
     const since = queryValue(url, "t", "", 40);
-    path = "/launches/since.json" + (since ? "?t=" + encodeURIComponent(since) : "");
+    const params = new URLSearchParams({ price: "1" });
+    if (since) params.set("t", since);
+    path = "/launches/since.json?" + params.toString();
     key = "launches:" + since;
     ttl = 5000;
   } else if (route === "events") {
