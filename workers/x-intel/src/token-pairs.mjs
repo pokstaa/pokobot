@@ -109,11 +109,19 @@ async function fetchGeckoPairs(mint) {
   return coinsFromGeckoPools(payload, mint);
 }
 
+function providerDiagnostic(error) {
+  const message = String(error?.message || error || "Unknown provider error").slice(0, 160);
+  const status = Number(message.match(/HTTP (\d{3})/)?.[1]) || null;
+  return { ok: false, status, error: message };
+}
+
 async function loadPairs(mint) {
   let dexError = null;
+  let dexVerifiedEmpty = false;
   try {
     const dexRows = await fetchDexPairs(mint);
     if (dexRows.length) return { rows: dexRows, source: "DexScreener" };
+    dexVerifiedEmpty = true;
   } catch (error) {
     dexError = error;
   }
@@ -122,10 +130,21 @@ async function loadPairs(mint) {
     const geckoRows = await fetchGeckoPairs(mint);
     if (geckoRows.length || !dexError) return { rows: geckoRows, source: "GeckoTerminal" };
   } catch (error) {
-    if (!dexError) dexError = error;
-    else dexError = new Error(String(dexError.message || dexError) + "; " + String(error.message || error));
+    if (dexVerifiedEmpty) return { rows: [], source: "DexScreener", degraded: { dexscreener: { ok: true, status: 200, error: null }, geckoterminal: providerDiagnostic(error) } };
+    const diagnostics = {
+      dexscreener: providerDiagnostic(dexError),
+      geckoterminal: providerDiagnostic(error)
+    };
+    const combined = new Error("Pair providers unavailable");
+    combined.code = "PAIR_PROVIDERS_UNAVAILABLE";
+    combined.providers = diagnostics;
+    throw combined;
   }
-  throw dexError || new Error("No pair provider returned a verified response");
+  if (dexVerifiedEmpty) return { rows: [], source: "DexScreener" };
+  const unavailable = new Error("No pair provider returned a verified response");
+  unavailable.code = "PAIR_PROVIDERS_UNAVAILABLE";
+  unavailable.providers = { dexscreener: providerDiagnostic(dexError), geckoterminal: { ok: true, status: 200, error: null } };
+  throw unavailable;
 }
 
 export async function handleTokenPairsRequest(request, cors) {
@@ -148,7 +167,7 @@ export async function handleTokenPairsRequest(request, cors) {
       if (stale && now - stale.at < STALE_TTL_MS) {
         return json(stale.rows, 200, cors, { "X-POKOBOT-CACHE": "STALE", "X-POKOBOT-SOURCE": stale.source, "X-POKOBOT-STALE-AGE-MS": String(now - stale.at) });
       }
-      return json({ ok: false, error: String(error.message || "Pair providers unavailable").slice(0, 200) }, 502, cors);
+      return json({ ok: false, code: error.code || "PAIR_PROVIDERS_UNAVAILABLE", error: String(error.message || "Pair providers unavailable").slice(0, 200), providers: error.providers || null, retryable: true }, 502, cors);
     }
   }
 
@@ -161,7 +180,7 @@ export async function handleTokenPairsRequest(request, cors) {
       const oldest = [...cache.entries()].sort((a, b) => a[1].at - b[1].at).slice(0, 40);
       for (const [key] of oldest) cache.delete(key);
     }
-    return json(result.rows, 200, cors, { "X-POKOBOT-CACHE": "MISS", "X-POKOBOT-SOURCE": result.source });
+    return json(result.rows, 200, cors, { "X-POKOBOT-CACHE": "MISS", "X-POKOBOT-SOURCE": result.source, ...(result.degraded ? { "X-POKOBOT-DEGRADED": "true" } : {}) });
   } catch (error) {
     const stale = cache.get(mint);
     if (stale && now - stale.at < STALE_TTL_MS) {
