@@ -126,7 +126,15 @@ export default {
     if(!limited.success)return json({ok:false,error:"Historical API rate limit reached; retry shortly"},429,{...cors,"Retry-After":"60"});
   }
   if (url.pathname === "/api/providers/rpc-health" && request.method === "GET") { const health=await rpcProviderHealth(env); return json({ok:health.healthy>0, ...health},200,{...cors,"Cache-Control":"public, max-age=10"}); }
-  if (url.pathname === "/api/wallet-funding") return handleWalletFunding(request,env,cors);
+  if (url.pathname === "/api/wallet-funding") {
+    if (request.method !== "GET") return handleWalletFunding(request,env,cors);
+    if (env.WALLET_FUNDING_RATE_LIMITER) {
+      const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+      const limited = await env.WALLET_FUNDING_RATE_LIMITER.limit({key: ip});
+      if (!limited.success) return json({ok:false,error:"Wallet funding scan limit reached; retry shortly"},429,{...cors,"Retry-After":"60"});
+    }
+    return handleWalletFunding(request,env,cors);
+  }
   if (url.pathname === "/api/market-feed" && request.method === "GET") return handleMarketFeed(request,cors);
   if (url.pathname === "/api/ohlcv" && request.method === "GET") return handleOhlcv(request,cors);
   if (url.pathname === "/api/perps-overview" && request.method === "GET") return jupiterPerpsOverview(cors);
