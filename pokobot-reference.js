@@ -357,7 +357,8 @@ async function loadTokenPairs(c){
   if(!Array.isArray(rows)||!rows.length)throw Error('No additional pairs were returned by DexScreener');
   const pairs=rows.filter(x=>x?.chainId==='solana'&&x?.pairAddress).sort((a,b)=>(Number(b.liquidity?.usd)||0)-(Number(a.liquidity?.usd)||0)).slice(0,20);
   if(!pairs.length)throw Error('No valid Solana pair records were returned');
-  panel.innerHTML='<h3 class="audit-title">Verified trading pairs</h3><p class="muted">Source: DexScreener token-pairs endpoint · sorted by reported liquidity. Pair records are not proof of executable liquidity.</p><div class="pair-list">'+pairs.map((p,i)=>{
+  const pairSource=pairs.some(x=>x?.source==='GeckoTerminal')?'GeckoTerminal':'DexScreener';
+  panel.innerHTML='<h3 class="audit-title">Verified trading pairs</h3><p class="muted">Source: '+pairSource+' · sorted by reported liquidity. Pair records are not proof of executable liquidity.</p><div class="pair-list">'+pairs.map((p,i)=>{
    const url=safeExternalUrl(p.url),pair=String(p.pairAddress),quote=p.quoteToken?.symbol||'Unknown quote';
    return '<button type="button" class="pair-card" data-use-pair="'+esc(pair)+'" data-pair-dex="'+esc(p.dexId||'')+'" data-pair-liq="'+esc(String(Number(p.liquidity?.usd)||0))+'"><div class="pair-card-head"><b>#'+(i+1)+' '+esc(p.dexId||'DEX')+'</b><span>'+esc(p.baseToken?.symbol||c.symbol||'TOKEN')+' / '+esc(quote)+'</span></div><div class="pair-metrics"><span>Liquidity <b>'+fmt(Number(p.liquidity?.usd)||0)+'</b></span><span>24h volume <b>'+fmt(Number(p.volume?.h24)||0)+'</b></span><span>24h change <b>'+pct(Number(p.priceChange?.h24))+'</b></span></div><div class="pair-card-foot"><code>'+esc(pair.slice(0,8)+'…'+pair.slice(-6))+'</code><span>Open here</span></div></button>';
   }).join('')+'</div>';
