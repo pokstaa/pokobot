@@ -186,7 +186,7 @@ test("uses the authenticated PumpData endpoint and skips the keyless shared limi
       PUMPDATA_UPSTREAM_LIMITER: { limit: async () => { limiterCalls++; return { success: false }; } }
     };
     const response = await handleFreeProviderRequest(
-      new Request("https://worker.test/api/free/pumpdata/trending?window=1h"), env, cors
+      new Request("https://worker.test/api/free/pumpdata/trending?window=12h"), env, cors
     );
     assert.equal(response.status, 200);
     assert.equal(requested, "https://pumpdata.fun/trending.json?window=12h");
