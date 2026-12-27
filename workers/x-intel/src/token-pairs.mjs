@@ -186,7 +186,7 @@ export async function handleTokenPairsRequest(request, cors) {
     if (stale && now - stale.at < STALE_TTL_MS) {
       return json(stale.rows, 200, cors, { "X-POKOBOT-CACHE": "STALE", "X-POKOBOT-SOURCE": stale.source, "X-POKOBOT-STALE-AGE-MS": String(now - stale.at) });
     }
-    return json({ ok: false, error: String(error.message || "Pair providers unavailable").slice(0, 200) }, 502, cors);
+    return json({ ok: false, code: error.code || "PAIR_PROVIDERS_UNAVAILABLE", error: String(error.message || "Pair providers unavailable").slice(0, 200), providers: error.providers || null, retryable: true }, 502, cors);
   } finally {
     inFlight.delete(mint);
   }
