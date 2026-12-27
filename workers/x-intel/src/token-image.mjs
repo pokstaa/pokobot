@@ -1,3 +1,5 @@
+export const FALLBACK_IMAGE_CACHE_CONTROL = "public, max-age=30, s-maxage=60";
+
 const ALLOWED_IMAGE_HOSTS = [
   "cdn.dexscreener.com",
   "dd.dexscreener.com",
