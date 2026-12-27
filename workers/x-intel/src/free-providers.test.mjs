@@ -31,7 +31,7 @@ test("proxies free PumpData trending data and preserves provider timestamp", asy
     assert.equal(body.ok, true);
     assert.equal(body.provider, "PumpData");
     assert.equal(body.dataAsOf, "2026-12-26T00:00:00Z");
-    assert.match(requested, /pumpdata\.fun\/trending\.json\?window=6h$/);
+    assert.match(requested, /pumpdata\.fun\/free\/trending\.json\?window=6h$/);
   } finally { globalThis.fetch = originalFetch; }
 });
 
@@ -40,7 +40,7 @@ test("uses the bounded free check endpoint and caches duplicate requests", async
   let calls = 0;
   globalThis.fetch = async url => {
     calls++;
-    assert.match(String(url), /pumpdata\.fun\/check\/So11111111111111111111111111111111111111112\.json$/);
+    assert.match(String(url), /pumpdata\.fun\/free\/check\/So11111111111111111111111111111111111111112\.json$/);
     return new Response(JSON.stringify({ mint: "So11111111111111111111111111111111111111112", flags: [] }), { status: 200 });
   };
   try {
