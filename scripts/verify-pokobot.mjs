@@ -34,8 +34,8 @@ assert.match(js, /range==='30m'\s*\?\s*\{tf:'minute',agg:30\}/, '30m chart must 
 assert.match(js, /data-image-status="proxied"/, 'Token images must load through the same-origin Worker proxy');
 assert.doesNotMatch(js, /src=c\.image\|\|proxy/, 'Token images must not use a third-party CDN URL as the image source');
 assert.match(js, /holdersComplete===true/, 'Most holders ranking must require a completed holder scan');
-assert.match(js, /c\.top10Pct=Number\(cached\.top10_percent\)/, 'Cached complete holder scans must replace sampled top-10 concentration with the full on-chain result');
-assert.match(js, /c\.top10Pct=Number\(profile\.top10_percent\)/, 'Fresh complete holder scans must replace sampled top-10 concentration with the full on-chain result');
+assert.match(js, /c\.top10Pct=Number\.isFinite\(Number\(cached\.top10_percent\)\)/, 'Cached complete holder scans must replace sampled top-10 concentration with the full on-chain result');
+assert.match(js, /c\.top10Pct=Number\.isFinite\(Number\(profile\.top10_percent\)\)/, 'Fresh complete holder scans must replace sampled top-10 concentration with the full on-chain result');
 assert.match(js, /maybeRefreshBrief\(\);renderHolderProfile\(cached\)/, 'Cached complete holder scans must refresh visible AI evidence');
 assert.match(js, /maybeRefreshBrief\(\);\s*try\{localStorage\.setItem\('pokobot\.holders\.full\.v1:/, 'Fresh complete holder scans must refresh visible AI evidence');
 
