@@ -64,3 +64,11 @@ namespace_id = "2026122602"
 [ratelimits.simple]
 limit = 4
 period = 60
+
+# Tight per-IP cap for bounded wallet funding RPC scans.
+[[ratelimits]]
+name = "WALLET_FUNDING_RATE_LIMITER"
+namespace_id = "2026122701"
+[ratelimits.simple]
+limit = 6
+period = 60

@@ -29,6 +29,7 @@ jobs:
           node --check workers/x-intel/src/token-image.mjs
           node --check workers/x-intel/src/token-pairs.mjs
           node --check workers/x-intel/src/market-feed.mjs
+          node --check workers/x-intel/src/wallet-funding.mjs
       - name: Run isolated Worker regression tests
         run: |
           node --test \
@@ -38,7 +39,8 @@ jobs:
             workers/x-intel/src/rpc-resilience.test.mjs \
             workers/x-intel/src/token-image.test.mjs \
             workers/x-intel/src/token-pairs.test.mjs \
-            workers/x-intel/src/market-feed.test.mjs
+            workers/x-intel/src/market-feed.test.mjs \
+            workers/x-intel/src/wallet-funding.test.mjs
       - name: Verify RPC routing and cost guardrails are wired
         run: |
           node --input-type=module <<'JS'
@@ -50,6 +52,8 @@ jobs:
             'import { callSolanaRpc, rpcProviderConfig, rpcProviderHealth } from "./rpc-resilience.mjs";',
             'url.pathname === "/api/providers/rpc-health"',
             'url.pathname === "/api/market-feed"',
+            'url.pathname === "/api/wallet-funding"',
+            'WALLET_FUNDING_RATE_LIMITER',
             'return callSolanaRpc(method,params,timeout,env)'
           ];
           for (const item of required) {
@@ -64,5 +68,8 @@ jobs:
           if (!config.includes('name = "PUMPDATA_UPSTREAM_LIMITER"')) {
             throw new Error("Missing shared PumpData upstream budget limiter.");
           }
-          console.log("RPC routing, redacted health endpoint, request coalescing and provider budget safeguards are wired.");
+          if (!config.includes('name = "WALLET_FUNDING_RATE_LIMITER"')) {
+            throw new Error("Missing wallet funding RPC scan rate limiter.");
+          }
+          console.log("RPC routing, wallet funding limits, redacted health endpoint, request coalescing and provider budget safeguards are wired.");
           JS
