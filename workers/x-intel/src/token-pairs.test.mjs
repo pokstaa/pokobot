@@ -170,3 +170,35 @@ test("serves a recently verified pair list when both providers are unavailable",
     globalThis.fetch = originalFetch;
   }
 });
+
+
+test("returns explicit provider diagnostics when both pair providers fail", async () => {
+  const original = globalThis.fetch;
+  const uniqueMint = "CDEF22222222222222222222222222222222";
+  globalThis.fetch = async url => String(url).startsWith("https://api.dexscreener.com/")
+    ? new Response("busy", { status: 429 })
+    : new Response("unavailable", { status: 503 });
+  try {
+    const response = await handleTokenPairsRequest(new Request("https://worker.test/token-pairs/v1/solana/" + uniqueMint), cors);
+    const body = await response.json();
+    assert.equal(response.status, 502);
+    assert.equal(body.code, "PAIR_PROVIDERS_UNAVAILABLE");
+    assert.equal(body.retryable, true);
+    assert.equal(body.providers.dexscreener.status, 429);
+    assert.equal(body.providers.geckoterminal.status, 503);
+  } finally { globalThis.fetch = original; }
+});
+
+test("keeps a verified empty DexScreener result when GeckoTerminal is unavailable", async () => {
+  const original = globalThis.fetch;
+  const uniqueMint = "CDEF33333333333333333333333333333333";
+  globalThis.fetch = async url => String(url).startsWith("https://api.dexscreener.com/")
+    ? new Response("[]", { status: 200 })
+    : new Response("unavailable", { status: 503 });
+  try {
+    const response = await handleTokenPairsRequest(new Request("https://worker.test/token-pairs/v1/solana/" + uniqueMint), cors);
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), []);
+    assert.equal(response.headers.get("X-POKOBOT-SOURCE"), "DexScreener");
+  } finally { globalThis.fetch = original; }
+});
