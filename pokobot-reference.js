@@ -77,7 +77,7 @@ function normalizePumpDataMigration(row){
  if(!base)return null;
  return {...base,pool:migrationPool,migrationPool,oldPool:String(row?.old_pool||row?.pump_pool||''),migrated:true,source:'PumpData migration',dex:'pump/raydium',firstSeenAt:Date.parse(parseCreatedAt(row?.at||row?.timestamp||null)||'')||Date.now(),created:parseCreatedAt(row?.created_at||row?.created||row?.timestamp||null)||base.created};
 }
-let pumpDataBusy=null,lastPumpDataAt=0;
+let pumpDataBusy=null,lastPumpDataAt=0,lastPumpLaunchAt=0;
 const PUMPDATA_LAUNCH_CURSOR_KEY='pokobot.pumpdata.launch.cursor.v1',PUMPDATA_EVENT_CURSOR_KEY='pokobot.pumpdata.event.cursor.v1';
 function readPumpCursor(key,lookbackSeconds){try{const value=Number(localStorage.getItem(key));return Number.isFinite(value)&&value>0?Math.floor(value):Math.floor(Date.now()/1000)-lookbackSeconds}
 catch{return Math.floor(Date.now()/1000)-lookbackSeconds}}
@@ -89,8 +89,10 @@ async function loadPumpData(){
  pumpDataBusy=(async()=>{
   const launchCursor=readPumpCursor(PUMPDATA_LAUNCH_CURSOR_KEY,86400);
   const eventCursor=readPumpCursor(PUMPDATA_EVENT_CURSOR_KEY,3600);
+  const fetchLaunches=Date.now()-lastPumpLaunchAt>=120000;
+  if(fetchLaunches)lastPumpLaunchAt=Date.now();
   const [launchResult,trendResult,eventResult]=await Promise.allSettled([
-   get(INTEL_API_BASE+'/api/free/pumpdata/launches?t='+launchCursor,10000),
+   fetchLaunches?get(INTEL_API_BASE+'/api/free/pumpdata/launches?t='+launchCursor,10000):Promise.resolve(null),
    get(INTEL_API_BASE+'/api/free/pumpdata/trending?window=6h',10000),
    get(INTEL_API_BASE+'/api/free/pumpdata/events?since='+eventCursor+'&kinds=create,graduation,migration,dev_sell',10000)
   ]);
