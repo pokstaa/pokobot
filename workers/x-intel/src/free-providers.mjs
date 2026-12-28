@@ -259,15 +259,20 @@ export async function freeProviderHealth(env) {
         return { provider: "PumpData", ok: false, latencyMs: Date.now() - started, error: String(error.message || "unavailable").slice(0, 120) };
       }
     })(),
-,
-(async () => {
+    (async () => {
       const started = Date.now();
       try {
-        const response = await fetch("https://pumpdata.fun/status.json", { signal: AbortSignal.timeout(5000) });
+        const response = await fetch("https://solana-rpc.publicnode.com", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "getSlot", params: [{ commitment: "processed" }] }),
+          signal: AbortSignal.timeout(5000)
+        });
         const body = response.ok ? await response.json() : null;
-        return { provider: "PumpData", ok: response.ok, status: response.status, latencyMs: Date.now() - started, dataAsOf: body?.data_as_of || body?.dataAsOf || null };
+        const ok = response.ok && Number.isFinite(Number(body?.result));
+        return { provider: "Solana RPC (wallet/on-chain only)", ok, status: response.status, slot: ok ? body.result : null, latencyMs: Date.now() - started };
       } catch (error) {
-        return { provider: "PumpData", ok: false, latencyMs: Date.now() - started, error: String(error.message || "unavailable").slice(0, 120) };
+        return { provider: "Solana RPC (wallet/on-chain only)", ok: false, latencyMs: Date.now() - started, error: String(error.message || "unavailable").slice(0, 120) };
       }
     })()
   ]);
