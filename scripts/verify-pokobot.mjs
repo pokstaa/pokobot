@@ -33,7 +33,7 @@ assert.match(js, /PUMPDATA_EVENT_CURSOR_KEY/);
 assert.match(js, /function pumpDataRows\(payload\)/);
 assert.match(js, /function normalizePumpData\(row\)/);
 assert.match(js, /function normalizePumpDataMigration\(row\)/);
-assert.match(js, /range==='1s'/);
+assert.match(js, /\['1s','1m','5m','1h'\]\.includes\(range\)/);
 assert.match(js, /No other provider or fabricated candles are used/);
 assert.doesNotMatch(js, /api\.dexscreener\.com|api\.geckoterminal\.com|pumpportal\.fun|sol\.shrine\.trade/i, 'Legacy market providers must not remain in the frontend');
 assert.doesNotMatch(js, /new WebSocket\s*\(/, 'The market and chat clients must not open WebSockets');
