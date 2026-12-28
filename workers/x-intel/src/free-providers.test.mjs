@@ -186,3 +186,21 @@ test("coalesces concurrent identical PumpData requests", async () => {
     assert.equal(calls, 1);
   } finally { globalThis.fetch = originalFetch; }
 });
+
+test("proxies batched PumpData prices for up to fifty mints", async () => {
+  const originalFetch = globalThis.fetch;
+  let requested = "";
+  globalThis.fetch = async url => {
+    requested = String(url);
+    return new Response(JSON.stringify({ prices: [{ mint: "So11111111111111111111111111111111111111112", market_cap_usd: 42000 }] }), { status: 200 });
+  };
+  try {
+    const mint = "So11111111111111111111111111111111111111112";
+    const response = await handleFreeProviderRequest(new Request("https://worker.test/api/free/pumpdata/price?mints=" + mint), {}, cors);
+    const body = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(body.provider, "PumpData");
+    assert.equal(body.data.prices[0].market_cap_usd, 42000);
+    assert.equal(requested, "https://pumpdata.fun/free/price.json?mints=" + mint);
+  } finally { globalThis.fetch = originalFetch; }
+});
