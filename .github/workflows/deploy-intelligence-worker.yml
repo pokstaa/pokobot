@@ -88,6 +88,8 @@ jobs:
           health=json.loads(Path("/tmp/pokobot-health.json").read_text())
           if health.get("ok") is not True or health.get("pumpDataConfigured") is not True:
               raise SystemExit("Worker health or PumpData configuration failed: "+json.dumps(health))
+          if health.get("pumpDataKeyConfigured") is not True:
+              raise SystemExit("Free PUMPDATA_API_KEY is missing. Create it at https://pumpdata.fun/keys and add it as a GitHub Actions repository secret before deploying continuous polling: "+json.dumps({"pumpDataKeyConfigured":health.get("pumpDataKeyConfigured")}))
           print("Worker health OK; optional feature configuration: "+json.dumps({key:health.get(key,False) for key in ("xConfigured","pumpCalloutsConfigured","jupiterConfigured","aiConfigured","historyConfigured","pumpDataConfigured","pumpDataKeyConfigured","rpcConfigured")}))
           PY
           curl --fail --silent --show-error --max-time 90 -X POST "$WORKER_URL/api/coin-brief" -H "content-type: application/json" --data '{"mint":"So11111111111111111111111111111111111111112","narrative":"DEPLOYMENT_SMOKE","market":{"price":200,"fdv":120000000000,"liquidity":50000000,"volume24":100000000,"volume1h":5000000,"buys1h":100,"sells1h":80,"supply":1000000000}}' -o /tmp/pokobot-ai-brief.json
