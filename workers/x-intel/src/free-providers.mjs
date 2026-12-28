@@ -172,6 +172,7 @@ export async function handleFreeProviderRequest(request, env, cors) {
     const since = queryValue(url, "t", "", 40);
     const params = new URLSearchParams();
     params.set("price", "1");
+    params.set("limit", "500");
     if (since) params.set("t", since);
     path = "/launches/since.json?" + params.toString();
     key = "launches:" + since;
@@ -179,7 +180,7 @@ export async function handleFreeProviderRequest(request, env, cors) {
   } else if (route === "events") {
     const since = queryValue(url, "since", "", 40);
     const kinds = queryValue(url, "kinds", "create,graduation,migration,dev_sell", 80);
-    path = "/events/since.json" + (since ? "?since=" + encodeURIComponent(since) + "&kinds=" + encodeURIComponent(kinds) : "?kinds=" + encodeURIComponent(kinds));
+    path = "/events/since.json" + (since ? "?since=" + encodeURIComponent(since) + "&kinds=" + encodeURIComponent(kinds) : "?kinds=" + encodeURIComponent(kinds)) + "&limit=2000";
     key = "events:" + since + ":" + kinds;
     ttl = 3000;
   } else if (route === "check") {
