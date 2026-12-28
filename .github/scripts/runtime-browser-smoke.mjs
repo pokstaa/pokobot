@@ -219,7 +219,7 @@ try {
   }
   await page.locator('[data-detail-tab="Intel"]').click();
   // Use a deterministic OHLCV fixture for chart rendering; provider availability is audited separately.
-  await page.route("**/ohlcv**", route => {
+  // The production chart now tries mint-keyed PumpData HTTP candles first.\n  // Return an empty provider result here so this test deterministically exercises the GeckoTerminal fallback below.\n  await page.route("**/api/free/pumpdata/candles**", route => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, data: { candles: [] } }) }));\n  await page.route("**/ohlcv**", route => {
     const url = route.request().url();
     // Force the known fresh-pool edge case: no hourly aggregate yet, but
     // minute candles are available. The UI must fall back and label it.
