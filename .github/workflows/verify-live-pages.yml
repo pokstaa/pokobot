@@ -1,6 +1,12 @@
 name: Verify live POKOBOT Pages deployment
 on:
   workflow_dispatch:
+    inputs:
+      base_url:
+        description: Site URL to smoke-test (use http://127.0.0.1:4173/ to test the checked-out branch without deploying)
+        required: false
+        default: https://pokstaa.github.io/pokobot/
+        type: string
   push:
     branches: [main]
     paths:
@@ -27,7 +33,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ github.event_name == 'workflow_dispatch' && github.ref || 'main' }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -73,9 +79,9 @@ jobs:
               console.log("POKOBOT provider configuration:", JSON.stringify(status));
             });
           '
-      - name: Run browser smoke test against deployed site and live data
+      - name: Run browser smoke test against selected site and live data
         env:
-          POKOBOT_BASE_URL: https://pokstaa.github.io/pokobot/
+          POKOBOT_BASE_URL: ${{ github.event_name == 'workflow_dispatch' && inputs.base_url || 'https://pokstaa.github.io/pokobot/' }}
           POKOBOT_REQUIRE_FULL_HOLDER_SCAN: "true"
           POKOBOT_REQUIRE_PERPS_DATA: "true"
           POKOBOT_REQUIRE_AI_BRIEF: "true"
