@@ -81,7 +81,7 @@ const PUMPDATA_LAUNCH_CURSOR_KEY='pokobot.pumpdata.launch.cursor.v1',PUMPDATA_EV
 function readPumpCursor(key,lookbackSeconds){try{const value=Number(localStorage.getItem(key));return Number.isFinite(value)&&value>0?Math.floor(value):Math.floor(Date.now()/1000)-lookbackSeconds}
 catch{return Math.floor(Date.now()/1000)-lookbackSeconds}}
 function savePumpCursor(key,value){const n=Number(value);if(Number.isFinite(n)&&n>0){try{localStorage.setItem(key,String(Math.floor(n)))}catch{}}}
-async function loadPumpDataFallback(){
+async function loadPumpData(){
  if(pumpDataBusy)return pumpDataBusy;
  if(Date.now()-lastPumpDataAt<40000)return {launches:0,trending:0,migrated:0,cached:true};
  lastPumpDataAt=Date.now();
@@ -120,7 +120,7 @@ async function loadPools(force=false){
  if(document.visibilityState==='hidden'||poolsBusy||(!force&&Date.now()-lastPoolsAt<POLL_POOLS))return;
  poolsBusy=true;
  try{
-  const pump=await loadPumpDataFallback();
+  const pump=await loadPumpData();
   poolCache=[...newPoolCache,...trendingPoolCache,...migratedPoolCache].filter((x,i,a)=>a.findIndex(y=>y.mint===x.mint)===i);
   if(poolCache.length)merge(poolCache);
   if(!newPoolCache.length&&!pump.launches)status('Pump.fun launch feed unavailable · retrying');
