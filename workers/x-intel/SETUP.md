@@ -145,7 +145,7 @@ Launches and events are polled with persistent cursors so the client can resume 
 
 ### Free-tier usage
 
-PumpData documents 30 calls per five minutes and 300 calls per day per IP without a key. A free API key has no daily cap. POKOBOT batches prices and uses controlled polling, but **a free key is recommended for continuous operation**. Add it as the GitHub Actions secret `PUMPDATA_API_KEY`; the deployment workflow uploads it to the Worker as a secret. Never put it in browser JavaScript or commit it to the repository.
+PumpData documents 30 calls per five minutes and 300 calls per day per IP without a key. The free API key has no daily cap and costs nothing. **A free key is required for POKOBOT's continuous HTTP polling**: without it, the keyless daily allowance can be exhausted in about an hour at the configured feed/chart refresh rate. Create a key at https://pumpdata.fun/keys, then add it as the GitHub Actions repository secret `PUMPDATA_API_KEY`. The Worker deployment workflow uploads it to Cloudflare and refuses a continuous-feed deployment if it is missing. Never put it in browser JavaScript or commit it to the repository.
 
 The Worker response envelope includes provider identity, fetch time, cache state and upstream data timestamps where available. It preserves provider errors and rate limits; it does not switch to another market-data provider or fabricate values.
 
