@@ -63,7 +63,7 @@ try {
   const title=await page.title();
   console.log("PumpData browser feed rendered:",JSON.stringify({title,feed:feedText.slice(0,250),requests:requested.slice(0,8)}));
 
-  await page.locator("#coinRows .coin-row").first().click();
+  await page.locator("#coinRows .coin-name").first().click();
   await page.waitForFunction(()=>document.body.classList.contains("token-open"),null,{timeout:10000});
   for (const tab of ["Holders","About","Intel","Pairs"]) {
     await page.locator('[data-detail-tab="'+tab+'"]').click();
