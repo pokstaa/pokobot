@@ -68,7 +68,12 @@ jobs:
             PUMP_API_KEY
             JUPITER_API_KEY
         env:
+          PUMPDATA_API_KEY: ${{ secrets.PUMPDATA_API_KEY }}
+          SOLANA_RPC_URL: ${{ secrets.SOLANA_RPC_URL }}
           ALCHEMY_RPC_URL: ${{ secrets.ALCHEMY_RPC_URL }}
+          X_BEARER_TOKEN: ${{ secrets.X_BEARER_TOKEN }}
+          PUMP_API_KEY: ${{ secrets.PUMP_API_KEY }}
+          JUPITER_API_KEY: ${{ secrets.JUPITER_API_KEY }}
       - name: Verify Worker health, holder route and PumpData
         env:
           WORKER_URL: https://pokobot-intel.calebpoko12.workers.dev
