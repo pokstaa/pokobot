@@ -44,10 +44,11 @@ function normalizePumpData(row){
  const n=(...values)=>{for(const value of values){const x=Number(value);if(value!=null&&value!==''&&Number.isFinite(x))return x}return 0};
  const optional=value=>value==null||value===''?null:n(value);
  const created=parseCreatedAt(row.created_at||row.created||row.timestamp||row.block_time||row.launch_time||null);
+ const seenRaw=Number(row.first_seen_at||row.firstSeenAt),firstSeenAt=Number.isFinite(seenRaw)&&seenRaw>0?(seenRaw<1e12?seenRaw*1000:seenRaw):(Date.parse(created)||Date.now());
  const buyersInWindow=Array.isArray(row.buyers_in_window)?row.buyers_in_window.length:optional(row.buyers_in_window);
  return {
   mint:String(mint),pool:row.pool||row.pool_address||row.pair_address||row.pair?.address||'',
-  firstSeenAt:Number(row.first_seen_at||row.firstSeenAt)||Date.parse(created)||Date.now(),
+  firstSeenAt,
   name:row.name||row.token_name||row.symbol||'Unknown token',symbol:row.symbol||row.ticker||'',
   price:n(row.price_usd,row.price),priceNative:n(row.price_sol,row.price_native),quoteSymbol:row.price_sol!=null?'SOL':'',
   liquidity:n(row.liquidity_usd,row.liquidity),volume:n(row.volume_24h_usd,row.volume_24h,row.volume_usd),
