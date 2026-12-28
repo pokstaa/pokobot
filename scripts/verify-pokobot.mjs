@@ -37,7 +37,7 @@ assert.match(js, /\['1s','1m','5m','1h'\]\.includes\(range\)/);
 assert.match(js, /No other provider or fabricated candles are used/);
 assert.doesNotMatch(js, /api\.dexscreener\.com|api\.geckoterminal\.com|pumpportal\.fun|sol\.shrine\.trade/i, 'Legacy market providers must not remain in the frontend');
 assert.doesNotMatch(js, /new WebSocket\s*\(/, 'The market and chat clients must not open WebSockets');
-assert.doesNotMatch(js, /PumpPortal|GeckoTerminal|DexScreener|Shrine live/i, 'Legacy market provider labels must be removed');
+assert.doesNotMatch(js, /PumpPortal|GeckoTerminal|DexScreener|Shrine live|datapi\\.jup\\.ag\\/v1\\/assets\\/search/i, 'Legacy market-data provider labels and Jupiter asset-market lookups must be removed');
 assert.match(js, /const src=proxy;/, 'Token images must use the same-origin image proxy');
 assert.match(js, /holdersComplete===true/, 'Most holders ranking must require a completed holder scan');
 assert.match(js, /data-image-status="proxied"/);
