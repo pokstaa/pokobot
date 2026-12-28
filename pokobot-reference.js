@@ -98,31 +98,41 @@ function normalizePumpDataMigration(row){
  return {...base,pool:migrationPool,migrationPool,oldPool:String(row?.old_pool||row?.pump_pool||''),migrated:true,source:'PumpData migration',dex:'pump/raydium',firstSeenAt:Number(row?.at||row?.timestamp||Date.now())||Date.now(),created:parseCreatedAt(row?.created_at||row?.created||row?.timestamp||null)||base.created};
 }
 let pumpDataBusy=null,lastPumpDataAt=0;
+const PUMPDATA_LAUNCH_CURSOR_KEY='pokobot.pumpdata.launch.cursor.v1',PUMPDATA_EVENT_CURSOR_KEY='pokobot.pumpdata.event.cursor.v1';
+function readPumpCursor(key,lookbackSeconds){try{const value=Number(localStorage.getItem(key));return Number.isFinite(value)&&value>0?Math.floor(value):Math.floor(Date.now()/1000)-lookbackSeconds}
+catch{return Math.floor(Date.now()/1000)-lookbackSeconds}}
+function savePumpCursor(key,value){const n=Number(value);if(Number.isFinite(n)&&n>0){try{localStorage.setItem(key,String(Math.floor(n)))}catch{}}}
 async function loadPumpDataFallback(){
  if(pumpDataBusy)return pumpDataBusy;
- if(Date.now()-lastPumpDataAt<30000)return {launches:0,trending:0,cached:true};
+ if(Date.now()-lastPumpDataAt<15000)return {launches:0,trending:0,migrated:0,cached:true};
  lastPumpDataAt=Date.now();
  pumpDataBusy=(async()=>{
+  const launchCursor=readPumpCursor(PUMPDATA_LAUNCH_CURSOR_KEY,86400);
+  const eventCursor=readPumpCursor(PUMPDATA_EVENT_CURSOR_KEY,3600);
   const [launchResult,trendResult,eventResult]=await Promise.allSettled([
-   get(INTEL_API_BASE+'/api/free/pumpdata/launches',9000),
-   get(INTEL_API_BASE+'/api/free/pumpdata/trending?window=6h',9000),
-   get(INTEL_API_BASE+'/api/free/pumpdata/events?kinds=graduation,migration',9000)
+   get(INTEL_API_BASE+'/api/free/pumpdata/launches?t='+launchCursor,10000),
+   get(INTEL_API_BASE+'/api/free/pumpdata/trending?window=6h',10000),
+   get(INTEL_API_BASE+'/api/free/pumpdata/events?since='+eventCursor+'&kinds=create,graduation,migration,dev_sell',10000)
   ]);
-  const launches=launchResult.status==='fulfilled'&&launchResult.value?.ok?pumpDataRows(launchResult.value.data):[],trends=trendResult.status==='fulfilled'&&trendResult.value?.ok?pumpDataRows(trendResult.value.data):[];
-  const eventRows=eventResult.status==='fulfilled'&&eventResult.value?.ok?pumpDataRows(eventResult.value.data):[];
+  const launchPayload=launchResult.status==='fulfilled'&&launchResult.value?.ok?launchResult.value.data:null;
+  const trendPayload=trendResult.status==='fulfilled'&&trendResult.value?.ok?trendResult.value.data:null;
+  const eventPayload=eventResult.status==='fulfilled'&&eventResult.value?.ok?eventResult.value.data:null;
+  if(launchPayload?.next_since)savePumpCursor(PUMPDATA_LAUNCH_CURSOR_KEY,launchPayload.next_since);
+  if(eventPayload?.next_since)savePumpCursor(PUMPDATA_EVENT_CURSOR_KEY,eventPayload.next_since);
+  const launches=pumpDataRows(launchPayload),trends=pumpDataRows(trendPayload),eventRows=pumpDataRows(eventPayload);
   const freshLaunches=withoutMayhem(launches.map(normalizePumpData)),freshTrends=withoutMayhem(trends.map(normalizePumpData));
-  const freshMigrations=withoutMayhem(eventRows.map(row=>normalizePumpDataMigration({...row,migrated:true})));
-  const mergeByMint=(existing,incoming)=>{const byMint=new Map(withoutMayhem(existing).map(c=>[c.mint,c]));for(const c of withoutMayhem(incoming)){const old=byMint.get(c.mint);byMint.set(c.mint,old?{...old,...c,isMayhemMode:isMayhemMode(old)||isMayhemMode(c),pool:old.migrated?(old.migrationPool||old.pool||c.pool):(c.pool||old.pool),migrationPool:old.migrated?(old.migrationPool||old.pool||c.pool):old.migrationPool,oldPool:old.oldPool||c.oldPool,migrated:!!(old.migrated||c.migrated),source:old.migrated?'Shrine live migration stream':c.source,price:c.price||old.price,liquidity:c.liquidity||old.liquidity,image:c.image||old.image,marketCap:c.marketCap||old.marketCap,volume:c.volume||old.volume,firstSeenAt:old.firstSeenAt||c.firstSeenAt}:c)}return [...byMint.values()].sort((a,b)=>new Date(b.created||0)-new Date(a.created||0)).slice(0,80)};
+  const freshMigrations=withoutMayhem(eventRows.filter(row=>/graduation|migration/i.test(String(row.kind||row.type||row.event||''))).map(row=>normalizePumpDataMigration({...row,migrated:true})));
+  const mergeByMint=(existing,incoming)=>{const byMint=new Map(withoutMayhem(existing).map(c=>[c.mint,c]));for(const c of withoutMayhem(incoming)){const old=byMint.get(c.mint);byMint.set(c.mint,old?{...old,...c,isMayhemMode:isMayhemMode(old)||isMayhemMode(c),pool:old.migrated?(old.migrationPool||old.pool||c.pool):(c.pool||old.pool),migrationPool:old.migrated?(old.migrationPool||old.pool||c.pool):old.migrationPool,oldPool:old.oldPool||c.oldPool,migrated:!!(old.migrated||c.migrated),source:c.migrated?'PumpData migration':'PumpData',price:c.price||old.price,liquidity:c.liquidity||old.liquidity,image:c.image||old.image,marketCap:c.marketCap||old.marketCap,volume:c.volume||old.volume,firstSeenAt:old.firstSeenAt||c.firstSeenAt}:c)}return [...byMint.values()].sort((a,b)=>new Date(b.created||0)-new Date(a.created||0)).slice(0,100)};
   if(freshLaunches.length)newPoolCache=mergeByMint(newPoolCache,freshLaunches);
   if(freshTrends.length)trendingPoolCache=mergeByMint(trendingPoolCache,freshTrends);
   if(freshMigrations.length){
    const byMint=new Map(migratedPoolCache.map(c=>[c.mint,c]));
    for(const c of freshMigrations){const old=byMint.get(c.mint);byMint.set(c.mint,old?{...old,...c,pool:c.migrationPool||c.pool,migrationPool:c.migrationPool||old.migrationPool,migrated:true}:c)}
-   migratedPoolCache=[...byMint.values()].sort(newestFirst).slice(0,80);
+   migratedPoolCache=[...byMint.values()].sort(newestFirst).slice(0,100);
   }
   purgeMayhemTokens();
   const combined=[...freshLaunches,...freshTrends,...freshMigrations];
-  if(combined.length){poolCache=[...newPoolCache,...trendingPoolCache].filter((x,i,a)=>a.findIndex(y=>y.mint===x.mint)===i);merge(combined);renderAll()}
+  if(combined.length){poolCache=[...newPoolCache,...trendingPoolCache,...migratedPoolCache].filter((x,i,a)=>a.findIndex(y=>y.mint===x.mint)===i);merge(combined);renderAll()}
   return {launches:freshLaunches.length,trending:freshTrends.length,migrated:freshMigrations.length};
  })();
  try{return await pumpDataBusy}finally{pumpDataBusy=null}
@@ -411,27 +421,11 @@ function loadTokenAbout(c){
 }
 async function loadTokenPairs(c){
  const panel=$('[data-detail-panel="Pairs"]');if(!panel||!c?.mint)return;
- panel.innerHTML='<div class="empty-note">Loading verified Solana trading pairs…</div>';
- try{
-  const rows=await get(INTEL_API_BASE+'/token-pairs/v1/solana/'+encodeURIComponent(c.mint),12000);
-  if(selected?.mint!==c.mint)return;
-  if(!Array.isArray(rows)||!rows.length)throw Error('No additional pairs were returned by DexScreener');
-  const pairs=rows.filter(x=>x?.chainId==='solana'&&x?.pairAddress).sort((a,b)=>(Number(b.liquidity?.usd)||0)-(Number(a.liquidity?.usd)||0)).slice(0,20);
-  if(!pairs.length)throw Error('No valid Solana pair records were returned');
-  const pairSource=pairs.some(x=>x?.source==='GeckoTerminal')?'GeckoTerminal':'DexScreener';
-  panel.innerHTML='<h3 class="audit-title">Verified trading pairs</h3><p class="muted">Source: '+pairSource+' · sorted by reported liquidity. Pair records are not proof of executable liquidity.</p><div class="pair-list">'+pairs.map((p,i)=>{
-   const url=safeExternalUrl(p.url),pair=String(p.pairAddress),quote=p.quoteToken?.symbol||'Unknown quote';
-   return '<button type="button" class="pair-card" data-use-pair="'+esc(pair)+'" data-pair-dex="'+esc(p.dexId||'')+'" data-pair-liq="'+esc(String(Number(p.liquidity?.usd)||0))+'"><div class="pair-card-head"><b>#'+(i+1)+' '+esc(p.dexId||'DEX')+'</b><span>'+esc(p.baseToken?.symbol||c.symbol||'TOKEN')+' / '+esc(quote)+'</span></div><div class="pair-metrics"><span>Liquidity <b>'+fmt(Number(p.liquidity?.usd)||0)+'</b></span><span>24h volume <b>'+fmt(Number(p.volume?.h24)||0)+'</b></span><span>24h change <b>'+pct(Number(p.priceChange?.h24))+'</b></span></div><div class="pair-card-foot"><code>'+esc(pair.slice(0,8)+'…'+pair.slice(-6))+'</code><span>Open here</span></div></button>';
-  }).join('')+'</div>';
-  reportTab('Pairs',true,pairs.length+' pairs');
- }catch(error){
-  if(selected?.mint!==c.mint)return;
-  const primary=c.pool?'<button type="button" class="pair-card" data-use-pair="'+esc(c.pool)+'" data-pair-dex="'+esc(c.dex||'')+'" data-pair-liq="'+esc(String(Number(c.liquidity)||0))+'"><div class="pair-card-head"><b>Primary pool</b><span>'+esc(c.dex||'Solana')+'</span></div><div class="pair-metrics"><span>Price <b>'+fmt(Number(c.price)||0,8)+'</b></span><span>Liquidity <b>'+fmt(Number(c.liquidity)||0)+'</b></span><span>24h volume <b>'+fmt(Number(c.volume)||0)+'</b></span></div><div class="pair-card-foot"><code>'+esc(String(c.pool).slice(0,8)+'…'+String(c.pool).slice(-6))+'</code><span>Open here</span></div></button>':'';
-  panel.innerHTML='<h3 class="audit-title">Trading pairs</h3>'+(primary?'<p class="muted">Additional pair lookup unavailable: '+esc(error.message||'provider unavailable')+'. Showing the selected token’s primary pool from the live market feed.</p><div class="pair-list">'+primary+'</div>':'<div class="empty-note">'+esc(error.message||'Pair data is temporarily unavailable')+'. No verified pool address is available for this token.</div>');
-  reportTab('Pairs',false,String(error.message||'pair lookup failed').slice(0,120));
- }
+ const pool=c.migrationPool||c.pool||'';
+ if(!pool){panel.innerHTML='<div class="empty-note">PumpData has not supplied a migrated pool address for this coin. No third-party pair indexer is queried.</div>';reportTab('Pairs',false,'PumpData pool address unavailable');return}
+ panel.innerHTML='<h3 class="audit-title">Pump.fun market record</h3><p class="muted">Source: PumpData · no external DEX pair indexer.</p><div class="pair-list"><div class="pair-card"><div class="pair-card-head"><b>Recorded pool</b><span>'+esc(c.venue||'Pump.fun / PumpSwap')+'</span></div><div class="pair-metrics"><span>Price <b>'+fmt(Number(c.price)||0,8)+'</b></span><span>Market cap <b>'+capText(c)+'</b></span><span>Liquidity <b>'+fmt(Number(c.liquidity)||0)+'</b></span></div><div class="pair-card-foot"><code>'+esc(pool.slice(0,8)+'…'+pool.slice(-6))+'</code><span>PumpData record</span></div></div></div>';
+ reportTab('Pairs',true,'PumpData market record');
 }
-let liveTrades=[],liveTradeMint=null,tradeTapeRequest=0;
 function tradeTime(t){if(typeof t?.timestamp==='number')return t.timestamp<1e12?t.timestamp*1000:t.timestamp;const n=Date.parse(t?.timestamp||'');return Number.isNaN(n)?0:n}
 const fundingEvidenceCache=new Map();
 const fundingAddressPattern=/^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
