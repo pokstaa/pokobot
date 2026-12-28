@@ -28,9 +28,9 @@ try {
   const page = await browser.newPage({viewport:{width:390,height:844}});
   const mint = "AT4eR1u97PVZkvbzeARS5eSYXcnKt9b6qXsvxPnzpump";
   const now = Math.floor(Date.now()/1000);
-  const candleRows = Array.from({length:60},(_,i)=>{
+  const candleRowsFor = seconds => Array.from({length:60},(_,i)=>{
     const base=0.000004 + i*0.00000002;
-    return [(now-((59-i)*60))*1000,base,base*1.08,base*0.96,base*1.03,12+i,0.02+i*0.001];
+    return [(now-((59-i)*seconds))*1000,base,base*1.08,base*0.96,base*1.03,12+i,0.02+i*0.001];
   });
   const launchColumns = ["mint","created","creator","deployer_launches_before","deployer_graduations_before","deployer_gap_s","deployer_launches_last_day","buyers_first_10s","bundle_supply_share","migrated_at","source"];
   const launchRecord = [mint,new Date((now-120)*1000).toISOString(),"QADeployer111111111111111111111111111111111",2,1,600,1,7,0.12,null,"live"];
@@ -49,7 +49,7 @@ try {
     else if (url.pathname.endsWith("/events")) data = {events:[{kind:"create",mint,name:"POKOBOT QA Coin",symbol:"QA",at:new Date((now-120)*1000).toISOString(),created:new Date((now-120)*1000).toISOString(),deployer:"QADeployer111111111111111111111111111111111",market_cap_usd_now:42000,market_cap_sol_now:83}],next_since:now};
     else if (url.pathname.endsWith("/trending")) data = {new:[launch],hot:[]};
     else if (url.pathname.endsWith("/price")) data = {prices:[{mint,market_cap_usd:42000,market_cap_sol:83,price_sol:0.000004,venue:"pump",curve_progress:0.64}]};
-    else if (url.pathname.endsWith("/candles")) data = {candles:candleRows};
+    else if (url.pathname.endsWith("/candles")) data = {candles:candleRowsFor(url.searchParams.get("res")==="1s"?1:60)};
     else if (url.pathname.endsWith("/check")) data = {mint,ok:true,flags:[]};
     await route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,provider:"PumpData",data})});
   });
