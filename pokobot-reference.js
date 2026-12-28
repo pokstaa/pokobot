@@ -79,8 +79,8 @@ function normalizePumpDataMigration(row){
 }
 let pumpDataBusy=null,lastPumpDataAt=0,lastPumpLaunchAt=0;
 const PUMPDATA_LAUNCH_CURSOR_KEY='pokobot.pumpdata.launch.cursor.v1',PUMPDATA_EVENT_CURSOR_KEY='pokobot.pumpdata.event.cursor.v1';
-function readPumpCursor(key,lookbackSeconds){try{const value=Number(localStorage.getItem(key));return Number.isFinite(value)&&value>0?Math.floor(value):Math.floor(Date.now()/1000)-lookbackSeconds}
-catch{return Math.floor(Date.now()/1000)-lookbackSeconds}}
+function readPumpCursor(key,lookbackSeconds){const now=Math.floor(Date.now()/1000),maxAge=key===PUMPDATA_EVENT_CURSOR_KEY?3600:86400;try{const value=Number(localStorage.getItem(key));return Number.isFinite(value)&&value>0&&value<=now&&now-value<maxAge?Math.floor(value):now-lookbackSeconds}
+catch{return now-lookbackSeconds}}
 function savePumpCursor(key,value){const n=Number(value);if(Number.isFinite(n)&&n>0){try{localStorage.setItem(key,String(Math.floor(n)))}catch{}}}
 async function loadPumpData(){
  if(pumpDataBusy)return pumpDataBusy;
