@@ -64,7 +64,7 @@ try {
   console.log("PumpData browser feed rendered:",JSON.stringify({title,feed:feedText.slice(0,250),requests:requested.slice(0,8)}));
 
   await page.locator("#coinRows .coin-name").first().click();
-  await page.waitForFunction(()=>document.querySelector("#detailScreen")?.classList.contains("active"),null,{timeout:10000});
+  await page.waitForFunction(()=>document.body.classList.contains("token-open"),null,{timeout:10000});
   for (const tab of ["Holders","About","Intel","Pairs"]) {
     await page.locator('[data-detail-tab="'+tab+'"]').click();
     if (!(await page.locator('[data-detail-tab="'+tab+'"]').evaluate(node=>node.classList.contains("active")))) throw new Error("Detail tab failed to activate: "+tab);
@@ -80,7 +80,7 @@ try {
   console.log("PumpData chart and HTTP-only transport verified:",JSON.stringify({chart,oneSecondRequest:requested.find(url=>url.includes("res=1s")),websockets:openedSockets}));
 
   await page.setViewportSize({width:1440,height:900});
-  const desktop=await page.evaluate(()=>({width:document.documentElement.scrollWidth,viewport:innerWidth,detail:document.querySelector("#detailScreen")?.classList.contains("active")}));
+  const desktop=await page.evaluate(()=>({width:document.documentElement.scrollWidth,viewport:innerWidth,detail:document.body.classList.contains("token-open")}));
   if (desktop.width>desktop.viewport+2 || !desktop.detail) throw new Error("Desktop layout failed: "+JSON.stringify(desktop));
   await page.setViewportSize({width:844,height:390});
   const landscape=await page.evaluate(()=>({width:document.documentElement.scrollWidth,viewport:innerWidth,detail:document.querySelector("#detailScreen")?.classList.contains("active")}));
