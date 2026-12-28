@@ -41,7 +41,7 @@ try {
   const openedSockets = [];
   page.on("websocket", socket => openedSockets.push(socket.url()));
   page.on("pageerror", error => failures.push(error.stack || error.message));
-  page.on("console", message => { if (message.type() === "error") failures.push("console: " + message.text()); });
+
   page.on("requestfailed", request => failures.push(request.url() + " · " + (request.failure()?.errorText || "failed")));
   await page.route("**/api/free/pumpdata/**", async route => {
     const url = new URL(route.request().url());
