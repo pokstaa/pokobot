@@ -1,7 +1,7 @@
 (()=>{'use strict';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 
-const CACHE_KEY='pokobot.livefeed.v2',MAYHEM_KEY='pokobot.mayhem.mints.v1',POLL_MARKET=20000,POLL_POOLS=15000;
+const CACHE_KEY='pokobot.livefeed.v2',MAYHEM_KEY='pokobot.mayhem.mints.v1',POLL_MARKET=60000,POLL_POOLS=30000;
 const excludedMayhemMints=loadMayhemMints();
 const renderedSignatures=new WeakMap();
 let cacheWriteTimer=null;
@@ -47,7 +47,7 @@ function normalizePumpData(row){
  const buyersInWindow=Array.isArray(row.buyers_in_window)?row.buyers_in_window.length:optional(row.buyers_in_window);
  return {
   mint:String(mint),pool:row.pool||row.pool_address||row.pair_address||row.pair?.address||'',
-  firstSeenAt:Number(row.first_seen_at||row.firstSeenAt)||Date.now(),
+  firstSeenAt:Number(row.first_seen_at||row.firstSeenAt)||Date.parse(created)||Date.now(),
   name:row.name||row.token_name||row.symbol||'Unknown token',symbol:row.symbol||row.ticker||'',
   price:n(row.price_usd,row.price),priceNative:n(row.price_sol,row.price_native),quoteSymbol:row.price_sol!=null?'SOL':'',
   liquidity:n(row.liquidity_usd,row.liquidity),volume:n(row.volume_24h_usd,row.volume_24h,row.volume_usd),
@@ -74,7 +74,7 @@ function normalizePumpDataMigration(row){
  if(!migrationPool||!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(migrationPool))return null;
  const base=normalizePumpData({...row,mint,pool:migrationPool});
  if(!base)return null;
- return {...base,pool:migrationPool,migrationPool,oldPool:String(row?.old_pool||row?.pump_pool||''),migrated:true,source:'PumpData migration',dex:'pump/raydium',firstSeenAt:Number(row?.at||row?.timestamp||Date.now())||Date.now(),created:parseCreatedAt(row?.created_at||row?.created||row?.timestamp||null)||base.created};
+ return {...base,pool:migrationPool,migrationPool,oldPool:String(row?.old_pool||row?.pump_pool||''),migrated:true,source:'PumpData migration',dex:'pump/raydium',firstSeenAt:Date.parse(parseCreatedAt(row?.at||row?.timestamp||null)||'')||Date.now(),created:parseCreatedAt(row?.created_at||row?.created||row?.timestamp||null)||base.created};
 }
 let pumpDataBusy=null,lastPumpDataAt=0;
 const PUMPDATA_LAUNCH_CURSOR_KEY='pokobot.pumpdata.launch.cursor.v1',PUMPDATA_EVENT_CURSOR_KEY='pokobot.pumpdata.event.cursor.v1';
@@ -83,7 +83,7 @@ catch{return Math.floor(Date.now()/1000)-lookbackSeconds}}
 function savePumpCursor(key,value){const n=Number(value);if(Number.isFinite(n)&&n>0){try{localStorage.setItem(key,String(Math.floor(n)))}catch{}}}
 async function loadPumpDataFallback(){
  if(pumpDataBusy)return pumpDataBusy;
- if(Date.now()-lastPumpDataAt<15000)return {launches:0,trending:0,migrated:0,cached:true};
+ if(Date.now()-lastPumpDataAt<30000)return {launches:0,trending:0,migrated:0,cached:true};
  lastPumpDataAt=Date.now();
  pumpDataBusy=(async()=>{
   const launchCursor=readPumpCursor(PUMPDATA_LAUNCH_CURSOR_KEY,86400);
@@ -517,6 +517,15 @@ function normalizeCandleRows(rows){
  }
  return [...byTime.values()].sort((a,b)=>a.time-b.time);
 }
+function aggregatePumpCandles(candles,seconds){
+ const buckets=new Map();
+ for(const candle of candles){
+  const time=Math.floor(candle.time/seconds)*seconds,old=buckets.get(time);
+  if(!old)buckets.set(time,{time,open:candle.open,high:candle.high,low:candle.low,close:candle.close,volume:candle.volume});
+  else{old.high=Math.max(old.high,candle.high);old.low=Math.min(old.low,candle.low);old.close=candle.close;old.volume+=candle.volume}
+ }
+ return [...buckets.values()].sort((a,b)=>a.time-b.time);
+}
 function paintCandleChart(boxes,c,range,candles,resolutionLabel){if(!candles?.length)return false;setChartData(candles,{key:range+':'+(c?.mint||''),label:resolutionLabel,name:c?.name||'Token',range,live:false});return true}
 function chartMarketCapUsd(c){const usd=Number(c?.marketCap);if(Number.isFinite(usd)&&usd>0)return usd;const sol=Number(c?.marketCapSol);return Number.isFinite(sol)&&sol>0&&Number(solUsd)>0?sol*Number(solUsd):0}
 
@@ -537,22 +546,27 @@ async function loadChart(c,range){
  const request=++chartRequest,boxes=$$('.chart-placeholder');
  closeChartStream();liveCandles=[];
  if(!c?.mint){boxes.forEach(box=>box.innerHTML='<div class="muted" style="padding:18px">Select a Pump.fun token to load its chart.</div>');return}
- if(!['1s','1m','5m','1h'].includes(range)){boxes.forEach(box=>box.innerHTML='<div class="muted" style="padding:18px">This timeframe is not available from PumpData.</div>');return}
+ const sourceRange=range==='15m'||range==='30m'?'1m':range==='1d'?'1h':range;
+ const aggregateSeconds=range==='15m'?900:range==='30m'?1800:range==='1d'?86400:0;
+ if(!['1s','1m','5m','1h'].includes(sourceRange)){boxes.forEach(box=>box.innerHTML='<div class="muted" style="padding:18px">This timeframe is not available from PumpData.</div>');return}
  chartBusy=true;
  boxes.forEach(box=>{if(!box.querySelector('svg'))box.innerHTML='<div class="muted" style="padding:18px">Loading PumpData '+esc(range)+' candles…</div>'});
  try{
-  const body=await get(INTEL_API_BASE+'/api/free/pumpdata/candles?mint='+encodeURIComponent(c.mint)+'&res='+range+'&limit=500',20000);
+  const body=await get(INTEL_API_BASE+'/api/free/pumpdata/candles?mint='+encodeURIComponent(c.mint)+'&res='+sourceRange+'&limit=500',20000);
   if(request!==chartRequest)return;
   const rows=Array.isArray(body?.data?.candles)?body.data.candles:[];
-  const candles=normalizeCandleRows(rows.map(x=>({time:x[0],open:x[1],high:x[2],low:x[3],close:x[4],volume:x[6]??x[5]??0})));
+  let candles=normalizeCandleRows(rows.map(x=>({time:x[0],open:x[1],high:x[2],low:x[3],close:x[4],volume:x[6]??x[5]??0})));
+  if(aggregateSeconds)candles=aggregatePumpCandles(candles,aggregateSeconds);
   if(!candles.length)throw Error('PumpData returned no valid candles');
-  if(!paintCandleChart(boxes,c,range,candles,range+' · PumpData'))throw Error('No valid PumpData candles');
+  const label=aggregateSeconds?range+' · aggregated from PumpData '+sourceRange:range+' · PumpData';
+  if(!paintCandleChart(boxes,c,range,candles,label))throw Error('No valid PumpData candles');
  }catch(error){
   if(request!==chartRequest)return;
   console.warn('POKOBOT PumpData chart unavailable',error);
   boxes.forEach(box=>{if(!box.querySelector('svg'))box.innerHTML='<div class="muted" style="padding:18px">PumpData has no indexed '+esc(range)+' candles for this coin yet. No other provider or fabricated candles are used.</div>'});
  }finally{if(request===chartRequest)chartBusy=false}
 }
+
 function deepFind(root,keys){const seen=new Set(),walk=o=>{if(!o||typeof o!=='object'||seen.has(o))return null;seen.add(o);for(const k of keys)if(o[k]!==undefined&&o[k]!==null)return o[k];for(const v of Object.values(o)){const found=walk(v);if(found!==null)return found}return null};return walk(root)}
 function holderValue(obj,...keys){const v=deepFind(obj,keys);return v===null?null:Number(v)}
 function pctLabel(v){return v===null||v===undefined||!Number.isFinite(Number(v))?'—':Number(v).toFixed(2)+'%'}
