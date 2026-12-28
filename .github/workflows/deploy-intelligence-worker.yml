@@ -96,10 +96,16 @@ jobs:
           wranglerVersion: "4"
           workingDirectory: workers/x-intel
           command: deploy
-          secrets: ${{ secrets.ALCHEMY_RPC_URL != '' && 'ALCHEMY_RPC_URL' || '' }}
+          secrets: |
+            PUMPDATA_API_KEY
+            SOLANA_RPC_URL
+            ALCHEMY_RPC_URL
+            X_BEARER_TOKEN
+            PUMP_API_KEY
+            JUPITER_API_KEY
         env:
           ALCHEMY_RPC_URL: ${{ secrets.ALCHEMY_RPC_URL }}
-      - name: Verify Worker health, holder route and Shrine handshake
+      - name: Verify Worker health, holder route and PumpData
         env:
           WORKER_URL: https://pokobot-intel.calebpoko12.workers.dev
         run: |
@@ -111,13 +117,13 @@ jobs:
           import json
           from pathlib import Path
           health=json.loads(Path("/tmp/pokobot-health.json").read_text())
-          if health.get("ok") is not True or health.get("shrineConfigured") is not True:
-              raise SystemExit("Worker health failed or Shrine API secret is missing: "+json.dumps(health))
+          if health.get("ok") is not True or health.get("pumpDataConfigured") is not True:
+              raise SystemExit("Worker health or PumpData configuration failed: "+json.dumps(health))
           if health.get("historyConfigured") is not True:
               raise SystemExit("D1 history binding is not active; refusing to mark deployment healthy: "+json.dumps(health))
           if health.get("rpcConfigured") is not True:
               raise SystemExit("No private Solana RPC provider is configured on the deployed Worker: "+json.dumps(health))
-          print("Worker health, D1 binding and private RPC configuration OK; provider configuration: "+json.dumps({key:health.get(key,False) for key in ("xConfigured","pumpCalloutsConfigured","jupiterConfigured","aiConfigured","historyConfigured","shrineConfigured","rpcConfigured")}))
+          print("Worker health, D1 binding and private RPC configuration OK; provider configuration: "+json.dumps({key:health.get(key,False) for key in ("xConfigured","pumpCalloutsConfigured","jupiterConfigured","aiConfigured","historyConfigured","pumpDataConfigured","pumpDataKeyConfigured","rpcConfigured")}))
           PY
       - name: Verify at least one private Solana RPC provider is healthy
         env:
@@ -150,7 +156,7 @@ jobs:
           from pathlib import Path
           data=json.loads(Path("/tmp/pokobot-provider-health.json").read_text())
           checks=data.get("freeProviders")
-          required={"PumpData","PublicNode Solana RPC","DexScreener"}
+          required={"PumpData","Solana RPC (wallet/on-chain only)"}
           names={item.get("provider") for item in checks or []}
           if not required.issubset(names):
               raise SystemExit("Provider health response is incomplete: "+json.dumps(data))
