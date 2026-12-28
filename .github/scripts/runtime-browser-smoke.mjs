@@ -41,6 +41,7 @@ try {
   const openedSockets = [];
   page.on("websocket", socket => openedSockets.push(socket.url()));
   page.on("pageerror", error => failures.push(error.stack || error.message));
+  page.on("console", message => { if (message.type() === "error") failures.push("console: " + message.text()); });
   page.on("requestfailed", request => failures.push(request.url() + " · " + (request.failure()?.errorText || "failed")));
   await page.route("**/api/free/pumpdata/**", async route => {
     const url = new URL(route.request().url());
@@ -71,9 +72,13 @@ try {
   }
   await page.locator('[data-detail-tab="Holders"]').click();
   await page.locator('[data-range="1h"]').click();
-  await page.waitForFunction(()=>!!document.querySelector(".chart-placeholder svg"),null,{timeout:15000});
+  await page.waitForFunction(()=>requested.some(url=>url.includes("/candles")&&url.includes("res=1h")),null,{timeout:10000});
+  await page.waitForFunction(()=>!!document.querySelector(".chart-placeholder svg"),null,{timeout:15000}).catch(async error=>{
+    const state=await page.evaluate(()=>({detail:document.querySelector("#detailScreen")?.className,range:document.querySelector('[data-range].active')?.dataset.range,chart:document.querySelector(".chart-placeholder")?.innerText||"",selectedTitle:document.querySelector("#detailTitle")?.textContent}));
+    throw new Error("PumpData chart did not render: "+JSON.stringify({state,requests:requested,failures,error:String(error)}));
+  });
   const chart=await page.locator(".chart-placeholder").first().evaluate(node=>({hasSvg:!!node.querySelector("svg"),readout:node.querySelector(".chart-readout")?.textContent||""}));
-  if (!chart.hasSvg || !/candles/.test(chart.readout)) throw new Error("PumpData 1h chart did not render: "+JSON.stringify(chart));
+  if (!chart.hasSvg || !/candles/.test(chart.readout)) throw new Error("PumpData 1h chart did not render: "+JSON.stringify({chart,requests:requested,failures}));
   await page.locator('[data-range="1s"]').click();
   await page.waitForFunction(()=>requested.some(url=>url.includes("/candles")&&url.includes("res=1s")),null,{timeout:10000});
   if (openedSockets.length) throw new Error("HTTP-only build unexpectedly opened a WebSocket: "+JSON.stringify(openedSockets));
