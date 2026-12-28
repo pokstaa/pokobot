@@ -64,7 +64,7 @@ try {
   console.log("PumpData browser feed rendered:",JSON.stringify({title,feed:feedText.slice(0,250),requests:requested.slice(0,8)}));
 
   await page.locator("#coinRows .coin-row").first().evaluate(node => node.click());
-  await page.waitForFunction(()=>document.body.classList.contains("token-open"),null,{timeout:10000});
+  await page.waitForFunction(()=>document.querySelector("#detailScreen")?.classList.contains("active"),null,{timeout:10000});
   for (const tab of ["Holders","About","Intel","Pairs"]) {
     await page.locator('[data-detail-tab="'+tab+'"]').click();
     if (!(await page.locator('[data-detail-tab="'+tab+'"]').evaluate(node=>node.classList.contains("active")))) throw new Error("Detail tab failed to activate: "+tab);
