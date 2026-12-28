@@ -80,9 +80,9 @@ try {
   });
   const chart=await page.locator(".chart-placeholder").first().evaluate(node=>({hasSvg:!!node.querySelector("svg"),readout:node.querySelector(".chart-readout")?.textContent||""}));
   if (!chart.hasSvg || !/candles/.test(chart.readout)) throw new Error("PumpData 1h chart did not render: "+JSON.stringify({chart,requests:requested,failures}));
-  const oneSecondRequest = page.waitForRequest(request => request.url().includes("/candles") && request.url().includes("res=1s"), {timeout:10000});
+  const oneSecondRequestPromise = page.waitForRequest(request => request.url().includes("/candles") && request.url().includes("res=1s"), {timeout:10000});
   await page.locator('[data-range="1s"]').click();
-  await oneSecondRequest;
+  const oneSecondRequest = await oneSecondRequestPromise;
   if (openedSockets.length) throw new Error("HTTP-only build unexpectedly opened a WebSocket: "+JSON.stringify(openedSockets));
   console.log("PumpData chart and HTTP-only transport verified:",JSON.stringify({chart,oneSecondRequest:oneSecondRequest.url(),websockets:openedSockets}));
 
