@@ -53,6 +53,10 @@ assert.match(js, /Migrated:'No verified migrations are available in the current 
 assert.match(js, /if\(mode==='Trending'\)rows\.sort\(\(a,b\)=>\{const rank=c=>c\.netSol!=null/, 'Trending must prefer verified PumpData net SOL over volume fallback');
 assert.match(js, /data-screen/, 'Screen navigation interaction handler missing');
 assert.match(js, /function closePumpLaunches\(\)/, 'PumpPortal socket must have an explicit shutdown path');
+assert.match(js, /if\(mayhemFlag\(msg\)\)\{removeMayhemMint\(msg\.mint\);return\}/, 'PumpPortal Mayhem launches must never enter live coin caches');
+assert.match(js, /function feedRows\(mode=activeFeed\)\{let rows;if\(mode==='Watch'\)rows=withoutMayhem\(coins\)/, 'Every rendered feed must exclude explicitly flagged Mayhem tokens');
+assert.match(js, /function readCache\(\)[\s\S]{0,180}coins=withoutMayhem\(c\.coins\)/, 'Previously cached Mayhem tokens must be removed before rendering');
+assert.match(js, /isMayhemMode:mayhemFlag\(row\),raw:row/, 'PumpData Mayhem metadata must survive normalization');
 assert.match(js, /document\.visibilityState==='hidden'\)return;[\s\S]{0,120}if\(pumpSocket/, 'PumpPortal must not connect while the page is hidden');
 assert.match(js, /document\.visibilityState!=='hidden'&&!pumpRetry/, 'PumpPortal reconnects must be suppressed while hidden');
 assert.match(js, /closePumpLaunches\(\);closeShrineMarketStream\(\);closeShrineStream\(\);return/, 'All live streams must close when the page is hidden');
@@ -136,9 +140,44 @@ console.log('Pump.fun launch image proxy tests: PASS');
 const pumpDataNormalizerStart = js.indexOf('function pumpDataRows(payload){');
 const pumpDataNormalizerEnd = js.indexOf('function normalizePumpDataMigration(row){', pumpDataNormalizerStart);
 assert.ok(pumpDataNormalizerStart >= 0 && pumpDataNormalizerEnd > pumpDataNormalizerStart, 'PumpData normalizers missing');
+const mayhemHelpersStart = js.indexOf('function mayhemFlag(record){');
+const mayhemHelpersEnd = js.indexOf('function purgeMayhemTokens(){', mayhemHelpersStart);
+assert.ok(mayhemHelpersStart >= 0 && mayhemHelpersEnd > mayhemHelpersStart, 'Mayhem classification helpers missing');
+const { mayhemFlag, withoutMayhem } = new Function(
+  'excludedMayhemMints','saveMayhemMints',
+  js.slice(mayhemHelpersStart, mayhemHelpersEnd) + 'return {mayhemFlag,withoutMayhem};'
+)(new Set(),()=>{});
+const marketNormalizerStart = js.indexOf('function normalizePool(p,tokenMap={}){');
+const marketNormalizerEnd = js.indexOf('function readCache(){', marketNormalizerStart);
+assert.ok(marketNormalizerStart >= 0 && marketNormalizerEnd > marketNormalizerStart, 'Market feed normalizers missing');
+const { normalizePool, normalizeDex } = new Function(
+  'mayhemFlag','parseCreatedAt',
+  js.slice(marketNormalizerStart, marketNormalizerEnd) + 'return {normalizePool,normalizeDex};'
+)(mayhemFlag,()=>null);
 const { pumpDataRows, normalizePumpData } = new Function(
+  'mayhemFlag',
   js.slice(pumpDataNormalizerStart, pumpDataNormalizerEnd) + 'return {pumpDataRows,normalizePumpData};'
-)();
+)(mayhemFlag);
+assert.equal(mayhemFlag({is_mayhem_mode:true}), true, 'PumpPortal is_mayhem_mode=true must be recognized');
+assert.equal(mayhemFlag({isMayhemMode:'1'}), true, 'Normalized Mayhem flags must be recognized');
+assert.equal(mayhemFlag({mayhem:false}), false, 'False Mayhem flags must preserve ordinary tokens');
+assert.equal(mayhemFlag({}), false, 'Unknown Mayhem status must not exclude ordinary tokens');
+const marketMint='11111111111111111111111111111111';
+const flaggedPool=normalizePool({id:'solana_22222222222222222222222222222222',attributes:{address:'22222222222222222222222222222222'},relationships:{base_token:{data:{id:'solana_'+marketMint}}}},{['solana_'+marketMint]:{attributes:{is_mayhem_mode:true}}});
+assert.equal(flaggedPool.isMayhemMode,true,'GeckoTerminal Mayhem metadata must survive pool normalization');
+assert.equal(normalizeDex({baseToken:{address:marketMint},mayhem:true}).isMayhemMode,true,'DexScreener Mayhem metadata must survive pair normalization');
+assert.deepEqual(
+  withoutMayhem([
+    {mint:'11111111111111111111111111111111',isMayhemMode:true},
+    {mint:'22222222222222222222222222222222',isMayhemMode:false},
+    {mint:'33333333333333333333333333333333'}
+  ]).map(coin=>coin.mint),
+  ['22222222222222222222222222222222','33333333333333333333333333333333'],
+  'Only positively identified Mayhem launches may be excluded'
+);
+const blockedMint = '44444444444444444444444444444444';
+withoutMayhem([{mint:blockedMint,is_mayhem_mode:true}]);
+assert.deepEqual(withoutMayhem([{mint:blockedMint,is_mayhem_mode:false}]), [], 'A flagged Mayhem mint must stay excluded when later feeds omit its flag');
 const launchMint = 'So11111111111111111111111111111111111111112';
 const sortFunctionStart = js.indexOf('function sortByMode(rows,mode){');
 const sortFunctionEnd = js.indexOf('function feedRows(', sortFunctionStart);
@@ -169,7 +208,10 @@ assert.equal(normalizedLaunch.curveProgress, 64);
 assert.equal(normalizedLaunch.netSol, 12.5);
 assert.equal(normalizedLaunch.tradesInWindow, 31);
 assert.equal(normalizedLaunch.image, 'https://cdn.example/token.png');
+assert.equal(normalizePumpData({...launchRow,is_mayhem_mode:true}).isMayhemMode, true, 'PumpData Mayhem status must be retained');
+assert.equal(normalizePumpData({...launchRow,is_mayhem_mode:false}).isMayhemMode, false, 'Ordinary PumpData launches must remain eligible');
 console.log('PumpData positional launch and verified market-cap mapping tests: PASS');
+console.log('Mayhem flag recognition and feed-exclusion tests: PASS');
 
 const { fetchProgramAccountsV2Page } = await import('../workers/x-intel/src/holder-pagination.mjs');
 let rpcCalls = 0;
