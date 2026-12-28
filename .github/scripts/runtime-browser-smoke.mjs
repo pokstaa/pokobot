@@ -83,7 +83,7 @@ try {
   const desktop=await page.evaluate(()=>({width:document.documentElement.scrollWidth,viewport:innerWidth,detail:document.body.classList.contains("token-open")}));
   if (desktop.width>desktop.viewport+2 || !desktop.detail) throw new Error("Desktop layout failed: "+JSON.stringify(desktop));
   await page.setViewportSize({width:844,height:390});
-  const landscape=await page.evaluate(()=>({width:document.documentElement.scrollWidth,viewport:innerWidth,detail:document.querySelector("#detailScreen")?.classList.contains("active")}));
+  const landscape=await page.evaluate(()=>({width:document.documentElement.scrollWidth,viewport:innerWidth,detail:document.body.classList.contains("token-open")}));
   if (landscape.width>landscape.viewport+2 || !landscape.detail) throw new Error("Landscape layout failed: "+JSON.stringify(landscape));
   if (failures.some(message=>!message.includes("net::ERR_ABORTED"))) throw new Error("Browser runtime/network failures: "+JSON.stringify(failures.slice(-12)));
   console.log("POKOBOT HTTP-only PumpData browser smoke: PASS",JSON.stringify({desktop,landscape,requests:requested.length}));
