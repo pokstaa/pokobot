@@ -14,7 +14,7 @@ try {
   const healthResponse = await fetch(workerBase + "/api/providers/free-health", {signal:AbortSignal.timeout(12000)});
   const health = await healthResponse.json().catch(()=>null);
   const pumpCheck = health?.freeProviders?.find(item => item.provider === "PumpData");
-  if (!healthResponse.ok || !pumpCheck) throw new Error("PumpData health check missing: " + JSON.stringify(health));
+  if (!healthResponse.ok || !pumpCheck || pumpCheck.ok !== true) throw new Error("PumpData health check failed: " + JSON.stringify(health));
   console.log("Live PumpData provider health:", JSON.stringify(pumpCheck));
 
   const launchResponse = await fetch(workerBase + "/api/free/pumpdata/launches?t=" + (Math.floor(Date.now()/1000)-300), {signal:AbortSignal.timeout(15000)});
