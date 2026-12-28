@@ -35,6 +35,8 @@ for (const fn of ['loadPools', 'loadMarket', 'loadChart', 'loadPerps', 'loadCall
   assert.ok(js.includes('function ' + fn + '(') || js.includes('async function ' + fn + '('), 'Missing data loader: ' + fn);
 }
 assert.match(js, /range==='30m'\s*\?\s*\{tf:'minute',agg:30\}/, '30m chart must request 30-minute candles');
+assert.match(js, /candles\.length<2&&\['1m','5m','1h'\]\.includes\(range\)/, 'Thin chart history must try only timeframe-matched PumpData backups');
+assert.match(js, /if\(backupDrawn\)return/, 'A richer matching PumpData history must replace a one-candle chart');
 assert.match(js, /data-image-status="proxied"/, 'Token images must load through the same-origin Worker proxy');
 assert.doesNotMatch(js, /src=c\.image\|\|proxy/, 'Token images must not use a third-party CDN URL as the image source');
 assert.match(js, /holdersComplete===true/, 'Most holders ranking must require a completed holder scan');
