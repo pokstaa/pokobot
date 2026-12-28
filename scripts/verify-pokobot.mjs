@@ -30,6 +30,9 @@ assert.match(js, /api\/free\/pumpdata\/price\?mints=/, 'Market price refresh mus
 assert.match(js, /api\/free\/pumpdata\/candles\?mint=/, 'Charts must use PumpData candles');
 assert.match(js, /PUMPDATA_LAUNCH_CURSOR_KEY/);
 assert.match(js, /PUMPDATA_EVENT_CURSOR_KEY/);
+assert.match(js, /const createEvents=/, 'PumpData create events must enrich launch names and symbols');
+assert.match(js, /lastPumpLaunchAt>=120000/, 'Launch enrichment must be staggered to protect the free API budget');
+assert.match(js, /function aggregatePumpCandles\(candles,seconds\)/, 'Non-native chart intervals must be aggregated from genuine PumpData candles');
 assert.match(js, /function pumpDataRows\(payload\)/);
 assert.match(js, /function normalizePumpData\(row\)/);
 assert.match(js, /function normalizePumpDataMigration\(row\)/);
