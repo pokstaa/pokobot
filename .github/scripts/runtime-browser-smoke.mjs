@@ -16,6 +16,7 @@ try {
   const healthResponse = await fetch("https://pumpdata.fun/status.json", {headers:pumpDataHeaders,signal:AbortSignal.timeout(12000)});
   const health = await healthResponse.json().catch(()=>null);
   if (!healthResponse.ok || !health || typeof health.overall !== "string") throw new Error("PumpData status endpoint failed: HTTP " + healthResponse.status + " " + JSON.stringify(health));
+  console.log("PumpData auth mode:", pumpDataKey ? "free-key (no daily cap)" : "keyless (300 calls/day)");
   console.log("Live PumpData source status:", JSON.stringify({overall:health.overall,components:(health.components||[]).map(item=>({name:item.name,level:item.level,as_of:item.as_of}))}));
 
   const launchResponse = await fetch(pumpDataBase + "/launches/since.json?t=" + (Math.floor(Date.now()/1000)-300), {headers:pumpDataHeaders,signal:AbortSignal.timeout(15000)});
