@@ -131,49 +131,41 @@ async function loadPools(force=false){
  if(document.visibilityState==='hidden'||poolsBusy||(!force&&Date.now()-lastPoolsAt<POLL_POOLS))return;
  poolsBusy=true;
  try{
-  /* HTTP launch discovery is primary. Keep pre-pool mints: a launch does not need a DEX pool to be a real token. */
   const pump=await loadPumpDataFallback();
-  let freshNew=withoutMayhem(newPoolCache),freshTrending=withoutMayhem(trendingPoolCache),feedStale=false;
-  const keep=rows=>withoutMayhem(Array.isArray(rows)?rows:[]);
-  if(!freshNew.length||!freshTrending.length){
-   try{
-    const local=ON_PAGES?await get(INTEL_API_BASE+'/api/market-feed',8000):await get('/api/live-feed',8000);
-    if(local?.ok){
-     if(!freshNew.length)freshNew=keep(local.newPairs);
-     if(!freshTrending.length)freshTrending=keep(local.trending);
-     feedStale=local.stale===true;
-    }
-   }catch(_){}
-  }
-  /* GeckoTerminal is a secondary pool source only; it must not replace unpooled launches. */
-  const needNew=!freshNew.length,needTrending=!freshTrending.length;
-  if(needNew||needTrending){
-   const requests=[];
-   if(needNew)requests.push(get(GT+'/networks/solana/new_pools?page=1&include=base_token'));
-   if(needTrending)requests.push(get(GT+'/networks/solana/trending_pools?page=1&include=base_token'));
-   const results=await Promise.allSettled(requests);let at=0;
-   if(needNew)freshNew=keep(poolsFromResult(results[at++]));
-   if(needTrending)freshTrending=keep(poolsFromResult(results[at++]));
-  }
-  if(freshNew.length)newPoolCache=keep(freshNew).sort(newestFirst).slice(0,80);
-  if(freshTrending.length)trendingPoolCache=keep(freshTrending).slice(0,80);
-  poolCache=[...newPoolCache,...trendingPoolCache].filter((x,i,a)=>a.findIndex(y=>y.mint===x.mint)===i);
-  const combined=[...newPoolCache,...trendingPoolCache,...migratedPoolCache];
-  if(combined.length)merge(combined);
-  if(!newPoolCache.length){
-   status('New-pair index unavailable · retrying HTTP sources');
-   const fallbackCount=await loadDexFallback();
-   if(!fallbackCount&&!pump.launches)throw Error('No verified launches returned by HTTP discovery sources');
-  }
-  if(newPoolCache.length){
-   status((feedStale?'Cached feed · ':'New pairs · ')+newPoolCache.length+' tokens · '+new Date().toLocaleTimeString());
-  }else status('New-pair feed unavailable · retrying');
-  if(!trendingPoolCache.length&&pump.trending)status('PumpData trending feed · '+pump.trending+' tokens');
+  poolCache=[...newPoolCache,...trendingPoolCache,...migratedPoolCache].filter((x,i,a)=>a.findIndex(y=>y.mint===x.mint)===i);
+  if(poolCache.length)merge(poolCache);
+  if(!newPoolCache.length&&!pump.launches)status('Pump.fun launch feed unavailable · retrying');
+  else status('Pump.fun launches · '+newPoolCache.length+' tokens · '+new Date().toLocaleTimeString());
   renderAll();
- }catch(error){console.warn('POKOBOT discovery unavailable',error);status('Discovery providers delayed · cached data shown');renderAll()}
+ }catch(error){console.warn('POKOBOT PumpData discovery unavailable',error);status('Pump.fun feed delayed · cached data shown');renderAll()}
  finally{lastPoolsAt=Date.now();poolsBusy=false}
 }
-async function loadMarket(force=false){if(document.visibilityState==='hidden'||marketBusy||(!force&&Date.now()-lastMarketAt<POLL_MARKET))return;const addresses=[...new Set([...coins,...poolCache].map(c=>c.mint).filter(Boolean))].slice(0,60);if(!addresses.length){await loadPools(true);return}marketBusy=true;try{const chunks=[];for(let i=0;i<addresses.length;i+=30)chunks.push(addresses.slice(i,i+30));const results=await Promise.allSettled(chunks.map(a=>get(ON_PAGES?API+'/tokens/v1/solana/'+a.join(','):'/api/dex-tokens?mints='+encodeURIComponent(a.join(',')))));const fresh=[];for(const r of results)if(r.status==='fulfilled'&&Array.isArray(r.value))fresh.push(...r.value.map(normalizeDex));if(fresh.length)merge(fresh);lastMarketAt=Date.now();status('Live market refresh · '+new Date().toLocaleTimeString())}catch(e){status('Market refresh delayed · cached data shown')}finally{marketBusy=false}}
+async function loadMarket(force=false){
+ if(document.visibilityState==='hidden'||marketBusy||(!force&&Date.now()-lastMarketAt<POLL_MARKET))return;
+ const addresses=[...new Set([...coins,...poolCache].map(c=>c.mint).filter(Boolean))].slice(0,50);
+ if(!addresses.length){await loadPools(true);return}
+ marketBusy=true;
+ try{
+  for(let i=0;i<addresses.length;i+=50){
+   const mints=addresses.slice(i,i+50);
+   const body=await get(INTEL_API_BASE+'/api/free/pumpdata/price?mints='+encodeURIComponent(mints.join(',')),8000);
+   const payload=body?.data||{};
+   const rows=Array.isArray(payload)?payload:Array.isArray(payload.prices)?payload.prices:Array.isArray(payload.data)?payload.data:Object.entries(payload).filter(([k,v])=>/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(k)&&v&&typeof v==='object').map(([mint,v])=>({...v,mint}));
+   const fresh=[];
+   for(let j=0;j<rows.length;j++){
+    const row=rows[j]||{},mint=String(row.mint||row.token_mint||row.address||mints[j]||'');
+    if(!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(mint))continue;
+    const old=coins.find(c=>c.mint===mint)||poolCache.find(c=>c.mint===mint)||{};
+    const mcUsd=Number(row.market_cap_usd??row.mcap_usd??row.marketCapUsd),mcSol=Number(row.market_cap_sol??row.mcap_sol??row.marketCapSol);
+    const priceSol=Number(row.price_sol??row.priceSol),priceUsd=Number(row.price_usd??row.priceUsd??row.usd_price);
+    fresh.push({...old,mint,price:Number.isFinite(priceUsd)&&priceUsd>0?priceUsd:(Number.isFinite(mcUsd)&&mcUsd>0?mcUsd/1e9:Number(old.price)||0),priceNative:Number.isFinite(priceSol)&&priceSol>0?priceSol:Number(old.priceNative)||0,marketCap:Number.isFinite(mcUsd)&&mcUsd>0?mcUsd:Number(old.marketCap)||0,marketCapSol:Number.isFinite(mcSol)&&mcSol>0?mcSol:Number(old.marketCapSol)||0,curveProgress:row.curve_progress??old.curveProgress,venue:row.venue??old.venue,marketUpdatedAt:Date.now(),source:'PumpData'});
+   }
+   if(fresh.length)merge(fresh);
+  }
+  lastMarketAt=Date.now();status('Pump.fun market refresh · '+new Date().toLocaleTimeString());
+ }catch(e){status('Pump.fun price refresh delayed · cached values shown')}
+ finally{marketBusy=false}
+}
 function tokenImageMarkup(c,detail=false){const fallback=esc((c.symbol||c.name||'?').slice(0,2).toUpperCase()),direct=typeof c.image==='string'&&c.image.startsWith('https://')&&c.image.length<500?c.image:'',params=new URLSearchParams({mint:c.mint||'',symbol:(c.symbol||c.name||'?').slice(0,12)});if(direct)params.set('source',direct);const proxy=INTEL_API_BASE+'/api/token-image?'+params.toString();const src=proxy;return '<span class="ph">'+fallback+'</span><img data-token-image="1" data-mint="'+esc(c.mint||'')+'" data-fallback-text="'+fallback+'" data-proxy-src="'+esc(proxy)+'" data-image-status="proxied" src="'+esc(src)+'" alt="" decoding="async" referrerpolicy="no-referrer"'+(detail?' style="width:100%;height:100%;object-fit:cover;border-radius:10px"':'')+'>'}
 document.addEventListener('error',function(e){const img=e.target;if(!(img instanceof HTMLImageElement)||!img.hasAttribute('data-token-image'))return;if(!img.dataset.fallback){const mint=img.dataset.mint||'';img.dataset.fallback='1';img.src=img.dataset.proxySrc||'/api/token-image?mint='+encodeURIComponent(img.dataset.mint)+'&symbol='+encodeURIComponent(img.dataset.fallbackText||'?');return}if(img.dataset.fallback==='1'){img.dataset.fallback='2';const label=(img.dataset.fallbackText||'?').replace(/[^A-Z0-9]/gi,'').slice(0,3)||'?';const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><rect width="128" height="128" rx="24" fill="#171717"/><text x="64" y="75" text-anchor="middle" font-family="Arial,sans-serif" font-size="42" font-weight="700" fill="#b7b7b7">'+label+'</text></svg>';img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);return}const holder=img.parentElement;if(holder){holder.textContent=img.dataset.fallbackText||'?';holder.setAttribute('aria-label','Token image unavailable')}} ,true);
 let solUsd=60;
@@ -513,7 +505,11 @@ function archiveConfirmedTrade(t){
 }
 function pushTrade(t){if(!t||typeof t.signature!=='string'||!t.signature)return;if(liveTrades.some(x=>x.signature===t.signature))return;liveTrades.push(t);liveTrades.sort((a,b)=>tradeTime(b)-tradeTime(a));liveTrades=liveTrades.slice(0,100);if(t.live===true)archiveConfirmedTrade(t);renderTradeTape();if(activeScreen==='detail'&&chartView.candles.length)drawChart()}
 function subscribeLiveTrades(mint){if(!mint)return;const prev=liveTradeMint;liveTradeMint=mint;if(!marketSocket||marketSocket.readyState!==WebSocket.OPEN||!marketSocketConnected)return;if(prev&&prev!==mint){try{marketSocket.send('426["unsubscribe_trades",'+JSON.stringify({mint:prev})+']')}catch{}}try{marketSocket.send('425["subscribe_trades",'+JSON.stringify({mint})+']')}catch{}}
-async function loadTradeTape(c){const request=++tradeTapeRequest;liveTrades=[];renderTradeTape();if(c?.mint)subscribeLiveTrades(c.mint);if(!c?.pool)return;try{const data=await get(GT+'/networks/solana/pools/'+encodeURIComponent(c.pool)+'/trades',6000);if(request!==tradeTapeRequest||selected?.mint!==c.mint||!Array.isArray(data?.data))return;for(const row of data.data){const a=row.attributes||{};const buy=a.kind==='buy',solMint='So11111111111111111111111111111111111111112',quoteMint=buy?a.from_token_address:a.to_token_address;pushTrade({is_buy:buy,quote_amount:Number(buy?a.from_token_amount:a.to_token_amount),quote_symbol:quoteMint===solMint?'◎':'',wallet:a.tx_from_address,signature:a.tx_hash,timestamp:a.block_timestamp})} }catch{}}
+async function loadTradeTape(c){
+ ++tradeTapeRequest;liveTrades=[];renderTradeTape();
+ const host=$('#tradeTape');
+ if(host)host.innerHTML='<div class="empty-note">Trade-by-trade tape is not included in the current PumpData HTTP endpoints. Coin discovery, price and candles remain PumpData-only.</div>';
+}
 function showCoin(mint){const c=coins.find(x=>x.mint===mint);if(!c)return;selected=c;renderCoinStats(c);paintDetailMeta(c);const briefHost=$('#coinBrief');if(briefHost)briefHost.innerHTML='<div class="empty-note">Open Intel for the evidence brief.</div>';$('#detailAvatar').innerHTML=tokenImageMarkup(c,true);$('#detailTitle').textContent=c.name;const addr=String(c.mint||''),short=addr.length>10?addr.slice(0,4)+'…'+addr.slice(-4):addr;$('#detailSymbol').textContent=[c.symbol,ago(c.created),short].filter(x=>x&&x!=='—').join(' · ');$('.detail-cap').innerHTML=capMarkup(c);$$('[data-detail-tab]').forEach(b=>b.classList.toggle('active',b.dataset.detailTab==='Holders'));$$('[data-detail-panel]').forEach(p=>p.hidden=p.dataset.detailPanel!=='Holders');showScreen('detail');if(c.uri&&!c.description)resolveLaunchImage(c.mint,c.uri);const born=Date.now()-new Date(c.created||0).getTime();if(born>=0&&born<3*3600000&&chartRange!=='1s'&&chartRange!=='1m'&&chartRange!=='5m'){chartRange='1m';$$('[data-range]').forEach(b=>b.classList.toggle('active',b.dataset.range==='1m'))}loadPumpChat(c);loadLinkedX(c);void openCoinFlow(c)}
 function bestPair(rows){const list=(Array.isArray(rows)?rows:[]).filter(p=>p&&p.pairAddress&&(p.chainId==='solana'||!p.chainId));list.sort((a,b)=>{const score=p=>(Number(p.liquidity?.usd)||0)+(Number(p.marketCap)||0);return score(b)-score(a)});return list[0]||null}
 async function ensurePool(c){
@@ -722,61 +718,25 @@ async function drawPumpdataChart(c,range,request,boxes){
  }catch{return false}
 }
 async function loadChart(c,range){
- const request=++chartRequest;
- if(range==='1s'){liveCandles=[];closeShrineStream();$('.chart-placeholder').forEach(box=>box.innerHTML='<div class="muted" style="padding:18px">One-second candles are not available from the HTTP history feed. Select 1m for real historical candles.</div>');return}
- closeShrineStream();
- const boxes=$('.chart-placeholder');
- /* Try verified mint-keyed HTTP candles before requiring a pool address. */
- if(['1m','5m','1h'].includes(range)){
-  const pumpDrawn=await drawPumpdataChart(c,range,request,boxes);
-  if(request!==chartRequest)return;
-  if(pumpDrawn)return;
- }
- if(!c?.pool){boxes.forEach(box=>box.innerHTML='<div class="muted" style="padding:18px">No indexed HTTP candles for this mint yet. Market-cap snapshots are not substituted for candle history.</div>');return}
+ const request=++chartRequest,boxes=$$('.chart-placeholder');
+ closeShrineStream();liveCandles=[];
+ if(!c?.mint){boxes.forEach(box=>box.innerHTML='<div class="muted" style="padding:18px">Select a Pump.fun token to load its chart.</div>');return}
+ if(!['1s','1m','5m','1h'].includes(range)){boxes.forEach(box=>box.innerHTML='<div class="muted" style="padding:18px">This timeframe is not available from PumpData.</div>');return}
  chartBusy=true;
- boxes.forEach(box=>{if(!box.querySelector('svg'))box.innerHTML='<div class="muted" style="padding:18px">Loading '+esc(range)+' candles…</div>'});
+ boxes.forEach(box=>{if(!box.querySelector('svg'))box.innerHTML='<div class="muted" style="padding:18px">Loading PumpData '+esc(range)+' candles…</div>'});
  try{
-  const config=range==='1d'?{tf:'day',agg:1}:range==='1h'?{tf:'hour',agg:1}:range==='30m'?{tf:'minute',agg:30}:range==='15m'?{tf:'minute',agg:15}:range==='5m'?{tf:'minute',agg:5}:{tf:'minute',agg:1};
-  const url=GT+'/networks/solana/pools/'+encodeURIComponent(c.pool)+'/ohlcv/'+config.tf+'?aggregate='+config.agg+'&limit=100&currency=usd&token=base';
-  const localUrl='/api/ohlcv?pool='+encodeURIComponent(c.pool)+'&timeframe='+config.tf+'&aggregate='+config.agg;
-  const edgeUrl=INTEL_API_BASE+'/api/ohlcv?pool='+encodeURIComponent(c.pool)+'&timeframe='+config.tf+'&aggregate='+config.agg;
-  let data,resolutionLabel=range;
-  try{const local=await get(localUrl,8000);if(local?.data?.attributes?.ohlcv_list){data={data:local.data};if(local.resolutionLabel)resolutionLabel=local.resolutionLabel}else throw Error('Local chart unavailable')}
-  catch(_){try{const edge=await get(edgeUrl,3500);if(edge?.data?.attributes?.ohlcv_list)data={data:edge.data};else throw Error('Edge chart unavailable')}
-  catch(edgeError){if(/HTTP 429/.test(String(edgeError?.message||edgeError)))throw edgeError;try{data=await get(url,12000)}
-  catch(error){
-   // Freshly created pools may not have an hourly aggregate yet. Fall back
-   // to real one-minute candles and label the lower resolution explicitly.
-   if(range!=='1h'||!String(error?.message||error).includes('404'))throw error;
-   const fallbackUrl=GT+'/networks/solana/pools/'+encodeURIComponent(c.pool)+'/ohlcv/minute?aggregate=1&limit=100&currency=usd&token=base';
-   data=await get(fallbackUrl,12000);
-   resolutionLabel='1h view · 1m fallback (hourly data not indexed yet)';
-  }}}
+  const body=await get(INTEL_API_BASE+'/api/free/pumpdata/candles?mint='+encodeURIComponent(c.mint)+'&res='+range+'&limit=500',20000);
   if(request!==chartRequest)return;
-  const rows=data.data?.attributes?.ohlcv_list||[];
-  const candles=normalizeCandleRows(rows.map(x=>({time:x[0],open:x[1],high:x[2],low:x[3],close:x[4],volume:x[5]??0})));
-  // A newly created pool may have only one genuine GeckoTerminal bucket.
-  // Before accepting that thin history, try PumpData only for matching native
-  // resolutions (1m, 5m, 1h). Never relabel a different interval as the chosen range.
-  if(candles.length<2&&['1m','5m','1h'].includes(range)){
-   const backupDrawn=await drawPumpdataChart(c,range,request,boxes);
-   if(request!==chartRequest)return;
-   if(backupDrawn)return;
-  }
-  // Keep a genuine single candle when no matching backup exists; never fabricate history.
-  if(!paintCandleChart(boxes,c,range,candles,resolutionLabel))throw Error('No indexed candles');
- }catch(e){
+  const rows=Array.isArray(body?.data?.candles)?body.data.candles:[];
+  const candles=normalizeCandleRows(rows.map(x=>({time:x[0],open:x[1],high:x[2],low:x[3],close:x[4],volume:x[6]??x[5]??0})));
+  if(!candles.length)throw Error('PumpData returned no valid candles');
+  if(!paintCandleChart(boxes,c,range,candles,range+' · PumpData'))throw Error('No valid PumpData candles');
+ }catch(error){
   if(request!==chartRequest)return;
-  const hasSvg=boxes.some(box=>box.querySelector('svg'));
-  if(!hasSvg){
-   const drawn=await drawPumpdataChart(c,range,request,boxes);
-   if(request!==chartRequest||drawn)return;
-  }
-  console.warn('POKOBOT chart unavailable',e);
-  boxes.forEach(box=>{if(!box.querySelector('svg'))box.innerHTML='<div class="muted" style="padding:18px">Chart data unavailable for this pool. Retry on the next refresh.</div>';else{const note=document.createElement('small');note.className='chart-stale';note.textContent='Refresh delayed · showing last successful chart';box.appendChild(note)}});
+  console.warn('POKOBOT PumpData chart unavailable',error);
+  boxes.forEach(box=>{if(!box.querySelector('svg'))box.innerHTML='<div class="muted" style="padding:18px">PumpData has no indexed '+esc(range)+' candles for this coin yet. No other provider or fabricated candles are used.</div>'});
  }finally{if(request===chartRequest)chartBusy=false}
 }
-
 function deepFind(root,keys){const seen=new Set(),walk=o=>{if(!o||typeof o!=='object'||seen.has(o))return null;seen.add(o);for(const k of keys)if(o[k]!==undefined&&o[k]!==null)return o[k];for(const v of Object.values(o)){const found=walk(v);if(found!==null)return found}return null};return walk(root)}
 function holderValue(obj,...keys){const v=deepFind(obj,keys);return v===null?null:Number(v)}
 function pctLabel(v){return v===null||v===undefined||!Number.isFinite(Number(v))?'—':Number(v).toFixed(2)+'%'}
@@ -1000,7 +960,18 @@ function scanAlerts(){if(document.visibilityState==='hidden')return;const care=n
 function pushAlert(c,text){const id=c.mint+'|'+text;if(alerts.some(a=>a.id===id&&Date.now()-Number(a.at)<6*3600000))return;alerts.unshift({id,mint:c.mint,name:c.symbol||c.name,text,at:Date.now()});if(alerts.length>20)alerts.length=20;try{localStorage.setItem('pokobot.alerts.v1',JSON.stringify(alerts))}catch{}paintAlerts()}
 async function sampleYoungMint(mint){const coin=coins.find(x=>x.mint===mint);if(!coin||coin.holdersSampled||youngBudget<=0)return;if(Number(coin.holders)>0&&coin.holdersComplete)return;coin.holdersSampled=true;youngBudget--;try{const profile=await get(HOLDER_PROFILE_API+'?token_address='+encodeURIComponent(mint)+'&mode=quick',20000);if(profile?.success!==true)return;const n=Number(profile.sample_wallet_count);if(n>0&&!(Number(coin.holders)>0&&coin.holdersComplete)){coin.holders=n;coin.holdersComplete=false;coin.holdersSample=true}const top=Number(profile.sample_top10_percent);if(Number.isFinite(top)&&!Number.isFinite(Number(coin.top10Pct)))coin.top10Pct=top;renderAll()}catch{}}
 async function loadMintAuth(c){if(!c?.mint||c.mintAuthKnown||c.mintAuthPending)return;c.mintAuthPending=true;const payload=JSON.stringify({jsonrpc:'2.0',id:1,method:'getAccountInfo',params:[c.mint,{encoding:'jsonParsed'}]});for(const rpc of ['https://solana-rpc.publicnode.com','https://api.mainnet-beta.solana.com']){try{const r=await fetch(rpc,{method:'POST',headers:{'content-type':'application/json'},body:payload,signal:AbortSignal.timeout(8000)});const body=await r.json();const program=body?.result?.value?.data?.program;const info=body?.result?.value?.data?.parsed?.info;if(!info||(program!=='spl-token'&&program!=='spl-token-2022'))continue;c.mintAuthority=info.mintAuthority||null;c.freezeAuthority=info.freezeAuthority||null;const fee=(info.extensions||[]).find(x=>x.extension==='transferFeeConfig');const bps=Number(fee?.state?.newerTransferFee?.transferFeeBasisPoints);c.transferFeeBps=Number.isFinite(bps)?bps:0;c.mintAuthKnown=true;c.mintAuthError=false;if(selected?.mint===c.mint){renderCoinStats(selected);maybeRefreshBrief();const about=$('[data-detail-panel="About"]');if(about&&!about.hidden)loadTokenAbout(selected)}return}catch{}}c.mintAuthPending=false;c.mintAuthError=true;if(selected?.mint===c.mint){const about=$('[data-detail-panel="About"]');if(about&&!about.hidden)loadTokenAbout(selected)}}
-async function loadStandingsBoard(){if(document.visibilityState==='hidden'||standingsBusy)return;standingsBusy=true;try{const pages=await Promise.all([1,2,3].map(page=>get(GT+'/networks/solana/trending_pools?page='+page+'&include=base_token',12000).catch(()=>null)));const rows=[];for(const page of pages){if(!Array.isArray(page?.data))continue;const tokenMap=Object.fromEntries((page.included||[]).map(x=>[x.id,x]));for(const pool of page.data){const coin=normalizePool(pool,tokenMap);if(coin?.mint&&coin.pool)rows.push(coin)}}const uniq=rows.filter((x,i,a)=>a.findIndex(y=>y.mint===x.mint)===i);if(uniq.length){standingsBoard=uniq.slice(0,90);if(activeScreen==='standings')renderAll()}}finally{standingsBusy=false}}
+async async function loadStandingsBoard(){
+ if(document.visibilityState==='hidden'||standingsBusy)return;
+ standingsBusy=true;
+ try{
+  const body=await get(INTEL_API_BASE+'/api/free/pumpdata/trending?window=6h',9000);
+  const rows=pumpDataRows(body?.data).map(normalizePumpData).filter(Boolean);
+  if(rows.length){standingsBoard=rows.slice(0,90);merge(rows);if(activeScreen==='standings')renderAll()}
+  else if(activeScreen==='standings')renderList($('#standingsRows'),[],'Standings');
+ }catch(error){console.warn('PumpData trending unavailable',error)}
+ finally{standingsBusy=false}
+}
+
 const SOL_MINT='So11111111111111111111111111111111111111112';
 function walletProvider(){return window.phantom?.solana||window.solana||window.solflare||window.backpack?.solana||null}
 function paintWallet(){const btn=document.querySelector('.deposit-button');if(btn){btn.disabled=false;btn.removeAttribute('aria-disabled');btn.textContent=walletKey?walletKey.slice(0,4)+'…'+walletKey.slice(-4):'Wallet'}const avatar=document.querySelector('.avatar');if(avatar&&walletKey)avatar.textContent=walletKey.slice(0,1).toUpperCase()}
