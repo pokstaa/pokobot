@@ -1,8 +1,6 @@
 name: Record pump.fun new-pair screens
 
 on:
-  schedule:
-    - cron: "0 */6 * * *"
   workflow_dispatch:
     inputs:
       tab_seconds:
