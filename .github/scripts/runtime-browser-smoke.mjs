@@ -71,18 +71,20 @@ try {
     if (!(await page.locator('[data-detail-tab="'+tab+'"]').evaluate(node=>node.classList.contains("active")))) throw new Error("Detail tab failed to activate: "+tab);
   }
   await page.locator('[data-detail-tab="Holders"]').click();
+  const oneHourRequest = page.waitForRequest(request => request.url().includes("/candles") && request.url().includes("res=1h"), {timeout:10000});
   await page.locator('[data-range="1h"]').click();
-  await page.waitForFunction(()=>requested.some(url=>url.includes("/candles")&&url.includes("res=1h")),null,{timeout:10000});
+  await oneHourRequest;
   await page.waitForFunction(()=>!!document.querySelector(".chart-placeholder svg"),null,{timeout:15000}).catch(async error=>{
     const state=await page.evaluate(()=>({detail:document.querySelector("#detailScreen")?.className,range:document.querySelector('[data-range].active')?.dataset.range,chart:document.querySelector(".chart-placeholder")?.innerText||"",selectedTitle:document.querySelector("#detailTitle")?.textContent}));
     throw new Error("PumpData chart did not render: "+JSON.stringify({state,requests:requested,failures,error:String(error)}));
   });
   const chart=await page.locator(".chart-placeholder").first().evaluate(node=>({hasSvg:!!node.querySelector("svg"),readout:node.querySelector(".chart-readout")?.textContent||""}));
   if (!chart.hasSvg || !/candles/.test(chart.readout)) throw new Error("PumpData 1h chart did not render: "+JSON.stringify({chart,requests:requested,failures}));
+  const oneSecondRequest = page.waitForRequest(request => request.url().includes("/candles") && request.url().includes("res=1s"), {timeout:10000});
   await page.locator('[data-range="1s"]').click();
-  await page.waitForFunction(()=>requested.some(url=>url.includes("/candles")&&url.includes("res=1s")),null,{timeout:10000});
+  await oneSecondRequest;
   if (openedSockets.length) throw new Error("HTTP-only build unexpectedly opened a WebSocket: "+JSON.stringify(openedSockets));
-  console.log("PumpData chart and HTTP-only transport verified:",JSON.stringify({chart,oneSecondRequest:requested.find(url=>url.includes("res=1s")),websockets:openedSockets}));
+  console.log("PumpData chart and HTTP-only transport verified:",JSON.stringify({chart,oneSecondRequest:oneSecondRequest.url(),websockets:openedSockets}));
 
   await page.setViewportSize({width:1440,height:900});
   const desktop=await page.evaluate(()=>({width:document.documentElement.scrollWidth,viewport:innerWidth,detail:document.body.classList.contains("token-open")}));
