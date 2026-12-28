@@ -74,15 +74,16 @@ try {
   const oneHourRequest = page.waitForRequest(request => request.url().includes("/candles") && request.url().includes("res=1h"), {timeout:10000});
   await page.locator('[data-range="1h"]').click();
   await oneHourRequest;
-  await page.waitForFunction(()=>!!document.querySelector(".chart-placeholder svg"),null,{timeout:15000}).catch(async error=>{
+  await page.waitForFunction(()=>document.querySelector(".chart-placeholder .chart-readout")?.textContent.includes("1h · PumpData"),null,{timeout:15000}).catch(async error=>{
     const state=await page.evaluate(()=>({detail:document.querySelector("#detailScreen")?.className,range:document.querySelector('[data-range].active')?.dataset.range,chart:document.querySelector(".chart-placeholder")?.innerText||"",selectedTitle:document.querySelector("#detailTitle")?.textContent}));
     throw new Error("PumpData chart did not render: "+JSON.stringify({state,requests:requested,failures,error:String(error)}));
   });
   const chart=await page.locator(".chart-placeholder").first().evaluate(node=>({hasSvg:!!node.querySelector("svg"),readout:node.querySelector(".chart-readout")?.textContent||""}));
-  if (!chart.hasSvg || !/candles/.test(chart.readout)) throw new Error("PumpData 1h chart did not render: "+JSON.stringify({chart,requests:requested,failures}));
+  if (!chart.hasSvg || !chart.readout.includes("1h · PumpData") || !/candles/.test(chart.readout)) throw new Error("PumpData 1h chart did not render at the requested range: "+JSON.stringify({chart,requests:requested,failures}));
   const oneSecondRequestPromise = page.waitForRequest(request => request.url().includes("/candles") && request.url().includes("res=1s"), {timeout:10000});
   await page.locator('[data-range="1s"]').click();
   const oneSecondRequest = await oneSecondRequestPromise;
+  await page.waitForFunction(()=>document.querySelector(".chart-placeholder .chart-readout")?.textContent.includes("1s · PumpData"),null,{timeout:15000});
   if (openedSockets.length) throw new Error("HTTP-only build unexpectedly opened a WebSocket: "+JSON.stringify(openedSockets));
   console.log("PumpData chart and HTTP-only transport verified:",JSON.stringify({chart,oneSecondRequest:oneSecondRequest.url(),websockets:openedSockets}));
 
