@@ -437,6 +437,11 @@ export default {
  }
 };
 
+const holderProfileCache = new Map();
+const holderProfileQuickCache = new Map();
+const holderProfileRate = new Map();
+const HOLDER_TOKEN_PROGRAMS = ["TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA","TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"];
+async function holderRpc(method,params,timeout=12000,env){ return callSolanaRpc(method,params,timeout,env); }
 function holderBase58(bytes){
  const alphabet="123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";let zeros=0;
  while(zeros<bytes.length&&bytes[zeros]===0)zeros++;
