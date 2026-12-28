@@ -4,25 +4,26 @@ import { spawn } from "node:child_process";
 const target = process.env.POKOBOT_BASE_URL || "http://127.0.0.1:4173/";
 const local = ["127.0.0.1","localhost"].includes(new URL(target).hostname);
 const server = local ? spawn("python3", ["-m","http.server","4173","--bind","127.0.0.1"], {stdio:"ignore"}) : null;
-const workerBase = "https://pokobot-intel.calebpoko12.workers.dev";
+const pumpDataKey = process.env.PUMPDATA_API_KEY || "";
+const pumpDataBase = "https://pumpdata.fun" + (pumpDataKey ? "" : "/free");
+const pumpDataHeaders = { Accept: "application/json", ...(pumpDataKey ? { "x-api-key": pumpDataKey } : {}) };
 const failures = [];
 let browser;
 try {
   if (server) await new Promise(resolve => setTimeout(resolve, 800));
 
-  // Verify the real PumpData proxy is reachable independently of browser fixtures.
-  const healthResponse = await fetch(workerBase + "/api/providers/free-health", {signal:AbortSignal.timeout(12000)});
+  // Verify PumpData itself, not a previously deployed Worker or browser fixture.
+  const healthResponse = await fetch("https://pumpdata.fun/status.json", {headers:pumpDataHeaders,signal:AbortSignal.timeout(12000)});
   const health = await healthResponse.json().catch(()=>null);
-  const pumpCheck = health?.freeProviders?.find(item => item.provider === "PumpData");
-  if (!healthResponse.ok || !pumpCheck || pumpCheck.ok !== true) throw new Error("PumpData health check failed: " + JSON.stringify(health));
-  console.log("Live PumpData provider health:", JSON.stringify(pumpCheck));
+  if (!healthResponse.ok || !health || typeof health.overall !== "string") throw new Error("PumpData status endpoint failed: HTTP " + healthResponse.status + " " + JSON.stringify(health));
+  console.log("Live PumpData source status:", JSON.stringify({overall:health.overall,components:(health.components||[]).map(item=>({name:item.name,level:item.level,as_of:item.as_of}))}));
 
-  const launchResponse = await fetch(workerBase + "/api/free/pumpdata/launches?t=" + (Math.floor(Date.now()/1000)-300), {signal:AbortSignal.timeout(15000)});
+  const launchResponse = await fetch(pumpDataBase + "/launches/since.json?t=" + (Math.floor(Date.now()/1000)-300), {headers:pumpDataHeaders,signal:AbortSignal.timeout(15000)});
   const launchBody = await launchResponse.json().catch(()=>null);
-  if (!launchResponse.ok || launchBody?.ok !== true || !Array.isArray(launchBody?.data?.launches)) {
+  if (!launchResponse.ok || !Array.isArray(launchBody?.columns) || !Array.isArray(launchBody?.launches) || !Number.isFinite(Number(launchBody?.next_since))) {
     throw new Error("Live PumpData launch endpoint failed: HTTP " + launchResponse.status + " " + JSON.stringify(launchBody).slice(0,500));
   }
-  console.log("Live PumpData launch endpoint:", JSON.stringify({count:launchBody.data.launches.length,next_since:launchBody.data.next_since||null,dataAsOf:launchBody.dataAsOf||launchBody.data_as_of||null}));
+  console.log("Live PumpData launch endpoint:", JSON.stringify({count:launchBody.launches.length,next_since:launchBody.next_since,complete_to:launchBody.complete_to||null,source:launchBody.launches[0]?.source||null}));
 
   browser = await chromium.launch({headless:true});
   const page = await browser.newPage({viewport:{width:390,height:844}});
