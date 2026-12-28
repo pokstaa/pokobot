@@ -111,8 +111,8 @@ test("requests market-cap launch fields and default migration events from PumpDa
     const events = await handleFreeProviderRequest(new Request("https://worker.test/api/free/pumpdata/events"), {}, cors);
     assert.equal(launches.status, 200);
     assert.equal(events.status, 200);
-    assert.match(requested[0], /pumpdata\.fun\/free\/launches\/since\.json\?price=1$/);
-    assert.match(requested[1], /pumpdata\.fun\/free\/events\/since\.json\?kinds=create%2Cgraduation%2Cmigration%2Cdev_sell$/);
+    assert.match(requested[0], /pumpdata\.fun\/free\/launches\/since\.json\?price=1&limit=500$/);
+    assert.match(requested[1], /pumpdata\.fun\/free\/events\/since\.json\?kinds=create%2Cgraduation%2Cmigration%2Cdev_sell&limit=2000$/);
   } finally { globalThis.fetch = originalFetch; }
 });
 
