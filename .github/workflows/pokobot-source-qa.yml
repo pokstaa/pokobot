@@ -51,7 +51,7 @@ jobs:
           const required = [
             'import { callSolanaRpc, rpcProviderConfig, rpcProviderHealth } from "./rpc-resilience.mjs";',
             'url.pathname === "/api/providers/rpc-health"',
-            'url.pathname === "/api/market-feed"',
+            'url.pathname.startsWith("/api/free/pumpdata/")',
             'url.pathname === "/api/wallet-funding"',
             'WALLET_FUNDING_RATE_LIMITER',
             'return callSolanaRpc(method,params,timeout,env)'
