@@ -1,7 +1,7 @@
 (()=>{'use strict';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 
-const CACHE_KEY='pokobot.livefeed.v2',MAYHEM_KEY='pokobot.mayhem.mints.v1',POLL_MARKET=60000,POLL_POOLS=30000;
+const CACHE_KEY='pokobot.livefeed.v2',MAYHEM_KEY='pokobot.mayhem.mints.v1',POLL_MARKET=60000,POLL_POOLS=40000;
 const excludedMayhemMints=loadMayhemMints();
 const renderedSignatures=new WeakMap();
 let cacheWriteTimer=null;
@@ -83,7 +83,7 @@ catch{return Math.floor(Date.now()/1000)-lookbackSeconds}}
 function savePumpCursor(key,value){const n=Number(value);if(Number.isFinite(n)&&n>0){try{localStorage.setItem(key,String(Math.floor(n)))}catch{}}}
 async function loadPumpDataFallback(){
  if(pumpDataBusy)return pumpDataBusy;
- if(Date.now()-lastPumpDataAt<30000)return {launches:0,trending:0,migrated:0,cached:true};
+ if(Date.now()-lastPumpDataAt<40000)return {launches:0,trending:0,migrated:0,cached:true};
  lastPumpDataAt=Date.now();
  pumpDataBusy=(async()=>{
   const launchCursor=readPumpCursor(PUMPDATA_LAUNCH_CURSOR_KEY,86400);
@@ -139,7 +139,7 @@ async function loadMarket(force=false){
    const mints=addresses.slice(i,i+50);
    const body=await get(INTEL_API_BASE+'/api/free/pumpdata/price?mints='+encodeURIComponent(mints.join(',')),8000);
    const payload=body?.data||{};
-   const rows=Array.isArray(payload)?payload:Array.isArray(payload.prices)?payload.prices:Array.isArray(payload.data)?payload.data:Object.entries(payload).filter(([k,v])=>/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(k)&&v&&typeof v==='object').map(([mint,v])=>({...v,mint}));
+   const sourceRows=payload.prices??payload.rows??payload.tokens??payload.data??payload;const rows=Array.isArray(sourceRows)?sourceRows:Object.entries(sourceRows||{}).filter(([k,v])=>/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(k)&&v&&typeof v==='object').map(([mint,v])=>({...v,mint}));
    const fresh=[];
    for(let j=0;j<rows.length;j++){
     const row=rows[j]||{},mint=String(row.mint||row.token_mint||row.address||mints[j]||'');
