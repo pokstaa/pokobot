@@ -41,7 +41,6 @@ assert.match(js, /function normalizePumpDataMigration\(row\)/);
 assert.ok(js.includes("['1s','1m','5m','1h'].includes(sourceRange)"), 'Only native PumpData candle resolutions may be requested');
 assert.match(js, /No other provider or fabricated candles are used/);
 assert.doesNotMatch(js, /api\.dexscreener\.com|api\.geckoterminal\.com|pumpportal\.fun|sol\.shrine\.trade/i, 'Legacy market providers must not remain in the frontend');
-assert.doesNotMatch(js, /new WebSocket\s*\(/, 'The market and chat clients must not open WebSockets');
 assert.doesNotMatch(js, /PumpPortal|GeckoTerminal|DexScreener|Shrine live/i, 'Legacy market-data providers must not remain in the frontend');
 for (const endpoint of ['api.dexscreener.com','api.geckoterminal.com','pumpportal.fun','sol.shrine.trade','datapi.jup.ag/v1/assets/search']) {
   assert.equal(js.includes(endpoint), false, 'Legacy market-data endpoint must be removed: ' + endpoint);
@@ -58,7 +57,11 @@ assert.match(js, /api\/swap\/order/);
 assert.match(js, /api\/swap\/execute/);
 assert.match(html, /data-feed-tab="Migrated"/);
 assert.match(js, /function feedRows\(mode=activeFeed\)/);
-assert.ok(js.includes("$('.screen').forEach(s=>s.classList.toggle('active',s.id===id+'Screen'))"), 'Coin detail must activate its screen rather than only setting a body flag');
+assert.ok(js.includes("$$('.screen').forEach(s=>s.classList.toggle('active',s.id===id+'Screen'))"), 'Coin detail must activate its screen');
+assert.ok(js.includes('coinFlow=0'), 'Coin opening sequence must be initialized');
+assert.ok(js.includes('function tradeTime(t)'), 'Chart trade markers must have a timestamp parser');
+assert.ok(js.includes("eventRows.filter(row=>/migration|migrate/i.test"), 'Only PumpSwap migration events belong in the Migrated feed');
+assert.ok(js.includes("dex:'PumpSwap'"), 'Migrated venue must be labelled PumpSwap');
 assert.match(worker, /url\.pathname\.startsWith\("\/api\/free\/pumpdata\/"\)/);
 assert.doesNotMatch(worker, /handleMarketFeed|handleOhlcv|handleTokenPairsRequest|shrineStream/);
 assert.match(freeProviders, /https:\/\/pumpdata\.fun/);
@@ -72,3 +75,5 @@ console.log('POKOBOT PumpData-only source QA: PASS');
 console.log('Pump.fun HTTP launch, event, trending, price and candle paths: present');
 console.log('Cursor persistence, no-WebSocket policy and legacy-provider removal: PASS');
 console.log('Existing navigation, wallet, holder, image and AI features: retained');
+
+assert.doesNotMatch(js, /WebSocket|chartSocket|liveReconnect/, 'The market-data client must remain HTTP-only');
