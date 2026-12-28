@@ -276,5 +276,5 @@ export async function freeProviderHealth(env) {
       }
     })()
   ]);
-  return { ok: checks.some(check => check.ok), checkedAt: new Date().toISOString(), freeProviders: checks, pumpDataKeyConfigured: !!env.PUMPDATA_API_KEY };
+  return { ok: checks.some(check => check.provider === "PumpData" && check.ok), checkedAt: new Date().toISOString(), freeProviders: checks, pumpDataKeyConfigured: !!env.PUMPDATA_API_KEY };
 }
