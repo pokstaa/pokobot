@@ -5,7 +5,7 @@ const CACHE_KEY='pokobot.livefeed.v2',MAYHEM_KEY='pokobot.mayhem.mints.v1',POLL_
 const excludedMayhemMints=loadMayhemMints();
 const renderedSignatures=new WeakMap();
 let cacheWriteTimer=null;
-let coins=[],activeFeed='New',discoverSort='Trending',standingsSort='Movers',activeScreen='coins',selected=null,lastMarketAt=0,lastPoolsAt=0,marketBusy=false,poolsBusy=false,chartBusy=false,chartRequest=0,chartRange='1h',chartTimer=null,poolCache=[],newPoolCache=[],trendingPoolCache=[],migratedPoolCache=[],holderRequest=0,coinBriefRequest=0;
+let coins=[],activeFeed='New',discoverSort='Trending',standingsSort='Movers',activeScreen='coins',selected=null,lastMarketAt=0,lastPoolsAt=0,marketBusy=false,poolsBusy=false,chartBusy=false,chartRequest=0,chartRange='1h',chartTimer=null,poolCache=[],newPoolCache=[],trendingPoolCache=[],migratedPoolCache=[],holderRequest=0,coinBriefRequest=0,coinFlow=0;
 let solOnly=false,minLiq=0,minCap=0,searchQuery='',standingsBoard=[],standingsBusy=false,youngBudget=0,buySol=0.1,buyQuote=null,buyBusy=false,walletKey='',exitArm=null,exitBusy=false,exitHoldUntil=0;
 const watch=loadWatch(),alerts=loadAlerts(),alertSeen=new Map();
 
@@ -449,49 +449,9 @@ function renderFundingOverlap(){
 }
 async function loadWalletFunding(wallet,button){const host=$('#walletFundingEvidence');if(!host||!wallet)return;const old=fundingEvidenceCache.get(wallet);if(old&&Date.now()-old.at<120000){renderWalletFunding(wallet,old.data,host);return}button.disabled=true;button.textContent='Tracing…';host.hidden=false;host.innerHTML='<p class="muted">Checking first SOL funding path…</p>';try{let data,payload;try{data=await get(INTEL_API_BASE+'/api/free/pumpdata/funding?address='+encodeURIComponent(wallet),12000);if(!data||data.error||data.ok===false)throw new Error(data?.error||'Funding record unavailable');payload=data.data||data;if(payload?.stop?.reason==='not_walked'||payload?.status==='not_walked'||payload?.not_walked===true)throw new Error('PumpData has no completed trace')}catch(providerError){const fallback=await get(INTEL_API_BASE+'/api/wallet-funding?address='+encodeURIComponent(wallet),12000);if(!fallback||fallback.ok!==true||!fallback.data)throw new Error((providerError?.message||'PumpData trace unavailable')+'; RPC fallback: '+(fallback?.error||'unavailable'));payload=fallback.data}fundingEvidenceCache.set(wallet,{at:Date.now(),data:payload});renderWalletFunding(wallet,payload,host)}catch(error){host.hidden=false;host.innerHTML='<p class="muted">Funding trace unavailable: '+esc(String(error?.message||error))+'</p>'}finally{button.disabled=false;button.textContent='Trace funding'}}
 function renderWalletFunding(wallet,data,host){const rows=fundingScalarRows(data);host.hidden=false;host.innerHTML='<div class="trade-cap">Funding path · <a href="https://solscan.io/account/'+encodeURIComponent(wallet)+'" target="_blank" rel="noopener noreferrer">'+esc(wallet.slice(0,5)+'…'+wallet.slice(-5))+'</a></div>'+(rows.length?rows.map(([key,value])=>'<div class="trade-row"><span>'+esc(key)+'</span><b>'+(fundingAddressPattern.test(value)?'<a href="https://solscan.io/account/'+encodeURIComponent(value)+'" target="_blank" rel="noopener noreferrer">'+esc(value.slice(0,5)+'…'+value.slice(-5))+'</a>':esc(value))+'</b></div>').join(''):'<p class="muted">No funding-path fields returned.</p>')+renderFundingOverlap()+'<p class="muted">PumpData first-SOL funding trail, up to five hops. A common path address is a lead, not proof of common ownership or coordination.</p>'}
-function renderTradeTape(){
- const host=$('#tradeTape');if(!host)return;
- if(!liveTrades.length||activeScreen!=='detail'){host.hidden=true;host.innerHTML='';return}
- host.hidden=false;
- const validWallet=w=>typeof w==='string'&&/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(w);
- const wallets=new Map();
- for(const t of liveTrades){if(!validWallet(t.wallet))continue;const row=wallets.get(t.wallet)||{buys:0,sells:0,signatures:0,last:0,firstBuy:0,buySol:0,sellSol:0};const at=tradeTime(t);if(t.is_buy===true){row.buys++;row.firstBuy=row.firstBuy?Math.min(row.firstBuy,at):at;const n=Number(t.quote_amount);if(Number.isFinite(n)&&n>0)row.buySol+=n}else if(t.is_buy===false){row.sells++;const n=Number(t.quote_amount);if(Number.isFinite(n)&&n>0)row.sellSol+=n}if(t.signature)row.signatures++;row.last=Math.max(row.last,at);wallets.set(t.wallet,row)}
- const ranked=[...wallets.entries()].sort((a,b)=>(a[1].firstBuy||Infinity)-(b[1].firstBuy||Infinity)).slice(0,5);
- const earlyHtml=ranked.length?'<div class="trade-cap">Earliest observed buyers · current sample</div>'+ranked.map(([wallet,row])=>{const short=wallet.slice(0,5)+'…'+wallet.slice(-5),marks=holderMarks(wallet),first=row.firstBuy?new Date(row.firstBuy).toLocaleTimeString():'—';return '<div class="trade-row"><span><a href="https://solscan.io/account/'+encodeURIComponent(wallet)+'" target="_blank" rel="noopener noreferrer">'+esc(short)+'</a>'+marks+' <small>'+esc(first)+'</small></span><b>'+(row.buys?'B '+row.buys:'')+(row.buys&&row.sells?' · ':'')+(row.sells?'S '+row.sells:'')+'</b><button type="button" class="mini-btn" data-wallet-funding="'+esc(wallet)+'">Trace funding</button></div>'}).join('')+'<p class="muted">Buy-side SOL total is an observed quote-amount sum; quote assets may not all be SOL. Earliest means first seen in this retained trade sample, not the wallet’s first-ever buy. No shared-funder or bundle claim is made.</p>':'<p class="muted">No validated buyer wallets in the current trade sample.</p>';
- const walletHtml='<div class="trade-cap">Wallet activity · '+wallets.size+' unique wallets</div>'+earlyHtml
- host.innerHTML='<div class="trade-cap">Trades · latest '+Math.min(12,liveTrades.length)+' shown / '+liveTrades.length+' retained</div>'+liveTrades.slice(0,12).map(t=>{const side=t.is_buy?'Buy':'Sell',sol=Number(t.quote_amount),amt=Number.isFinite(sol)?(sol>=1?sol.toFixed(2):sol.toFixed(3)):'—',unit=t.quote_symbol||'',who=validWallet(t.wallet)?t.wallet.slice(0,4)+'…'+t.wallet.slice(-4):'',sig=typeof t.signature==='string'?t.signature:'',href=sig?'https://solscan.io/tx/'+encodeURIComponent(sig):'';return '<div class="trade-row '+(t.is_buy?'buy':'sell')+'"><b>'+side+'</b><span>'+amt+(unit?' '+unit:'')+'</span>'+(href?'<a href="'+href+'" target="_blank" rel="noopener noreferrer">'+esc(who)+'</a>':'<span>'+esc(who)+'</span>')+'</div>'}).join('')+walletHtml;
-}
-const historyArchive={last:new Map(),busy:false,tradeSeen:new Set()};
-async function archivePost(path,payload){
- try{const response=await fetch(INTEL_API_BASE+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),keepalive:true,signal:AbortSignal.timeout(7000)});const data=await response.json().catch(()=>null);return response.ok&&data?.ok===true}catch{return false}
-}
-function archiveMarketSnapshot(c){
- if(!c?.mint)return;
- const now=Date.now(),last=historyArchive.last.get(c.mint)||0;if(now-last<290000)return;
- const tx=c.txns||{},cap=Number(c.fdv||c.marketCap)||null,price=Number(c.price)||null,liq=Number(c.liquidity)||null;
- const payload={mint:c.mint,name:c.name||'',symbol:c.symbol||'',launchpad:c.launchpad||c.source||'Unknown',narrative:c.narrative||'UNCLASSIFIED',ageSeconds:Math.max(0,Math.floor((now-new Date(c.created||now).getTime())/1000)),market:{price,fdv:cap,liquidity:liq,volume1h:null,volume24:Number(c.volume)||null,priceChange1h:c.change1h!=null&&Number.isFinite(Number(c.change1h))?Number(c.change1h):null,buys1h:Number.isFinite(Number(tx.buys))?Number(tx.buys):null,sells1h:Number.isFinite(Number(tx.sells))?Number(tx.sells):null},dataSources:[c.source||'market feed',c.dex||'']};
- historyArchive.last.set(c.mint,now);
- return archivePost('/api/history/observe',payload).then(ok=>{if(!ok)historyArchive.last.delete(c.mint)});
-}
-async function archiveMarketBatch(){
- if(historyArchive.busy||document.visibilityState==='hidden')return;
- historyArchive.busy=true;
- try{
-  const ranked=[...feedRows(activeFeed),...poolCache,...coins].filter(c=>c?.mint).filter((c,i,a)=>a.findIndex(x=>x.mint===c.mint)===i).slice(0,24);
-  for(let i=0;i<ranked.length;i+=6)await Promise.all(ranked.slice(i,i+6).map(archiveMarketSnapshot));
- }finally{historyArchive.busy=false}
-}
-function archiveConfirmedTrade(t){
- const mint=String(t?.mint||liveTradeMint||selected?.mint||''),wallet=String(t?.wallet||''),signature=String(t?.signature||'');
- if(!mint||!wallet||!signature||!(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(mint)&&/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(wallet))||historyArchive.tradeSeen.has(signature))return;
- historyArchive.tradeSeen.add(signature);if(historyArchive.tradeSeen.size>500)historyArchive.tradeSeen.delete(historyArchive.tradeSeen.values().next().value);
- archivePost('/api/history/trade',{mint,wallet,signature,type:t.is_buy===true?'BUY':'SELL',observedAt:Date.now(),tokenAmount:Number.isFinite(Number(t.token_amount))?Number(t.token_amount):null,solAmount:Number.isFinite(Number(t.quote_amount))?Number(t.quote_amount):null,source:t.source||'confirmed live trade stream'});
-}
-function pushTrade(t){if(!t||typeof t.signature!=='string'||!t.signature)return;if(liveTrades.some(x=>x.signature===t.signature))return;liveTrades.push(t);liveTrades.sort((a,b)=>tradeTime(b)-tradeTime(a));liveTrades=liveTrades.slice(0,100);if(t.live===true)archiveConfirmedTrade(t);renderTradeTape();if(activeScreen==='detail'&&chartView.candles.length)drawChart()}
-async function loadTradeTape(c){
- ++tradeTapeRequest;liveTrades=[];renderTradeTape();
+function loadTradeTape(c){
  const host=$('#tradeTape');
- if(host)host.innerHTML='<div class="empty-note">Trade-by-trade tape is not included in the current PumpData HTTP endpoints. Coin discovery, price and candles remain PumpData-only.</div>';
+ if(host)host.innerHTML='<div class="empty-note">Individual trade tape is not available from PumpData HTTP history. Launches, market prices and OHLCV remain PumpData-only.</div>';
 }
 function showCoin(mint){const c=coins.find(x=>x.mint===mint);if(!c)return;selected=c;renderCoinStats(c);paintDetailMeta(c);const briefHost=$('#coinBrief');if(briefHost)briefHost.innerHTML='<div class="empty-note">Open Intel for the evidence brief.</div>';$('#detailAvatar').innerHTML=tokenImageMarkup(c,true);$('#detailTitle').textContent=c.name;const addr=String(c.mint||''),short=addr.length>10?addr.slice(0,4)+'…'+addr.slice(-4):addr;$('#detailSymbol').textContent=[c.symbol,ago(c.created),short].filter(x=>x&&x!=='—').join(' · ');$('.detail-cap').innerHTML=capMarkup(c);$$('[data-detail-tab]').forEach(b=>b.classList.toggle('active',b.dataset.detailTab==='Holders'));$$('[data-detail-panel]').forEach(p=>p.hidden=p.dataset.detailPanel!=='Holders');showScreen('detail');if(c.uri&&!c.description)resolveLaunchImage(c.mint,c.uri);const born=Date.now()-new Date(c.created||0).getTime();if(born>=0&&born<3*3600000&&chartRange!=='1s'&&chartRange!=='1m'&&chartRange!=='5m'){chartRange='1m';$$('[data-range]').forEach(b=>b.classList.toggle('active',b.dataset.range==='1m'))}loadPumpChat(c);loadLinkedX(c);void openCoinFlow(c)}
 const chartView={candles:[],label:'',name:'',range:'',start:0,count:48,follow:true,mode:'mc',style:'candles',yPad:0.12,cross:null,key:''};
