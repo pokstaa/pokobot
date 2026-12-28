@@ -1,7 +1,7 @@
 (()=>{'use strict';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 
-const CACHE_KEY='pokobot.livefeed.v2',MAYHEM_KEY='pokobot.mayhem.mints.v1',POLL_MARKET=120000,POLL_POOLS=60000;
+const CACHE_KEY='pokobot.livefeed.v2',MAYHEM_KEY='pokobot.mayhem.mints.v1',POLL_MARKET=120000,POLL_POOLS=30000;
 const excludedMayhemMints=loadMayhemMints();
 const renderedSignatures=new WeakMap();
 let cacheWriteTimer=null;
@@ -77,23 +77,25 @@ function normalizePumpDataMigration(row){
  if(!base)return null;
  return {...base,pool:migrationPool,migrationPool,oldPool:String(row?.old_pool||row?.pump_pool||''),migrated:true,source:'PumpData migration',dex:'PumpSwap',firstSeenAt:Date.parse(parseCreatedAt(row?.at||row?.timestamp||null)||'')||Date.now(),created:parseCreatedAt(row?.created_at||row?.created||row?.timestamp||null)||base.created};
 }
-let pumpDataBusy=null,lastPumpDataAt=0,lastPumpLaunchAt=0;
+let pumpDataBusy=null,lastPumpDataAt=0,lastPumpLaunchAt=0,lastPumpTrendAt=0;
 const PUMPDATA_LAUNCH_CURSOR_KEY='pokobot.pumpdata.launch.cursor.v1',PUMPDATA_EVENT_CURSOR_KEY='pokobot.pumpdata.event.cursor.v1';
 function readPumpCursor(key,lookbackSeconds){const now=Math.floor(Date.now()/1000),maxAge=key===PUMPDATA_EVENT_CURSOR_KEY?3600:86400;try{const value=Number(localStorage.getItem(key));return Number.isFinite(value)&&value>0&&value<=now&&now-value<maxAge?Math.floor(value):now-lookbackSeconds}
 catch{return now-lookbackSeconds}}
 function savePumpCursor(key,value){const n=Number(value);if(Number.isFinite(n)&&n>0){try{localStorage.setItem(key,String(Math.floor(n)))}catch{}}}
 async function loadPumpData(){
  if(pumpDataBusy)return pumpDataBusy;
- if(Date.now()-lastPumpDataAt<60000)return {launches:0,trending:0,migrated:0,cached:true};
+ if(Date.now()-lastPumpDataAt<30000)return {launches:0,trending:0,migrated:0,cached:true};
  lastPumpDataAt=Date.now();
  pumpDataBusy=(async()=>{
   const launchCursor=readPumpCursor(PUMPDATA_LAUNCH_CURSOR_KEY,86400);
   const eventCursor=readPumpCursor(PUMPDATA_EVENT_CURSOR_KEY,3600);
   const fetchLaunches=Date.now()-lastPumpLaunchAt>=120000;
   if(fetchLaunches)lastPumpLaunchAt=Date.now();
+  const fetchTrending=Date.now()-lastPumpTrendAt>=120000;
+  if(fetchTrending)lastPumpTrendAt=Date.now();
   const [launchResult,trendResult,eventResult]=await Promise.allSettled([
    fetchLaunches?get(INTEL_API_BASE+'/api/free/pumpdata/launches?t='+launchCursor,10000):Promise.resolve(null),
-   get(INTEL_API_BASE+'/api/free/pumpdata/trending?window=6h',10000),
+   fetchTrending?get(INTEL_API_BASE+'/api/free/pumpdata/trending?window=6h',10000):Promise.resolve(null),
    get(INTEL_API_BASE+'/api/free/pumpdata/events?since='+eventCursor+'&kinds=create,graduation,migration,dev_sell',10000)
   ]);
   const launchPayload=launchResult.status==='fulfilled'&&launchResult.value?.ok?launchResult.value.data:null;
@@ -664,7 +666,7 @@ const statAt=new Map();
 function renderKnownHolderFacts(c){const panel=$('[data-detail-panel="Holders"]');if(!panel||!c)return false;const bits=[];if(Number(c.holders)>0)bits.push('<span>Holders <b>'+count(c.holders)+'</b></span>');if(Number.isFinite(Number(c.devPct)))bits.push('<span>Dev <b>'+pctLabel(c.devPct)+'</b></span>');if(Number.isFinite(Number(c.bundlerPct)))bits.push('<span>Bundlers <b>'+pctLabel(c.bundlerPct)+'</b></span>');if(Number.isFinite(Number(c.top10Pct)))bits.push('<span>Top 10 <b>'+pctLabel(c.top10Pct)+'</b></span>');if(!bits.length)return false;panel.innerHTML='<h3 class="audit-title">Indexed holder facts</h3><div class="holder-summary">'+bits.join('')+'</div><p class="muted">Jupiter datapi. The on-chain account list replaces this when the snapshot returns.</p>';return true}
 async function openCoinFlow(c){const token=++coinFlow,mint=c?.mint;if(!mint)return;const alive=()=>token===coinFlow&&selected?.mint===mint;loadTradeTape(c);if(c.uri&&!c.description)resolveLaunchImage(mint,c.uri);if(c.pool)loadChart(c,chartRange);else $$('.chart-placeholder').forEach(box=>{box.innerHTML='<div class="muted" style="padding:18px">Loading PumpData candle history by mint…</div>'});if(!alive())return;if(String(chartView.key||'').indexOf(mint)===-1)loadChart(c,chartRange);if(!alive())return;renderCoinStats(selected);paintDetailMeta(selected);const about=$('[data-detail-panel="About"]');if(about&&!about.hidden)loadTokenAbout(selected);const holders=$('[data-detail-panel="Holders"]');if(holders&&!holders.hidden)loadHolderProfile(selected,'quick');loadMintAuth(selected);lookTweet(selected);maybeRefreshBrief();renderAll()}
 
-loadPools(true).then(()=>loadMarket(true));setInterval(()=>loadPools(),POLL_POOLS);setInterval(()=>loadMarket(),POLL_MARKET);chartTimer=setInterval(()=>{if(activeScreen==='detail'&&selected&&document.visibilityState==='visible'&&!chartBusy)loadChart(selected,chartRange )},120000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){return}loadPools(true);loadMarket(true);if(activeScreen==='standings')loadStandingsBoard();if(activeScreen==='detail'&&selected&&!chartBusy)loadChart(selected,chartRange)});
+loadPools(true).then(()=>loadMarket(true));setInterval(()=>loadPools(),POLL_POOLS);setInterval(()=>loadMarket(),POLL_MARKET);chartTimer=setInterval(()=>{if(activeScreen==='detail'&&selected&&document.visibilityState==='visible'&&!chartBusy)loadChart(selected,chartRange )},30000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){return}loadPools(true);loadMarket(true);if(activeScreen==='standings')loadStandingsBoard();if(activeScreen==='detail'&&selected&&!chartBusy)loadChart(selected,chartRange)});
 window.addEventListener('pagehide',()=>{if(cacheWriteTimer){clearTimeout(cacheWriteTimer);cacheWriteTimer=null;persistCache()}});
 
 function loadWatch(){try{const v=JSON.parse(localStorage.getItem('pokobot.watch.v1')||'[]');return new Set(Array.isArray(v)?v.filter(x=>typeof x==='string'):[])}catch{return new Set()}}
