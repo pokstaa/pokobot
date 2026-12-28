@@ -100,7 +100,10 @@ async function loadPumpData(){
   if(launchPayload?.next_since)savePumpCursor(PUMPDATA_LAUNCH_CURSOR_KEY,launchPayload.next_since);
   if(eventPayload?.next_since)savePumpCursor(PUMPDATA_EVENT_CURSOR_KEY,eventPayload.next_since);
   const launches=pumpDataRows(launchPayload),trends=pumpDataRows(trendPayload),eventRows=pumpDataRows(eventPayload);
-  const freshLaunches=withoutMayhem(launches.map(normalizePumpData)),freshTrends=withoutMayhem(trends.map(normalizePumpData));
+  const launchRecords=withoutMayhem(launches.map(normalizePumpData));
+  const createEvents=withoutMayhem(eventRows.filter(row=>String(row.kind||row.type||row.event||'').toLowerCase()==='create').map(normalizePumpData));
+  const freshLaunches=[...new Map([...launchRecords,...createEvents].filter(Boolean).map(row=>[row.mint,row])).values()];
+  const freshTrends=withoutMayhem(trends.map(normalizePumpData));
   const freshMigrations=withoutMayhem(eventRows.filter(row=>/graduation|migration|migrate|complete/i.test(String(row.kind||row.type||row.event||''))).map(row=>normalizePumpDataMigration({...row,migrated:true})));
   const mergeByMint=(existing,incoming)=>{const byMint=new Map(withoutMayhem(existing).map(c=>[c.mint,c]));for(const c of withoutMayhem(incoming)){const old=byMint.get(c.mint);byMint.set(c.mint,old?{...old,...c,isMayhemMode:isMayhemMode(old)||isMayhemMode(c),pool:old.migrated?(old.migrationPool||old.pool||c.pool):(c.pool||old.pool),migrationPool:old.migrated?(old.migrationPool||old.pool||c.pool):old.migrationPool,oldPool:old.oldPool||c.oldPool,migrated:!!(old.migrated||c.migrated),source:c.migrated?'PumpData migration':'PumpData',price:c.price||old.price,liquidity:c.liquidity||old.liquidity,image:c.image||old.image,marketCap:c.marketCap||old.marketCap,volume:c.volume||old.volume,firstSeenAt:old.firstSeenAt||c.firstSeenAt}:c)}return [...byMint.values()].sort((a,b)=>new Date(b.created||0)-new Date(a.created||0)).slice(0,100)};
   if(freshLaunches.length)newPoolCache=mergeByMint(newPoolCache,freshLaunches);
