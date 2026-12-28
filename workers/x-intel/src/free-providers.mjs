@@ -172,6 +172,7 @@ export async function handleFreeProviderRequest(request, env, cors) {
     const since = queryValue(url, "t", "", 40);
     const params = new URLSearchParams();
     params.set("price", "1");
+    params.set("limit", "500");
     if (since) params.set("t", since);
     path = "/launches/since.json?" + params.toString();
     key = "launches:" + since;
@@ -179,7 +180,7 @@ export async function handleFreeProviderRequest(request, env, cors) {
   } else if (route === "events") {
     const since = queryValue(url, "since", "", 40);
     const kinds = queryValue(url, "kinds", "create,graduation,migration,dev_sell", 80);
-    path = "/events/since.json" + (since ? "?since=" + encodeURIComponent(since) + "&kinds=" + encodeURIComponent(kinds) : "?kinds=" + encodeURIComponent(kinds));
+    path = "/events/since.json" + (since ? "?since=" + encodeURIComponent(since) + "&kinds=" + encodeURIComponent(kinds) : "?kinds=" + encodeURIComponent(kinds)) + "&limit=2000";
     key = "events:" + since + ":" + kinds;
     ttl = 3000;
   } else if (route === "check") {
@@ -270,22 +271,11 @@ export async function freeProviderHealth(env) {
         });
         const body = response.ok ? await response.json() : null;
         const ok = response.ok && Number.isFinite(Number(body?.result));
-        return { provider: "PublicNode Solana RPC", ok, status: response.status, slot: ok ? body.result : null, latencyMs: Date.now() - started };
+        return { provider: "Solana RPC (wallet/on-chain only)", ok, status: response.status, slot: ok ? body.result : null, latencyMs: Date.now() - started };
       } catch (error) {
-        return { provider: "PublicNode Solana RPC", ok: false, latencyMs: Date.now() - started, error: String(error.message || "unavailable").slice(0, 120) };
-      }
-    })(),
-    (async () => {
-      const started = Date.now();
-      try {
-        const response = await fetch("https://api.dexscreener.com/token-profiles/latest/v1", { signal: AbortSignal.timeout(5000) });
-        const body = response.ok ? await response.json() : null;
-        const count = Array.isArray(body) ? body.filter(item => item?.chainId === "solana").length : 0;
-        return { provider: "DexScreener", ok: response.ok && Array.isArray(body), status: response.status, solanaProfiles: count, latencyMs: Date.now() - started };
-      } catch (error) {
-        return { provider: "DexScreener", ok: false, latencyMs: Date.now() - started, error: String(error.message || "unavailable").slice(0, 120) };
+        return { provider: "Solana RPC (wallet/on-chain only)", ok: false, latencyMs: Date.now() - started, error: String(error.message || "unavailable").slice(0, 120) };
       }
     })()
   ]);
-  return { ok: checks.some(check => check.ok), checkedAt: new Date().toISOString(), freeProviders: checks, pumpDataKeyConfigured: !!env.PUMPDATA_API_KEY };
+  return { ok: checks.some(check => check.provider === "PumpData" && check.ok), checkedAt: new Date().toISOString(), freeProviders: checks, pumpDataKeyConfigured: !!env.PUMPDATA_API_KEY };
 }

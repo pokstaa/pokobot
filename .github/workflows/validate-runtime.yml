@@ -25,15 +25,14 @@ jobs:
           node --check workers/x-intel/src/free-providers.mjs
           node --check workers/x-intel/src/rpc-resilience.mjs
           node --check workers/x-intel/src/token-image.mjs
-          node --check workers/x-intel/src/token-pairs.mjs
-          node --check workers/x-intel/src/market-feed.mjs
           node scripts/verify-pokobot.mjs
-          node --test workers/x-intel/src/holder-pagination.test.mjs workers/x-intel/src/free-providers.test.mjs workers/x-intel/src/ai-response.test.mjs workers/x-intel/src/rpc-resilience.test.mjs workers/x-intel/src/token-image.test.mjs workers/x-intel/src/token-pairs.test.mjs workers/x-intel/src/market-feed.test.mjs
+          node --test workers/x-intel/src/holder-pagination.test.mjs workers/x-intel/src/free-providers.test.mjs workers/x-intel/src/ai-response.test.mjs workers/x-intel/src/rpc-resilience.test.mjs workers/x-intel/src/token-image.test.mjs
       - name: Run browser smoke test against live data providers
         env:
           POKOBOT_ALLOW_LEGACY_HOLDER_LIMIT: ${{ github.event_name == 'pull_request' && 'true' || 'false' }}
           POKOBOT_REQUIRE_FULL_HOLDER_SCAN: ${{ github.event_name == 'push' && 'true' || 'false' }}
           POKOBOT_REQUIRE_AI_BRIEF: "false"
+          PUMPDATA_API_KEY: ${{ secrets.PUMPDATA_API_KEY }}
         run: |
           npm install --no-save playwright
           npx playwright install --with-deps chromium
@@ -72,7 +71,7 @@ jobs:
               raise SystemExit("Intelligence Worker configuration is incomplete")
           source=Path("workers/x-intel/src/index.js").read_text()
           pagination=Path("workers/x-intel/src/holder-pagination.mjs").read_text()
-          for route in ['/api/shrine-stream/socket.io','/api/holder-profile']:
+          for route in ['/api/holder-profile']:
               if route not in source:
                   raise SystemExit("Missing Worker route: "+route)
           # Swap and AI endpoints must fail closed unless Cloudflare edge limiters are bound.

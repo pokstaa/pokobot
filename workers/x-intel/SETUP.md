@@ -50,7 +50,7 @@ The D1 schema includes both `migrations/0001_historical_intelligence.sql` and `m
 - Peak *observed* FDV/liquidity and sample counts.
 - Comparable tokens in the same narrative cohort and observed wallet recurrence across launches.
 
-The browser archives up to 24 prioritised tokens every five minutes and batches a bounded number of wallet events. This is deliberately rate-limited. The archive starts collecting when the new Worker and D1 binding are live; it does not recover years of missing records. Existing GeckoTerminal candles remain a separate indexed historical price source.
+The browser archives up to 24 prioritised tokens every five minutes and batches a bounded number of wallet events. This is deliberately rate-limited. The archive starts collecting when the new Worker and D1 binding are live; it does not recover years of missing records. PumpData is the sole Pump.fun market-data source and chart-history provider.
 
 
 ### Seed the AI with a public historical research dataset
@@ -126,25 +126,31 @@ For automatic deployment, add a GitHub repository Actions secret named `SOLANA_R
 Helius lists a Free plan with 1 million monthly credits and 10 RPC requests per second. The holder feature is read-only; monitor usage in the Helius dashboard. If no `SOLANA_RPC_URL` secret is present, the Worker continues trying its public fallback endpoints.
 
 
-## Free provider fallbacks (December 2026)
+## Pump.fun market data — single-provider architecture
 
-The Worker now includes a bounded PumpData proxy so the browser never needs a provider key and can share short-lived cached responses. PumpData's published keyless allowance is 30 calls per five minutes and 300 per day per IP; the Worker also applies its own conservative per-IP edge limiter and caches repeat requests. A free PumpData key is optional and can be added as the GitHub Actions secret `PUMPDATA_API_KEY`; the deployment workflow uploads it as a Worker secret only. Do not add it to browser code.
+POKOBOT uses PumpData as its **only Pump.fun market-data provider**. GeckoTerminal, DexScreener, PumpPortal and Shrine are not used as discovery, price, trade, migration or chart fallbacks. The frontend uses HTTP polling; it does not open a market-data WebSocket.
 
-Available read-only routes:
+The Worker proxies these read-only PumpData endpoints and keeps provider keys out of browser code:
 
-- `GET /api/free/pumpdata/launches` — recent launches.
-- `GET /api/free/pumpdata/trending?window=1h|6h|12h` — PumpData new/hot trending lanes.
+- `GET /api/free/pumpdata/launches?t=<cursor>` — launches after the saved timestamp, including deployer and launch metadata.
+- `GET /api/free/pumpdata/trending?window=1h|6h|12h` — new/hot trending lanes.
 - `GET /api/free/pumpdata/events?since=<cursor>` — launches, completions, migrations and deployer sells.
-- `GET /api/free/pumpdata/check?mint=<mint>` — free pre-buy token check.
+- `GET /api/free/pumpdata/check?mint=<mint>` — pre-buy token checks.
 - `GET /api/free/pumpdata/wallet?address=<wallet>` — wallet record.
 - `GET /api/free/pumpdata/funding?address=<wallet>` — wallet funding trail.
-- `GET /api/free/pumpdata/price?mints=<mint,...>` — up to 50 token prices.
-- `GET /api/free/pumpdata/candles?mint=<mint>&res=1s|1m|5m|1h` — PumpData candle history.
+- `GET /api/free/pumpdata/price?mints=<mint,...>` — batched prices for up to 50 mints.
+- `GET /api/free/pumpdata/candles?mint=<mint>&res=1s|1m|5m|1h` — native OHLCV candles.
 
-The response envelope includes provider identity, fetch time, cache state, and `X-Data-As-Of` where supplied upstream. Provider errors and rate limits are preserved; the Worker does not fabricate data or silently switch a paid endpoint into a paid request. The adapter uses only documented free endpoints and does not expose trading/signing endpoints.
+Launches and events are polled with persistent cursors so the client can resume after a refresh or outage. Duplicate mints are merged. Fifteen- and thirty-minute candles are aggregated from real one-minute candles; daily candles are aggregated from real hourly candles. No interval is relabelled and no synthetic candle history is generated.
 
-A provider status endpoint is available at `GET /api/providers/free-health`. It probes PumpData status, PublicNode Solana RPC `getSlot`, and DexScreener's latest token profiles and returns each provider's observed latency and availability. These are point-in-time checks, not uptime guarantees.
+### Free-tier usage
 
-Discovery now tries GeckoTerminal first, DexScreener second, and PumpData's recent-launch/trending feeds as the final fallback. Existing GeckoTerminal historical candles remain the primary historical chart source. PublicNode remains the free public RPC fallback; its shared endpoint is rate-limited and must not be described as dedicated or guaranteed.
+PumpData documents 30 calls per five minutes and 300 calls per day per IP without a key. The free API key has no daily cap and costs nothing. **A free key is required for POKOBOT's continuous HTTP polling**: without it, the keyless daily allowance can be exhausted in about an hour at the configured feed/chart refresh rate. Create a key at https://pumpdata.fun/keys, then add it as the GitHub Actions repository secret `PUMPDATA_API_KEY`. The Worker deployment workflow uploads it to Cloudflare and refuses a continuous-feed deployment if it is missing. Never put it in browser JavaScript or commit it to the repository.
 
-**Free-tier caveats:** PumpData's keyless allowance is IP-scoped and limited. Its live stream has a beta session limit without a key; this Worker adapter currently uses REST polling and does not claim a persistent streaming connection. DexPaprika's published free tier has up to 60-second price delay, 100K credits/month and 10 concurrent price/reserve streams; it is not wired as a zero-delay chart source. Do not substitute it for the verified GeckoTerminal candle endpoint without a live latency/coverage test. PublicNode's public RPC is shared and rate-limited. All fallbacks remain read-only.
+The Worker response envelope includes provider identity, fetch time, cache state and upstream data timestamps where available. It preserves provider errors and rate limits; it does not switch to another market-data provider or fabricate values.
+
+### Non-market services
+
+Solana RPC remains separate for wallet, holder and token-authority checks only. It does not supply the Pump.fun launch feed, market prices or charts. Optional X research and official Pump.fun callouts are separate intelligence features, not market-data fallbacks.
+
+`GET /api/providers/free-health` reports PumpData status and a separate Solana RPC health check. These are point-in-time checks, not uptime guarantees.
