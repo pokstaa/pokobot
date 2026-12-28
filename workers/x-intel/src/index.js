@@ -32,11 +32,9 @@ function shortSay(text){
 
 import { fetchProgramAccountsV2, fetchProgramAccountsV2Page } from "./holder-pagination.mjs";
 import { handleFreeProviderRequest, freeProviderHealth } from "./free-providers.mjs";
-import { handleTokenPairsRequest } from "./token-pairs.mjs";
 import { parseWorkersAiResponse } from "./ai-response.mjs";
 import { callSolanaRpc, rpcProviderConfig, rpcProviderHealth } from "./rpc-resilience.mjs";
 import { tokenImageCandidates, initialsSvg, fetchAllowlistedImage, TOKEN_IMAGE_CACHE_CONTROL } from "./token-image.mjs";
-import { handleMarketFeed, handleOhlcv } from "./market-feed.mjs";
 import { handleWalletFunding } from "./wallet-funding.mjs";
 const coinBriefCache = new Map();
 const pumpProfileBatchCache = new Map();
@@ -115,10 +113,8 @@ export default {
   const url = new URL(request.url);
   if (!originAllowed) return json({error:"Origin not allowed"},403,cors);
   if (url.pathname === "/api/token-image" && request.method === "GET") return tokenImageProxy(url,cors);
-  if (url.pathname === "/api/token-pairs" || /^\/token-pairs\/v1\/solana\//.test(url.pathname)) return handleTokenPairsRequest(request,cors);
   if (url.pathname.startsWith("/api/free/pumpdata/")) return handleFreeProviderRequest(request,env,cors);
   if (url.pathname === "/api/providers/free-health" && request.method === "GET") return json(await freeProviderHealth(env),200,{...cors,"Cache-Control":"public, max-age=10"});
-  if (url.pathname === "/api/shrine-stream/socket.io/" || url.pathname === "/api/shrine-stream/socket.io") return shrineStream(request,env);
   if (url.pathname === "/api/holder-profile") return holderProfile(request,env,cors);
   if(url.pathname.startsWith("/api/history/")&&url.pathname!=="/api/history/import"&&env.HISTORY_RATE_LIMITER){
     const ip=request.headers.get("CF-Connecting-IP")||"unknown";
@@ -135,8 +131,6 @@ export default {
     }
     return handleWalletFunding(request,env,cors);
   }
-  if (url.pathname === "/api/market-feed" && request.method === "GET") return handleMarketFeed(request,cors);
-  if (url.pathname === "/api/ohlcv" && request.method === "GET") return handleOhlcv(request,cors);
   if (url.pathname === "/api/perps-overview" && request.method === "GET") return jupiterPerpsOverview(cors);
   if (url.pathname === "/health") return json({ok:true,service:"POKOBOT Intelligence",xConfigured:!!env.X_BEARER_TOKEN,aiConfigured:!!env.AI,historyConfigured:!!env.DB,openAIConfigured:!!env.OPENAI_API_KEY,pumpCalloutsConfigured:!!env.PUMP_API_KEY,pumpDataConfigured:true,pumpDataKeyConfigured:!!env.PUMPDATA_API_KEY,rpcConfigured:rpcProviderConfig(env).length>0,rpcProviderCount:rpcProviderConfig(env).length,jupiterConfigured:!!env.JUPITER_API_KEY,shrineConfigured:!!env.SHRINE_API_KEY},200,cors);
   if (url.pathname === "/api/history/import" && request.method === "POST") {
@@ -443,36 +437,6 @@ export default {
  }
 };
 
-async function shrineStream(request,env){
- if(request.method!=="GET"||request.headers.get("Upgrade")?.toLowerCase()!=="websocket")return new Response("WebSocket upgrade required",{status:426});
- if(!env.SHRINE_API_KEY)return new Response("SHRINE_API_KEY secret is not configured",{status:503});
- const url=new URL(request.url),upstreamUrl=new URL("https://sol.shrine.trade/socket.io/");
- upstreamUrl.search=url.search;
- let upstreamResponse;
- try{upstreamResponse=await fetch(upstreamUrl.toString(),{headers:{Upgrade:"websocket"}})}catch(e){return new Response("Shrine upstream connection failed",{status:502})}
- const upstream=upstreamResponse.webSocket;
- if(!upstream)return new Response("Shrine did not accept the WebSocket upgrade",{status:502});
- const pair=new WebSocketPair(),client=pair[0],server=pair[1];
- server.accept();upstream.accept();
- let authInjected=false,closed=false;
- const closeBoth=(code=1000,reason="closed")=>{if(closed)return;closed=true;try{server.close(code,reason)}catch(_){}try{upstream.close(code,reason)}catch(_){}};
- server.addEventListener("message",event=>{
-  if(closed)return;let data=event.data;
-  if(typeof data==="string"&&data.startsWith("40")&&!authInjected){data="40"+JSON.stringify({api_key:env.SHRINE_API_KEY});authInjected=true}
-  try{upstream.send(data)}catch(_){closeBoth(1011,"upstream send failed")}
- });
- upstream.addEventListener("message",event=>{if(closed)return;try{server.send(event.data)}catch(_){closeBoth(1011,"client send failed")}});
- server.addEventListener("close",()=>closeBoth());upstream.addEventListener("close",()=>closeBoth());
- server.addEventListener("error",()=>closeBoth(1011,"client error"));upstream.addEventListener("error",()=>closeBoth(1011,"upstream error"));
- return new Response(null,{status:101,webSocket:client});
-}
-
-
-const holderProfileCache = new Map();
-const holderProfileQuickCache = new Map();
-const holderProfileRate = new Map();
-const HOLDER_TOKEN_PROGRAMS = ["TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA","TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"];
-async function holderRpc(method,params,timeout=12000,env){ return callSolanaRpc(method,params,timeout,env); }
 function holderBase58(bytes){
  const alphabet="123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";let zeros=0;
  while(zeros<bytes.length&&bytes[zeros]===0)zeros++;
