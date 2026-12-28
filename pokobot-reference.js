@@ -131,44 +131,46 @@ async function loadPools(force=false){
  if(document.visibilityState==='hidden'||poolsBusy||(!force&&Date.now()-lastPoolsAt<POLL_POOLS))return;
  poolsBusy=true;
  try{
-  let freshNew=[],freshTrending=[],feedStale=false;
-  const keep=rows=>withoutMayhem(rows).filter(c=>c.pool);
-  try{
-   const local=ON_PAGES?await get(INTEL_API_BASE+'/api/market-feed',8000):await get('/api/live-feed',8000);
-   if(local?.ok){freshNew=keep(local.newPairs);freshTrending=keep(local.trending);feedStale=local.stale===true}
-  }catch(_){}
-  /* Resolve each feed independently: a healthy trending response must not suppress new-pair discovery. */
+  /* HTTP launch discovery is primary. Keep pre-pool mints: a launch does not need a DEX pool to be a real token. */
+  const pump=await loadPumpDataFallback();
+  let freshNew=withoutMayhem(newPoolCache),freshTrending=withoutMayhem(trendingPoolCache),feedStale=false;
+  const keep=rows=>withoutMayhem(Array.isArray(rows)?rows:[]);
+  if(!freshNew.length||!freshTrending.length){
+   try{
+    const local=ON_PAGES?await get(INTEL_API_BASE+'/api/market-feed',8000):await get('/api/live-feed',8000);
+    if(local?.ok){
+     if(!freshNew.length)freshNew=keep(local.newPairs);
+     if(!freshTrending.length)freshTrending=keep(local.trending);
+     feedStale=local.stale===true;
+    }
+   }catch(_){}
+  }
+  /* GeckoTerminal is a secondary pool source only; it must not replace unpooled launches. */
   const needNew=!freshNew.length,needTrending=!freshTrending.length;
   if(needNew||needTrending){
    const requests=[];
    if(needNew)requests.push(get(GT+'/networks/solana/new_pools?page=1&include=base_token'));
    if(needTrending)requests.push(get(GT+'/networks/solana/trending_pools?page=1&include=base_token'));
    const results=await Promise.allSettled(requests);let at=0;
-   if(needNew){freshNew=poolsFromResult(results[at++]);}
-   if(needTrending){freshTrending=poolsFromResult(results[at++]);}
-   if(results.some(x=>x.status==='fulfilled'))feedStale=false;
+   if(needNew)freshNew=keep(poolsFromResult(results[at++]));
+   if(needTrending)freshTrending=keep(poolsFromResult(results[at++]));
   }
-  const liveLaunches=withoutMayhem(newPoolCache).filter(c=>['PumpPortal','PumpData','Shrine live launch stream','Shrine live migration stream'].includes(c.source));
-  if(freshNew.length){
-   const byMint=new Map();
-   for(const c of [...freshNew,...liveLaunches]){const old=byMint.get(c.mint);const merged=old?{...old,...c,pool:c.pool||old.pool,created:c.created||old.created,image:c.image||old.image,firstSeenAt:old.firstSeenAt||c.firstSeenAt}:c;if(old?.migrated||c.migrated){merged.migrated=true;merged.source='Shrine live migration stream';merged.migrationPool=old?.migrationPool||c.migrationPool||old?.pool||c.pool||'';merged.oldPool=old?.oldPool||c.oldPool||'';merged.pool=merged.migrationPool||old?.pool||merged.pool}byMint.set(c.mint,merged)}
-   newPoolCache=withoutMayhem([...byMint.values()]).sort(newestFirst).slice(0,80);
-  }
-  if(freshTrending.length)trendingPoolCache=withoutMayhem(freshTrending);
+  if(freshNew.length)newPoolCache=keep(freshNew).sort(newestFirst).slice(0,80);
+  if(freshTrending.length)trendingPoolCache=keep(freshTrending).slice(0,80);
   poolCache=[...newPoolCache,...trendingPoolCache].filter((x,i,a)=>a.findIndex(y=>y.mint===x.mint)===i);
-  if(poolCache.length)merge(poolCache);
-  const pump=await loadPumpDataFallback();
+  const combined=[...newPoolCache,...trendingPoolCache,...migratedPoolCache];
+  if(combined.length)merge(combined);
   if(!newPoolCache.length){
-   status('New-pair index unavailable · checking DexScreener');
+   status('New-pair index unavailable · retrying HTTP sources');
    const fallbackCount=await loadDexFallback();
-   if(!fallbackCount&&!newPoolCache.length&&!pump.launches)throw Error('No verified Solana launches returned by GeckoTerminal, DexScreener or PumpData');
+   if(!fallbackCount&&!pump.launches)throw Error('No verified launches returned by HTTP discovery sources');
   }
   if(newPoolCache.length){
    status((feedStale?'Cached feed · ':'New pairs · ')+newPoolCache.length+' tokens · '+new Date().toLocaleTimeString());
-   renderAll();
-  }else{status('New-pair feed unavailable · retrying');renderAll()}
+  }else status('New-pair feed unavailable · retrying');
   if(!trendingPoolCache.length&&pump.trending)status('PumpData trending feed · '+pump.trending+' tokens');
- }catch(error){status('Discovery providers delayed · cached data shown');renderAll()}
+  renderAll();
+ }catch(error){console.warn('POKOBOT discovery unavailable',error);status('Discovery providers delayed · cached data shown');renderAll()}
  finally{lastPoolsAt=Date.now();poolsBusy=false}
 }
 async function loadMarket(force=false){if(document.visibilityState==='hidden'||marketBusy||(!force&&Date.now()-lastMarketAt<POLL_MARKET))return;const addresses=[...new Set([...coins,...poolCache].map(c=>c.mint).filter(Boolean))].slice(0,60);if(!addresses.length){await loadPools(true);return}marketBusy=true;try{const chunks=[];for(let i=0;i<addresses.length;i+=30)chunks.push(addresses.slice(i,i+30));const results=await Promise.allSettled(chunks.map(a=>get(ON_PAGES?API+'/tokens/v1/solana/'+a.join(','):'/api/dex-tokens?mints='+encodeURIComponent(a.join(',')))));const fresh=[];for(const r of results)if(r.status==='fulfilled'&&Array.isArray(r.value))fresh.push(...r.value.map(normalizeDex));if(fresh.length)merge(fresh);lastMarketAt=Date.now();status('Live market refresh · '+new Date().toLocaleTimeString())}catch(e){status('Market refresh delayed · cached data shown')}finally{marketBusy=false}}
@@ -707,7 +709,9 @@ function mergeLiveCandle(row){
  if(liveCandles.length>240)liveCandles=liveCandles.slice(-240);
 }
 async function drawPumpdataChart(c,range,request,boxes){
- const res=range==='1h'||range==='1d'?'1h':range==='5m'||range==='15m'||range==='30m'?'5m':'1m';
+ /* Only draw native PumpData resolutions; never label 5m candles as 15m/30m or 1h candles as 1d. */
+ if(!['1m','5m','1h'].includes(range))return false;
+ const res=range;
  try{
   const body=await get(INTEL_API_BASE+'/api/free/pumpdata/candles?mint='+encodeURIComponent(c.mint)+'&res='+res+'&limit=120',8000);
   if(request!==chartRequest)return false;
@@ -719,11 +723,17 @@ async function drawPumpdataChart(c,range,request,boxes){
 }
 async function loadChart(c,range){
  const request=++chartRequest;
- if(range==='1s'){liveCandles=[];$$('.chart-placeholder').forEach(box=>box.innerHTML='<div class="muted" style="padding:18px">Connecting to one-second market stream…</div>');connectShrineStream(c?.pool);return}
+ if(range==='1s'){liveCandles=[];closeShrineStream();$('.chart-placeholder').forEach(box=>box.innerHTML='<div class="muted" style="padding:18px">One-second candles are not available from the HTTP history feed. Select 1m for real historical candles.</div>');return}
  closeShrineStream();
- if(!c?.pool){const boxes=$('.chart-placeholder');const drawn=await drawPumpdataChart(c,range,request,boxes);if(request!==chartRequest)return;if(drawn)return;boxes.forEach(box=>box.innerHTML='<div class="muted" style="padding:18px">No historical candles are indexed for this token yet. Market-cap snapshots are not substituted for candle history.</div>');return}
+ const boxes=$('.chart-placeholder');
+ /* Try verified mint-keyed HTTP candles before requiring a pool address. */
+ if(['1m','5m','1h'].includes(range)){
+  const pumpDrawn=await drawPumpdataChart(c,range,request,boxes);
+  if(request!==chartRequest)return;
+  if(pumpDrawn)return;
+ }
+ if(!c?.pool){boxes.forEach(box=>box.innerHTML='<div class="muted" style="padding:18px">No indexed HTTP candles for this mint yet. Market-cap snapshots are not substituted for candle history.</div>');return}
  chartBusy=true;
- const boxes=$$('.chart-placeholder');
  boxes.forEach(box=>{if(!box.querySelector('svg'))box.innerHTML='<div class="muted" style="padding:18px">Loading '+esc(range)+' candles…</div>'});
  try{
   const config=range==='1d'?{tf:'day',agg:1}:range==='1h'?{tf:'hour',agg:1}:range==='30m'?{tf:'minute',agg:30}:range==='15m'?{tf:'minute',agg:15}:range==='5m'?{tf:'minute',agg:5}:{tf:'minute',agg:1};
