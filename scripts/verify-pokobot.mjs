@@ -6,6 +6,9 @@ const js = readFileSync(new URL('../pokobot-reference.js', import.meta.url), 'ut
 const worker = readFileSync(new URL('../workers/x-intel/src/index.js', import.meta.url), 'utf8');
 
 const requiredScreens = ['coins', 'trending', 'standings', 'perps'];
+assert.match(html, /<title>POKOBOT — Solana launchpad<\/title>/, 'Document title must use POKOBOT branding');
+assert.match(html, /<div class="brand" aria-label="POKOBOT"><span class="brand-mark">P<\/span><span>POKOBOT<\/span><\/div>/, 'Visible header must use POKOBOT branding, not Pump.fun branding');
+assert.doesNotMatch(html, /<div class="brand"[^>]*>[\s\S]*?pump\.fun[\s\S]*?<\/div>/i, 'Pump.fun must not appear as the POKOBOT brand');
 assert.match(worker, /handleTokenPairsRequest/, 'Worker token-pairs proxy route missing');
 assert.match(worker, /handleMarketFeed/, 'Worker edge-cached market feed route missing');
 assert.match(worker, /handleOhlcv/, 'Worker edge-cached OHLCV route missing');
