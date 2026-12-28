@@ -745,8 +745,15 @@ async function loadChart(c,range){
   if(request!==chartRequest)return;
   const rows=data.data?.attributes?.ohlcv_list||[];
   const candles=normalizeCandleRows(rows.map(x=>({time:x[0],open:x[1],high:x[2],low:x[3],close:x[4],volume:x[5]??0})));
-  // Preserve the user's selected timeframe. A newly created pool may have
-  // only one genuine bucket; do not silently replace it with a different range.
+  // A newly created pool may have only one genuine GeckoTerminal bucket.
+  // Before accepting that thin history, try PumpData only for matching native
+  // resolutions (1m, 5m, 1h). Never relabel a different interval as the chosen range.
+  if(candles.length<2&&['1m','5m','1h'].includes(range)){
+   const backupDrawn=await drawPumpdataChart(c,range,request,boxes);
+   if(request!==chartRequest)return;
+   if(backupDrawn)return;
+  }
+  // Keep a genuine single candle when no matching backup exists; never fabricate history.
   if(!paintCandleChart(boxes,c,range,candles,resolutionLabel))throw Error('No indexed candles');
  }catch(e){
   if(request!==chartRequest)return;
