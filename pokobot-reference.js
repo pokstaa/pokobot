@@ -758,12 +758,10 @@ async function loadStandingsBoard(){
  if(document.visibilityState==='hidden'||standingsBusy)return;
  standingsBusy=true;
  try{
-  const body=await get(INTEL_API_BASE+'/api/free/pumpdata/trending?window=6h',9000);
-  const rows=pumpDataRows(body?.data).map(normalizePumpData).filter(Boolean);
-  if(rows.length){standingsBoard=rows.slice(0,90);merge(rows);if(activeScreen==='standings')renderAll()}
-  else if(activeScreen==='standings')renderList($('#standingsRows'),[],'Standings');
- }catch(error){console.warn('PumpData trending unavailable',error)}
- finally{standingsBusy=false}
+  const rows=withoutMayhem(trendingPoolCache).slice(0,90);
+  standingsBoard=rows;
+  if(activeScreen==='standings')renderAll();
+ }finally{standingsBusy=false}
 }
 
 const SOL_MINT='So11111111111111111111111111111111111111112';
