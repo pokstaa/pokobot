@@ -58,6 +58,7 @@ assert.match(js, /api\/swap\/order/);
 assert.match(js, /api\/swap\/execute/);
 assert.match(html, /data-feed-tab="Migrated"/);
 assert.match(js, /function feedRows\(mode=activeFeed\)/);
+assert.ok(js.includes("$('.screen').forEach(s=>s.classList.toggle('active',s.id===id+'Screen'))"), 'Coin detail must activate its screen rather than only setting a body flag');
 assert.match(worker, /url\.pathname\.startsWith\("\/api\/free\/pumpdata\/"\)/);
 assert.doesNotMatch(worker, /handleMarketFeed|handleOhlcv|handleTokenPairsRequest|shrineStream/);
 assert.match(freeProviders, /https:\/\/pumpdata\.fun/);
