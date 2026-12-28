@@ -43,7 +43,7 @@ function normalizePumpData(row){
  if(!mint||!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(String(mint)))return null;
  const n=(...values)=>{for(const value of values){const x=Number(value);if(value!=null&&value!==''&&Number.isFinite(x))return x}return 0};
  const optional=value=>value==null||value===''?null:n(value);
- const created=parseCreatedAt(row.created_at||row.created||row.timestamp||row.block_time||row.launch_time||null);
+ const created=parseCreatedAt(row.created_at||row.created||row.timestamp||row.block_time||row.launch_time||row.at||row.ts||null);
  const seenRaw=Number(row.first_seen_at||row.firstSeenAt),firstSeenAt=Number.isFinite(seenRaw)&&seenRaw>0?(seenRaw<1e12?seenRaw*1000:seenRaw):(Date.parse(created)||Date.now());
  const buyersInWindow=Array.isArray(row.buyers_in_window)?row.buyers_in_window.length:optional(row.buyers_in_window);
  return {
@@ -53,7 +53,7 @@ function normalizePumpData(row){
   price:n(row.price_usd,row.price),priceNative:n(row.price_sol,row.price_native),quoteSymbol:row.price_sol!=null?'SOL':'',
   liquidity:n(row.liquidity_usd,row.liquidity),volume:n(row.volume_24h_usd,row.volume_24h,row.volume_usd),
   change:n(row.change_24h_pct,row.price_change_24h,row.change_24h)||null,created,source:'PumpData',
-  image:row.image_url||row.image||row.icon||null,
+  image:row.image_url||row.image||row.icon||null,uri:row.uri||row.metadata_uri||row.metadataUri||null,
   marketCap:n(row.market_cap_usd_now,row.market_cap_usd,row.market_cap,row.mcap_usd),
   marketCapSol:n(row.market_cap_sol_now,row.market_cap_sol),curveProgress:optional(row.curve_progress),
   migrated:!!row.migrated_at||row.migrated===true,
@@ -62,7 +62,7 @@ function normalizePumpData(row){
   earlyConcentrationShare:optional(row.early_concentration_share),dustShare:optional(row.dust_share),
   graduated:row.graduated===true,fdv:n(row.fdv_usd,row.fdv),
   txns:{buys:n(row.buys_24h,row.buys),sells:n(row.sells_24h,row.sells)},
-  deployer:row.deployer?.address||row.deployer||row.creator||null,
+  deployer:row.deployer?.address||row.deployer||row.creator||row.payer||null,
   buyersFirst10s:optional(row.buyers_first_10s),bundleSupplyShare:optional(row.bundle_supply_share),
   deployerLaunchesBefore:n(row.deployer_launches_before),deployerGraduationsBefore:n(row.deployer_graduations_before),
   deployerGapSeconds:optional(row.deployer_gap_s),deployerLaunchesLastDay:n(row.deployer_launches_last_day),isMayhemMode:mayhemFlag(row),raw:row
