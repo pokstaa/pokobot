@@ -10,6 +10,7 @@ let solOnly=false,minLiq=0,minCap=0,searchQuery='',standingsBoard=[],standingsBu
 const watch=loadWatch(),alerts=loadAlerts(),alertSeen=new Map();
 
 const INTEL_API_BASE=(window.POKOBOT_API_BASE||'https://pokobot-intel.calebpoko12.workers.dev').replace(/\/$/,'');
+const AUDIT_CHECK_REFRESH_VERSION=2;
 const ON_PAGES=location.hostname.endsWith('github.io');
 const HOLDER_PROFILE_API=INTEL_API_BASE+'/api/holder-profile';
 const holderAvatarCache=new Map();
