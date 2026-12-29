@@ -33,6 +33,7 @@ assert.match(js, /PUMPDATA_EVENT_CURSOR_KEY/);
 assert.match(js, /const createEvents=/, 'PumpData create events must enrich launch names and symbols');
 assert.match(js, /lastPumpLaunchAt>=120000/, 'Launch enrichment must be staggered to protect the free API budget');
 assert.match(js, /function aggregatePumpCandles\(candles,seconds\)/, 'Non-native chart intervals must be aggregated from genuine PumpData candles');
+assert.match(js, /cw=Math\.max\(\.8,Math\.min\(11,step\*\.92\)\)/, 'Candle bodies must use near-contiguous spacing instead of appearing as isolated bars');
 assert.match(js, /volume:x\[5\]\?\?0/, 'PumpData chart volume must use the documented SOL-volume column');
 assert.doesNotMatch(js, /volume:x\[6\]/, 'USD volume must not be presented as SOL volume');
 assert.match(js, /function pumpDataRows\(payload\)/);
