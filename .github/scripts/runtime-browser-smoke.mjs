@@ -76,6 +76,12 @@ try {
     throw new Error("Live Worker holder snapshot failed for selected trending mint: HTTP " + holderResponse.status + " " + JSON.stringify(holderBody).slice(0,700));
   }
   console.log("Live Solana RPC holder contract:",JSON.stringify({mint:chartMint,mode:holderBody.mode,source:holderBody.source,sampleWallets:holderBody.sample_wallet_count,rows:liveHolders.length,top10:holderBody.sample_top10_percent}));
+  const holderPageResponse=await fetch("https://pokobot-intel.calebpoko12.workers.dev/api/holder-profile?token_address="+encodeURIComponent(chartMint)+"&mode=page&program=0",{signal:AbortSignal.timeout(30000)});
+  const holderPageBody=await holderPageResponse.json().catch(()=>null);
+  if(!holderPageResponse.ok||holderPageBody?.success!==true||!Array.isArray(holderPageBody.holders)||!Number.isSafeInteger(Number(holderPageBody.account_count))||!/^\\d+$/.test(String(holderPageBody.supply_amount||""))||!Number.isInteger(holderPageBody.decimals)){
+    throw new Error("Live complete-holder pagination page failed: HTTP "+holderPageResponse.status+" "+JSON.stringify(holderPageBody).slice(0,700));
+  }
+  console.log("Live complete-holder pagination contract:",JSON.stringify({mint:chartMint,mode:"page",rows:holderPageBody.holders.length,accountCount:holderPageBody.account_count,done:holderPageBody.done,hasNextCursor:!!holderPageBody.next_cursor,programIndex:holderPageBody.program_index,supplyDecimals:holderPageBody.decimals}));
   console.log("Live PumpData feed contract:",JSON.stringify({
     launches:launchBody.launches.length,events:eventBody.events.length,namedCreateEvents:namedCreateEvents.length,
     trendingNew:(trendBody.new||[]).length,trendingHot:(trendBody.hot||[]).length,selectedMint:mint,
