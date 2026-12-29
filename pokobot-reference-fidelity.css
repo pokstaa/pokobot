@@ -298,3 +298,62 @@ body.token-open .token-chart .chart-tools [data-chart-zoom]:active{background:#8
 
 /* Holder bubblemap and historical research cohort */
 .holder-bubblemap{margin:12px 0 16px;padding:12px;border:1px solid #242428;border-radius:10px;background:#101013}.holder-bubblemap-head,.research-cohort-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.holder-bubblemap-head b,.research-cohort-head b{font-size:12px;color:#f2f2f4}.holder-bubblemap-head small,.research-cohort-head span{font-size:9px;color:#8cf6a8}.holder-bubbles{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:7px;padding:12px 0}.holder-bubble{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:50%;border:1px solid rgba(140,246,168,.55);background:radial-gradient(circle at 35% 30%,#253c2d,#101812 72%);color:#eaf9ee;text-decoration:none;font-variant-numeric:tabular-nums}.holder-bubble b{font-size:10px}.holder-bubble span{font-size:9px;color:#9cf5b5}.research-cohort{margin:14px 0;padding:13px;border:1px solid #25252a;border-radius:10px;background:#111114}.research-cohort-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:10px 0}.research-cohort-stats>div{display:flex;flex-direction:column;gap:4px;min-width:0}.research-cohort-stats small{font-size:9px;color:#929299}.research-cohort-stats b{font-size:15px;color:#f4f4f5;font-variant-numeric:tabular-nums}.research-cohort-source{font-size:9px;color:#7f8580}
+
+
+/* POKOBOT UI restoration — preserve the Pump.fun reference hierarchy in POKOBOT green. */
+:root{--green:#8cf6a8;--panel:#101512;--line:#202923;--muted:#929b94}
+body,.app{background:#080b09!important;color:#f3f7f4}
+.top,.market-switch{background:rgba(8,12,9,.97)!important;border-color:#1b2920!important}
+.brand-mark{background:#8cf6a8!important;color:#061109!important}
+.market-switch button.active{color:#9cffb6!important}
+.market-switch button.active:after{background:#8cf6a8!important}
+#tabReport{display:none!important}
+#coinsScreen .feed-tools{display:flex!important;align-items:center!important;justify-content:space-between!important}
+.feed-tools{display:flex!important;align-items:center!important;justify-content:space-between!important;padding:14px 2px 10px!important}
+.feed-tools h1{font-size:19px!important;font-weight:850!important;color:#f4fff7!important}
+.feed-tools span{color:#829188!important;font-size:11px!important}
+.launch-main .section-tabs{background:#080b09!important;border-color:#1c2a21!important}
+.launch-main .section-tabs button{background:#121a15!important;color:#aab8ae!important;border:1px solid #1d3024!important}
+.launch-main .section-tabs button.active{background:#173b25!important;color:#a0ffb9!important;border-color:#286b40!important}
+.feed-list{border-top:1px solid #1c2a21!important}
+.feed-list .coin-row{min-height:98px!important;padding:10px 7px!important;border-bottom:1px solid #1b2920!important;background:transparent!important}
+.feed-list .coin-row:active,.feed-list .coin-row:hover{background:#0e1711!important}
+.feed-list .coin-image{width:66px!important;height:66px!important;flex-basis:66px!important;border:1px solid #34734a!important;box-shadow:0 0 0 1px #102117!important;border-radius:13px!important}
+.feed-list .coin-name{font-size:14px!important;font-weight:800!important;color:#f2fff5!important}
+.feed-list .coin-sub{color:#89978d!important}
+.feed-list .coin-extra>span{color:#91efaa!important}
+.feed-list .coin-side-top .coin-value b,.feed-list .coin-side-bottom .coin-value b{color:#eaf5ed!important}
+.feed-list .coin-move.positive{color:#8cf6a8!important}
+.feed-list .coin-move.negative{color:#ff7180!important}
+.coin-audit{display:block!important;margin:0 0 8px 0!important;border:1px solid #23442e!important;border-radius:9px!important;background:#0d1710!important}
+.coin-audit-toggle{padding:8px 11px!important}
+.coin-audit-toggle b{color:#9cffb6!important;font-size:10px!important;letter-spacing:.06em!important}
+.coin-audit-toggle small{color:#8d9c91!important}
+.coin-audit-toggle>span:last-child{color:#8cf6a8!important;font-size:17px!important}
+.coin-audit-panel{background:#0b120d!important;border-top-color:#1c3524!important}
+.coin-audit-panel[hidden]{display:none!important}
+.audit-metric{background:#111a14!important;border-color:#24432e!important}
+.audit-metric>b{color:#edfff1!important}
+.token-chart{background:#080b09!important}
+.token-chart .chart-placeholder{background:radial-gradient(circle,#26352b 1px,transparent 1.5px) 0 0/14px 14px!important}
+.token-chart .chart-placeholder svg{display:block!important;width:100%!important;height:clamp(300px,48vh,460px)!important}
+.token-tape{display:grid!important}
+.chart-tools{display:flex!important;align-items:center!important;gap:7px!important;padding:8px 0!important}
+.chart-tools button{display:inline-flex!important;align-items:center!important;justify-content:center!important;height:31px!important;padding:0 11px!important;border:1px solid #294331!important;border-radius:8px!important;background:#111a14!important;color:#dff8e5!important;font-size:12px!important}
+.chart-tools button:active,.chart-settings button.active{background:#8cf6a8!important;color:#07110a!important}
+.token-range{display:flex!important;justify-content:flex-start!important;gap:5px!important}
+.token-range button.active{background:#173b25!important;color:#a0ffb9!important}
+.detail-tabs button.active{color:#9cffb6!important;border-bottom:2px solid #8cf6a8!important}
+.bottom-nav{background:rgba(12,20,14,.97)!important;border-color:#294331!important}
+.bottom-nav button.active{background:#173b25!important;color:#a0ffb9!important}
+@media(max-width:900px){
+ .feed-tools{display:flex!important}
+ .feed-list .coin-row{grid-template-columns:minmax(0,1fr) 132px!important;min-height:96px!important}
+ .feed-list .coin-image{width:62px!important;height:62px!important;flex-basis:62px!important}
+ .coin-audit{margin-left:0!important;margin-right:0!important}
+ .token-tape{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+}
+@media(max-width:390px){
+ .feed-list .coin-row{grid-template-columns:minmax(0,1fr) 118px!important}
+ .feed-list .coin-image{width:56px!important;height:56px!important;flex-basis:56px!important}
+}
