@@ -49,7 +49,7 @@ function normalizePumpData(row){
  return {
   mint:String(mint),pool:row.pool||row.pool_address||row.pair_address||row.pair?.address||'',
   firstSeenAt,
-  name:row.name||row.token_name||row.symbol||'Unknown token',symbol:row.symbol||row.ticker||'',
+  name:row.name||row.token_name||row.symbol||('Mint '+String(mint).slice(0,4)+'…'+String(mint).slice(-4)),symbol:row.symbol||row.ticker||'',
   price:n(row.price_usd,row.price),priceNative:n(row.price_sol,row.price_native),quoteSymbol:row.price_sol!=null?'SOL':'',
   liquidity:n(row.liquidity_usd,row.liquidity),volume:n(row.volume_24h_usd,row.volume_24h,row.volume_usd),
   change:n(row.change_24h_pct,row.price_change_24h,row.change_24h)||null,created,source:'PumpData',
