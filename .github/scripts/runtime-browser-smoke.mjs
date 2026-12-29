@@ -164,8 +164,16 @@ try {
     const state=await page.evaluate(()=>({detail:document.querySelector("#detailScreen")?.className,range:document.querySelector('[data-range].active')?.dataset.range,chart:document.querySelector(".chart-placeholder")?.innerText||"",selectedTitle:document.querySelector("#detailTitle")?.textContent}));
     throw new Error("PumpData chart did not render: "+JSON.stringify({state,requests:requested,failures,error:String(error)}));
   });
-  const chart=await page.locator(".chart-placeholder").first().evaluate(node=>({hasSvg:!!node.querySelector("svg"),readout:node.querySelector(".chart-readout")?.textContent||""}));
+  const chart=await page.locator(".chart-placeholder").first().evaluate(node=>{
+    const svg=node.querySelector("svg");
+    const bodies=[...(svg?.querySelectorAll("rect")||[])].map(rect=>({x:Number(rect.getAttribute("x")),y:Number(rect.getAttribute("y")),width:Number(rect.getAttribute("width"))})).filter(rect=>rect.width>0&&rect.width<30&&rect.y<300);
+    const xs=bodies.map(rect=>rect.x).sort((a,b)=>a-b);
+    const gaps=xs.slice(1).map((x,i)=>x-(xs[i]+bodies[i].width));
+    const step=xs.length>1?xs.slice(1).reduce((sum,x,i)=>sum+x-xs[i],0)/(xs.length-1):0;
+    return {hasSvg:!!svg,readout:node.querySelector(".chart-readout")?.textContent||"",candleBodies:bodies.length,meanSlotWidth:step,meanGap:gaps.length?gaps.reduce((a,b)=>a+b,0)/gaps.length:0,largestGap:gaps.length?Math.max(...gaps):0,meanBodyWidth:bodies.length?bodies.reduce((sum,rect)=>sum+rect.width,0)/bodies.length:0};
+  });
   if (!chart.hasSvg || !chart.readout.includes("1h · PumpData") || !/candles/.test(chart.readout)) throw new Error("PumpData 1h chart did not render at the requested range: "+JSON.stringify({chart,requests:requested,failures}));
+  if (chart.candleBodies<10 || chart.meanGap>chart.meanSlotWidth*0.04 || chart.largestGap>chart.meanSlotWidth*0.06 || chart.meanBodyWidth<chart.meanSlotWidth*0.94) throw new Error("Candlestick bodies are visibly separated instead of filling their time slots: "+JSON.stringify(chart));
   const oneSecondRequestPromise = page.waitForRequest(request => request.url().includes("/candles") && request.url().includes("res=1s"), {timeout:10000});
   await page.locator('[data-range="1s"]').click();
   const oneSecondRequest = await oneSecondRequestPromise;
