@@ -67,6 +67,15 @@ try {
   }
   if (!chartMint) throw new Error("PumpData returned no indexed 1h candle history for the first " + Math.min(8,chartCandidates.length) + " trending/create candidates: " + JSON.stringify(candleAttempts));
   console.log("Live PumpData candle contract:",JSON.stringify({mint:chartMint,resolution:"1h",candles:liveCandleRows.length,first:liveCandleRows[0],last:liveCandleRows.at(-1),attempts:candleAttempts}));
+  // Probe the deployed Worker against the same real token and pass its actual
+  // RPC-backed sample into the browser; do not mock holder balances.
+  const holderResponse = await fetch("https://pokobot-intel.calebpoko12.workers.dev/api/holder-profile?token_address=" + encodeURIComponent(chartMint) + "&mode=quick", {signal:AbortSignal.timeout(30000)});
+  const holderBody = await holderResponse.json().catch(()=>null);
+  const liveHolders = Array.isArray(holderBody?.sample_holders) ? holderBody.sample_holders : [];
+  if (!holderResponse.ok || holderBody?.success!==true || holderBody?.mode!=="quick" || !liveHolders.length) {
+    throw new Error("Live Worker holder snapshot failed for selected trending mint: HTTP " + holderResponse.status + " " + JSON.stringify(holderBody).slice(0,700));
+  }
+  console.log("Live Solana RPC holder contract:",JSON.stringify({mint:chartMint,mode:holderBody.mode,source:holderBody.source,sampleWallets:holderBody.sample_wallet_count,rows:liveHolders.length,top10:holderBody.sample_top10_percent}));
   console.log("Live PumpData feed contract:",JSON.stringify({
     launches:launchBody.launches.length,events:eventBody.events.length,namedCreateEvents:namedCreateEvents.length,
     trendingNew:(trendBody.new||[]).length,trendingHot:(trendBody.hot||[]).length,selectedMint:mint,
@@ -101,7 +110,7 @@ try {
     else if (url.pathname.endsWith("/check")) data = {mint,ok:true,flags:[]};
     await route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,provider:"PumpData",data})});
   });
-  await page.route("**/api/holder-profile**", route => route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({success:true,mode:"quick",sample_wallet_count:0,sample_top10_percent:null})}));
+  await page.route("**/api/holder-profile**", route => route.fulfill({status:200,contentType:"application/json",body:JSON.stringify(holderBody)}));
   await page.route("**/api/coin-brief**", route => route.fulfill({status:503,contentType:"application/json",body:JSON.stringify({ok:false,error:"QA fixture: AI disabled"})}));
   await page.goto(target,{waitUntil:"domcontentloaded"});
   await page.waitForFunction(()=>document.querySelector("#coinRows .coin-row"),null,{timeout:25000});
@@ -123,6 +132,13 @@ try {
     if (!(await page.locator('[data-detail-tab="'+tab+'"]').evaluate(node=>node.classList.contains("active")))) throw new Error("Detail tab failed to activate: "+tab);
   }
   await page.locator('[data-detail-tab="Holders"]').click();
+  await page.waitForFunction(()=>document.querySelector('[data-detail-panel="Holders"] .holder-list li'),null,{timeout:15000}).catch(async error=>{
+    const state=await page.locator('[data-detail-panel="Holders"]').innerText().catch(()=> "");
+    throw new Error("Real Solana RPC holder rows did not render: "+JSON.stringify({state,expectedRows:liveHolders.length,error:String(error)}));
+  });
+  const holderRows=await page.locator('[data-detail-panel="Holders"] .holder-list li').count();
+  if(holderRows!==liveHolders.length)throw new Error("Holder UI row count did not match live RPC payload: "+JSON.stringify({holderRows,apiRows:liveHolders.length}));
+  console.log("Live holder list rendered:",JSON.stringify({mint:chartMint,rows:holderRows}));
   const oneHourRequest = page.waitForRequest(request => request.url().includes("/candles") && request.url().includes("res=1h") && request.url().includes(encodeURIComponent(chartMint)), {timeout:10000});
   await page.locator('[data-range="1h"]').click();
   await oneHourRequest;
