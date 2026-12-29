@@ -252,7 +252,7 @@ function renderList(el,arr,mode){
  const signature=JSON.stringify([mode,solOnly,minLiq,minCap,searchQuery,arr.map(c=>[c.mint,c.name,c.symbol,c.price,c.marketCap,c.marketCapSol,c.vSol,c.image,c.created,c.change,c.change1h,c.netSol,c.buyersInWindow,c.tradesInWindow,c.holders,c.holdersSample,c.devPct,c.bundlerPct,c.top10Pct,c.snipersPct,c.feesSol,c.feesUsd,c.feesReported,c.holdersReported,c.bundleSupplyShare,c.top10Source,c.txns&&c.txns.buys,c.socials&&c.socials.length,watch.has(c.mint),c.mintAuthority,c.freezeAuthority,c.transferFeeBps])]);
  if(renderedSignatures.get(el)===signature)return;
  const empty={Watch:'No saved coins yet. Tap the star on a row.','Recently launched':'Nothing launched in the last day is in this feed yet.',Migrated:'No verified migrations are available in the current provider window.'}[mode]||'Waiting for verified Solana pools…';
- el.innerHTML=arr.length?arr.map((c,i)=>coinHtml(c,coins.indexOf(c),mode)+(el.id==='coinRows'&&mode==='New'?coinAuditMarkup(c):'')).join(''):'<div class="empty-note">'+empty+'</div>';
+ el.innerHTML=arr.length?arr.map((c,i)=>coinHtml(c,coins.indexOf(c),mode)).join(''):'<div class="empty-note">'+empty+'</div>';
  renderedSignatures.set(el,signature);
  if(el.id==='coinRows')reportTab('Coins',arr.length>0,arr.length?arr.length+' coins on this list':'the coin list is empty');
  else if(el.id==='trendingRows')reportTab('Discover',arr.length>0,arr.length?arr.length+' trending':'discover list is empty');
