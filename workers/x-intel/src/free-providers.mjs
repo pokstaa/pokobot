@@ -88,7 +88,10 @@ async function upstream(path, key, ttl, env) {
   }
 
   const task = (async () => {
-    if (!env.PUMPDATA_API_KEY && env.PUMPDATA_UPSTREAM_LIMITER) {
+    const publicFeedPath = /^\/(?:trending\.json|launches\/since\.json|events\/since\.json|price\.json|candles\/)/.test(path);
+    // These PumpData feed routes are explicitly free without a key. The
+    // shared keyless lookup budget applies only to /free/ lookup endpoints.
+    if (!env.PUMPDATA_API_KEY && !publicFeedPath && env.PUMPDATA_UPSTREAM_LIMITER) {
       const allowed = await env.PUMPDATA_UPSTREAM_LIMITER.limit({ key: "pumpdata-shared-egress" });
       if (!allowed.success) {
         const error = new Error("Shared PumpData free-tier budget reached; cached responses remain available. Retry shortly.");
@@ -99,7 +102,6 @@ async function upstream(path, key, ttl, env) {
     }
     const headers = { Accept: "application/json" };
     if (env.PUMPDATA_API_KEY) headers["x-api-key"] = env.PUMPDATA_API_KEY;
-    const publicFeedPath = /^\/(?:trending\.json|launches\/since\.json|events\/since\.json|price\.json|candles\/)/.test(path);
     const upstreamPath = env.PUMPDATA_API_KEY || publicFeedPath ? path : "/free" + path;
     const response = await fetch("https://pumpdata.fun" + upstreamPath, {
       headers,
