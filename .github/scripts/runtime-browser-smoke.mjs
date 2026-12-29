@@ -131,6 +131,8 @@ try {
   const feedText=await page.locator("#coinRows").innerText();
   const rowCount=await page.locator("#coinRows .coin-row").count();
   if (!rowCount || feedText.includes("POKOBOT QA Coin")) throw new Error("Real PumpData launches did not populate the New Pairs feed.");
+  const legacyAuditPanels=await page.locator("#coinRows .coin-audit").count();
+  if(legacyAuditPanels)throw new Error("New Pairs still renders the legacy expandable audit instead of inline Pump.fun metrics: "+legacyAuditPanels);
   if (!feedText.includes(selectedEvent.symbol) && !feedText.includes(selectedEvent.name)) {
     throw new Error("The live create event's real name/ticker did not enrich the rendered feed: "+JSON.stringify({mint:selectedEvent.mint,name:selectedEvent.name,symbol:selectedEvent.symbol,feed:feedText.slice(0,1200)}));
   }
@@ -148,6 +150,11 @@ try {
     await page.locator('[data-detail-tab="'+tab+'"]').click();
     if (!(await page.locator('[data-detail-tab="'+tab+'"]').evaluate(node=>node.classList.contains("active")))) throw new Error("Detail tab failed to activate: "+tab);
   }
+  await page.locator('[data-detail-tab="About"]').click();
+  await page.waitForFunction(()=>document.querySelectorAll('[data-detail-panel="About"] .audit-metric').length===6,null,{timeout:10000});
+  const aboutAudit=await page.evaluate(()=>({cards:document.querySelectorAll('[data-detail-panel="About"] .audit-metric').length,labels:[...document.querySelectorAll('[data-detail-panel="About"] .audit-metric > span')].map(node=>node.textContent.trim()),bubblemap:!!document.querySelector('[data-detail-panel="About"] [data-about-holders]')}));
+  if(aboutAudit.cards!==6||!aboutAudit.bubblemap)throw new Error("Pump.fun About audit layout is incomplete: "+JSON.stringify(aboutAudit));
+  console.log("Pump.fun reference audit layout verified:",JSON.stringify(aboutAudit));
   await page.locator('[data-detail-tab="Holders"]').click();
   await page.waitForFunction(()=>document.querySelector('[data-detail-panel="Holders"] .holder-source')?.textContent.includes("ON-CHAIN"),null,{timeout:30000}).catch(async error=>{
     const state=await page.locator('[data-detail-panel="Holders"]').innerText().catch(()=> "");
