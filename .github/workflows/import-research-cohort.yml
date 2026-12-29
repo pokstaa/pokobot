@@ -23,7 +23,7 @@ jobs:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       HISTORY_DATABASE_ID: ${{ vars.HISTORY_DATABASE_ID }}
-      D1_IMPORT_BATCH_SIZE: "200"
+      D1_IMPORT_BATCH_SIZE: "500"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
