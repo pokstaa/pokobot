@@ -44,15 +44,29 @@ try {
   const mint = selectedEvent?.mint || launchMint;
   if (!mint) throw new Error("PumpData returned no real mint in the current launch/event window.");
   if (!selectedEvent) throw new Error("PumpData returned no named create event; launch metadata enrichment cannot be verified.");
-  // Fetch one real 1h candle response for the selected live mint. The browser
-  // receives this upstream payload; only the 1s interaction remains synthetic.
-  const candleResponse = await fetch(pumpDataBase + "/candles/" + encodeURIComponent(mint) + ".json?res=1h&limit=60", {headers:pumpDataHeaders,signal:AbortSignal.timeout(15000)});
-  const candleBody = await candleResponse.json().catch(()=>null);
-  const liveCandleRows = Array.isArray(candleBody?.candles) ? candleBody.candles : [];
-  if (!candleResponse.ok || !liveCandleRows.length) {
-    throw new Error("PumpData returned no real 1h candle history for selected live mint: HTTP " + candleResponse.status + " " + JSON.stringify(candleBody).slice(0,500));
+  // New launches can legitimately have no hourly history. Select a real mint
+  // from PumpData's established trending set that actually has indexed candles.
+  const chartCandidates = [...(trendBody.hot||[]),...(trendBody.new||[]),...namedCreateEvents]
+    .map(row=>typeof row?.mint==="string"?row.mint:null)
+    .filter((value,index,array)=>value&&array.indexOf(value)===index);
+  let chartMint = null;
+  let candleBody = null;
+  let liveCandleRows = [];
+  const candleAttempts = [];
+  for (const candidate of chartCandidates.slice(0,8)) {
+    const response = await fetch(pumpDataBase + "/candles/" + encodeURIComponent(candidate) + ".json?res=1h&limit=60", {headers:pumpDataHeaders,signal:AbortSignal.timeout(15000)});
+    const body = await response.json().catch(()=>null);
+    const rows = Array.isArray(body?.candles) ? body.candles : [];
+    candleAttempts.push({mint:candidate,http:response.status,candles:rows.length});
+    if (response.ok && rows.length) {
+      chartMint = candidate;
+      candleBody = body;
+      liveCandleRows = rows;
+      break;
+    }
   }
-  console.log("Live PumpData candle contract:",JSON.stringify({mint,resolution:"1h",candles:liveCandleRows.length,first:liveCandleRows[0],last:liveCandleRows.at(-1)}));
+  if (!chartMint) throw new Error("PumpData returned no indexed 1h candle history for the first " + Math.min(8,chartCandidates.length) + " trending/create candidates: " + JSON.stringify(candleAttempts));
+  console.log("Live PumpData candle contract:",JSON.stringify({mint:chartMint,resolution:"1h",candles:liveCandleRows.length,first:liveCandleRows[0],last:liveCandleRows.at(-1),attempts:candleAttempts}));
   console.log("Live PumpData feed contract:",JSON.stringify({
     launches:launchBody.launches.length,events:eventBody.events.length,namedCreateEvents:namedCreateEvents.length,
     trendingNew:(trendBody.new||[]).length,trendingHot:(trendBody.hot||[]).length,selectedMint:mint,
@@ -83,7 +97,7 @@ try {
       data = await response.json().catch(()=>({}));
       if (!response.ok) throw new Error("Live PumpData price lookup failed: HTTP " + response.status);
     }
-    else if (url.pathname.endsWith("/candles")) data = url.searchParams.get("res")==="1h" ? candleBody : {candles:candleRowsFor(1)};
+    else if (url.pathname.endsWith("/candles")) data = url.searchParams.get("res")==="1h" && url.searchParams.get("mint")===chartMint ? candleBody : (url.searchParams.get("res")==="1s" ? {candles:candleRowsFor(1)} : {candles:[]});
     else if (url.pathname.endsWith("/check")) data = {mint,ok:true,flags:[]};
     await route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,provider:"PumpData",data})});
   });
@@ -100,14 +114,16 @@ try {
   const title=await page.title();
   console.log("Real PumpData browser feed rendered:",JSON.stringify({title,rowCount,selectedMint:mint,feed:feedText.slice(0,500),requests:requested.slice(0,8)}));
 
-  await page.locator("#coinRows .coin-row").first().evaluate(node => node.click());
+  await page.locator('[data-feed-tab="Trending"]').click();
+  await page.waitForFunction(mint=>document.querySelector('[data-coin-mint="'+mint+'"]'),chartMint,{timeout:15000});
+  await page.locator('[data-coin-mint="'+chartMint+'"]').first().click();
   await page.waitForFunction(()=>document.querySelector("#detailScreen")?.classList.contains("active"),null,{timeout:10000});
   for (const tab of ["Holders","About","Intel","Pairs"]) {
     await page.locator('[data-detail-tab="'+tab+'"]').click();
     if (!(await page.locator('[data-detail-tab="'+tab+'"]').evaluate(node=>node.classList.contains("active")))) throw new Error("Detail tab failed to activate: "+tab);
   }
   await page.locator('[data-detail-tab="Holders"]').click();
-  const oneHourRequest = page.waitForRequest(request => request.url().includes("/candles") && request.url().includes("res=1h"), {timeout:10000});
+  const oneHourRequest = page.waitForRequest(request => request.url().includes("/candles") && request.url().includes("res=1h") && request.url().includes(encodeURIComponent(chartMint)), {timeout:10000});
   await page.locator('[data-range="1h"]').click();
   await oneHourRequest;
   await page.waitForFunction(()=>document.querySelector(".chart-placeholder .chart-readout")?.textContent.includes("1h · PumpData"),null,{timeout:15000}).catch(async error=>{
