@@ -81,7 +81,7 @@ def main():
             statements.append("INSERT OR IGNORE INTO history_research_examples ("+cols+") VALUES ("+",".join(sql(v) for v in values)+");")
             inserted_candidates+=1
         if not statements: raise SystemExit("No valid research rows survived validation.")
-        batch_size=int(os.environ.get("D1_IMPORT_BATCH_SIZE","200"))
+        batch_size=int(os.environ.get("D1_IMPORT_BATCH_SIZE","500"))
         worker_dir=Path("workers/x-intel").resolve()
         batches=(len(statements)+batch_size-1)//batch_size
         print(f"Importing {len(statements):,} validated rows in {batches} idempotent D1 batches…", flush=True)
