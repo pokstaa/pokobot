@@ -207,3 +207,38 @@ body.token-open .token-chart .chart-tools [data-chart-zoom]:active{background:#8
  .coin-value{font-size:10px}
  .coin-flow{width:40px;flex-basis:40px}
 }
+
+/* Mobile fidelity pass: retain the prominent token artwork and readable Pump-style metrics. */
+@media(max-width:900px){
+ .feed-list .coin-row{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) minmax(132px,38%)!important;
+  min-height:104px!important;
+  padding:9px 6px!important;
+  gap:8px!important;
+  align-items:center!important;
+  border-radius:0!important;
+ }
+ .feed-list .coin-main{display:flex!important;align-items:center!important;gap:10px!important;min-width:0!important}
+ .feed-list .coin-image{width:68px!important;height:68px!important;min-width:68px!important;flex:0 0 68px!important;border-radius:14px!important}
+ .feed-list .coin-meta{display:flex!important;flex-direction:column!important;gap:6px!important;min-width:0!important}
+ .feed-list .coin-name{font-size:15px!important;line-height:1.1!important;white-space:normal!important}
+ .feed-list .coin-sub{display:flex!important;align-items:center!important;flex-wrap:wrap!important;gap:7px!important;font-size:12px!important}
+ .feed-list .coin-sub em{font-size:11px!important}
+ .feed-list .coin-extra{display:flex!important;align-items:center!important;flex-wrap:wrap!important;gap:7px 10px!important;white-space:normal!important;overflow:visible!important;font-size:11px!important;line-height:1.2!important}
+ .feed-list .coin-extra>span{flex:0 0 auto!important}
+ .feed-list .coin-extra i{font-size:14px!important}
+ .feed-list .coin-side{display:flex!important;flex-direction:column!important;align-items:flex-end!important;justify-content:center!important;gap:8px!important;min-width:0!important}
+ .feed-list .coin-side-top,.feed-list .coin-side-bottom{display:flex!important;align-items:center!important;justify-content:flex-end!important;flex-wrap:wrap!important;gap:5px 8px!important;white-space:normal!important;width:100%!important}
+ .feed-list .coin-value{font-size:12px!important;gap:3px!important}
+ .feed-list .coin-side-bottom .coin-value{font-size:11px!important}
+ .feed-list .coin-flow{width:46px!important;flex-basis:46px!important;height:5px!important}
+ .feed-list .coin-side .star{align-self:flex-end!important}
+}
+@media(max-width:390px){
+ .feed-list .coin-row{grid-template-columns:minmax(0,1fr) 126px!important;min-height:98px!important}
+ .feed-list .coin-image{width:60px!important;height:60px!important;min-width:60px!important;flex-basis:60px!important}
+ .feed-list .coin-name{font-size:14px!important}
+ .feed-list .coin-extra{font-size:10px!important;gap:6px 8px!important}
+ .feed-list .coin-value{font-size:11px!important}
+}
