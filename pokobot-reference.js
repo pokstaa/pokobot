@@ -156,7 +156,7 @@ async function loadMarket(force=false){
     const old=coins.find(c=>c.mint===mint)||poolCache.find(c=>c.mint===mint)||{};
     const mcUsd=Number(row.market_cap_usd??row.mcap_usd??row.marketCapUsd),mcSol=Number(row.market_cap_sol??row.mcap_sol??row.marketCapSol);
     const priceSol=Number(row.price_sol??row.priceSol),priceUsd=Number(row.price_usd??row.priceUsd??row.usd_price);
-    fresh.push({...old,mint,price:Number.isFinite(priceUsd)&&priceUsd>0?priceUsd:(Number.isFinite(mcUsd)&&mcUsd>0?mcUsd/1e9:Number(old.price)||0),priceNative:Number.isFinite(priceSol)&&priceSol>0?priceSol:Number(old.priceNative)||0,marketCap:Number.isFinite(mcUsd)&&mcUsd>0?mcUsd:Number(old.marketCap)||0,marketCapSol:Number.isFinite(mcSol)&&mcSol>0?mcSol:Number(old.marketCapSol)||0,curveProgress:row.curve_progress??old.curveProgress,venue:row.venue??old.venue,marketUpdatedAt:Date.now(),source:'PumpData'});
+    fresh.push({...old,mint,price:Number.isFinite(priceUsd)&&priceUsd>0?priceUsd:(Number(old.price)>0?Number(old.price):0),priceNative:Number.isFinite(priceSol)&&priceSol>0?priceSol:Number(old.priceNative)||0,marketCap:Number.isFinite(mcUsd)&&mcUsd>0?mcUsd:Number(old.marketCap)||0,marketCapSol:Number.isFinite(mcSol)&&mcSol>0?mcSol:Number(old.marketCapSol)||0,curveProgress:row.curve_progress??old.curveProgress,venue:row.venue??old.venue,marketUpdatedAt:Date.now(),source:'PumpData'});
    }
    if(fresh.length)merge(fresh);
   }

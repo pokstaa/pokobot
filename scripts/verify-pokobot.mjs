@@ -27,6 +27,7 @@ assert.match(js, /api\/free\/pumpdata\/launches\?t=/, 'Launch discovery must use
 assert.match(js, /api\/free\/pumpdata\/events\?since=/, 'Migration/event ingestion must use the persistent PumpData cursor');
 assert.match(js, /api\/free\/pumpdata\/trending\?window=6h/, 'Trending must come from PumpData');
 assert.match(js, /api\/free\/pumpdata\/price\?mints=/, 'Market price refresh must come from PumpData');
+assert.equal(js.includes('mcUsd/1e9'), false, 'Market cap must never be converted into a token price without verified supply');
 assert.match(js, /api\/free\/pumpdata\/candles\?mint=/, 'Charts must use PumpData candles');
 assert.match(js, /PUMPDATA_LAUNCH_CURSOR_KEY/);
 assert.match(js, /PUMPDATA_EVENT_CURSOR_KEY/);
