@@ -113,7 +113,7 @@ try {
       if (!response.ok) throw new Error("Live PumpData price lookup failed: HTTP " + response.status);
     }
     else if (url.pathname.endsWith("/candles")) data = url.searchParams.get("res")==="1h" && url.searchParams.get("mint")===chartMint ? candleBody : (url.searchParams.get("res")==="1s" ? {candles:candleRowsFor(1)} : {candles:[]});
-    else if (url.pathname.endsWith("/check")) data = {mint:url.searchParams.get("mint")||mint,ok:true,flags:[],now:{holders:14,top10_pct:46},bundle_at_creation:{buyers_first_10s:1,supply_share:0.003}};
+    else if (url.pathname.endsWith("/check")) { await route.continue(); return; }
     await route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,provider:"PumpData",data})});
   });
   await page.route("**/api/holder-profile**", route => {
@@ -137,9 +137,10 @@ try {
   const title=await page.title();
   console.log("Real PumpData browser feed rendered:",JSON.stringify({title,rowCount,selectedMint:mint,feed:feedText.slice(0,500),requests:requested.slice(0,8)}));
 
-  await page.locator('[data-feed-tab="Trending"]').click();
-  // Trending is a separate screen/list (#trendingRows), not the New Pairs
-  // container (#coinRows). Resolve the exact live candle-backed mint there.
+  // Discover is a separate screen, not a feed filter on the New Pairs screen.
+  // Activate its bottom-nav route before looking for #trendingRows.
+  await page.locator('[data-screen="trending"]').click();
+  // Resolve the exact live candle-backed mint in the rendered Discover list.
   await page.waitForFunction(mint=>document.querySelector('#trendingRows [data-coin-mint="'+mint+'"]'),chartMint,{timeout:15000});
   await page.locator('#trendingRows [data-coin-mint="'+chartMint+'"] .coin-name').click();
   await page.waitForFunction(()=>document.querySelector("#detailScreen")?.classList.contains("active"),null,{timeout:10000}).catch(async error=>{
