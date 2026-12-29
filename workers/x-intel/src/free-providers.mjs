@@ -99,7 +99,8 @@ async function upstream(path, key, ttl, env) {
     }
     const headers = { Accept: "application/json" };
     if (env.PUMPDATA_API_KEY) headers["x-api-key"] = env.PUMPDATA_API_KEY;
-    const upstreamPath = env.PUMPDATA_API_KEY ? path : "/free" + path;
+    const publicFeedPath = /^\/(?:trending\.json|launches\/since\.json|events\/since\.json|price\.json|candles\/)/.test(path);
+    const upstreamPath = env.PUMPDATA_API_KEY || publicFeedPath ? path : "/free" + path;
     const response = await fetch("https://pumpdata.fun" + upstreamPath, {
       headers,
       signal: AbortSignal.timeout(8500)
