@@ -1,6 +1,11 @@
 name: Import POKOBOT research cohort
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/import_research_cohort.py'
+      - '.github/workflows/import-research-cohort.yml'
   workflow_run:
     workflows: ["Deploy POKOBOT Intelligence Worker"]
     types: [completed]
