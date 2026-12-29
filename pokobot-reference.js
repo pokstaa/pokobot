@@ -694,7 +694,7 @@ async function loadHolderProfile(c,mode='quick'){
  try{
   const cached=JSON.parse(localStorage.getItem('pokobot.holders.full.v1:'+c.mint)||'null');
   if(cached?.complete===true&&Array.isArray(cached.top_holders)&&Number.isFinite(Number(cached.holder_count))&&cached.top10_percent!=null&&Number.isFinite(Number(cached.top10_percent))&&Number.isFinite(Number(cached.scanned_accounts))&&Date.now()-new Date(cached.fetched_at).getTime()<300000){
-   if(request===holderRequest&&selected?.mint===c.mint){c.holders=cached.holder_count;c.top10Pct=Number.isFinite(Number(cached.top10_percent))&&cached.top10_percent!=null?Number(cached.top10_percent):null;c.top10Source='full';c.holdersComplete=true;renderAll();maybeRefreshBrief();renderHolderProfile(cached)}
+   if(request===holderRequest&&selected?.mint===c.mint){c.holders=cached.holder_count;c.top10Pct=Number.isFinite(Number(cached.top10_percent))&&cached.top10_percent!=null?Number(cached.top10_percent):null;c.top10Source='full';c.holdersComplete=true;renderAll();refreshCoinAudit(c);maybeRefreshBrief();renderHolderProfile(cached)}
    return;
   }
  }catch{}
@@ -702,7 +702,7 @@ async function loadHolderProfile(c,mode='quick'){
  try{
   const profile=await loadCompleteHolderProfile(c,request,panel);
   if(!profile||request!==holderRequest||selected?.mint!==c.mint)return;
-  c.holders=profile.holder_count;c.top10Pct=Number.isFinite(Number(profile.top10_percent))&&profile.top10_percent!=null?Number(profile.top10_percent):null;c.holdersComplete=profile.complete===true;renderAll();maybeRefreshBrief();
+  c.holders=profile.holder_count;c.top10Pct=Number.isFinite(Number(profile.top10_percent))&&profile.top10_percent!=null?Number(profile.top10_percent):null;c.top10Source='full';c.holdersComplete=profile.complete===true;renderAll();refreshCoinAudit(c);maybeRefreshBrief();
   try{localStorage.setItem('pokobot.holders.full.v1:'+c.mint,JSON.stringify(profile))}catch{}
   renderHolderProfile(profile);reportTab('Holders',true,(Number(profile?.holder_count)||Number(c.holders)||0)+' holders');
  }catch(error){
