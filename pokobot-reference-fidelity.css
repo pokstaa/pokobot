@@ -242,3 +242,20 @@ body.token-open .token-chart .chart-tools [data-chart-zoom]:active{background:#8
  .feed-list .coin-extra{font-size:10px!important;gap:6px 8px!important}
  .feed-list .coin-value{font-size:11px!important}
 }
+/* Evidence-led token audit panels */
+.coin-audit{margin:-2px 0 9px;border:1px solid rgba(135,255,184,.13);border-radius:10px;background:rgba(10,18,14,.76);overflow:hidden}
+.coin-audit-toggle{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 12px;background:transparent;border:0;color:inherit;text-align:left;cursor:pointer}
+.coin-audit-toggle>span:first-child{display:flex;flex-direction:column;gap:3px;min-width:0}
+.coin-audit-toggle b{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#9dffbe}
+.coin-audit-toggle small{font-size:10px;color:#8d9a91}
+.coin-audit-panel{padding:2px 12px 12px;border-top:1px solid rgba(135,255,184,.1)}
+.audit-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px 0}
+.audit-facts>div{display:flex;flex-direction:column;gap:3px;min-width:0}
+.audit-facts span{font-size:10px;color:#87938b}
+.audit-facts b{font-size:11px;color:#e6eee8;overflow-wrap:anywhere}
+.coin-audit-panel h4{margin:8px 0 5px;color:#a5ffbf;font-size:11px;text-transform:uppercase;letter-spacing:.07em}
+.coin-audit-panel ul{margin:0;padding-left:17px;color:#f1c987;font-size:11px;line-height:1.55}
+.coin-audit-panel p{margin:5px 0;color:#c0c9c2;font-size:11px;line-height:1.5}
+.coin-audit-panel .audit-source{color:#7f8d84;font-size:10px;margin-top:10px}
+.coin-audit-panel a{display:inline-block;margin-top:7px;color:#9dffbe;font-size:11px;text-decoration:none}
+@media(max-width:600px){.audit-facts{grid-template-columns:1fr 1fr}.coin-audit-toggle{padding:9px 10px}}
