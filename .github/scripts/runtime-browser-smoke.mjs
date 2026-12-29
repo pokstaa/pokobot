@@ -139,7 +139,7 @@ try {
 
   // Discover is a separate screen, not a feed filter on the New Pairs screen.
   // Activate its bottom-nav route before looking for #trendingRows.
-  await page.locator('[data-screen="trending"]').click();
+  await page.locator('[data-screen="trending"]:visible').first().click();
   // Resolve the exact live candle-backed mint in the rendered Discover list.
   await page.waitForFunction(mint=>document.querySelector('#trendingRows [data-coin-mint="'+mint+'"]'),chartMint,{timeout:15000});
   await page.locator('#trendingRows [data-coin-mint="'+chartMint+'"] .coin-name').click();
