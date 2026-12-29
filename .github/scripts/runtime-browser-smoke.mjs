@@ -125,7 +125,7 @@ try {
 
   await page.locator('[data-feed-tab="Trending"]').click();
   await page.waitForFunction(mint=>document.querySelector('#coinRows [data-coin-mint="'+mint+'"]'),chartMint,{timeout:15000});
-  await page.locator('#coinRows [data-coin-mint="'+chartMint+'"]').click();
+  await page.locator('#coinRows [data-coin-mint="'+chartMint+'"] .coin-name').click();
   await page.waitForFunction(()=>document.querySelector("#detailScreen")?.classList.contains("active"),null,{timeout:10000}).catch(async error=>{
     const state=await page.evaluate(()=>({screen:document.querySelector("#detailScreen")?.className,activeScreen:document.querySelector(".screen.active")?.id,selectedTitle:document.querySelector("#detailTitle")?.textContent,rows:document.querySelectorAll("#coinRows [data-coin-mint]").length}));
     throw new Error("Trending token did not open its coin page: "+JSON.stringify({chartMint,state,error:String(error)}));
