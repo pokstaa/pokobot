@@ -193,7 +193,7 @@ function coinAuditCardsMarkup(c){
  const snipers=c.snipersPct!=null&&Number.isFinite(Number(c.snipersPct))?Number(c.snipersPct).toFixed(1)+'%':null;
  const dev=c.devPct!=null&&Number.isFinite(Number(c.devPct))?Number(c.devPct).toFixed(1)+'%':null;
  const bundlers=c.bundlerPct!=null&&Number.isFinite(Number(c.bundlerPct))?Number(c.bundlerPct).toFixed(1)+'%':(c.bundleSupplyShare!=null&&Number.isFinite(Number(c.bundleSupplyShare))?Number(c.bundleSupplyShare).toFixed(1)+'%':null);
- return '<div class="audit-metrics-grid">'+auditMetric('Fees',fees,fees?'PumpData':'Not supplied by current market response')+auditMetric('Holders',holders,holderSource)+auditMetric('Top 10 holders',top10,topSource)+auditMetric('Snipers',snipers,snipers?'Launch transaction analysis':'Requires early-wallet transaction evidence')+auditMetric('Dev holdings',dev,dev?'Creator wallet token share':'Creator holdings not verified')+auditMetric('Bundlers',bundlers,bundlers?'PumpData bundle analysis':'Bundle supply share not supplied')+'</div>';
+ return '<div class="audit-metrics-grid">'+auditMetric('Fees',fees,fees?'PumpData':'Not supplied by current market response')+auditMetric('Holders',holders,holderSource)+auditMetric('Top 10 holders',top10,topSource)+auditMetric('Snipers',snipers,snipers?'Launch transaction analysis':'Requires early-wallet transaction evidence')+auditMetric('Dev holdings',dev,dev?(c.devPctSource||'Creator wallet token share'):'Creator holdings not verified')+auditMetric('Bundlers',bundlers,bundlers?'PumpData bundle analysis':'Bundle supply share not supplied')+'</div>';
 }
 function coinAuditMarkup(c){
  const state=c.mintAuthKnown===true?'ON-CHAIN CHECKED':(c.mintAuthError?'RPC UNAVAILABLE':'MINT CHECK PENDING');
@@ -672,7 +672,8 @@ async function loadCompleteHolderProfile(c,request,panel){
  }while(cursor);
  if(supplyRaw===null||!Number.isInteger(decimals)||BigInt(supplyRaw)<=0n)throw Error("Token supply unavailable after holder pagination");
  const supply=BigInt(supplyRaw),ranked=[...wallets.entries()].sort((a,b)=>a[1]===b[1]?0:a[1]>b[1]?-1:1),top10=ranked.slice(0,10).reduce((sum,item)=>sum+item[1],0n);
- return {success:true,mode:"full",complete:true,source:"Solana public RPC · complete paginated on-chain scan",coverage:"complete-visible-token-accounts",holder_count:wallets.size,top10_percent:holderPercentClient(top10,supply),scanned_accounts:scannedAccounts,decimals,top_holders:ranked.map(([owner,amount])=>({owner,amount:holderUiAmountClient(amount.toString(),decimals),percent_of_supply:holderPercentClient(amount,supply)})),fetched_at:new Date().toISOString()};
+ const deployer=String(c.deployer||'');const deployerAmount=deployer?wallets.get(deployer)||0n:null;const devHoldingsPercent=deployerAmount===null?null:holderPercentClient(deployerAmount,supply);
+ return {success:true,mode:"full",complete:true,source:"Solana public RPC · complete paginated on-chain scan",coverage:"complete-visible-token-accounts",holder_count:wallets.size,top10_percent:holderPercentClient(top10,supply),dev_holdings_percent:devHoldingsPercent,scanned_accounts:scannedAccounts,decimals,top_holders:ranked.map(([owner,amount])=>({owner,amount:holderUiAmountClient(amount.toString(),decimals),percent_of_supply:holderPercentClient(amount,supply)})),fetched_at:new Date().toISOString()};
 }
 async function loadHolderProfile(c,mode='quick'){
  const request=++holderRequest;
@@ -694,7 +695,7 @@ async function loadHolderProfile(c,mode='quick'){
  try{
   const cached=JSON.parse(localStorage.getItem('pokobot.holders.full.v1:'+c.mint)||'null');
   if(cached?.complete===true&&Array.isArray(cached.top_holders)&&Number.isFinite(Number(cached.holder_count))&&cached.top10_percent!=null&&Number.isFinite(Number(cached.top10_percent))&&Number.isFinite(Number(cached.scanned_accounts))&&Date.now()-new Date(cached.fetched_at).getTime()<300000){
-   if(request===holderRequest&&selected?.mint===c.mint){c.holders=cached.holder_count;c.top10Pct=Number.isFinite(Number(cached.top10_percent))&&cached.top10_percent!=null?Number(cached.top10_percent):null;c.top10Source='full';c.holdersComplete=true;renderAll();refreshCoinAudit(c);maybeRefreshBrief();renderHolderProfile(cached)}
+   if(request===holderRequest&&selected?.mint===c.mint){c.holders=cached.holder_count;c.top10Pct=Number.isFinite(Number(cached.top10_percent))&&cached.top10_percent!=null?Number(cached.top10_percent):null;c.top10Source='full';c.holdersComplete=true;if(cached.dev_holdings_percent!=null){c.devPct=Number(cached.dev_holdings_percent);c.devPctSource='Creator wallet · full on-chain scan'}renderAll();refreshCoinAudit(c);maybeRefreshBrief();renderHolderProfile(cached)}
    return;
   }
  }catch{}
@@ -702,7 +703,7 @@ async function loadHolderProfile(c,mode='quick'){
  try{
   const profile=await loadCompleteHolderProfile(c,request,panel);
   if(!profile||request!==holderRequest||selected?.mint!==c.mint)return;
-  c.holders=profile.holder_count;c.top10Pct=Number.isFinite(Number(profile.top10_percent))&&profile.top10_percent!=null?Number(profile.top10_percent):null;c.top10Source='full';c.holdersComplete=profile.complete===true;renderAll();refreshCoinAudit(c);maybeRefreshBrief();
+  c.holders=profile.holder_count;c.top10Pct=Number.isFinite(Number(profile.top10_percent))&&profile.top10_percent!=null?Number(profile.top10_percent):null;c.top10Source='full';c.holdersComplete=profile.complete===true;if(profile.dev_holdings_percent!=null){c.devPct=Number(profile.dev_holdings_percent);c.devPctSource='Creator wallet · full on-chain scan'}renderAll();refreshCoinAudit(c);maybeRefreshBrief();
   try{localStorage.setItem('pokobot.holders.full.v1:'+c.mint,JSON.stringify(profile))}catch{}
   renderHolderProfile(profile);reportTab('Holders',true,(Number(profile?.holder_count)||Number(c.holders)||0)+' holders');
  }catch(error){
