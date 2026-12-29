@@ -63,7 +63,9 @@ def main():
             captured=clean(row.get("captured_at"))
             if not MINT_RE.fullmatch(mint) or not sample_id or captured is None: continue
             if isinstance(captured,str):
-                stamp=pd.Timestamp(captured)\n                stamp=stamp.tz_localize("UTC") if stamp.tzinfo is None else stamp.tz_convert("UTC")\n                captured=int(stamp.timestamp()*1000)
+                stamp=pd.Timestamp(captured)
+                stamp=stamp.tz_localize("UTC") if stamp.tzinfo is None else stamp.tz_convert("UTC")
+                captured=int(stamp.timestamp()*1000)
             elif isinstance(captured,(int,float)):
                 captured=int(captured if captured>1e12 else captured*1000)
             features={k:clean(row.get(k)) for k in FEATURE_KEYS}
