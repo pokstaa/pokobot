@@ -114,6 +114,10 @@ try {
   await page.route("**/api/coin-brief**", route => route.fulfill({status:503,contentType:"application/json",body:JSON.stringify({ok:false,error:"QA fixture: AI disabled"})}));
   await page.goto(target,{waitUntil:"domcontentloaded"});
   await page.waitForFunction(()=>document.querySelector("#coinRows .coin-row"),null,{timeout:25000});
+  await page.waitForFunction(({name,symbol})=>{const text=document.querySelector("#coinRows")?.innerText||"";return !!((name&&text.includes(name))||(symbol&&text.includes(symbol)))},{name:selectedEvent.name,symbol:selectedEvent.symbol},{timeout:20000}).catch(async error=>{
+    const feed=await page.locator("#coinRows").innerText().catch(()=> "");
+    throw new Error("PumpData create-event metadata did not reach the New Pairs feed: "+JSON.stringify({mint:selectedEvent.mint,name:selectedEvent.name,symbol:selectedEvent.symbol,feed:feed.slice(0,1200),error:String(error)}));
+  });
   const feedText=await page.locator("#coinRows").innerText();
   const rowCount=await page.locator("#coinRows .coin-row").count();
   if (!rowCount || feedText.includes("POKOBOT QA Coin")) throw new Error("Real PumpData launches did not populate the New Pairs feed.");
