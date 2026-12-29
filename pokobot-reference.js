@@ -211,17 +211,48 @@ async function loadCoinAuditEvidence(c){
  loadMintAuth(c);
  if(c.auditHolderPending||c.auditHolderLoaded)return;
  c.auditHolderPending=true;
+ const pct=value=>{const n=Number(value);return Number.isFinite(n)?(n>=0&&n<=1?n*100:n):null};
+ const pick=(...values)=>{for(const value of values){if(value==null||value==='')continue;const n=Number(value);if(Number.isFinite(n))return n}return null};
  try{
-  const profile=await get(HOLDER_PROFILE_API+'?token_address='+encodeURIComponent(c.mint)+'&mode=quick',20000);
-  if(profile?.success===true&&profile.complete===false){
-   const top=profile.sample_top10_percent;
-   if(top!==null&&top!==undefined&&Number.isFinite(Number(top))){c.top10Pct=Number(top);c.top10Source='sample'}
-   c.auditHolderLoaded=true;
+  const [profileResult,checkResult]=await Promise.allSettled([
+   get(HOLDER_PROFILE_API+'?token_address='+encodeURIComponent(c.mint)+'&mode=quick',20000),
+   get(INTEL_API_BASE+'/api/free/pumpdata/check?mint='+encodeURIComponent(c.mint),12000)
+  ]);
+  if(profileResult.status==='fulfilled'){
+   const profile=profileResult.value;
+   if(profile?.success===true&&profile.complete===false){
+    const top=profile.sample_top10_percent;
+    if(top!==null&&top!==undefined&&Number.isFinite(Number(top))){c.top10Pct=Number(top);c.top10Source='sample'}
+   }
+  }
+  if(checkResult.status==='fulfilled'&&checkResult.value?.ok===true){
+   const check=checkResult.value.data||{},now=check.now||check.current||check.market||{},launch=check.launch||check,bundle=check.bundle_at_creation||check.bundle||launch.bundle_at_creation||{},deployer=check.deployer||launch.deployer||{};
+   const holders=pick(now.holders,now.holder_count,check.holders,check.holder_count);
+   if(holders!=null)c.holdersReported=holders;
+   const top10=pct(pick(now.top10_pct,now.top10_share,now.top10_holders_pct,now.top_10_holders_pct,check.top10_pct,check.top10_share,check.top10_holders_pct));
+   if(top10!=null){c.top10Pct=top10;c.top10Source='PumpData live check'}
+   const snipers=pct(pick(now.snipers_holdings_pct,now.snipers_pct,now.sniper_pct,check.snipers_holdings_pct,check.snipers_pct));
+   if(snipers!=null)c.snipersPct=snipers;
+   const dev=pct(pick(now.dev_holdings_pct,now.developer_holdings_pct,now.deployer_holdings_pct,check.dev_holdings_pct,check.developer_holdings_pct,check.deployer_holdings_pct));
+   if(dev!=null)c.devPct=dev;
+   const feesSol=pick(now.fees_sol,now.fees_paid_sol,now.fees_12h_sol,check.fees_sol,check.fees_paid_sol);
+   const feesUsd=pick(now.fees_usd,now.fees_paid_usd,now.fees_12h_usd,check.fees_usd,check.fees_paid_usd);
+   if(feesSol!=null)c.feesSol=feesSol;else if(feesUsd!=null)c.feesUsd=feesUsd;
+   const early=pick(bundle.buyers_first_10s,check.buyers_first_10s);
+   if(early!=null)c.buyersFirst10s=early;
+   const share=pick(bundle.supply_share,bundle.bundle_supply_share,check.bundle_supply_share);
+   if(share!=null)c.bundleSupplyShare=share;
+   const launches=pick(deployer.launches,check.deployer_launches_before);
+   const grads=pick(deployer.graduations,check.deployer_graduations_before);
+   if(launches!=null)c.deployerLaunchesBefore=launches;
+   if(grads!=null)c.deployerGraduationsBefore=grads;
+   c.auditPumpDataCheckedAt=Date.now();
   }
  }catch{}
  c.auditHolderPending=false;
  c.auditHolderLoaded=true;
  refreshCoinAudit(c);
+ if(document.querySelector('#coinRows [data-coin-mint="'+CSS.escape(c.mint)+'"]'))renderFeed(activeFeed);
 }
 
 function curvePct(c){const vSol=Number(c?.vSol);if(Number.isFinite(vSol)&&vSol>=29)return Math.max(0,Math.min(100,(vSol-30)/85.005*100));const mc=Number(c?.marketCapSol);if(!(Number.isFinite(mc)&&mc>=27&&mc<450))return null;return Math.max(0,Math.min(100,(Math.sqrt(mc*32.19)-30)/85.005*100))}
