@@ -74,7 +74,9 @@ jobs:
                 pumpCalloutsConfigured: h.pumpCalloutsConfigured === true,
                 jupiterConfigured: h.jupiterConfigured === true,
                 shrineConfigured: h.shrineConfigured === true,
-                aiConfigured: h.aiConfigured === true
+                aiConfigured: h.aiConfigured === true,
+                historyConfigured: h.historyConfigured === true,
+                historyImportConfigured: h.historyImportConfigured === true
               };
               console.log("POKOBOT provider configuration:", JSON.stringify(status));
             });
