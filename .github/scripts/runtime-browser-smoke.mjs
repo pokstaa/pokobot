@@ -152,10 +152,9 @@ try {
     if (!(await page.locator('[data-detail-tab="'+tab+'"]').evaluate(node=>node.classList.contains("active")))) throw new Error("Detail tab failed to activate: "+tab);
   }
   await page.locator('[data-detail-tab="About"]').click();
-  await page.waitForFunction(()=>document.querySelectorAll('[data-detail-panel="About"] .audit-metric').length===6,null,{timeout:10000});
-  await page.waitForFunction(()=>document.querySelector('[data-detail-panel="About"] .audit-metric:nth-child(2) small')?.textContent==="PumpData reported",null,{timeout:10000});
-  const aboutAudit=await page.evaluate(()=>({cards:document.querySelectorAll('[data-detail-panel="About"] .audit-metric').length,labels:[...document.querySelectorAll('[data-detail-panel="About"] .audit-metric > span')].map(node=>node.textContent.trim()),values:[...document.querySelectorAll('[data-detail-panel="About"] .audit-metric > b')].map(node=>node.textContent.trim()),bubblemap:!!document.querySelector('[data-detail-panel="About"] [data-about-holders]')}));
-  if(aboutAudit.cards!==6||!aboutAudit.bubblemap)throw new Error("Pump.fun About audit layout is incomplete: "+JSON.stringify(aboutAudit));
+  await page.waitForFunction(()=>{const cards=[...document.querySelectorAll('[data-detail-panel="About"] .audit-metric')];return cards.length===6&&cards.every(card=>card.querySelector("small")?.textContent.trim())},null,{timeout:10000});
+  const aboutAudit=await page.evaluate(()=>({cards:document.querySelectorAll('[data-detail-panel="About"] .audit-metric').length,labels:[...document.querySelectorAll('[data-detail-panel="About"] .audit-metric > span')].map(node=>node.textContent.trim()),values:[...document.querySelectorAll('[data-detail-panel="About"] .audit-metric > b')].map(node=>node.textContent.trim()),sources:[...document.querySelectorAll('[data-detail-panel="About"] .audit-metric > small')].map(node=>node.textContent.trim()),bubblemap:!!document.querySelector('[data-detail-panel="About"] [data-about-holders]')}));
+  if(aboutAudit.cards!==6||aboutAudit.sources.length!==6||!aboutAudit.bubblemap)throw new Error("Pump.fun About audit layout or metric provenance is incomplete: "+JSON.stringify(aboutAudit));
   console.log("Pump.fun reference audit layout verified:",JSON.stringify(aboutAudit));
   await page.locator('[data-detail-tab="Intel"]').click();
   await page.waitForFunction(()=>!!document.querySelector('[data-detail-panel="Intel"] .research-cohort'),null,{timeout:15000});
