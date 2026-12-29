@@ -187,9 +187,9 @@ function auditMetric(label,value,source=''){
 function coinAuditCardsMarkup(c){
  const fees=c.feesSol!=null?Number(c.feesSol).toFixed(3)+' SOL':(c.feesUsd!=null?Number(c.feesUsd).toFixed(2)+' USD':(c.feesReported!=null?String(c.feesReported)+' · source reported':null));
  const holders=c.holdersComplete===true?count(c.holders):(c.holdersReported!=null?count(c.holdersReported):null);
- const holderSource=c.holdersComplete===true?'Complete on-chain holder scan':(c.holdersReported!=null?'PumpData reported':'Requires holder count data');
- const top10=c.top10Pct!=null&&Number.isFinite(Number(c.top10Pct))?Number(c.top10Pct).toFixed(1)+'%':null;
- const topSource=c.holdersComplete===true?'Complete on-chain scan':(c.top10Source==='sample'?'Largest-account sample':'PumpData / on-chain data');
+ const holderSource=c.holdersComplete===true?'RPC-derived unique owners · full visible-account scan':(c.holdersReported!=null?'PumpData reported':'Requires holder count data');
+ const top10=c.top10Pct!=null&&Number.isFinite(Number(c.top10Pct))?(c.top10Source==='sample'?'~':'')+Number(c.top10Pct).toFixed(1)+'%':null;
+ const topSource=c.holdersComplete===true?'RPC-derived · full visible-account scan':(c.top10Source==='sample'?'Largest-account sample':'PumpData / on-chain data');
  const snipers=c.snipersPct!=null&&Number.isFinite(Number(c.snipersPct))?Number(c.snipersPct).toFixed(1)+'%':null;
  const dev=c.devPct!=null&&Number.isFinite(Number(c.devPct))?Number(c.devPct).toFixed(1)+'%':null;
  const bundlers=c.bundlerPct!=null&&Number.isFinite(Number(c.bundlerPct))?Number(c.bundlerPct).toFixed(1)+'%':(c.bundleSupplyShare!=null&&Number.isFinite(Number(c.bundleSupplyShare))?Number(c.bundleSupplyShare).toFixed(1)+'%':null);
