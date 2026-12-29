@@ -60,20 +60,15 @@ jobs:
           wranglerVersion: "4"
           workingDirectory: workers/x-intel
           command: deploy
+          # Only upload secrets with guaranteed non-empty values. Optional
+          # credentials already stored in the Worker are left untouched.
           secrets: |
             PUMPDATA_API_KEY
             SOLANA_RPC_URL
-            ALCHEMY_RPC_URL
-            X_BEARER_TOKEN
-            PUMP_API_KEY
-            JUPITER_API_KEY
         env:
           PUMPDATA_API_KEY: ${{ secrets.PUMPDATA_API_KEY }}
-          SOLANA_RPC_URL: ${{ secrets.SOLANA_RPC_URL }}
-          ALCHEMY_RPC_URL: ${{ secrets.ALCHEMY_RPC_URL }}
-          X_BEARER_TOKEN: ${{ secrets.X_BEARER_TOKEN }}
-          PUMP_API_KEY: ${{ secrets.PUMP_API_KEY }}
-          JUPITER_API_KEY: ${{ secrets.JUPITER_API_KEY }}
+          # Use the job-level resolved value, including the HELIUS_API_KEY fallback.
+          SOLANA_RPC_URL: ${{ env.SOLANA_RPC_URL }}
       - name: Verify Worker health, holder route and PumpData
         env:
           WORKER_URL: https://pokobot-intel.calebpoko12.workers.dev
