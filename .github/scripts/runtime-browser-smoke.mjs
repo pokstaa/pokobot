@@ -44,6 +44,15 @@ try {
   const mint = selectedEvent?.mint || launchMint;
   if (!mint) throw new Error("PumpData returned no real mint in the current launch/event window.");
   if (!selectedEvent) throw new Error("PumpData returned no named create event; launch metadata enrichment cannot be verified.");
+  // Fetch one real 1h candle response for the selected live mint. The browser
+  // receives this upstream payload; only the 1s interaction remains synthetic.
+  const candleResponse = await fetch(pumpDataBase + "/candles/" + encodeURIComponent(mint) + ".json?res=1h&limit=60", {headers:pumpDataHeaders,signal:AbortSignal.timeout(15000)});
+  const candleBody = await candleResponse.json().catch(()=>null);
+  const liveCandleRows = Array.isArray(candleBody?.candles) ? candleBody.candles : [];
+  if (!candleResponse.ok || !liveCandleRows.length) {
+    throw new Error("PumpData returned no real 1h candle history for selected live mint: HTTP " + candleResponse.status + " " + JSON.stringify(candleBody).slice(0,500));
+  }
+  console.log("Live PumpData candle contract:",JSON.stringify({mint,resolution:"1h",candles:liveCandleRows.length,first:liveCandleRows[0],last:liveCandleRows.at(-1)}));
   console.log("Live PumpData feed contract:",JSON.stringify({
     launches:launchBody.launches.length,events:eventBody.events.length,namedCreateEvents:namedCreateEvents.length,
     trendingNew:(trendBody.new||[]).length,trendingHot:(trendBody.hot||[]).length,selectedMint:mint,
@@ -74,7 +83,7 @@ try {
       data = await response.json().catch(()=>({}));
       if (!response.ok) throw new Error("Live PumpData price lookup failed: HTTP " + response.status);
     }
-    else if (url.pathname.endsWith("/candles")) data = {candles:candleRowsFor(url.searchParams.get("res")==="1s"?1:3600)};
+    else if (url.pathname.endsWith("/candles")) data = url.searchParams.get("res")==="1h" ? candleBody : {candles:candleRowsFor(1)};
     else if (url.pathname.endsWith("/check")) data = {mint,ok:true,flags:[]};
     await route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,provider:"PumpData",data})});
   });
