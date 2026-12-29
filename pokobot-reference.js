@@ -220,6 +220,7 @@ async function loadCoinAuditEvidence(c){
   }
  }catch{}
  c.auditHolderPending=false;
+ c.auditHolderLoaded=true;
  refreshCoinAudit(c);
 }
 
@@ -472,6 +473,7 @@ async function loadCoinBrief(c){
 }
 function loadTokenAbout(c){
  const panel=$('[data-detail-panel="About"]');if(!panel||!c)return;
+ loadCoinAuditEvidence(c);
  const links=(c.socials||[]).map(item=>({label:item.type||item.platform||'Website',url:safeExternalUrl(item.url)})).filter(x=>x.url);
  const mintUrl='https://solscan.io/token/'+encodeURIComponent(c.mint);
  const created=c.created?new Date(c.created):null;
