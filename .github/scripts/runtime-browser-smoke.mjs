@@ -19,25 +19,42 @@ try {
   console.log("PumpData auth mode:", pumpDataKey ? "free-key (no daily cap)" : "keyless (300 calls/day)");
   console.log("Live PumpData source status:", JSON.stringify({overall:health.overall,components:(health.components||[]).map(item=>({name:item.name,level:item.level,as_of:item.as_of}))}));
 
-  const launchResponse = await fetch(pumpDataBase + "/launches/since.json?t=" + (Math.floor(Date.now()/1000)-300), {headers:pumpDataHeaders,signal:AbortSignal.timeout(15000)});
+  const since = Math.floor(Date.now()/1000)-600;
+  const [launchResponse, eventResponse, trendResponse] = await Promise.all([
+    fetch(pumpDataBase + "/launches/since.json?t=" + since + "&price=1&limit=500", {headers:pumpDataHeaders,signal:AbortSignal.timeout(15000)}),
+    fetch(pumpDataBase + "/events/since.json?since=" + since + "&kinds=create,graduation,migration,dev_sell&limit=2000", {headers:pumpDataHeaders,signal:AbortSignal.timeout(15000)}),
+    fetch(pumpDataBase + "/trending.json?window=6h", {headers:pumpDataHeaders,signal:AbortSignal.timeout(15000)})
+  ]);
   const launchBody = await launchResponse.json().catch(()=>null);
+  const eventBody = await eventResponse.json().catch(()=>null);
+  const trendBody = await trendResponse.json().catch(()=>null);
   if (!launchResponse.ok || !Array.isArray(launchBody?.columns) || !Array.isArray(launchBody?.launches) || !Number.isFinite(Number(launchBody?.next_since))) {
     throw new Error("Live PumpData launch endpoint failed: HTTP " + launchResponse.status + " " + JSON.stringify(launchBody).slice(0,500));
   }
-  console.log("Live PumpData launch endpoint:", JSON.stringify({count:launchBody.launches.length,next_since:launchBody.next_since,complete_to:launchBody.complete_to||null,source:launchBody.launches[0]?.source||null}));
-
+  if (!eventResponse.ok || !Array.isArray(eventBody?.events) || !Number.isFinite(Number(eventBody?.next_since))) {
+    throw new Error("Live PumpData event endpoint failed: HTTP " + eventResponse.status + " " + JSON.stringify(eventBody).slice(0,500));
+  }
+  if (!trendResponse.ok || !trendBody || (!Array.isArray(trendBody?.new) && !Array.isArray(trendBody?.hot))) {
+    throw new Error("Live PumpData trending endpoint failed: HTTP " + trendResponse.status + " " + JSON.stringify(trendBody).slice(0,500));
+  }
+  const columnIndex = Object.fromEntries(launchBody.columns.map((column,index)=>[column,index]));
+  const launchMint = launchBody.launches.map(row => Array.isArray(row) ? row[columnIndex.mint] : row?.mint).find(value => typeof value === "string" && value.length >= 32);
+  const eventMint = eventBody.events.find(event => event?.kind === "create" && typeof event.mint === "string")?.mint;
+  const mint = launchMint || eventMint;
+  if (!mint) throw new Error("PumpData returned no real mint in the current launch/event window.");
+  console.log("Live PumpData feed contract:",JSON.stringify({
+    launches:launchBody.launches.length,events:eventBody.events.length,trendingNew:(trendBody.new||[]).length,
+    trendingHot:(trendBody.hot||[]).length,selectedMint:mint,
+    selectedLaunchColumnNames:launchBody.columns,
+    selectedEvent:eventBody.events.find(event=>event.mint===mint)||null
+  }));
   browser = await chromium.launch({headless:true});
   const page = await browser.newPage({viewport:{width:390,height:844}});
-  const mint = "AT4eR1u97PVZkvbzeARS5eSYXcnKt9b6qXsvxPnzpump";
   const now = Math.floor(Date.now()/1000);
   const candleRowsFor = seconds => Array.from({length:60},(_,i)=>{
     const base=0.000004 + i*0.00000002;
     return [(now-((59-i)*seconds))*1000,base,base*1.08,base*0.96,base*1.03,12+i,0.02+i*0.001];
   });
-  const launchColumns = ["mint","created","creator","deployer_launches_before","deployer_graduations_before","deployer_gap_s","deployer_launches_last_day","buyers_first_10s","bundle_supply_share","migrated_at","source"];
-  const launchRecord = [mint,new Date((now-120)*1000).toISOString(),"QADeployer111111111111111111111111111111111",2,1,600,1,7,0.12,null,"live"];
-  const launchPrice = [83,42000,0.000004,"pump",0.64];
-  const launch = {mint,name:"POKOBOT QA Coin",symbol:"QA",created_at:now-120,price_sol:0.000004,market_cap_usd_now:42000,market_cap_sol_now:83,curve_progress:0.64,image_url:null,net_sol:12.5,trades:31};
   const requested = [];
   const openedSockets = [];
   page.on("websocket", socket => openedSockets.push(socket.url()));
@@ -48,22 +65,27 @@ try {
     const url = new URL(route.request().url());
     requested.push(url.pathname + url.search);
     let data = {};
-    if (url.pathname.endsWith("/launches")) data = {columns:launchColumns,launches:[launchRecord],prices:[launchPrice],next_since:now,more:false};
-    else if (url.pathname.endsWith("/events")) data = {events:[{kind:"create",mint,name:"POKOBOT QA Coin",symbol:"QA",at:new Date((now-120)*1000).toISOString(),created:new Date((now-120)*1000).toISOString(),deployer:"QADeployer111111111111111111111111111111111",market_cap_usd_now:42000,market_cap_sol_now:83}],next_since:now};
-    else if (url.pathname.endsWith("/trending")) data = {new:[launch],hot:[]};
-    else if (url.pathname.endsWith("/price")) data = {prices:[{mint,market_cap_usd:42000,market_cap_sol:83,price_sol:0.000004,venue:"pump",curve_progress:0.64}]};
-    else if (url.pathname.endsWith("/candles")) data = {candles:candleRowsFor(url.searchParams.get("res")==="1s"?1:60)};
+    if (url.pathname.endsWith("/launches")) data = launchBody;
+    else if (url.pathname.endsWith("/events")) data = eventBody;
+    else if (url.pathname.endsWith("/trending")) data = trendBody;
+    else if (url.pathname.endsWith("/price")) {
+      const response = await fetch(pumpDataBase + "/price.json?mints=" + encodeURIComponent(url.searchParams.get("mints")||""), {headers:pumpDataHeaders,signal:AbortSignal.timeout(12000)});
+      data = await response.json().catch(()=>({}));
+      if (!response.ok) throw new Error("Live PumpData price lookup failed: HTTP " + response.status);
+    }
+    else if (url.pathname.endsWith("/candles")) data = {candles:candleRowsFor(url.searchParams.get("res")==="1s"?1:3600)};
     else if (url.pathname.endsWith("/check")) data = {mint,ok:true,flags:[]};
     await route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,provider:"PumpData",data})});
   });
   await page.route("**/api/holder-profile**", route => route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({success:true,mode:"quick",sample_wallet_count:0,sample_top10_percent:null})}));
   await page.route("**/api/coin-brief**", route => route.fulfill({status:503,contentType:"application/json",body:JSON.stringify({ok:false,error:"QA fixture: AI disabled"})}));
   await page.goto(target,{waitUntil:"domcontentloaded"});
-  await page.waitForFunction(()=>document.querySelector("#coinRows .coin-row")?.textContent?.includes("POKOBOT QA Coin"),null,{timeout:25000});
+  await page.waitForFunction(()=>document.querySelector("#coinRows .coin-row"),null,{timeout:25000});
   const feedText=await page.locator("#coinRows").innerText();
-  if (!feedText.includes("POKOBOT QA Coin")) throw new Error("PumpData launch did not populate the New Pairs feed.");
+  const rowCount=await page.locator("#coinRows .coin-row").count();
+  if (!rowCount || feedText.includes("POKOBOT QA Coin")) throw new Error("Real PumpData launches did not populate the New Pairs feed.");
   const title=await page.title();
-  console.log("PumpData browser feed rendered:",JSON.stringify({title,feed:feedText.slice(0,250),requests:requested.slice(0,8)}));
+  console.log("Real PumpData browser feed rendered:",JSON.stringify({title,rowCount,selectedMint:mint,feed:feedText.slice(0,500),requests:requested.slice(0,8)}));
 
   await page.locator("#coinRows .coin-row").first().evaluate(node => node.click());
   await page.waitForFunction(()=>document.querySelector("#detailScreen")?.classList.contains("active"),null,{timeout:10000});
