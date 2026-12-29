@@ -23,6 +23,9 @@ def clean(v):
 def timestamp(v):
     v=clean(v)
     if v is None: return None
+    if isinstance(v,pd.Timestamp):
+        t=v; t=t.tz_localize("UTC") if t.tzinfo is None else t.tz_convert("UTC")
+        return int(t.timestamp()*1000)
     if isinstance(v,str):
         t=pd.Timestamp(v); t=t.tz_localize("UTC") if t.tzinfo is None else t.tz_convert("UTC")
         return int(t.timestamp()*1000)
