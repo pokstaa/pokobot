@@ -28,6 +28,12 @@ jobs:
           node --check workers/x-intel/src/rpc-resilience.mjs
           node --check workers/x-intel/src/token-image.mjs
           node --check workers/x-intel/src/wallet-funding.mjs
+      - name: Validate historical importer syntax and quota guards
+        run: |
+          python3 -m py_compile scripts/import_research_cohort.py
+          grep -Fq '"/api/history/import"' scripts/import_research_cohort.py
+          grep -Fq 'limit<=25000' scripts/import_research_cohort.py
+          grep -Fq 'MAX_RECORDS' .github/workflows/import-research-cohort.yml
       - name: Run isolated Worker regression tests
         run: |
           node --test \
