@@ -133,6 +133,9 @@ try {
   if (!rowCount || feedText.includes("POKOBOT QA Coin")) throw new Error("Real PumpData launches did not populate the New Pairs feed.");
   const legacyAuditPanels=await page.locator("#coinRows .coin-audit").count();
   if(legacyAuditPanels)throw new Error("New Pairs still renders the legacy expandable audit instead of inline Pump.fun metrics: "+legacyAuditPanels);
+  const inlineSignalRows=await page.locator("#coinRows .coin-row .coin-extra").count();
+  const inlineSignalSamples=(await page.locator("#coinRows .coin-row .coin-extra").allInnerTexts()).slice(0,5);
+  console.log("PumpData inline audit coverage:",JSON.stringify({rows:rowCount,rowsWithVerifiedSignals:inlineSignalRows,samples:inlineSignalSamples}));
   if (!feedText.includes(selectedEvent.symbol) && !feedText.includes(selectedEvent.name)) {
     throw new Error("The live create event's real name/ticker did not enrich the rendered feed: "+JSON.stringify({mint:selectedEvent.mint,name:selectedEvent.name,symbol:selectedEvent.symbol,feed:feedText.slice(0,1200)}));
   }
