@@ -5,7 +5,7 @@ const target = process.env.POKOBOT_BASE_URL || "http://127.0.0.1:4173/";
 const local = ["127.0.0.1","localhost"].includes(new URL(target).hostname);
 const server = local ? spawn("python3", ["-m","http.server","4173","--bind","127.0.0.1"], {stdio:"ignore"}) : null;
 const pumpDataKey = process.env.PUMPDATA_API_KEY || "";
-const pumpDataBase = "https://pumpdata.fun" + (pumpDataKey ? "" : "/free");
+const pumpDataBase = "https://pumpdata.fun";
 const pumpDataHeaders = { Accept: "application/json", ...(pumpDataKey ? { "x-api-key": pumpDataKey } : {}) };
 const failures = [];
 let browser;
