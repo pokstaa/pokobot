@@ -31,7 +31,7 @@ test("proxies free PumpData trending data and preserves provider timestamp", asy
     assert.equal(body.ok, true);
     assert.equal(body.provider, "PumpData");
     assert.equal(body.dataAsOf, "2026-12-26T00:00:00Z");
-    assert.match(requested, /pumpdata\.fun\/free\/trending\.json\?window=6h$/);
+    assert.equal(requested, "https://pumpdata.fun/trending.json?window=6h");
   } finally { globalThis.fetch = originalFetch; }
 });
 
@@ -111,8 +111,8 @@ test("requests market-cap launch fields and default migration events from PumpDa
     const events = await handleFreeProviderRequest(new Request("https://worker.test/api/free/pumpdata/events"), {}, cors);
     assert.equal(launches.status, 200);
     assert.equal(events.status, 200);
-    assert.match(requested[0], /pumpdata\.fun\/free\/launches\/since\.json\?price=1&limit=500$/);
-    assert.match(requested[1], /pumpdata\.fun\/free\/events\/since\.json\?kinds=create%2Cgraduation%2Cmigration%2Cdev_sell&limit=2000$/);
+    assert.equal(requested[0], "https://pumpdata.fun/launches/since.json?price=1&limit=500");
+    assert.equal(requested[1], "https://pumpdata.fun/events/since.json?kinds=create%2Cgraduation%2Cmigration%2Cdev_sell&limit=2000");
   } finally { globalThis.fetch = originalFetch; }
 });
 
@@ -201,6 +201,6 @@ test("proxies batched PumpData prices for up to fifty mints", async () => {
     assert.equal(response.status, 200);
     assert.equal(body.provider, "PumpData");
     assert.equal(body.data.prices[0].market_cap_usd, 42000);
-    assert.equal(requested, "https://pumpdata.fun/free/price.json?mints=" + mint);
+    assert.equal(requested, "https://pumpdata.fun/price.json?mints=" + mint);
   } finally { globalThis.fetch = originalFetch; }
 });
