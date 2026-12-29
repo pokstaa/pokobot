@@ -1,60 +1,44 @@
-name: Import POKOBOT research cohort # pinned MIT dataset, idempotent D1 upsert
+name: Import POKOBOT research cohort
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - 'scripts/import_research_cohort.py'
-      - '.github/workflows/import-research-cohort.yml'
-  workflow_run:
-    workflows: ["Deploy POKOBOT Intelligence Worker"]
-    types: [completed]
+    inputs:
+      start_row:
+        description: First zero-based source row (run 0 first, then 25000 after D1 quota resets)
+        required: true
+        default: "0"
+        type: string
+      max_records:
+        description: Maximum rows this run; 25000 keeps indexed writes within D1 Free daily quota
+        required: true
+        default: "25000"
+        type: string
 permissions:
   contents: read
 concurrency:
   group: pokobot-research-import
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   import:
-    if: github.event_name == 'workflow_dispatch' || github.event_name == 'push' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      HISTORY_DATABASE_ID: ${{ vars.HISTORY_DATABASE_ID }}
-      D1_IMPORT_BATCH_SIZE: "500"
+      HISTORY_IMPORT_TOKEN: ${{ secrets.HISTORY_IMPORT_TOKEN }}
+      POKOBOT_WORKER_URL: ${{ vars.POKOBOT_WORKER_URL }}
+      START_ROW: ${{ inputs.start_row }}
+      MAX_RECORDS: ${{ inputs.max_records }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Validate Cloudflare and D1 configuration
+      - name: Validate credentials and quota-safe window
         run: |
           set -euo pipefail
-          test -n "$CLOUDFLARE_API_TOKEN" || { echo "::error::Missing CLOUDFLARE_API_TOKEN repository secret"; exit 1; }
-          test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo "::error::Missing CLOUDFLARE_ACCOUNT_ID repository secret"; exit 1; }
-          [[ "$HISTORY_DATABASE_ID" =~ ^[0-9a-fA-F-]{36}$ ]] || { echo "::error::Set repository variable HISTORY_DATABASE_ID to the pokobot-history D1 UUID"; exit 1; }
-      - name: Configure remote D1 binding
-        run: |
-          python - <<'PY'
-          import os
-          from pathlib import Path
-          p=Path("workers/x-intel/wrangler.toml")
-          s=p.read_text()
-          pairs={
-            '# [[d1_databases]]':'[[d1_databases]]',
-            '# binding = "DB"':'binding = "DB"',
-            '# database_name = "pokobot-history"':'database_name = "pokobot-history"',
-            '# database_id = "PASTE_REAL_DATABASE_ID_HERE"':f'database_id = "{os.environ["HISTORY_DATABASE_ID"]}"',
-            '# migrations_dir = "migrations"':'migrations_dir = "migrations"',
-          }
-          for old,new in pairs.items():
-            if old in s: s=s.replace(old,new,1)
-            elif new not in s: raise SystemExit("D1 binding template missing: "+old)
-          p.write_text(s)
-          PY
+          test -n "$HISTORY_IMPORT_TOKEN" || { echo "::error::Missing HISTORY_IMPORT_TOKEN repository secret"; exit 1; }
+          [[ "$POKOBOT_WORKER_URL" == https://* ]] || { echo "::error::Set POKOBOT_WORKER_URL repository variable to the deployed Worker URL"; exit 1; }
+          [[ "$START_ROW" =~ ^[0-9]+$ ]] || { echo "::error::start_row must be a non-negative integer"; exit 1; }
+          [[ "$MAX_RECORDS" =~ ^[0-9]+$ ]] && [ "$MAX_RECORDS" -gt 0 ] && [ "$MAX_RECORDS" -le 25000 ] || { echo "::error::max_records must be 1..25000"; exit 1; }
       - name: Install Parquet reader
         run: python -m pip install --disable-pip-version-check pandas pyarrow
-      - name: Import pinned MIT research cohort
+      - name: Import selected cohort window through authenticated Worker API
         run: python scripts/import_research_cohort.py
