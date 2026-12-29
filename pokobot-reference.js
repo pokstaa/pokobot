@@ -192,8 +192,8 @@ function coinAuditCardsMarkup(c){
  const topSource=c.holdersComplete===true?'RPC-derived · full visible-account scan':(c.top10Source==='sample'?'Largest-account sample':'PumpData / on-chain data');
  const snipers=c.snipersPct!=null&&Number.isFinite(Number(c.snipersPct))?Number(c.snipersPct).toFixed(1)+'%':null;
  const dev=c.devPct!=null&&Number.isFinite(Number(c.devPct))?Number(c.devPct).toFixed(1)+'%':null;
- const bundlers=c.bundlerPct!=null&&Number.isFinite(Number(c.bundlerPct))?Number(c.bundlerPct).toFixed(1)+'%':(c.bundleSupplyShare!=null&&Number.isFinite(Number(c.bundleSupplyShare))?Number(c.bundleSupplyShare).toFixed(1)+'%':null);
- return '<div class="audit-metrics-grid">'+auditMetric('Fees',fees,fees?'PumpData':'Not supplied by current market response')+auditMetric('Holders',holders,holderSource)+auditMetric('Top 10 holders',top10,topSource)+auditMetric('Snipers',snipers,snipers?'Launch transaction analysis':'Requires early-wallet transaction evidence')+auditMetric('Dev holdings',dev,dev?(c.devPctSource||'Creator wallet token share'):'Creator holdings not verified')+auditMetric('Bundlers',bundlers,bundlers?'PumpData bundle analysis':'Bundle supply share not supplied')+'</div>';
+ const bundleValue=c.bundlerPct!=null?Number(c.bundlerPct):(c.bundleSupplyShare!=null?Number(c.bundleSupplyShare)*100:null),bundlers=bundleValue!=null&&Number.isFinite(bundleValue)?bundleValue.toFixed(1)+'%':null;
+ return '<div class="audit-metrics-grid">'+auditMetric('Fees',fees,fees?'PumpData':'Not supplied by current market response')+auditMetric('Holders',holders,holderSource)+auditMetric('Top 10 holders',top10,topSource)+auditMetric('Snipers',snipers,snipers?'Launch transaction analysis':'Requires early-wallet transaction evidence')+auditMetric('Dev holdings',dev,dev?(c.devPctSource||'Creator wallet token share'):'Creator holdings not verified')+auditMetric('Bundlers',bundlers,bundlers?(c.bundlerPct!=null?'PumpData reported bundler share':'PumpData · first-10-second buyers supply share'):'Bundle supply share not supplied')+'</div>';
 }
 function coinAuditMarkup(c){
  const state=c.mintAuthKnown===true?'ON-CHAIN CHECKED':(c.mintAuthError?'RPC UNAVAILABLE':'MINT CHECK PENDING');
@@ -235,7 +235,9 @@ function coinHtml(c,i,mode){
  if(Number.isFinite(c.snipersPct))signals.push('<span class="signal-green signal-sniper" title="Sniper holdings"><i>⌖</i>'+pctN(c.snipersPct)+'</span>');
  if(Number.isFinite(c.top10Pct))signals.push('<span class="signal-green signal-top10" title="Top ten holder share"><i>♛</i>'+pctN(c.top10Pct)+'</span>');
  if(Number.isFinite(c.devPct))signals.push('<span class="signal-green signal-dev" title="Developer share"><i>♟</i>'+pctN(c.devPct)+'</span>');
- if(Number.isFinite(c.bundlerPct))signals.push('<span class="signal-green" title="Bundler share"><i>▱</i>'+pctN(c.bundlerPct)+'</span>');
+ const bundleInline=c.bundlerPct!=null?Number(c.bundlerPct):(c.bundleSupplyShare!=null?Number(c.bundleSupplyShare)*100:null);
+ if(bundleInline!=null&&Number.isFinite(bundleInline))signals.push('<span class="signal-green signal-bundle" title="PumpData first-10-second supply share"><i>♣</i>'+pctN(bundleInline)+'</span>');
+ if(Number(c.buyersFirst10s)>0)signals.push('<span class="signal-green signal-early" title="Wallets buying in the first 10 seconds"><i>⌖</i>'+count(c.buyersFirst10s)+'</span>');
  
  const star='<span class="star'+(watch.has(c.mint)?' on':'')+'" data-watch="'+esc(c.mint)+'" role="button" aria-label="Save coin">'+(watch.has(c.mint)?'★':'☆')+'</span>';
  const value=(label,val)=>'<span class="coin-value"><i>'+label+'</i><b>'+val+'</b></span>';
