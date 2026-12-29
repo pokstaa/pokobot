@@ -602,7 +602,7 @@ async function loadCompleteHolderProfile(c,request,panel){
  }while(cursor);
  if(supplyRaw===null||!Number.isInteger(decimals)||BigInt(supplyRaw)<=0n)throw Error("Token supply unavailable after holder pagination");
  const supply=BigInt(supplyRaw),ranked=[...wallets.entries()].sort((a,b)=>a[1]===b[1]?0:a[1]>b[1]?-1:1),top10=ranked.slice(0,10).reduce((sum,item)=>sum+item[1],0n);
- return {success:true,mode:"full",complete:true,source:"Solana public RPC · complete paginated on-chain scan",coverage:"complete-visible-token-accounts",holder_count:wallets.size,top10_percent:holderPercentClient(top10,supply),scanned_accounts:scannedAccounts,decimals,top_holders:ranked.slice(0,20).map(([owner,amount])=>({owner,amount:holderUiAmountClient(amount.toString(),decimals),percent_of_supply:holderPercentClient(amount,supply)})),fetched_at:new Date().toISOString()};
+ return {success:true,mode:"full",complete:true,source:"Solana public RPC · complete paginated on-chain scan",coverage:"complete-visible-token-accounts",holder_count:wallets.size,top10_percent:holderPercentClient(top10,supply),scanned_accounts:scannedAccounts,decimals,top_holders:ranked.map(([owner,amount])=>({owner,amount:holderUiAmountClient(amount.toString(),decimals),percent_of_supply:holderPercentClient(amount,supply)})),fetched_at:new Date().toISOString()};
 }
 async function loadHolderProfile(c,mode='quick'){
  const request=++holderRequest;
