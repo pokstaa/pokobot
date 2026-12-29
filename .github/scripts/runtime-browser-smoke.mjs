@@ -113,7 +113,7 @@ try {
       if (!response.ok) throw new Error("Live PumpData price lookup failed: HTTP " + response.status);
     }
     else if (url.pathname.endsWith("/candles")) data = url.searchParams.get("res")==="1h" && url.searchParams.get("mint")===chartMint ? candleBody : (url.searchParams.get("res")==="1s" ? {candles:candleRowsFor(1)} : {candles:[]});
-    else if (url.pathname.endsWith("/check")) data = {mint,ok:true,flags:[]};
+    else if (url.pathname.endsWith("/check")) data = {mint:url.searchParams.get("mint")||mint,ok:true,flags:[],now:{holders:14,top10_pct:46},bundle_at_creation:{buyers_first_10s:1,supply_share:0.003}};
     await route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,provider:"PumpData",data})});
   });
   await page.route("**/api/holder-profile**", route => {
@@ -150,7 +150,8 @@ try {
   }
   await page.locator('[data-detail-tab="About"]').click();
   await page.waitForFunction(()=>document.querySelectorAll('[data-detail-panel="About"] .audit-metric').length===6,null,{timeout:10000});
-  const aboutAudit=await page.evaluate(()=>({cards:document.querySelectorAll('[data-detail-panel="About"] .audit-metric').length,labels:[...document.querySelectorAll('[data-detail-panel="About"] .audit-metric > span')].map(node=>node.textContent.trim()),bubblemap:!!document.querySelector('[data-detail-panel="About"] [data-about-holders]')}));
+  await page.waitForFunction(()=>document.querySelector('[data-detail-panel="About"] .audit-metric:nth-child(2) small')?.textContent==="PumpData reported",null,{timeout:10000});
+  const aboutAudit=await page.evaluate(()=>({cards:document.querySelectorAll('[data-detail-panel="About"] .audit-metric').length,labels:[...document.querySelectorAll('[data-detail-panel="About"] .audit-metric > span')].map(node=>node.textContent.trim()),values:[...document.querySelectorAll('[data-detail-panel="About"] .audit-metric > b')].map(node=>node.textContent.trim()),bubblemap:!!document.querySelector('[data-detail-panel="About"] [data-about-holders]')}));
   if(aboutAudit.cards!==6||!aboutAudit.bubblemap)throw new Error("Pump.fun About audit layout is incomplete: "+JSON.stringify(aboutAudit));
   console.log("Pump.fun reference audit layout verified:",JSON.stringify(aboutAudit));
   await page.locator('[data-detail-tab="Intel"]').click();
