@@ -124,9 +124,12 @@ try {
   console.log("Real PumpData browser feed rendered:",JSON.stringify({title,rowCount,selectedMint:mint,feed:feedText.slice(0,500),requests:requested.slice(0,8)}));
 
   await page.locator('[data-feed-tab="Trending"]').click();
-  await page.waitForFunction(mint=>document.querySelector('[data-coin-mint="'+mint+'"]'),chartMint,{timeout:15000});
-  await page.locator('[data-coin-mint="'+chartMint+'"]').first().click();
-  await page.waitForFunction(()=>document.querySelector("#detailScreen")?.classList.contains("active"),null,{timeout:10000});
+  await page.waitForFunction(mint=>document.querySelector('#coinRows [data-coin-mint="'+mint+'"]'),chartMint,{timeout:15000});
+  await page.locator('#coinRows [data-coin-mint="'+chartMint+'"]').click();
+  await page.waitForFunction(()=>document.querySelector("#detailScreen")?.classList.contains("active"),null,{timeout:10000}).catch(async error=>{
+    const state=await page.evaluate(()=>({screen:document.querySelector("#detailScreen")?.className,activeScreen:document.querySelector(".screen.active")?.id,selectedTitle:document.querySelector("#detailTitle")?.textContent,rows:document.querySelectorAll("#coinRows [data-coin-mint]").length}));
+    throw new Error("Trending token did not open its coin page: "+JSON.stringify({chartMint,state,error:String(error)}));
+  });
   for (const tab of ["Holders","About","Intel","Pairs"]) {
     await page.locator('[data-detail-tab="'+tab+'"]').click();
     if (!(await page.locator('[data-detail-tab="'+tab+'"]').evaluate(node=>node.classList.contains("active")))) throw new Error("Detail tab failed to activate: "+tab);
