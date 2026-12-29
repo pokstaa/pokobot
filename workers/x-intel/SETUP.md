@@ -59,12 +59,12 @@ POKOBOT includes an importer for the MIT-licensed [Solana Memecoin Dataset](http
 
 The dataset separates roughly 80 detection-time features (holder concentration, liquidity, wallet/cluster behaviour, flow and momentum) from forward-looking outcome labels (1h/6h/24h/3d max return, reach-2x, drawdown). POKOBOT stores these in separate JSON columns and uses only pre-detection features to find comparable examples; forward-return labels are surfaced as retrospective cohort outcomes, never as current-token risk inputs.
 
-For a phone-friendly import without running Python locally, use the checked-in GitHub Actions workflow:
+For a phone-friendly import without running Python locally, use **Actions → Import POKOBOT research cohort → Run workflow**. The workflow uses the authenticated Worker endpoint, not direct Wrangler access. It requires the repository secret `HISTORY_IMPORT_TOKEN` to match the Worker secret and the repository variable `POKOBOT_WORKER_URL` to contain the deployed Worker base URL:
 
 1. In the GitHub repository, open **Settings → Secrets and variables → Actions**.
 2. Add the repository secret `HISTORY_IMPORT_TOKEN` using the exact same value configured as the Cloudflare Worker secret.
 3. Add the repository variable `POKOBOT_WORKER_URL` containing the Worker base URL (for example, `https://YOUR-WORKER.workers.dev`).
-4. Open **Actions → Import POKOBOT historical research dataset → Run workflow**.
+4. Open **Actions → Import POKOBOT research cohort → Run workflow**.
 5. First run: use `start_row=0` and `max_records=25000`. This keeps the indexed import below Cloudflare D1 Free's 100,000 rows-written/day allowance (one table write and two index writes per sample).
 6. After the daily D1 quota resets at 00:00 UTC, run it again with `start_row=25000` and `max_records=25000` to import the remaining rows. The source has 44,460 rows. If a run stops early, retry the same row window; sample IDs make inserts idempotent.
 7. Watch the run log; it reports processed and newly inserted row counts.
@@ -80,7 +80,7 @@ python workers/x-intel/scripts/import_research_dataset.py --start-row 0 --max-re
 python workers/x-intel/scripts/import_research_dataset.py --start-row 25000 --max-records 25000
 ```
 
-The script downloads `tokens.parquet` from the public MIT repository if it is not present, sends idempotent batches of 20 records and can be safely rerun after an interruption. It requires the D1 migrations (including `0002_research_examples.sql`) and the `HISTORY_IMPORT_TOKEN` Worker secret. Do not publish that token or put it in browser code.
+The checked-in importer downloads the pinned `tokens.parquet` snapshot, sends authenticated idempotent batches of 25 records, and can be safely rerun after an interruption. It requires the D1 migrations (including `0002_research_examples.sql`) and the `HISTORY_IMPORT_TOKEN` Worker secret. Do not publish that token or put it in browser code.
 
 **Research limitations:** the source describes a ~20-day June 2026 collection, centered on newly graduated/trending tokens rather than every launch. Its authors explicitly warn about survivorship/selection bias and one-market-regime coverage; some wallet tags and safety indicators are provider-derived. This is a useful retrospective baseline, not ground truth, not an unbiased sample of all Pump.fun launches, and not a model trained by OpenAI/Workers AI. A matching cohort is descriptive, not a probability of future returns.
 
