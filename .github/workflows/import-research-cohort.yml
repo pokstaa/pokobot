@@ -13,7 +13,7 @@ permissions:
   contents: read
 concurrency:
   group: pokobot-research-import
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   import:
     if: github.event_name == 'workflow_dispatch' || github.event_name == 'push' || github.event.workflow_run.conclusion == 'success'
