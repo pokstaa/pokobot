@@ -615,7 +615,7 @@ async function loadHolderProfile(c,mode='quick'){
    const profile=await get(base+'&mode=quick',30000);
    if(request!==holderRequest||selected?.mint!==c.mint)return;
    if(profile?.success!==true||profile.complete!==false)throw Error(profile?.error||'Quick sample unavailable');
-   renderQuickHolderProfile(profile);reportTab('Holders',true,'quick snapshot in');const sampleN=Number(profile.sample_wallet_count),known=Number(c.holders);if((sampleN>0&&sampleN<20)||(c.holdersComplete===true&&known>0&&known<300))loadHolderProfile(c,'full');
+   renderQuickHolderProfile(profile);reportTab('Holders',true,'quick snapshot in');loadHolderProfile(c,'full');
   }catch(error){
    if(request===holderRequest&&selected?.mint===c.mint&&panel)panel.innerHTML='<div class="empty-note">Quick holder sample unavailable. Open Holders to retry the on-chain scan.</div>';reportTab('Holders',false,'quick snapshot failed');
   }
