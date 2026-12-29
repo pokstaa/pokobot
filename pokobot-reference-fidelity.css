@@ -152,3 +152,8 @@ body,.app,.top,.market-switch{background:#000}
 .token-chart .chart-placeholder,.chart-placeholder{height:42vh!important;min-height:260px!important}
 .detail-cap{font-size:18px!important}
 }
+
+/* Keep chart navigation controls available on desktop and mobile. */
+body.token-open .token-chart .chart-tools{display:flex!important;align-items:center;gap:8px;padding:8px 0 6px}
+body.token-open .token-chart .chart-tools [data-chart-zoom]{display:inline-flex!important;align-items:center;justify-content:center;min-width:34px;height:32px;padding:0 11px;border:1px solid #303238;border-radius:8px;background:#151719;color:#f3f4f6;font-size:18px;font-weight:800;line-height:1}
+body.token-open .token-chart .chart-tools [data-chart-zoom]:active{background:#8cf6a8;color:#08110b;border-color:#8cf6a8}
