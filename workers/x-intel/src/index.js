@@ -132,7 +132,7 @@ export default {
     return handleWalletFunding(request,env,cors);
   }
   if (url.pathname === "/api/perps-overview" && request.method === "GET") return jupiterPerpsOverview(cors);
-  if (url.pathname === "/health") return json({ok:true,service:"POKOBOT Intelligence",xConfigured:!!env.X_BEARER_TOKEN,aiConfigured:!!env.AI,historyConfigured:!!env.DB,openAIConfigured:!!env.OPENAI_API_KEY,pumpCalloutsConfigured:!!env.PUMP_API_KEY,pumpDataConfigured:true,pumpDataKeyConfigured:!!env.PUMPDATA_API_KEY,rpcConfigured:rpcProviderConfig(env).length>0,rpcProviderCount:rpcProviderConfig(env).length,jupiterConfigured:!!env.JUPITER_API_KEY},200,cors);
+  if (url.pathname === "/health") return json({ok:true,service:"POKOBOT Intelligence",xConfigured:!!env.X_BEARER_TOKEN,aiConfigured:!!env.AI,historyConfigured:!!env.DB,historyImportConfigured:!!env.HISTORY_IMPORT_TOKEN,openAIConfigured:!!env.OPENAI_API_KEY,pumpCalloutsConfigured:!!env.PUMP_API_KEY,pumpDataConfigured:true,pumpDataKeyConfigured:!!env.PUMPDATA_API_KEY,rpcConfigured:rpcProviderConfig(env).length>0,rpcProviderCount:rpcProviderConfig(env).length,jupiterConfigured:!!env.JUPITER_API_KEY},200,cors);
   if (url.pathname === "/api/history/import" && request.method === "POST") {
     if(!env.DB)return json({ok:false,configured:false,error:"Historical D1 database binding is not configured"},503,cors);
     if(!env.HISTORY_IMPORT_TOKEN||request.headers.get("Authorization")!=="Bearer "+env.HISTORY_IMPORT_TOKEN)return json({ok:false,error:"Valid dataset import credential required"},401,cors);
