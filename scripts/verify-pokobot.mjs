@@ -39,6 +39,8 @@ assert.match(js, /volume:x\[5\]\?\?0/, 'PumpData chart volume must use the docum
 assert.doesNotMatch(js, /volume:x\[6\]/, 'USD volume must not be presented as SOL volume');
 assert.match(js, /function pumpDataRows\(payload\)/);
 assert.match(js, /function normalizePumpData\(row\)/);
+assert.match(js, /function isMintFallbackName\(value\)/, 'Short mint labels must be identifiable as fallbacks');
+assert.match(js, /isMintFallbackName\(c\.name\)&&old\.name&&!isMintFallbackName\(old\.name\)/, 'A fallback mint label must never overwrite known token metadata during either merge');
 assert.match(js, /function normalizePumpDataMigration\(row\)/);
 assert.ok(js.includes("['1s','1m','5m','1h'].includes(sourceRange)"), 'Only native PumpData candle resolutions may be requested');
 assert.match(js, /No other provider or fabricated candles are used/);
