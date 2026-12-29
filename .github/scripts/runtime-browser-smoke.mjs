@@ -178,6 +178,26 @@ try {
   await page.locator('[data-range="1s"]').click();
   const oneSecondRequest = await oneSecondRequestPromise;
   await page.waitForFunction(()=>document.querySelector(".chart-placeholder .chart-readout")?.textContent.includes("1s · PumpData"),null,{timeout:15000});
+  const gestureCheck=await page.evaluate(()=>{
+    const svg=document.querySelector(".token-chart .chart-placeholder svg");
+    if(!svg) return {ok:false,reason:"chart SVG missing"};
+    const rect=svg.getBoundingClientRect(),y=rect.top+rect.height*.5,x1=rect.left+rect.width*.35,x2=rect.left+rect.width*.65;
+    const count=()=>[...svg.querySelectorAll("rect")].filter(node=>node.getAttribute("opacity")!==".4"&&Number(node.getAttribute("width"))>0&&Number(node.getAttribute("width"))<30).length;
+    const pointer=(type,id,x)=>new PointerEvent(type,{bubbles:true,cancelable:true,pointerId:id,pointerType:"touch",clientX:x,clientY:y});
+    const before=count();
+    svg.dispatchEvent(pointer("pointerdown",101,x1));
+    svg.dispatchEvent(pointer("pointerdown",102,x2));
+    document.dispatchEvent(pointer("pointermove",102,x2+55));
+    const afterPinch=count();
+    document.dispatchEvent(pointer("pointerup",102,x2+55));
+    const beforePan=svg.innerHTML;
+    document.dispatchEvent(pointer("pointermove",101,x1-45));
+    const afterPan=svg.innerHTML;
+    document.dispatchEvent(pointer("pointerup",101,x1-45));
+    return {ok:afterPinch>0&&afterPinch<before&&afterPan!==beforePan,before,afterPinch,panChanged:afterPan!==beforePan};
+  });
+  if(!gestureCheck.ok)throw new Error("Chart pinch zoom or one-finger pan failed after pinch handoff: "+JSON.stringify(gestureCheck));
+  console.log("Chart touch gesture regression verified:",JSON.stringify(gestureCheck));
   if (openedSockets.length) throw new Error("HTTP-only build unexpectedly opened a WebSocket: "+JSON.stringify(openedSockets));
   console.log("PumpData chart and HTTP-only transport verified:",JSON.stringify({chart,oneSecondRequest:oneSecondRequest.url(),websockets:openedSockets}));
 
