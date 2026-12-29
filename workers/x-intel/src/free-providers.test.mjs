@@ -73,7 +73,7 @@ test("protects the shared keyless lookup budget before outbound requests", async
   globalThis.fetch = async () => { calls++; throw new Error("must not fetch"); };
   try {
     const env = { PUMPDATA_UPSTREAM_LIMITER: { limit: async () => ({ success: false }) } };
-    const response = await handleFreeProviderRequest(new Request("https://worker.test/api/free/pumpdata/check?mint=So11111111111111111111111111111111111111112"), env, cors);
+    const response = await handleFreeProviderRequest(new Request("https://worker.test/api/free/pumpdata/check?mint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"), env, cors);
     const body = await response.json();
     assert.equal(response.status, 429);
     assert.match(body.error, /shared PumpData free-tier budget/i);
@@ -91,9 +91,9 @@ test("public PumpData feed routes bypass the keyless lookup budget", async () =>
   };
   try {
     const env = { PUMPDATA_UPSTREAM_LIMITER: { limit: async () => { budgetChecks++; return { success: false }; } } };
-    const response = await handleFreeProviderRequest(new Request("https://worker.test/api/free/pumpdata/trending?window=1h"), env, cors);
+    const response = await handleFreeProviderRequest(new Request("https://worker.test/api/free/pumpdata/trending?window=12h"), env, cors);
     assert.equal(response.status, 200);
-    assert.equal(requested, "https://pumpdata.fun/trending.json?window=1h");
+    assert.equal(requested, "https://pumpdata.fun/trending.json?window=12h");
     assert.equal(budgetChecks, 0);
   } finally { globalThis.fetch = originalFetch; }
 });
