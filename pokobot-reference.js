@@ -33,7 +33,7 @@ function readCache(){try{const c=JSON.parse(localStorage.getItem(CACHE_KEY)||'nu
 function persistCache(){try{purgeMayhemTokens();localStorage.setItem(CACHE_KEY,JSON.stringify({at:Date.now(),coins:withoutMayhem(coins).slice(0,60),newPools:withoutMayhem(newPoolCache).slice(0,60),trendingPools:withoutMayhem(trendingPoolCache).slice(0,60),migratedPools:withoutMayhem(migratedPoolCache).slice(0,60)}))}catch{}}
 function writeCache(){if(cacheWriteTimer)return;cacheWriteTimer=setTimeout(()=>{cacheWriteTimer=null;persistCache()},350)}
 function status(s){const el=$('.feed-tools span');if(el)el.textContent='Solana · '+s;const market=$('#marketStatus');if(market)market.textContent=s}
-function merge(list){const map=new Map();for(const c of [...withoutMayhem(list),...withoutMayhem(coins)]){if(!c?.mint)continue;const old=map.get(c.mint);if(!old){map.set(c.mint,{...c});continue}const merged={...old,...c,isMayhemMode:isMayhemMode(old)||isMayhemMode(c)};merged.marketUpdatedAt=Math.max(Number(old.marketUpdatedAt)||0,Number(c.marketUpdatedAt)||0)||null;for(const key of ['price','liquidity','volume','marketCap','marketCapSol','fdv','priceNative','vSol','devBuySol'])if(!(Number(c[key])>0)&&Number(old[key])>0)merged[key]=old[key];for(const key of ['change','change1h'])if(!Number.isFinite(Number(c[key])))merged[key]=old[key];for(const key of ['image','uri','deployer','pool','migrationPool','oldPool','url','quoteSymbol','dex','name','symbol','created','socials','txns','holders','holdersComplete','firstSeenAt'])if((c[key]==null||c[key]===''||(Array.isArray(c[key])&&!c[key].length))&&old[key]!=null)merged[key]=old[key];if(isMintFallbackName(c.name)&&old.name&&!isMintFallbackName(old.name))merged.name=old.name;for(const key of ['deployerLaunchesBefore','deployerGraduationsBefore','deployerGapSeconds','deployerLaunchesLastDay','buyersFirst10s','bundleSupplyShare','netSol','netSol1h','buySol','sellSol','tradesInWindow','largestBuySol','earlyConcentrationShare','dustShare','curveProgress'])if(!(Number(c[key])>0)&&Number(old[key])>0)merged[key]=old[key];if(old.migrated||c.migrated){merged.migrated=true;merged.migrationPool=c.migrationPool||old.migrationPool||c.pool||old.pool||'';merged.pool=merged.migrationPool||merged.pool}const launchSources=['PumpData'];if(launchSources.includes(old.source)&&!launchSources.includes(c.source))merged.source=old.source;map.set(c.mint,merged)}coins=[...map.values()].map(c=>{if(!c.raw)return c;const {raw,...rest}=c;return rest}).sort(newestFirst).slice(0,60);purgeMayhemTokens();writeCache();renderAll()}
+function merge(list){const map=new Map();for(const c of [...withoutMayhem(list),...withoutMayhem(coins)]){if(!c?.mint)continue;const old=map.get(c.mint);if(!old){map.set(c.mint,{...c});continue}const merged={...old,...c,isMayhemMode:isMayhemMode(old)||isMayhemMode(c)};merged.marketUpdatedAt=Math.max(Number(old.marketUpdatedAt)||0,Number(c.marketUpdatedAt)||0)||null;for(const key of ['price','liquidity','volume','marketCap','marketCapSol','fdv','priceNative','vSol','devBuySol'])if(!(Number(c[key])>0)&&Number(old[key])>0)merged[key]=old[key];for(const key of ['change','change1h'])if(!Number.isFinite(Number(c[key])))merged[key]=old[key];for(const key of ['image','uri','deployer','pool','migrationPool','oldPool','url','quoteSymbol','dex','name','symbol','created','socials','txns','holders','holdersComplete','firstSeenAt'])if((c[key]==null||c[key]===''||(Array.isArray(c[key])&&!c[key].length))&&old[key]!=null)merged[key]=old[key];if(isMintFallbackName(c.name)&&old.name&&!isMintFallbackName(old.name))merged.name=old.name;for(const key of ['feesSol','feesReported','holdersReported','top10Pct','snipersPct','devPct','bundlerPct','deployerLaunchesBefore','deployerGraduationsBefore','deployerGapSeconds','deployerLaunchesLastDay','buyersFirst10s','bundleSupplyShare','netSol','netSol1h','buySol','sellSol','tradesInWindow','largestBuySol','earlyConcentrationShare','dustShare','curveProgress'])if(!(Number(c[key])>0)&&Number(old[key])>0)merged[key]=old[key];if(old.migrated||c.migrated){merged.migrated=true;merged.migrationPool=c.migrationPool||old.migrationPool||c.pool||old.pool||'';merged.pool=merged.migrationPool||merged.pool}const launchSources=['PumpData'];if(launchSources.includes(old.source)&&!launchSources.includes(c.source))merged.source=old.source;map.set(c.mint,merged)}coins=[...map.values()].map(c=>{if(!c.raw)return c;const {raw,...rest}=c;return rest}).sort(newestFirst).slice(0,60);purgeMayhemTokens();writeCache();renderAll()}
 
 function pumpDataRows(payload){if(Array.isArray(payload))return payload;if(Array.isArray(payload?.launches)){const columns=Array.isArray(payload.columns)?payload.columns:[],prices=Array.isArray(payload.prices)?payload.prices:[];return payload.launches.map((record,index)=>{const row=Array.isArray(record)&&columns.length?Object.fromEntries(columns.map((column,i)=>[column,record[i]])):record;if(!row||typeof row!=='object'||Array.isArray(row))return null;const price=prices[index];return Array.isArray(price)?{...row,market_cap_sol_now:price[0]??row.market_cap_sol_now,market_cap_usd_now:price[1]??row.market_cap_usd_now,price_sol:price[2]??row.price_sol,venue_now:price[3]??row.venue_now,curve_progress:price[4]??row.curve_progress}:row}).filter(Boolean)}if(Array.isArray(payload?.new)||Array.isArray(payload?.hot))return [...(payload.new||[]),...(payload.hot||[])];for(const key of ['events','coins','tokens','data','results','items'])if(Array.isArray(payload?.[key]))return payload[key];return []}
 function parseCreatedAt(value){if(value==null||value==='')return null;const numeric=typeof value==='number'||(/^\d{9,13}$/.test(String(value).trim()))?Number(value):NaN;const date=Number.isFinite(numeric)?new Date(numeric<1e12?numeric*1000:numeric):new Date(value);return Number.isNaN(date.getTime())?null:date.toISOString()}
@@ -60,6 +60,12 @@ function normalizePumpData(row){
   migrated:!!row.migrated_at||row.migrated===true,
   netSol:optional(row.net_sol),netSol1h:optional(row.net_sol_1h),buySol:optional(row.buy_sol),sellSol:optional(row.sell_sol),
   buyersInWindow,tradesInWindow:n(row.trades),largestBuySol:optional(row.largest_buy_sol),
+  feesSol:optional(row.fees_sol,row.total_fees_sol,row.fee_sol),feesReported:optional(row.fees),
+  holdersReported:optional(row.holder_count,row.holders_count,row.holders),
+  top10Pct:optional(row.top10_holders_pct,row.top_10_holders_pct,row.top10_pct),
+  snipersPct:optional(row.snipers_pct,row.sniper_pct,row.sniper_holdings_pct),
+  devPct:optional(row.dev_holdings_pct,row.developer_holdings_pct,row.dev_pct),
+  bundlerPct:optional(row.bundlers_pct,row.bundler_pct,row.bundle_supply_pct),
   earlyConcentrationShare:optional(row.early_concentration_share),dustShare:optional(row.dust_share),
   graduated:row.graduated===true,fdv:n(row.fdv_usd,row.fdv),
   txns:{buys:n(row.buys_24h,row.buys),sells:n(row.sells_24h,row.sells)},
@@ -174,38 +180,32 @@ function capText(c){const usd=usdCap(c);if(usd>0)return fmt(usd);return '—'}
 function capMarkup(c){const age=Date.now()-new Date(c?.created||0).getTime(),move=Number.isFinite(Number(c?.change))?Number(c.change):Number(c?.change1h),show=Number.isFinite(move)&&Math.abs(move)>=0.05&&Math.abs(move)<120&&!(age>=0&&age<45*60*1000),pill=show?'<span class="pump-chg '+(move>=0?'up':'down')+'">'+(move>=0?'↑ ':'↓ ')+Math.abs(move).toFixed(1)+'%</span>':'';return '<b class="pump-mc">'+capText(c)+'</b>'+pill}
 function riskNote(c){const liq=Number(c?.liquidity),cap=usdCap(c),buys=Number(c?.txns?.buys)||0,sells=Number(c?.txns?.sells)||0,total=buys+sells,parts=[];if(liq>0&&cap>0&&liq/cap<0.05)parts.push('Thin liquidity');if(total>=8){const share=Math.round(buys/total*100);if(share>=80||share<=25)parts.push(share+'% buys')}if(c?.mintAuthKnown&&c.mintAuthority)parts.push('Mint authority on');if(c?.mintAuthKnown&&c.freezeAuthority)parts.push('Freeze on');if(Number(c?.transferFeeBps)>0)parts.push('Transfer fee '+Number(c.transferFeeBps)+' bps');if(Number(c?.top10Pct)>=25)parts.push('Top 10 '+Math.round(Number(c.top10Pct))+'%');if(Number(c?.devPct)>=5)parts.push('Dev holds '+Math.round(Number(c.devPct))+'%');if(Number(c?.bundlerPct)>=10)parts.push('Bundlers '+Math.round(Number(c.bundlerPct))+'%');if(Number(c?.devBuySol)>=2)parts.push('Dev bought '+Number(c.devBuySol).toFixed(1)+' SOL at launch');const sym=String(c?.symbol||'').trim().toLowerCase();if(sym.length>1){const n=coins.filter(x=>x.mint!==c.mint&&String(x.symbol||'').trim().toLowerCase()===sym).length;if(n)parts.push('Same ticker ×'+(n+1))}return parts.join(' · ')}
 
+function auditMetric(label,value,source=''){
+ const known=value!==null&&value!==undefined&&value!=='';
+ return '<div class="audit-metric'+(known?'':' audit-missing')+'"><span>'+esc(label)+'</span><b>'+esc(known?String(value):'Not available')+'</b>'+(source?'<small>'+esc(source)+'</small>':'')+'</div>';
+}
+function coinAuditCardsMarkup(c){
+ const fees=c.feesSol!=null?Number(c.feesSol).toFixed(3)+' SOL':(c.feesReported!=null?String(c.feesReported)+' · source reported':null);
+ const holders=c.holdersComplete===true?count(c.holders):(c.holdersReported!=null?count(c.holdersReported):null);
+ const holderSource=c.holdersComplete===true?'Complete on-chain holder scan':(c.holdersReported!=null?'PumpData reported':'Requires holder count data');
+ const top10=c.top10Pct!=null&&Number.isFinite(Number(c.top10Pct))?Number(c.top10Pct).toFixed(1)+'%':null;
+ const topSource=c.holdersComplete===true?'Complete on-chain scan':(c.top10Source==='sample'?'Largest-account sample':'PumpData / on-chain data');
+ const snipers=c.snipersPct!=null&&Number.isFinite(Number(c.snipersPct))?Number(c.snipersPct).toFixed(1)+'%':null;
+ const dev=c.devPct!=null&&Number.isFinite(Number(c.devPct))?Number(c.devPct).toFixed(1)+'%':null;
+ const bundlers=c.bundlerPct!=null&&Number.isFinite(Number(c.bundlerPct))?Number(c.bundlerPct).toFixed(1)+'%':(c.bundleSupplyShare!=null&&Number.isFinite(Number(c.bundleSupplyShare))?Number(c.bundleSupplyShare).toFixed(1)+'%':null);
+ return '<div class="audit-metrics-grid">'+auditMetric('Fees',fees,fees?'PumpData':'Not supplied by current market response')+auditMetric('Holders',holders,holderSource)+auditMetric('Top 10 holders',top10,topSource)+auditMetric('Snipers',snipers,snipers?'Launch transaction analysis':'Requires early-wallet transaction evidence')+auditMetric('Dev holdings',dev,dev?'Creator wallet token share':'Creator holdings not verified')+auditMetric('Bundlers',bundlers,bundlers?'PumpData bundle analysis':'Bundle supply share not supplied')+'</div>';
+}
 function coinAuditMarkup(c){
- const facts=[],findings=[],checked=c.mintAuthKnown===true;
- facts.push(["Mint authority",checked?(c.mintAuthority?"ACTIVE · "+c.mintAuthority:"Revoked"):(c.mintAuthError?"RPC unavailable":"Checking public RPC")]);
- facts.push(["Freeze authority",checked?(c.freezeAuthority?"ACTIVE · "+c.freezeAuthority:"Revoked"):(c.mintAuthError?"RPC unavailable":"Checking public RPC")]);
- facts.push(["Transfer fee",checked?((Number(c.transferFeeBps)||0)+" bps"):"Not checked"]);
- facts.push(["Liquidity",Number(c.liquidity)>0?fmt(c.liquidity):"Not supplied"]);
- facts.push(["Market cap",usdCap(c)>0?capText(c):"Not supplied"]);
- const tx=c.txns||{},buys=Number(tx.buys)||0,sells=Number(tx.sells)||0,total=buys+sells;
- facts.push(["Recent trades",total?count(total)+" · "+count(buys)+" buys / "+count(sells)+" sells":"Not supplied"]);
- if(Number(c.holders)>0)facts.push(["Holders",(c.holdersComplete?"Full scan · ":"Sample / estimate · ")+count(c.holders)]);
- if(c.top10Pct!==null&&c.top10Pct!==undefined&&Number.isFinite(Number(c.top10Pct)))facts.push(["Top 10 wallets",Number(c.top10Pct).toFixed(1)+"%"+(c.holdersComplete?" · full scan":" · sample")]);
- if(checked&&c.mintAuthority)findings.push("Mint authority remains active; more tokens may be minted.");
- if(checked&&c.freezeAuthority)findings.push("Freeze authority remains active; token accounts may be frozen.");
- if(checked&&Number(c.transferFeeBps)>0)findings.push("Transfer fee configured: "+Number(c.transferFeeBps)+" basis points.");
- const liq=Number(c.liquidity),cap=usdCap(c);
- if(liq>0&&cap>0&&liq/cap<0.05)findings.push("Liquidity is below 5% of reported market cap.");
- if(Number(c.top10Pct)>=25)findings.push("Top ten wallets hold at least 25% of supply"+(c.holdersComplete?" (full scan).":" (sample only)."));
- if(total>=8&&(buys/total>=0.8||buys/total<=0.25))findings.push("Recent trades are heavily one-sided: "+Math.round(buys/total*100)+"% buys.");
- if(checked&&!c.mintAuthority&&!c.freezeAuthority&&!(Number(c.transferFeeBps)>0))findings.push("No active mint/freeze authority or transfer fee was found in the parsed mint account.");
- const state=checked?"ON-CHAIN CHECKED":(c.mintAuthError?"RPC UNAVAILABLE":"CHECKING ON-CHAIN");
- return '<section class="coin-audit"><button type="button" class="coin-audit-toggle" data-audit-toggle="'+esc(c.mint)+'"><span><b>Token audit</b><small>'+state+' · evidence, not a safety guarantee</small></span><span>＋</span></button><div class="coin-audit-panel" data-audit-panel="'+esc(c.mint)+'" hidden><div class="audit-facts">'+facts.map(([k,v])=>'<div><span>'+esc(k)+'</span><b>'+esc(v)+'</b></div>').join('')+'</div><h4>Findings</h4>'+(findings.length?'<ul>'+findings.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'<p>'+(checked?"No flagged issue found in the fields checked. This is not proof the token is safe.":"No findings yet; on-chain mint configuration has not been verified.")+'</p>')+'<p class="audit-source">Market metrics: PumpData. Mint configuration: Solana public RPC. Holder concentration: POKOBOT holder scan when available. Missing data is not treated as a pass.</p><a href="https://solscan.io/token/'+encodeURIComponent(c.mint)+'" target="_blank" rel="noopener noreferrer">Inspect token on Solscan ↗</a></div></section>';
+ const state=c.mintAuthKnown===true?'ON-CHAIN CHECKED':(c.mintAuthError?'RPC UNAVAILABLE':'MINT CHECK PENDING');
+ return '<section class="coin-audit"><button type="button" class="coin-audit-toggle" data-audit-toggle="'+esc(c.mint)+'"><span><b>Token audit</b><small>'+state+' · Pump.fun audit fields</small></span><span>＋</span></button><div class="coin-audit-panel" data-audit-panel="'+esc(c.mint)+'" hidden>'+coinAuditCardsMarkup(c)+'<p class="audit-source">Fees and launch metrics: PumpData when supplied. Holder concentration: on-chain holder scan. Mint configuration: Solana public RPC. Missing figures are not treated as zero or as a pass.</p><a href="https://solscan.io/token/'+encodeURIComponent(c.mint)+'" target="_blank" rel="noopener noreferrer">Inspect token on Solscan ↗</a></div></section>';
 }
 
 function refreshCoinAudit(c){
  const current=document.querySelector('[data-audit-panel="'+CSS.escape(c.mint)+'"]');
- if(!current)return;
- const wasOpen=!current.hidden,wrap=document.createElement('div');
- wrap.innerHTML=coinAuditMarkup(c);
- const next=wrap.querySelector('.coin-audit');
- const old=current.closest('.coin-audit');
- if(old&&next){old.replaceWith(next);const panel=next.querySelector('.coin-audit-panel');if(panel)panel.hidden=!wasOpen}
+ if(current){const wasOpen=!current.hidden,wrap=document.createElement('div');wrap.innerHTML=coinAuditMarkup(c);const next=wrap.querySelector('.coin-audit'),old=current.closest('.coin-audit');if(old&&next){old.replaceWith(next);const panel=next.querySelector('.coin-audit-panel');if(panel)panel.hidden=!wasOpen}}
+ if(selected?.mint===c.mint){const about=$('[data-detail-panel="About"]');if(about&&!about.hidden)loadTokenAbout(c)}
 }
+
 async function loadCoinAuditEvidence(c){
  if(!c?.mint)return;
  loadMintAuth(c);
@@ -214,15 +214,15 @@ async function loadCoinAuditEvidence(c){
  try{
   const profile=await get(HOLDER_PROFILE_API+'?token_address='+encodeURIComponent(c.mint)+'&mode=quick',20000);
   if(profile?.success===true&&profile.complete===false){
-   const n=Number(profile.sample_wallet_count),top=Number(profile.sample_top10_percent);
-   if(Number.isFinite(n)&&n>0){c.holders=n;c.holdersComplete=false;c.holdersSample=true}
-   if(Number.isFinite(top))c.top10Pct=top;
+   const top=profile.sample_top10_percent;
+   if(top!==null&&top!==undefined&&Number.isFinite(Number(top))){c.top10Pct=Number(top);c.top10Source='sample'}
    c.auditHolderLoaded=true;
   }
  }catch{}
  c.auditHolderPending=false;
  refreshCoinAudit(c);
 }
+
 function curvePct(c){const vSol=Number(c?.vSol);if(Number.isFinite(vSol)&&vSol>=29)return Math.max(0,Math.min(100,(vSol-30)/85.005*100));const mc=Number(c?.marketCapSol);if(!(Number.isFinite(mc)&&mc>=27&&mc<450))return null;return Math.max(0,Math.min(100,(Math.sqrt(mc*32.19)-30)/85.005*100))}
 function coinHtml(c,i,mode){
  const age=ago(c.created),image=tokenImageMarkup(c),tx=c.txns||{},buys=Number(tx.buys)||0,sells=Number(tx.sells)||0,total=buys+sells,vol=Number(c.volume),mc=capText(c),move=mode==='Movers'&&Number.isFinite(Number(c.change1h))?Number(c.change1h):null;
@@ -245,7 +245,7 @@ function coinHtml(c,i,mode){
 }
 function renderList(el,arr,mode){
  if(!el)return;
- const signature=JSON.stringify([mode,solOnly,minLiq,minCap,searchQuery,arr.map(c=>[c.mint,c.name,c.symbol,c.price,c.marketCap,c.marketCapSol,c.vSol,c.image,c.created,c.change,c.change1h,c.netSol,c.buyersInWindow,c.tradesInWindow,c.holders,c.holdersSample,c.devPct,c.bundlerPct,c.top10Pct,c.fees,c.txns&&c.txns.buys,c.socials&&c.socials.length,watch.has(c.mint),c.mintAuthority,c.freezeAuthority,c.transferFeeBps])]);
+ const signature=JSON.stringify([mode,solOnly,minLiq,minCap,searchQuery,arr.map(c=>[c.mint,c.name,c.symbol,c.price,c.marketCap,c.marketCapSol,c.vSol,c.image,c.created,c.change,c.change1h,c.netSol,c.buyersInWindow,c.tradesInWindow,c.holders,c.holdersSample,c.devPct,c.bundlerPct,c.top10Pct,c.snipersPct,c.feesSol,c.feesReported,c.holdersReported,c.bundleSupplyShare,c.txns&&c.txns.buys,c.socials&&c.socials.length,watch.has(c.mint),c.mintAuthority,c.freezeAuthority,c.transferFeeBps])]);
  if(renderedSignatures.get(el)===signature)return;
  const empty={Watch:'No saved coins yet. Tap the star on a row.','Recently launched':'Nothing launched in the last day is in this feed yet.',Migrated:'No verified migrations are available in the current provider window.'}[mode]||'Waiting for verified Solana pools…';
  el.innerHTML=arr.length?arr.map(c=>coinHtml(c,coins.indexOf(c),mode)).join(''):'<div class="empty-note">'+empty+'</div>';
@@ -478,7 +478,7 @@ function loadTokenAbout(c){
  const createdLabel=created&&!Number.isNaN(created.getTime())?created.toLocaleString():'Not supplied by market source';
  const rows=[['Token name',c.name||'Not supplied'],['Ticker',c.symbol||'Not supplied'],['Network','Solana'],['Mint address',c.mint],['First pool',c.pool||'Not supplied'],['Market data source',c.source||'Not supplied'],['First seen',createdLabel],['DEX',c.dex||'Not supplied'],['Creator',c.deployer||'Not verified']];if(c.mintAuthKnown)rows.push(['Mint authority',c.mintAuthority?'On · '+c.mintAuthority:'Revoked'],['Freeze authority',c.freezeAuthority?'On · '+c.freezeAuthority:'Off'],['Transfer fee',Number(c.transferFeeBps)>0?Number(c.transferFeeBps)+' bps':'None on the mint']);else if(c.mintAuthError)rows.push(['Mint authority','Check unavailable']);
  const blurb=c.description?'<p class="token-description">'+esc(c.description)+'</p>':'';
- panel.innerHTML=blurb+'<h3 class="audit-title">Token information</h3><div class="about-grid">'+rows.map(([label,value])=>'<div class="about-row"><span>'+esc(label)+'</span><b>'+esc(String(value))+'</b></div>').join('')+'</div><div class="about-actions"><a href="'+mintUrl+'" target="_blank" rel="noopener noreferrer">View mint on Solscan ↗</a></div><h3 class="audit-title">Project links</h3>'+(links.length?'<div class="about-links">'+links.map(x=>'<a href="'+esc(x.url)+'" target="_blank" rel="noopener noreferrer">'+esc(x.label)+' ↗</a>').join('')+'</div>':'<p class="muted">No project website or social links were supplied by the market metadata source. No links have been inferred.</p>')+'<p class="muted">Metadata is source-provided and may be incomplete. A missing field is not treated as a negative safety finding.</p>';
+ panel.innerHTML='<h3 class="audit-title">Token audit</h3>'+coinAuditCardsMarkup(c)+blurb+'<h3 class="audit-title">Token information</h3><div class="about-grid">'+rows.map(([label,value])=>'<div class="about-row"><span>'+esc(label)+'</span><b>'+esc(String(value))+'</b></div>').join('')+'</div><div class="about-actions"><a href="'+mintUrl+'" target="_blank" rel="noopener noreferrer">View mint on Solscan ↗</a></div><h3 class="audit-title">Project links</h3>'+(links.length?'<div class="about-links">'+links.map(x=>'<a href="'+esc(x.url)+'" target="_blank" rel="noopener noreferrer">'+esc(x.label)+' ↗</a>').join('')+'</div>':'<p class="muted">No project website or social links were supplied by the market metadata source. No links have been inferred.</p>')+'<p class="muted">Metadata is source-provided and may be incomplete. A missing field is not treated as a negative safety finding.</p>';
  reportTab('About',true,'name, mint and links are on screen');
 }
 async function loadTokenPairs(c){
@@ -694,7 +694,7 @@ async function loadHolderProfile(c,mode='quick'){
  try{
   const cached=JSON.parse(localStorage.getItem('pokobot.holders.full.v1:'+c.mint)||'null');
   if(cached?.complete===true&&Array.isArray(cached.top_holders)&&Number.isFinite(Number(cached.holder_count))&&cached.top10_percent!=null&&Number.isFinite(Number(cached.top10_percent))&&Number.isFinite(Number(cached.scanned_accounts))&&Date.now()-new Date(cached.fetched_at).getTime()<300000){
-   if(request===holderRequest&&selected?.mint===c.mint){c.holders=cached.holder_count;c.top10Pct=Number.isFinite(Number(cached.top10_percent))&&cached.top10_percent!=null?Number(cached.top10_percent):null;c.holdersComplete=true;renderAll();maybeRefreshBrief();renderHolderProfile(cached)}
+   if(request===holderRequest&&selected?.mint===c.mint){c.holders=cached.holder_count;c.top10Pct=Number.isFinite(Number(cached.top10_percent))&&cached.top10_percent!=null?Number(cached.top10_percent):null;c.top10Source='full';c.holdersComplete=true;renderAll();maybeRefreshBrief();renderHolderProfile(cached)}
    return;
   }
  }catch{}
