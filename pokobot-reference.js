@@ -70,7 +70,7 @@ function normalizePumpData(row){
   graduated:row.graduated===true,fdv:n(row.fdv_usd,row.fdv),
   txns:{buys:n(row.buys_24h,row.buys),sells:n(row.sells_24h,row.sells)},
   deployer:row.deployer?.address||row.deployer||row.creator||row.payer||null,
-  buyersFirst10s:optional(row.buyers_first_10s),bundleSupplyShare:optional(row.bundle_supply_share),
+  buyersFirst10s:optional(row.buyers_first_10s,row.buyers_10s),bundleSupplyShare:optional(row.bundle_supply_share,row.bundle),
   deployerLaunchesBefore:n(row.deployer_launches_before),deployerGraduationsBefore:n(row.deployer_graduations_before),
   deployerGapSeconds:optional(row.deployer_gap_s),deployerLaunchesLastDay:n(row.deployer_launches_last_day),isMayhemMode:mayhemFlag(row),raw:row
  };
