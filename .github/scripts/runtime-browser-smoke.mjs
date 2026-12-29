@@ -166,8 +166,8 @@ try {
   });
   const chart=await page.locator(".chart-placeholder").first().evaluate(node=>{
     const svg=node.querySelector("svg");
-    const bodies=[...(svg?.querySelectorAll("rect")||[])].map(rect=>({x:Number(rect.getAttribute("x")),y:Number(rect.getAttribute("y")),width:Number(rect.getAttribute("width"))})).filter(rect=>rect.width>0&&rect.width<30&&rect.y<300);
-    const xs=bodies.map(rect=>rect.x).sort((a,b)=>a-b);
+    const bodies=[...(svg?.querySelectorAll("rect")||[])].filter(rect=>rect.getAttribute("opacity")!==".4").map(rect=>({x:Number(rect.getAttribute("x")),width:Number(rect.getAttribute("width"))})).filter(rect=>rect.width>0&&rect.width<30).sort((a,b)=>a.x-b.x);
+    const xs=bodies.map(rect=>rect.x);
     const gaps=xs.slice(1).map((x,i)=>x-(xs[i]+bodies[i].width));
     const step=xs.length>1?xs.slice(1).reduce((sum,x,i)=>sum+x-xs[i],0)/(xs.length-1):0;
     return {hasSvg:!!svg,readout:node.querySelector(".chart-readout")?.textContent||"",candleBodies:bodies.length,meanSlotWidth:step,meanGap:gaps.length?gaps.reduce((a,b)=>a+b,0)/gaps.length:0,largestGap:gaps.length?Math.max(...gaps):0,meanBodyWidth:bodies.length?bodies.reduce((sum,rect)=>sum+rect.width,0)/bodies.length:0};
