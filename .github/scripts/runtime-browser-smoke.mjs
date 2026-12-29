@@ -116,7 +116,11 @@ try {
     else if (url.pathname.endsWith("/check")) data = {mint,ok:true,flags:[]};
     await route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,provider:"PumpData",data})});
   });
-  await page.route("**/api/holder-profile**", route => route.fulfill({status:200,contentType:"application/json",body:JSON.stringify(holderBody)}));
+  await page.route("**/api/holder-profile**", route => {
+    const url=new URL(route.request().url());
+    const body=url.searchParams.get("mode")==="page"?holderPageBody:holderBody;
+    return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify(body)});
+  });
   await page.route("**/api/coin-brief**", route => route.fulfill({status:503,contentType:"application/json",body:JSON.stringify({ok:false,error:"QA fixture: AI disabled"})}));
   await page.goto(target,{waitUntil:"domcontentloaded"});
   await page.waitForFunction(()=>document.querySelector("#coinRows .coin-row"),null,{timeout:25000});
@@ -145,13 +149,14 @@ try {
     if (!(await page.locator('[data-detail-tab="'+tab+'"]').evaluate(node=>node.classList.contains("active")))) throw new Error("Detail tab failed to activate: "+tab);
   }
   await page.locator('[data-detail-tab="Holders"]').click();
-  await page.waitForFunction(()=>document.querySelector('[data-detail-panel="Holders"] .holder-list li'),null,{timeout:15000}).catch(async error=>{
+  await page.waitForFunction(()=>document.querySelector('[data-detail-panel="Holders"] .holder-source')?.textContent.includes("ON-CHAIN"),null,{timeout:30000}).catch(async error=>{
     const state=await page.locator('[data-detail-panel="Holders"]').innerText().catch(()=> "");
-    throw new Error("Real Solana RPC holder rows did not render: "+JSON.stringify({state,expectedRows:liveHolders.length,error:String(error)}));
+    throw new Error("Complete Solana holder scan did not finish rendering: "+JSON.stringify({state,expectedRows:holderPageBody.holders.length,error:String(error)}));
   });
   const holderRows=await page.locator('[data-detail-panel="Holders"] .holder-list li').count();
-  if(holderRows!==liveHolders.length)throw new Error("Holder UI row count did not match live RPC payload: "+JSON.stringify({holderRows,apiRows:liveHolders.length}));
-  console.log("Live holder list rendered:",JSON.stringify({mint:chartMint,rows:holderRows}));
+  const expectedFullWallets=new Set(holderPageBody.holders.map(holder=>holder.owner)).size;
+  if(holderRows!==expectedFullWallets)throw new Error("Complete holder UI row count did not match unique wallet owners in live RPC page: "+JSON.stringify({holderRows,expectedFullWallets,accountCount:holderPageBody.account_count}));
+  console.log("Live complete holder list rendered:",JSON.stringify({mint:chartMint,rows:holderRows,tokenAccounts:holderPageBody.account_count,source:"Solana RPC · paginated"}));
   const oneHourRequest = page.waitForRequest(request => request.url().includes("/candles") && request.url().includes("res=1h") && request.url().includes(encodeURIComponent(chartMint)), {timeout:10000});
   await page.locator('[data-range="1h"]').click();
   await oneHourRequest;
