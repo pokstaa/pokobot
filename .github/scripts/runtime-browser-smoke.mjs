@@ -39,14 +39,15 @@ try {
   }
   const columnIndex = Object.fromEntries(launchBody.columns.map((column,index)=>[column,index]));
   const launchMint = launchBody.launches.map(row => Array.isArray(row) ? row[columnIndex.mint] : row?.mint).find(value => typeof value === "string" && value.length >= 32);
-  const eventMint = eventBody.events.find(event => event?.kind === "create" && typeof event.mint === "string")?.mint;
-  const mint = launchMint || eventMint;
+  const namedCreateEvents = eventBody.events.filter(event => event?.kind === "create" && typeof event.mint === "string" && event.name && event.symbol);
+  const selectedEvent = namedCreateEvents.at(-1) || null;
+  const mint = selectedEvent?.mint || launchMint;
   if (!mint) throw new Error("PumpData returned no real mint in the current launch/event window.");
+  if (!selectedEvent) throw new Error("PumpData returned no named create event; launch metadata enrichment cannot be verified.");
   console.log("Live PumpData feed contract:",JSON.stringify({
-    launches:launchBody.launches.length,events:eventBody.events.length,trendingNew:(trendBody.new||[]).length,
-    trendingHot:(trendBody.hot||[]).length,selectedMint:mint,
-    selectedLaunchColumnNames:launchBody.columns,
-    selectedEvent:eventBody.events.find(event=>event.mint===mint)||null
+    launches:launchBody.launches.length,events:eventBody.events.length,namedCreateEvents:namedCreateEvents.length,
+    trendingNew:(trendBody.new||[]).length,trendingHot:(trendBody.hot||[]).length,selectedMint:mint,
+    selectedLaunchColumnNames:launchBody.columns,selectedEvent
   }));
   browser = await chromium.launch({headless:true});
   const page = await browser.newPage({viewport:{width:390,height:844}});
@@ -84,6 +85,9 @@ try {
   const feedText=await page.locator("#coinRows").innerText();
   const rowCount=await page.locator("#coinRows .coin-row").count();
   if (!rowCount || feedText.includes("POKOBOT QA Coin")) throw new Error("Real PumpData launches did not populate the New Pairs feed.");
+  if (!feedText.includes(selectedEvent.symbol) && !feedText.includes(selectedEvent.name)) {
+    throw new Error("The live create event's real name/ticker did not enrich the rendered feed: "+JSON.stringify({mint:selectedEvent.mint,name:selectedEvent.name,symbol:selectedEvent.symbol,feed:feedText.slice(0,1200)}));
+  }
   const title=await page.title();
   console.log("Real PumpData browser feed rendered:",JSON.stringify({title,rowCount,selectedMint:mint,feed:feedText.slice(0,500),requests:requested.slice(0,8)}));
 
