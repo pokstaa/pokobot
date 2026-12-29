@@ -1,4 +1,4 @@
-name: Import POKOBOT research cohort
+name: Import POKOBOT research cohort # pinned MIT dataset, idempotent D1 upsert
 on:
   workflow_dispatch:
   push:
