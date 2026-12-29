@@ -452,10 +452,24 @@ function maybeRefreshBrief(){const panel=$('[data-detail-panel="Intel"]');if(pan
 function localCoinBrief(c){const v=tradeVerdict(c),flags=riskNote(c).split(' · ').filter(Boolean),level=v.level==='skip'?'HIGH':v.level==='caution'?'MEDIUM':v.level==='clear'?'LOW':'UNKNOWN';return {ok:true,model:'evidence on this coin',ai:{summary:v.text+' This uses the figures already on the coin.',marketRead:flags.length?flags.join('. ')+'.':'No extra risk note was measured.',historicalComparison:'No archive comparison was added.',strengths:[],risks:flags.slice(0,4),missing:[],nextChecks:['Check holders and the chart before you size.'],confidence:'LOW',riskLevel:level}}}
 async function readPublicTweet(handle,status){const path=status?encodeURIComponent(handle)+'/status/'+encodeURIComponent(status):encodeURIComponent(handle);const body=await get('https://api.fxtwitter.com/'+path,8000);const tweet=body?.tweet||null,user=tweet?.author||body?.user||null;if(body?.code!==200||!user)throw Error('unread');const followers=Number(user.followers)||0,joined=Date.parse(user.joined||''),ageDays=Number.isFinite(joined)?(Date.now()-joined)/86400000:null,likes=Number(tweet?.likes)||0,reposts=Number(tweet?.retweets)||0,replies=Number(tweet?.replies)||0,buzz=likes+reposts+replies;let heat='Quiet';if(ageDays!=null&&ageDays<14)heat='New account';else if(buzz>=500||(followers>=5000&&likes>=80))heat='Hot';else if(buzz>=40)heat='Warm';const since=ageDays==null?'age unknown':ageDays<365?Math.max(1,Math.round(ageDays))+'d old':Math.round(ageDays/365)+'y old';const text=String(tweet?.text||user.description||'').replace(/\s+/g,' ').trim();return {ok:true,heat,summary:text?text.slice(0,180)+(text.length>180?'…':''):'The post has no text.',why:since+' · '+followers.toLocaleString('en-US')+' followers'+(tweet?' · '+likes.toLocaleString('en-US')+' likes':''),note:'Public counts only. Not a credibility score.'}}
 async function lookTweet(c){if(!c?.mint)return;const urls=[];for(const item of c.socials||[])if(item?.url)urls.push(item.url);if(c.url)urls.push(c.url);let target=urls.map(xTarget).find(Boolean)||null;/* Do not query third-party market indexers for social metadata. */if(selected?.mint!==c.mint)return;const key=target?target.handle+'/'+(target.status||''):'none';if(c.tweetKey===key&&c.tweetRead){paintTweet(c);return}c.tweetKey=key;if(!target){c.tweetRead={empty:true,summary:'No tweet is linked on this coin.'};paintTweet(c);return}c.tweetPending=true;c.tweetRead=null;paintTweet(c);let data=null;try{data=await readPublicTweet(target.handle,target.status)}catch{}if(!data){try{const q='handle='+encodeURIComponent(target.handle)+(target.status?'&status='+encodeURIComponent(target.status):'');data=await get(INTEL_API_BASE+'/api/x-look?'+q,8000)}catch{}}if(selected?.mint!==c.mint)return;c.tweetPending=false;c.tweetRead=data&&data.ok?data:{empty:true,summary:'Could not read that post.'};paintTweet(c)}
+async function loadResearchCohort(c){
+ const host=$('#coinBrief');if(!host||!c?.mint)return;
+ const age=c.created?Math.max(0,(Date.now()-Date.parse(c.created))/1000):null,liq=Number(c.liquidity)||0,fdv=Number(c.fdv)||Number(c.marketCap)||0;
+ const params=new URLSearchParams({mint:c.mint,narrative:'UNCLASSIFIED',liquidity:String(liq),fdv:String(fdv),age:age==null?'':String(age)});
+ const pending='<section class="research-cohort"><div class="research-cohort-head"><b>Research cohort</b><span>HISTORICAL</span></div><p class="muted">Checking imported historical snapshots…</p></section>';
+ const prior=host.querySelector('.research-cohort');if(prior)prior.outerHTML=pending;else host.insertAdjacentHTML('beforeend',pending);
+ try{
+  const data=await get(INTEL_API_BASE+'/api/history/compare?'+params.toString(),12000);if(selected?.mint!==c.mint)return;
+  const cohort=data?.researchCohort||{},n=Number(cohort.matchedSamples)||0,status=n>=30?'MATCHED COHORT':n?'SMALL COHORT':cohort.status||'NO IMPORTED SAMPLES',pct=cohort.shareReached2x==null?'Not available':(Number(cohort.shareReached2x)*100).toFixed(1)+'%',median=cohort.medianMaxReturn24h==null?'Not available':Number(cohort.medianMaxReturn24h).toFixed(2)+'×',sample=Number(cohort.outcomeSampleSize)||0;
+  const note=n?'Matched '+n+' unique historical snapshots. '+sample+' have 24h outcome labels.':'No matching imported research records. Historical comparison is unavailable; no sample figures are fabricated.';
+  const section='<section class="research-cohort"><div class="research-cohort-head"><b>Research cohort</b><span>'+esc(status)+'</span></div><div class="research-cohort-stats"><div><small>Matched samples</small><b>'+count(n)+'</b></div><div><small>Reached 2× in 24h</small><b>'+esc(pct)+'</b></div><div><small>Median 24h peak</small><b>'+esc(median)+'</b></div></div><p class="muted">'+esc(note)+'</p><small class="research-cohort-source">Source: '+esc(cohort.dataset||'Research archive')+' · 10–30 Jun 2026 · MIT · survivorship bias applies.</small></section>';
+  const current=host.querySelector('.research-cohort');if(current)current.outerHTML=section;else host.insertAdjacentHTML('beforeend',section);
+ }catch(error){if(selected?.mint!==c.mint)return;const current=host.querySelector('.research-cohort');if(current)current.innerHTML='<div class="research-cohort-head"><b>Research cohort</b><span>UNAVAILABLE</span></div><p class="muted">Historical archive unavailable: '+esc(String(error?.message||error).slice(0,130))+'</p>'}
+}
 async function loadCoinBrief(c){
  const host=$('#coinBrief');if(!host||!c?.mint)return;
  const stamp=briefStamp(c),cached=coinBriefCache.get(c.mint);
- if(cached&&cached.stamp===stamp&&Date.now()-cached.at<180000){renderCoinBrief(cached.data);return}
+ if(cached&&cached.stamp===stamp&&Date.now()-cached.at<180000){renderCoinBrief(cached.data);loadResearchCohort(c);return}
  if(host.dataset.briefMint===c.mint&&host.dataset.briefStamp===stamp)return;
  const request=++coinBriefRequest;
  host.dataset.briefMint=c.mint;host.dataset.briefStamp=stamp;
@@ -472,6 +486,7 @@ async function loadCoinBrief(c){
   if(request!==coinBriefRequest||selected?.mint!==c.mint)return;
   const data=localCoinBrief(c);coinBriefCache.set(c.mint,{at:Date.now(),stamp,data});renderCoinBrief(data);
  }
+ loadResearchCohort(c);
 }
 function loadTokenAbout(c){
  const panel=$('[data-detail-panel="About"]');if(!panel||!c)return;
@@ -620,6 +635,12 @@ async function loadHolderAvatars(holders){
  })().finally(()=>holderAvatarInflight.delete(key));
  holderAvatarInflight.set(key,task);return task;
 }
+function renderHolderBubbles(holders){
+ const rows=(holders||[]).filter(h=>Number(h.percent_of_supply)>0).slice(0,12);
+ if(!rows.length)return '<section class="holder-bubblemap"><b>Holder map</b><p class="muted">No verified holder percentages are available for a proportional map.</p></section>';
+ const max=Math.max(...rows.map(h=>Number(h.percent_of_supply)||0),1);
+ return '<section class="holder-bubblemap"><div class="holder-bubblemap-head"><b>Holder bubblemap</b><small>Bubble size follows visible supply share</small></div><div class="holder-bubbles">'+rows.map((h,i)=>{const pct=Number(h.percent_of_supply)||0,size=Math.round(42+Math.sqrt(pct/max)*50),owner=String(h.owner||'');return '<a class="holder-bubble" style="width:'+size+'px;height:'+size+'px" href="https://solscan.io/account/'+encodeURIComponent(owner)+'" target="_blank" rel="noopener noreferrer" title="'+esc(owner)+' · '+pctLabel(pct)+'"><b>#'+(i+1)+'</b><span>'+pctLabel(pct)+'</span></a>'}).join('')+'</div><p class="muted">Visible top-account distribution only; this is not an ownership-cluster map.</p></section>';
+}
 function renderHolderRows(holders,kind){
  return holders.map((h,i)=>{
   const owner=String(h.owner||''),short=owner.length>14?owner.slice(0,6)+'…'+owner.slice(-6):owner;
@@ -633,14 +654,14 @@ function renderHolderProfile(profile){
  if(cards[2]?.querySelector('b'))cards[2].querySelector('b').textContent=pctLabel(top10);
  const panel=$('[data-detail-panel="Holders"]'),holders=Array.isArray(profile.top_holders)?profile.top_holders:[];
  if(panel){
-  panel.innerHTML='<div class="holder-list-head"><div><h3 class="audit-title">Top holders</h3><p class="muted">Ranked by aggregated wallet balance</p></div><span class="holder-source">ON-CHAIN</span></div><div class="holder-summary"><span>Unique holders <b>'+count(countValue)+'</b></span><span>Top 10 supply <b>'+pctLabel(top10)+'</b></span></div><p class="muted">Source: Solana public RPC · '+count(profile.scanned_accounts)+' token accounts scanned. Balances are aggregated by wallet.</p><ol class="holder-list">'+renderHolderRows(holders,'full')+'</ol>'+(holders.length?'':'<p class="muted">No non-zero public holder accounts were returned.</p>')+'<p class="muted">Developer, sniper and bundler labels require transaction-level evidence; they are not inferred from balances.</p>';
+  panel.innerHTML='<div class="holder-list-head"><div><h3 class="audit-title">Top holders</h3><p class="muted">Ranked by aggregated wallet balance</p></div><span class="holder-source">ON-CHAIN</span></div><div class="holder-summary"><span>Unique holders <b>'+count(countValue)+'</b></span><span>Top 10 supply <b>'+pctLabel(top10)+'</b></span></div><p class="muted">Source: Solana public RPC · '+count(profile.scanned_accounts)+' token accounts scanned. Balances are aggregated by wallet.</p><ol class="holder-list">'+renderHolderBubbles(holders)+renderHolderRows(holders,'full')+'</ol>'+(holders.length?'':'<p class="muted">No non-zero public holder accounts were returned.</p>')+'<p class="muted">Developer, sniper and bundler labels require transaction-level evidence; they are not inferred from balances.</p>';
   loadHolderAvatars(holders);
  }
 }
 function renderQuickHolderProfile(profile){
  const panel=$('[data-detail-panel="Holders"]'),holders=Array.isArray(profile.sample_holders)?profile.sample_holders:[];
  if(!panel)return;
- panel.innerHTML='<div class="holder-list-head"><div><h3 class="audit-title">Top holder accounts</h3><p class="muted">Largest accounts in the free snapshot</p></div><span class="holder-source">SAMPLE</span></div><div class="holder-summary"><span>Wallets sampled <b>'+count(profile.sample_wallet_count)+'</b></span><span>Sample top 10 <b>'+pctLabel(profile.sample_top10_percent)+'</b></span></div><p class="muted">This is a sample of the largest accounts, not a complete holder count.</p><button type="button" class="scan-button" data-holder-scan="full">Run complete holder scan</button><ol class="holder-list">'+renderHolderRows(holders,'sample')+'</ol>'+(holders.length?'':'<p class="muted">No non-zero public holder accounts were returned.</p>')+'';
+ panel.innerHTML='<div class="holder-list-head"><div><h3 class="audit-title">Top holder accounts</h3><p class="muted">Largest accounts in the free snapshot</p></div><span class="holder-source">SAMPLE</span></div><div class="holder-summary"><span>Wallets sampled <b>'+count(profile.sample_wallet_count)+'</b></span><span>Sample top 10 <b>'+pctLabel(profile.sample_top10_percent)+'</b></span></div><p class="muted">This is a sample of the largest accounts, not a complete holder count.</p><button type="button" class="scan-button" data-holder-scan="full">Run complete holder scan</button><ol class="holder-list">'+renderHolderBubbles(holders)+renderHolderRows(holders,'sample')+'</ol>'+(holders.length?'':'<p class="muted">No non-zero public holder accounts were returned.</p>')+'';
  loadHolderAvatars(holders);
 }
 function holderUiAmountClient(raw,decimals){
