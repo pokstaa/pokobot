@@ -82,6 +82,12 @@ try {
     throw new Error("Live complete-holder pagination page failed: HTTP "+holderPageResponse.status+" "+JSON.stringify(holderPageBody).slice(0,700));
   }
   console.log("Live complete-holder pagination contract:",JSON.stringify({mint:chartMint,mode:"page",rows:holderPageBody.holders.length,accountCount:holderPageBody.account_count,done:holderPageBody.done,hasNextCursor:!!holderPageBody.next_cursor,programIndex:holderPageBody.program_index,supplyDecimals:holderPageBody.decimals}));
+  const auditResponse=await fetch("https://pokobot-intel.calebpoko12.workers.dev/api/free/pumpdata/check?mint="+encodeURIComponent(chartMint),{signal:AbortSignal.timeout(20000)});
+  const auditBody=await auditResponse.json().catch(()=>null);
+  if(!auditResponse.ok||auditBody?.ok!==true||auditBody?.provider!=="PumpData"||!auditBody?.data||typeof auditBody.data!=="object"||!Object.keys(auditBody.data).length){
+    throw new Error("Live PumpData pre-buy audit contract failed: HTTP "+auditResponse.status+" "+JSON.stringify(auditBody).slice(0,900));
+  }
+  console.log("Live PumpData pre-buy audit contract:",JSON.stringify({mint:chartMint,provider:auditBody.provider,fields:Object.keys(auditBody.data),hasBundle:!!(auditBody.data.bundle_at_creation||auditBody.data.bundle),hasDeployer:!!(auditBody.data.deployer||auditBody.data.creator)}));
   console.log("Live PumpData feed contract:",JSON.stringify({
     launches:launchBody.launches.length,events:eventBody.events.length,namedCreateEvents:namedCreateEvents.length,
     trendingNew:(trendBody.new||[]).length,trendingHot:(trendBody.hot||[]).length,selectedMint:mint,
