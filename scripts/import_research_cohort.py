@@ -89,7 +89,7 @@ def main():
             batch=statements[index*batch_size:(index+1)*batch_size]
             sql_file=Path(td)/f"batch-{index:04d}.sql"
             sql_file.write_text("\n".join(batch), encoding="utf-8")
-            subprocess.run(["npx","--yes","wrangler@4","d1","execute","pokobot-history","--remote","--file",str(sql_file)],cwd=worker_dir,check=True,stdout=subprocess.DEVNULL)
+            subprocess.run(["npx","--yes","wrangler@4","d1","execute","pokobot-history","--remote","--yes","--file",str(sql_file)],cwd=worker_dir,check=True,stdout=subprocess.DEVNULL)
             if (index+1)%10==0 or index+1==batches:
                 print(f"Imported batch {index+1}/{batches}", flush=True)
         print(json.dumps({"sourceRows":len(frame),"validRows":inserted_candidates,"batches":batches,"dataset":"solana-memecoin-dataset","commit":COMMIT,"license":"MIT"}),flush=True)
