@@ -230,7 +230,8 @@ function coinHtml(c,i,mode){
  const pctN=n=>!Number.isFinite(Number(n))?'':(Math.abs(Number(n))<0.5?'0':String(Math.round(Number(n))))+'%';
  const socials=(c.socials||[]).slice(0,2).map(s=>{const url=safeExternalUrl(s.url||s.href||s.link);return url?'<a class="coin-social" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer" aria-label="'+(s.type==='twitter'?'X':'Website')+'">'+(s.type==='twitter'?'𝕏':'◎')+'</a>':'<span class="coin-social">'+(s.type==='twitter'?'𝕏':'◎')+'</span>'}).join('');
  const signals=[];
- if(Number(c.holders)>0)signals.push('<span class="signal-holder" title="'+(c.holdersComplete===true?'Verified holder scan':'Estimated holder count')+'"><i>♟</i>'+(c.holdersComplete===true?'':'~')+count(c.holders)+'</span>');
+ const holderCount=Number(c.holders)>0?c.holders:c.holdersReported;
+ if(Number(holderCount)>0)signals.push('<span class="signal-holder" title="'+(c.holdersComplete===true?'Verified holder scan':c.holdersReported!=null?'PumpData reported holder count':'Estimated holder count')+'"><i>♟</i>'+(c.holdersComplete===true||c.holdersReported!=null?'':'~')+count(holderCount)+'</span>');
  if(Number.isFinite(c.snipersPct))signals.push('<span class="signal-green signal-sniper" title="Sniper holdings"><i>⌖</i>'+pctN(c.snipersPct)+'</span>');
  if(Number.isFinite(c.top10Pct))signals.push('<span class="signal-green signal-top10" title="Top ten holder share"><i>♛</i>'+pctN(c.top10Pct)+'</span>');
  if(Number.isFinite(c.devPct))signals.push('<span class="signal-green signal-dev" title="Developer share"><i>♟</i>'+pctN(c.devPct)+'</span>');
@@ -239,7 +240,7 @@ function coinHtml(c,i,mode){
  const star='<span class="star'+(watch.has(c.mint)?' on':'')+'" data-watch="'+esc(c.mint)+'" role="button" aria-label="Save coin">'+(watch.has(c.mint)?'★':'☆')+'</span>';
  const value=(label,val)=>'<span class="coin-value"><i>'+label+'</i><b>'+val+'</b></span>';
  const top=(vol>0?value('V',fmt(vol)):'')+(mc!=='—'?value('MC',mc):'');
- const fee=Number(c.fees)>0?value('F',Number(c.fees)>=1000?fmt(c.fees):Number(c.fees).toFixed(Number(c.fees)>=100?0:3)):'';
+ const feeValue=c.feesSol??c.feesUsd??c.feesReported??c.fees,fee=Number(feeValue)>0?value('F',c.feesSol!=null?Number(c.feesSol).toFixed(3):c.feesUsd!=null?Number(c.feesUsd).toFixed(2):Number(feeValue)>=1000?fmt(feeValue):Number(feeValue).toFixed(Number(feeValue)>=100?0:3)):'';
  const bar=total>0?'<span class="coin-flow" title="'+count(buys)+' buys / '+count(sells)+' sells"><i style="width:'+(buys/total*100).toFixed(1)+'%"></i><i style="width:'+(sells/total*100).toFixed(1)+'%"></i></span>':'';
  const txLine=total>0?value('TX',count(total)):'';
  const moveHtml=move!=null?'<span class="coin-move '+(move>=0?'positive':'negative')+'">'+pct(move)+'</span>':'';
