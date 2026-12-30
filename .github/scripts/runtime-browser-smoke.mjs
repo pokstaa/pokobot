@@ -182,8 +182,10 @@ try {
   console.log("Historical research cohort lookup rendered:",JSON.stringify(researchCohortText.slice(0,500)));
   await page.locator('[data-detail-tab="Holders"]').click();
   await page.waitForFunction(()=>document.querySelector('[data-detail-panel="Holders"] .holder-source')?.textContent.includes("ON-CHAIN"),null,{timeout:30000}).catch(async error=>{
-    const state=await page.locator('[data-detail-panel="Holders"]').innerText().catch(()=> "");
-    throw new Error("Complete Solana holder scan did not finish rendering: "+JSON.stringify({state,expectedRows:holderPageBody.holders.length,error:String(error)}));
+    const holderPanel=page.locator('[data-detail-panel="Holders"]');
+    const state=await holderPanel.innerText().catch(()=> "");
+    const pageDebug=await holderPanel.getAttribute("data-holder-last-page").catch(()=>null);
+    throw new Error("Complete Solana holder scan did not finish rendering: "+JSON.stringify({state,pageDebug,expectedRows:holderPageBody.holders.length,error:String(error)}));
   });
   const holderRows=await page.locator('[data-detail-panel="Holders"] .holder-list li').count();
   const expectedFullWallets=new Set(holderPageBody.holders.map(holder=>holder.owner)).size;
