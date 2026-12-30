@@ -84,7 +84,7 @@ console.log('Cursor persistence, no-WebSocket policy and legacy-provider removal
 console.log('Existing navigation, wallet, holder, image and AI features: retained');
 
 assert.doesNotMatch(js, /WebSocket|chartSocket|liveReconnect/, 'The market-data client must remain HTTP-only');
-assert.match(worker, /api\\.x\\.com\\/2\\/tweets\\/search\\/recent/, 'X research must use the bounded recent-search endpoint');
+assert.match(worker, /api\.x\.com\/2\/tweets\/search\/recent/, 'X research must use the bounded recent-search endpoint');
 assert.match(worker, /max_results","30"/, 'X research must cap each selected-coin scan at 30 posts');
 assert.match(worker, /const xIntelCache = new Map\(\)/, 'Selected-coin X research must be cached');
 assert.match(worker, /env\.AI\.run\(env\.AI_MODEL/, 'Plain-language tweet narrative must use the existing Workers AI binding');
