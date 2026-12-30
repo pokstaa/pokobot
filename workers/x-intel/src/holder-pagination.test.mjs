@@ -23,7 +23,7 @@ test("follows paginationKey even when a page is shorter than the requested limit
 
   assert.equal(result.length, 2);
   assert.equal(requests.length, 2);
-  assert.equal(requests[0].params[1].limit, 10_000);
+  assert.equal(requests[0].params[1].limit, 5_000);
   assert.equal(requests[1].params[1].paginationKey, "cursor-2");
 });
 
@@ -82,13 +82,38 @@ test("streams every page to the aggregator without retaining account arrays", as
 });
 
 
+test("passes the previous cursor unchanged and advances to the next page", async () => {
+  const requests = [];
+  const pages = [
+    { result: { accounts: [account], paginationKey: "cursor-page-2" } },
+    { result: { accounts: [account], paginationKey: "cursor-page-3" } },
+    { result: { accounts: [], paginationKey: null } }
+  ];
+  for (const [index, expectedCursor] of [null, "cursor-page-2", "cursor-page-3"].entries()) {
+    const page = await fetchProgramAccountsV2Page("program", "mint", "https://rpc.example", expectedCursor, {
+      pageSize: 5_000,
+      fetchImpl: async (_url, init) => {
+        const body = JSON.parse(init.body);
+        requests.push(body.params[1]);
+        return makeResponse(pages[index]);
+      },
+      sleep: async () => assert.fail("unexpected retry")
+    });
+    assert.equal(page.paginationKey, ["cursor-page-2", "cursor-page-3", null][index]);
+  }
+  assert.equal(requests[0].paginationKey, undefined);
+  assert.equal(requests[1].paginationKey, "cursor-page-2");
+  assert.equal(requests[2].paginationKey, "cursor-page-3");
+  assert.ok(requests.every(config => config.limit === 5_000));
+});
+
 test("fetches exactly one holder page and returns its next cursor", async () => {
   let calls = 0;
   const page = await fetchProgramAccountsV2Page("program", "mint", "https://rpc.example", null, {
     fetchImpl: async (_url, init) => {
       calls++;
       const body = JSON.parse(init.body);
-      assert.equal(body.params[1].limit, 10_000);
+      assert.equal(body.params[1].limit, 5_000);
       return makeResponse({ result: { accounts: [account], paginationKey: "cursor-next" } });
     },
     sleep: async () => assert.fail("unexpected retry")
