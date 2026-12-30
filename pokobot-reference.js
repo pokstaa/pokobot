@@ -712,7 +712,7 @@ function holderUiAmountClient(raw,decimals){
 }
 function holderPercentClient(amount,supply){return supply>0n?Number(amount*100000n/supply)/1000:null}
 async function loadCompleteHolderProfile(c,request,panel){
- const wallets=new Map(),seenCursors=new Set();let supplyRaw=null,decimals=null,scannedAccounts=0,pages=0,programIndex=0,cursor=null;
+ const wallets=new Map(),seenCursors=new Set(),seenAccountKeys=new Set(),seenHolderAccounts=new Set();let supplyRaw=null,decimals=null,scannedAccounts=0,pages=0,programIndex=0,cursor=null;
  do{
   if(pages>=100)throw Error("Complete holder scan exceeded the 1,000,000-account safety limit. No partial totals are shown.");
   if(cursor){if(seenCursors.has(cursor))throw Error("Holder pagination repeated a cursor. Scan stopped rather than double-counting wallets.");seenCursors.add(cursor)}
@@ -721,21 +721,34 @@ async function loadCompleteHolderProfile(c,request,panel){
   if(request!==holderRequest||selected?.mint!==c.mint)return null;
   if(page?.success!==true)throw Error(page?.detail||page?.error||"Holder page unavailable");
   if(!Array.isArray(page.holders)||!Number.isSafeInteger(Number(page.account_count))||Number(page.account_count)<0)throw Error("Holder page was incomplete or malformed. No partial totals are shown.");
+  if(page.account_keys!=null&&(!Array.isArray(page.account_keys)||page.account_keys.length!==Number(page.account_count)))throw Error("Holder page account-key ledger was incomplete. No partial totals are shown.");
   if(Number.isInteger(page.program_index))programIndex=page.program_index;
   if(page.supply_amount!=null&&page.supply_amount!==""){
    if(!/^\d+$/.test(String(page.supply_amount))||!Number.isInteger(page.decimals)||page.decimals<0||page.decimals>18)throw Error("Token supply metadata was invalid. No holder percentages are shown.");
    if(supplyRaw!==null&&(String(supplyRaw)!==String(page.supply_amount)||decimals!==page.decimals))throw Error("Token supply changed during pagination. Restart the scan to avoid mixed-supply percentages.");
    supplyRaw=String(page.supply_amount);decimals=page.decimals;
   }
-  scannedAccounts+=Number(page.account_count);pages++;
+  if(Array.isArray(page.account_keys)){
+   for(const key of page.account_keys){
+    if(!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(String(key)))throw Error("Holder page contained an invalid token-account key. No partial totals are shown.");
+    if(!seenAccountKeys.has(key)){seenAccountKeys.add(key);scannedAccounts++}
+   }
+  }else scannedAccounts+=Number(page.account_count);
+  pages++;
   for(const holder of page.holders){
-   const owner=String(holder?.owner||"");
+   const owner=String(holder?.owner||""),tokenAccount=String(holder?.token_account||"");
    if(!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(owner)||!/^\d+$/.test(String(holder?.amount??"")))throw Error("Holder page contained an invalid wallet or balance. No partial totals are shown.");
+   if(tokenAccount&&!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(tokenAccount))throw Error("Holder page contained an invalid token-account key. No partial totals are shown.");
+   if(tokenAccount&&seenHolderAccounts.has(tokenAccount))continue;
+   if(tokenAccount)seenHolderAccounts.add(tokenAccount);
    const amount=BigInt(holder.amount);
    if(amount>0n)wallets.set(owner,(wallets.get(owner)||0n)+amount);
   }
   if(panel)panel.innerHTML='<div class="empty-note">Scanning complete on-chain holders… '+count(scannedAccounts)+' token accounts checked across '+pages+' pages. No partial totals are being presented.</div>';
-  cursor=page.next_cursor||null;
+  // Helius can emit an empty terminal page while still carrying its prior
+  // cursor. Stop on zero returned accounts; only treat a repeated cursor on
+  // a non-empty page as an unsafe pagination failure.
+  cursor=Number(page.account_count)===0?null:(page.next_cursor||null);
  }while(cursor);
  if(supplyRaw===null||!Number.isInteger(decimals)||BigInt(supplyRaw)<=0n)throw Error("Token supply unavailable after holder pagination");
  const supply=BigInt(supplyRaw),ranked=[...wallets.entries()].sort((a,b)=>a[1]===b[1]?0:a[1]>b[1]?-1:1),top10=ranked.slice(0,10).reduce((sum,item)=>sum+item[1],0n);
