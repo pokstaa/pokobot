@@ -85,7 +85,9 @@ export async function fetchProgramAccountsV2(program, mint, endpoint, options = 
     else accounts.push(...result.accounts);
     accountCount += result.accounts.length;
     paginationKey = typeof result.paginationKey === "string" && result.paginationKey ? result.paginationKey : null;
-    if (!paginationKey) return onPage ? { accountCount } : accounts;
+    // Helius may return a final empty page with a non-null cursor. Its RPC
+    // pagination guidance says to stop when no accounts are returned.
+    if (result.accounts.length === 0 || !paginationKey) return onPage ? { accountCount } : accounts;
   }
 
   throw Error("Complete holder scan exceeded the " + (pageSize * maxPages).toLocaleString("en-US") + "-account safety limit; no partial totals were returned.");
