@@ -749,7 +749,9 @@ async function loadCompleteHolderProfile(c,request,panel){
   // Helius can emit an empty terminal page while still carrying its prior
   // cursor. Stop on zero returned accounts; only treat a repeated cursor on
   // a non-empty page as an unsafe pagination failure.
-  console.log("POKOBOT holder page",JSON.stringify({page:pages,accountCount:Number(page.account_count),uniqueAccounts:scannedAccounts,holders:page.holders.length,cursorIn:cursor?.slice(0,8)||null,cursorOut:page.next_cursor?.slice(0,8)||null,done:Number(page.account_count)===0||!page.next_cursor}));
+  const holderPageDebug={page:pages,accountCount:Number(page.account_count),uniqueAccounts:scannedAccounts,holders:page.holders.length,cursorIn:cursor?.slice(0,8)||null,cursorOut:page.next_cursor?.slice(0,8)||null,cursorUsed:page.cursor_used??null,cursorRepeated:page.cursor_repeated??null,programIndex,done:Number(page.account_count)===0||!page.next_cursor};
+  if(panel)panel.dataset.holderLastPage=JSON.stringify(holderPageDebug);
+  console.log("POKOBOT holder page",JSON.stringify(holderPageDebug));
   cursor=Number(page.account_count)===0?null:(page.next_cursor||null);
  }while(cursor);
  if(supplyRaw===null||!Number.isInteger(decimals)||BigInt(supplyRaw)<=0n)throw Error("Token supply unavailable after holder pagination");
