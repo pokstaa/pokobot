@@ -115,7 +115,7 @@ export default {
   if (url.pathname === "/api/token-image" && request.method === "GET") return tokenImageProxy(url,cors);
   if (url.pathname.startsWith("/api/free/pumpdata/")) return handleFreeProviderRequest(request,env,cors);
   if (url.pathname === "/api/providers/free-health" && request.method === "GET") return json(await freeProviderHealth(env),200,{...cors,"Cache-Control":"public, max-age=10"});
-  if (url.pathname === "/api/holder-profile" || url.pathname === "/api/holder-profile/page" || url.pathname.startsWith("/api/holder-profile/page/")) return holderProfile(request,env,cors);
+  if (url.pathname === "/api/holder-profile" || url.pathname === "/api/holder-profile/page" || url.pathname.startsWith("/api/holder-profile/page/") || url.pathname === "/api/holders-v2" || url.pathname.startsWith("/api/holders-v2/")) return holderProfile(request,env,cors);
   if(url.pathname.startsWith("/api/history/")&&url.pathname!=="/api/history/import"&&env.HISTORY_RATE_LIMITER){
     const ip=request.headers.get("CF-Connecting-IP")||"unknown";
     const limited=await env.HISTORY_RATE_LIMITER.limit({key:ip+":"+url.pathname});
@@ -138,7 +138,7 @@ export default {
     if(!env.HISTORY_IMPORT_TOKEN||request.headers.get("Authorization")!=="Bearer "+env.HISTORY_IMPORT_TOKEN)return json({ok:false,error:"Valid dataset import credential required"},401,cors);
     try{
       const row=await env.DB.prepare("SELECT COUNT(*) AS count FROM history_research_examples WHERE dataset = ?").bind("solana-memecoin-dataset").first();
-      return json({ok:true,dataset:"solana-memecoin-dataset",count:Number(row?.count||0),targetRows:44460},200,{...cors,"Cache-Control":"no-store"});
+      return json({ok:true,dataset:"solana-memecoin-dataset",count:Number(row?.count||0),targetRows:44460},200,{...cors,"Cache-Control":"no-store, max-age=0","CDN-Cache-Control":"no-store","Surrogate-Control":"no-store","Vary":"Origin"});
     }catch(error){return json({ok:false,error:"Research import status unavailable: "+String(error.message||error).slice(0,160)},503,cors)}
   }
   if (url.pathname === "/api/history/import" && request.method === "POST") {
@@ -561,12 +561,16 @@ async function holderProfile(request,env,cors){
  if(request.method!=="GET")return json({error:"Method not allowed"},405,{...cors,"Allow":"GET, POST"});
  const mint=String(url.searchParams.get("token_address")||"");
  if(!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(mint))return json({error:"A valid Solana token_address is required"},400,cors);
- const pathPrefix="/api/holder-profile/page/";
- if(url.pathname.startsWith(pathPrefix)){
-  const pathCursor=decodeURIComponent(url.pathname.slice(pathPrefix.length));
+ const holderPagePrefix="/api/holder-profile/page/",holdersV2Prefix="/api/holders-v2/";
+ if(url.pathname.startsWith(holdersV2Prefix)){
+  const pathCursor=url.pathname.length>holdersV2Prefix.length?decodeURIComponent(url.pathname.slice(holdersV2Prefix.length)):null;
   return holderProfilePage(url,mint,request,env,cors,pathCursor);
  }
- if(url.searchParams.get("mode")==="page")return holderProfilePage(url,mint,request,env,cors);
+ if(url.pathname.startsWith(holderPagePrefix)){
+  const pathCursor=decodeURIComponent(url.pathname.slice(holderPagePrefix.length));
+  return holderProfilePage(url,mint,request,env,cors,pathCursor);
+ }
+ if(url.pathname==="/api/holders-v2"||url.searchParams.get("mode")==="page")return holderProfilePage(url,mint,request,env,cors);
  const quick=url.searchParams.get("mode")==="quick",now=Date.now(),cache=quick?holderProfileQuickCache:holderProfileCache,ttl=quick?20000:60000,cached=cache.get(mint);
  if(cached&&now-cached.at<ttl)return json(cached.data,200,{...cors,"Cache-Control":"public, max-age=15","X-POKOBOT-Cache":"HIT"});
  const ip=request.headers.get("CF-Connecting-IP")||"unknown";
