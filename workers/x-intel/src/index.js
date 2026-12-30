@@ -115,7 +115,7 @@ export default {
   if (url.pathname === "/api/token-image" && request.method === "GET") return tokenImageProxy(url,cors);
   if (url.pathname.startsWith("/api/free/pumpdata/")) return handleFreeProviderRequest(request,env,cors);
   if (url.pathname === "/api/providers/free-health" && request.method === "GET") return json(await freeProviderHealth(env),200,{...cors,"Cache-Control":"public, max-age=10"});
-  if (url.pathname === "/api/holder-profile" || url.pathname.startsWith("/api/holder-profile/page/")) return holderProfile(request,env,cors);
+  if (url.pathname === "/api/holder-profile" || url.pathname === "/api/holder-profile/page" || url.pathname.startsWith("/api/holder-profile/page/")) return holderProfile(request,env,cors);
   if(url.pathname.startsWith("/api/history/")&&url.pathname!=="/api/history/import"&&env.HISTORY_RATE_LIMITER){
     const ip=request.headers.get("CF-Connecting-IP")||"unknown";
     const limited=await env.HISTORY_RATE_LIMITER.limit({key:ip+":"+url.pathname});
@@ -550,8 +550,16 @@ async function holderProfilePage(url,mint,request,env,cors,pathCursor=null){
  }catch(error){return json({success:false,error:"Holder page could not be fetched.",detail:String(error?.message||"RPC unavailable").slice(0,180)},503,cors)}
 }
 async function holderProfile(request,env,cors){
- if(request.method!=="GET")return json({error:"Method not allowed"},405,{...cors,"Allow":"GET"});
- const url=new URL(request.url),mint=String(url.searchParams.get("token_address")||"");
+ const url=new URL(request.url);
+ if(url.pathname==="/api/holder-profile/page"&&request.method==="POST"){
+  let body;try{body=await request.json()}catch{return json({success:false,error:"Invalid holder page request body."},400,cors)}
+  const mint=String(body?.token_address||"");
+  if(!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(mint))return json({success:false,error:"A valid Solana token_address is required"},400,cors);
+  const cursor=body?.cursor==null?null:String(body.cursor);
+  return holderProfilePage(url,mint,request,env,cors,cursor);
+ }
+ if(request.method!=="GET")return json({error:"Method not allowed"},405,{...cors,"Allow":"GET, POST"});
+ const mint=String(url.searchParams.get("token_address")||"");
  if(!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(mint))return json({error:"A valid Solana token_address is required"},400,cors);
  const pathPrefix="/api/holder-profile/page/";
  if(url.pathname.startsWith(pathPrefix)){
