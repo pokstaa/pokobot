@@ -7,7 +7,8 @@ const renderedSignatures=new WeakMap();
 let cacheWriteTimer=null;
 let coins=[],activeFeed='New',discoverSort='Trending',standingsSort='Movers',activeScreen='coins',selected=null,lastMarketAt=0,lastPoolsAt=0,marketBusy=false,poolsBusy=false,chartBusy=false,chartRequest=0,chartRange='1h',chartTimer=null,poolCache=[],newPoolCache=[],trendingPoolCache=[],migratedPoolCache=[],holderRequest=0,coinBriefRequest=0,coinFlow=0,liveTrades=[];
 let solOnly=false,minLiq=0,minCap=0,searchQuery='',standingsBoard=[],standingsBusy=false,youngBudget=0,buySol=0.1,buyQuote=null,buyBusy=false,walletKey='',exitArm=null,exitBusy=false,exitHoldUntil=0;
-const watch=loadWatch(),alerts=loadAlerts(),alertSeen=new Map();\nconst holderFullInflight=new Set();
+const watch=loadWatch(),alerts=loadAlerts(),alertSeen=new Map();
+const holderFullInflight=new Set();
 
 const INTEL_API_BASE=(window.POKOBOT_API_BASE||'https://pokobot-intel.calebpoko12.workers.dev').replace(/\/$/,'');
 const AUDIT_CHECK_REFRESH_VERSION=5;
