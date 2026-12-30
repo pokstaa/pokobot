@@ -175,7 +175,7 @@ try {
   if(aboutAudit.cards!==6||aboutAudit.sources.length!==6||!aboutAudit.bubblemap)throw new Error("Pump.fun About audit layout or metric provenance is incomplete: "+JSON.stringify(aboutAudit));
   console.log("Pump.fun reference audit layout verified:",JSON.stringify(aboutAudit));
   await page.locator('[data-detail-tab="Intel"]').click();
-  await page.waitForFunction(()=>!!document.querySelector('[data-detail-panel="Intel"] .research-cohort'),null,{timeout:15000});
+  await page.waitForFunction(()=>{const node=document.querySelector('[data-detail-panel="Intel"] .research-cohort');return !!node&&!node.textContent.includes('Checking imported historical snapshots')},null,{timeout:15000});
   const researchCohortText=await page.locator('[data-detail-panel="Intel"] .research-cohort').innerText();
   if(/UNAVAILABLE|Historical archive unavailable|database binding is not configured/i.test(researchCohortText))throw new Error("Imported research cohort endpoint is unavailable: "+researchCohortText);
   console.log("Historical research cohort lookup rendered:",JSON.stringify(researchCohortText.slice(0,500)));
