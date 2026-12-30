@@ -30,7 +30,7 @@ jobs:
     timeout-minutes: 120
     env:
       HISTORY_IMPORT_TOKEN: ${{ secrets.HISTORY_IMPORT_TOKEN }}
-      POKOBOT_WORKER_URL: ${{ vars.POKOBOT_WORKER_URL }}
+      POKOBOT_WORKER_URL: ${{ vars.POKOBOT_WORKER_URL || 'https://pokobot-intel.calebpoko12.workers.dev' }}
       START_ROW: ${{ inputs.start_row || '0' }}
       MAX_RECORDS: ${{ inputs.max_records || '25000' }}
     steps:
