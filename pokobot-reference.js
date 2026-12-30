@@ -715,7 +715,7 @@ async function loadCompleteHolderProfile(c,request,panel){
  const wallets=new Map(),seenCursors=new Set(),seenAccountKeys=new Set(),seenHolderAccounts=new Set();let supplyRaw=null,decimals=null,scannedAccounts=0,pages=0,programIndex=0,cursor=null;
  do{
   if(pages>=100)throw Error("Complete holder scan exceeded the 1,000,000-account safety limit. No partial totals are shown.");
-  if(cursor){if(seenCursors.has(cursor))throw Error("Holder pagination repeated a cursor. Scan stopped rather than double-counting wallets.");seenCursors.add(cursor)}
+  if(cursor){if(seenCursors.has(cursor))throw Error("Holder pagination repeated a cursor at page "+(pages+1)+" ("+cursor.slice(0,8)+"). Scan stopped rather than double-counting wallets.");seenCursors.add(cursor)}
   const url=HOLDER_PROFILE_API+"?token_address="+encodeURIComponent(c.mint)+"&mode=page&program="+programIndex+(cursor?"&cursor="+encodeURIComponent(cursor):"");
   const page=await get(url,30000);
   if(request!==holderRequest||selected?.mint!==c.mint)return null;
@@ -748,6 +748,7 @@ async function loadCompleteHolderProfile(c,request,panel){
   // Helius can emit an empty terminal page while still carrying its prior
   // cursor. Stop on zero returned accounts; only treat a repeated cursor on
   // a non-empty page as an unsafe pagination failure.
+  console.log("POKOBOT holder page",JSON.stringify({page:pages,accountCount:Number(page.account_count),uniqueAccounts:scannedAccounts,holders:page.holders.length,cursorIn:cursor?.slice(0,8)||null,cursorOut:page.next_cursor?.slice(0,8)||null,done:Number(page.account_count)===0||!page.next_cursor}));
   cursor=Number(page.account_count)===0?null:(page.next_cursor||null);
  }while(cursor);
  if(supplyRaw===null||!Number.isInteger(decimals)||BigInt(supplyRaw)<=0n)throw Error("Token supply unavailable after holder pagination");
