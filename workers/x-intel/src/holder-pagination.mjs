@@ -1,6 +1,8 @@
 const RETRYABLE_HTTP = new Set([429, 503]);
 const MAX_RETRIES = 2;
-const DEFAULT_PAGE_SIZE = 10_000;
+// Helius recommends 1,000–5,000 rows per page; smaller pages keep
+// large filtered token-account responses below upstream response-size limits.
+const DEFAULT_PAGE_SIZE = 5_000;
 const DEFAULT_MAX_PAGES = 50;
 
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
