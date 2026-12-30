@@ -535,7 +535,7 @@ async function holderProfilePage(url,mint,request,env,cors){
    const owner=holderBase58(bytes.subarray(0,32)),amount=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength).getBigUint64(32,true);
    if(amount>0n)holders.push({owner,amount:amount.toString()});
   }
-  return json({success:true,program_index:resolvedProgramIndex,holders,account_count:page.accounts.length,next_cursor:page.paginationKey,done:!page.paginationKey,supply_amount:supplyInfo?.amount||null,decimals:supplyInfo?.decimals??null},200,{...cors,"Cache-Control":"no-store"});
+  return json({success:true,program_index:resolvedProgramIndex,holders,account_count:page.accounts.length,next_cursor:page.paginationKey,done:!page.paginationKey,cursor_used:!!cursor,cursor_repeated:!!cursor&&page.paginationKey===cursor,cursor_length:cursor?.length||0,next_cursor_length:page.paginationKey?.length||0,supply_amount:supplyInfo?.amount||null,decimals:supplyInfo?.decimals??null},200,{...cors,"Cache-Control":"no-store"});
  }catch(error){return json({success:false,error:"Holder page could not be fetched.",detail:String(error?.message||"RPC unavailable").slice(0,180)},503,cors)}
 }
 async function holderProfile(request,env,cors){
