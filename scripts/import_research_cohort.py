@@ -52,8 +52,21 @@ def main():
     base=os.environ.get("POKOBOT_WORKER_URL","").strip().rstrip("/")
     token=os.environ.get("HISTORY_IMPORT_TOKEN","").strip()
     if not base.startswith("https://") or not token: raise SystemExit("Set POKOBOT_WORKER_URL and HISTORY_IMPORT_TOKEN.")
-    start=max(0,int(os.getenv("START_ROW","0"))); limit=int(os.getenv("MAX_RECORDS","25000"))
+    start_raw=os.getenv("START_ROW","0").strip(); limit=int(os.getenv("MAX_RECORDS","25000"))
     if not 1<=limit<=25000: raise SystemExit("MAX_RECORDS must be 1..25000 to respect D1 Free daily write limits.")
+    if start_raw.lower()=="auto":
+        status_req=urllib.request.Request(base+"/api/history/status",headers={"Authorization":"Bearer "+token,"Accept":"application/json","User-Agent":"POKOBOT-research-import/2.0"})
+        with urllib.request.urlopen(status_req,timeout=45) as response:
+            status=json.loads(response.read().decode("utf-8"))
+        if status.get("ok") is not True: raise SystemExit("Worker research status check failed: "+str(status.get("error","unknown error")))
+        imported=int(status.get("count",0)); target=int(status.get("targetRows",44460))
+        if imported>=target:
+            print(json.dumps({"dataset":"solana-memecoin-dataset","alreadyComplete":True,"imported":imported,"targetRows":target}),flush=True)
+            return
+        start=imported
+        print(f"Resume from Worker D1 count {imported:,} of {target:,} research samples.",flush=True)
+    else:
+        start=max(0,int(start_raw))
     print("Downloading pinned MIT dataset "+COMMIT,flush=True)
     req=urllib.request.Request(SOURCE,headers={"User-Agent":"POKOBOT-research-import/2.0"})
     with urllib.request.urlopen(req,timeout=120) as r, tempfile.NamedTemporaryFile(suffix=".parquet") as f:
