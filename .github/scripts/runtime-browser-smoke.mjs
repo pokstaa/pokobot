@@ -82,6 +82,8 @@ try {
     throw new Error("Live complete-holder pagination page failed: HTTP "+holderPageResponse.status+" "+JSON.stringify(holderPageBody).slice(0,700));
   }
   console.log("Live complete-holder pagination contract:",JSON.stringify({mint:chartMint,mode:"page",rows:holderPageBody.holders.length,accountCount:holderPageBody.account_count,done:holderPageBody.done,hasNextCursor:!!holderPageBody.next_cursor,programIndex:holderPageBody.program_index,supplyDecimals:holderPageBody.decimals}));
+  const expectedOwnerSet=new Set(holderPageBody.holders.map(holder=>holder.owner));
+  const expectedTokenAccountSet=new Set(holderPageBody.account_keys||[]);
   if(holderPageBody.next_cursor){
     const seen=new Set([holderPageBody.next_cursor]);let cursor=holderPageBody.next_cursor;
     for(let pageNumber=2;pageNumber<=8&&cursor;pageNumber++){
@@ -89,6 +91,8 @@ try {
       const nextResponse=await fetch(nextUrl,{signal:AbortSignal.timeout(30000),cache:"no-store"});
       const nextBody=await nextResponse.json().catch(()=>null);
       const nextCursor=nextBody?.next_cursor||null,repeated=!!nextCursor&&seen.has(nextCursor);
+      for(const holder of nextBody?.holders||[])if(holder?.owner)expectedOwnerSet.add(holder.owner);
+      for(const key of nextBody?.account_keys||[])expectedTokenAccountSet.add(key);
       console.log("Live holder cursor page:",JSON.stringify({page:pageNumber,http:nextResponse.status,rows:nextBody?.holders?.length,accountCount:nextBody?.account_count,cursorUsed:nextBody?.cursor_used,cursorRepeated:nextBody?.cursor_repeated,cycleDetected:repeated,inputPrefix:cursor.slice(0,8),outputPrefix:nextCursor?.slice(0,8)||null,done:nextBody?.done,error:nextBody?.detail||nextBody?.error||null}));
       if(!nextResponse.ok||!nextBody?.success||Number(nextBody.account_count)===0||!nextCursor||repeated)break;
       seen.add(nextCursor);cursor=nextCursor;
@@ -196,9 +200,9 @@ try {
     throw new Error("Complete Solana holder scan did not finish rendering: "+JSON.stringify({state,pageDebug,expectedRows:holderPageBody.holders.length,error:String(error)}));
   });
   const holderRows=await page.locator('[data-detail-panel="Holders"] .holder-list li').count();
-  const expectedFullWallets=new Set(holderPageBody.holders.map(holder=>holder.owner)).size;
-  if(holderRows!==expectedFullWallets)throw new Error("Complete holder UI row count did not match unique wallet owners in live RPC page: "+JSON.stringify({holderRows,expectedFullWallets,accountCount:holderPageBody.account_count}));
-  console.log("Live complete holder list rendered:",JSON.stringify({mint:chartMint,rows:holderRows,tokenAccounts:holderPageBody.account_count,source:"Solana RPC · paginated"}));
+  const expectedFullWallets=expectedOwnerSet.size;
+  if(holderRows!==expectedFullWallets)throw new Error("Complete holder UI row count did not match unique wallet owners across all live RPC pages: "+JSON.stringify({holderRows,expectedFullWallets,tokenAccounts:expectedTokenAccountSet.size}));
+  console.log("Live complete holder list rendered:",JSON.stringify({mint:chartMint,rows:holderRows,tokenAccounts:expectedTokenAccountSet.size,source:"Solana RPC · paginated"}));
   const oneHourRequest = page.waitForRequest(request => request.url().includes("/candles") && request.url().includes("res=1h") && request.url().includes(encodeURIComponent(chartMint)), {timeout:10000});
   await page.locator('[data-range="1h"]').click();
   await oneHourRequest;
