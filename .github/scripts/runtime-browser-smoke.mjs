@@ -177,7 +177,8 @@ try {
   await page.locator('[data-detail-tab="Intel"]').click();
   await page.waitForFunction(()=>{const node=document.querySelector('[data-detail-panel="Intel"] .research-cohort');return !!node&&!node.textContent.includes('Checking imported historical snapshots')},null,{timeout:15000});
   const researchCohortText=await page.locator('[data-detail-panel="Intel"] .research-cohort').innerText();
-  if(/UNAVAILABLE|Historical archive unavailable|database binding is not configured/i.test(researchCohortText))throw new Error("Imported research cohort endpoint is unavailable: "+researchCohortText);
+  if(/(?:^|\\n)\\s*UNAVAILABLE\\s*(?:\\n|$)|Historical archive unavailable:|database binding is not configured/i.test(researchCohortText))throw new Error("Imported research cohort endpoint is unavailable: "+researchCohortText);
+  if(!/MATCHED COHORT|SMALL COHORT|NEEDS MORE LIVE METRICS|NO MATCHING SAMPLES/i.test(researchCohortText))throw new Error("Historical research cohort did not resolve to a recognised state: "+researchCohortText);
   console.log("Historical research cohort lookup rendered:",JSON.stringify(researchCohortText.slice(0,500)));
   await page.locator('[data-detail-tab="Holders"]').click();
   await page.waitForFunction(()=>document.querySelector('[data-detail-panel="Holders"] .holder-source')?.textContent.includes("ON-CHAIN"),null,{timeout:30000}).catch(async error=>{
