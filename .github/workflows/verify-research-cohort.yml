@@ -1,0 +1,37 @@
+name: Verify POKOBOT research cohort storage
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/verify-research-cohort.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      HISTORY_IMPORT_TOKEN: ${{ secrets.HISTORY_IMPORT_TOKEN }}
+      POKOBOT_WORKER_URL: ${{ vars.POKOBOT_WORKER_URL || 'https://pokobot-intel.calebpoko12.workers.dev' }}
+    steps:
+      - name: Query authenticated D1 research sample count
+        run: |
+          set -euo pipefail
+          test -n "$HISTORY_IMPORT_TOKEN" || { echo "::error::Missing HISTORY_IMPORT_TOKEN"; exit 1; }
+          python3 - <<'PY'
+          import json, os, urllib.request
+          base=os.environ["POKOBOT_WORKER_URL"].rstrip("/")
+          token=os.environ["HISTORY_IMPORT_TOKEN"]
+          req=urllib.request.Request(base+"/api/history/status",headers={"Authorization":"Bearer "+token,"Accept":"application/json"})
+          with urllib.request.urlopen(req,timeout=30) as response:
+              data=json.loads(response.read().decode())
+          if data.get("ok") is not True:
+              raise SystemExit("Research status query failed: "+str(data.get("error","unknown")))
+          print(json.dumps(data,sort_keys=True))
+          count=int(data.get("count",0)); target=int(data.get("targetRows",44460))
+          if count < target:
+              print(f"Research cohort is partial: {count:,}/{target:,} samples stored.")
+          else:
+              print(f"Research cohort complete: {count:,}/{target:,} samples stored.")
+          PY
