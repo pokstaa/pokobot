@@ -44,8 +44,8 @@ jobs:
               state=f"COMPLETE — {count:,}/{target:,} research samples stored."
           print(state)
           with open(os.environ["GITHUB_STEP_SUMMARY"],"a",encoding="utf-8") as summary:
-              summary.write("## POKOBOT research cohort verification\\n\\n")
-              summary.write(f"- Status: **{state}**\\n")
-              summary.write(f"- Dataset: {data.get('dataset','unknown')}\\n")
-              summary.write("- Source: authenticated Worker API status query\\n")
+              summary.write("## POKOBOT research cohort verification\n\n")
+              summary.write(f"- Status: **{state}**\n")
+              summary.write(f"- Dataset: {data.get('dataset','unknown')}\n")
+              summary.write("- Source: authenticated Worker API status query\n")
           PY
