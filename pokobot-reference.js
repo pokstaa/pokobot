@@ -25,6 +25,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const ago=t=>{const n=Date.now()-new Date(t||0).getTime();if(!Number.isFinite(n)||n<0)return '—';if(n<60000)return Math.max(1,Math.floor(n/1000))+'s';if(n<3600000)return Math.floor(n/60000)+'m';if(n<86400000)return Math.floor(n/3600000)+'h';return Math.floor(n/86400000)+'d'};
 async function get(url,timeout=9000){const c=new AbortController(),timer=setTimeout(()=>c.abort(),timeout);try{const r=await fetch(url,{signal:c.signal,cache:'default'});if(!r.ok)throw Error('HTTP '+r.status);return await r.json()}finally{clearTimeout(timer)}}
 async function getFresh(url,timeout=9000){const c=new AbortController(),timer=setTimeout(()=>c.abort(),timeout);try{const r=await fetch(url,{signal:c.signal,cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);return await r.json()}finally{clearTimeout(timer)}}
+async function postHolderPage(mint,program,cursor,timeout=30000){const c=new AbortController(),timer=setTimeout(()=>c.abort(),timeout);try{const r=await fetch(INTEL_API_BASE+'/api/holder-profile/page?program='+encodeURIComponent(String(program)),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({token_address:mint,cursor:cursor||null}),signal:c.signal,cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);return await r.json()}finally{clearTimeout(timer)}}
 function mayhemFlag(record){if(!record||typeof record!=='object')return false;for(const [key,value] of Object.entries(record))if(/mayhem/i.test(key)&&(value===true||value===1||value==='true'||value==='1'))return true;return ['pool','platform','launchpad','mode','type'].some(key=>typeof record[key]==='string'&&/mayhem/i.test(record[key]))}
 function isMayhemMode(coin){return coin?.isMayhemMode===true||mayhemFlag(coin)||mayhemFlag(coin?.raw)}
 function loadMayhemMints(){try{const rows=JSON.parse(localStorage.getItem(MAYHEM_KEY)||'[]');return new Set(Array.isArray(rows)?rows.filter(mint=>typeof mint==='string'&&/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(mint)):[])}catch{return new Set()}}
@@ -718,10 +719,7 @@ async function loadCompleteHolderProfile(c,request,panel){
  do{
   if(pages>=100)throw Error("Complete holder scan exceeded the 1,000,000-account safety limit. No partial totals are shown.");
   if(cursor){if(seenCursors.has(cursor))throw Error("Holder pagination repeated a cursor at page "+(pages+1)+" ("+cursor.slice(0,8)+"). Scan stopped rather than double-counting wallets.");seenCursors.add(cursor)}
-  const url=cursor
-   ?INTEL_API_BASE+"/api/holder-profile/page/"+encodeURIComponent(cursor)+"?token_address="+encodeURIComponent(c.mint)+"&mode=page&program="+programIndex
-   :HOLDER_PROFILE_API+"?token_address="+encodeURIComponent(c.mint)+"&mode=page&program="+programIndex;
-  const page=await getFresh(url,30000);
+  const page=await postHolderPage(c.mint,programIndex,cursor,30000);
   if(request!==holderRequest||selected?.mint!==c.mint)return null;
   if(page?.success!==true)throw Error(page?.detail||page?.error||"Holder page unavailable");
   if(!Array.isArray(page.holders)||!Number.isSafeInteger(Number(page.account_count))||Number(page.account_count)<0)throw Error("Holder page was incomplete or malformed. No partial totals are shown.");
