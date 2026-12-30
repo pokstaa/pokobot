@@ -761,7 +761,7 @@ async function loadCompleteHolderProfile(c,request,panel){
 }
 async function loadHolderProfile(c,mode='quick'){
  if(!c?.mint)return;
- if(mode==='full'&&holderFullInflight.has(c.mint))return;
+ if(holderFullInflight.has(c.mint))return;
  const request=++holderRequest;
  if(mode==='full')holderFullInflight.add(c.mint);
  const panel=$('[data-detail-panel="Holders"]');
