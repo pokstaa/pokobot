@@ -187,8 +187,8 @@ function auditMetric(label,value,source=''){
 }
 function coinAuditCardsMarkup(c){
  const fees=c.feesSol!=null?Number(c.feesSol).toFixed(3)+' SOL':(c.feesUsd!=null?Number(c.feesUsd).toFixed(2)+' USD':(c.feesReported!=null?String(c.feesReported)+' · source reported':null));
- const holders=c.holdersComplete===true?count(c.holders):(c.holdersReported!=null?count(c.holdersReported):null);
- const holderSource=c.holdersComplete===true?'RPC-derived unique owners · full visible-account scan':(c.holdersReported!=null?'PumpData reported':'Requires holder count data');
+ const holders=c.holdersComplete===true?count(c.holders):(c.holdersReported!=null?count(c.holdersReported):(c.holdersSampled!=null?count(c.holdersSampled)+' sampled':null));
+ const holderSource=c.holdersComplete===true?'RPC-derived unique owners · full visible-account scan':(c.holdersReported!=null?'PumpData reported':(c.holdersSampled!=null?'Solana RPC · largest-account sample, not total holders':'Requires holder count data'));
  const top10=c.top10Pct!=null&&Number.isFinite(Number(c.top10Pct))?(c.top10Source==='sample'?'~':'')+Number(c.top10Pct).toFixed(1)+'%':null;
  const topSource=c.holdersComplete===true?'RPC-derived · full visible-account scan':(c.top10Source==='sample'?'Largest-account sample':'PumpData / on-chain data');
  const snipers=c.snipersPct!=null&&Number.isFinite(Number(c.snipersPct))?Number(c.snipersPct).toFixed(1)+'%':(c.buyersFirst10s!=null&&Number.isFinite(Number(c.buyersFirst10s))?count(c.buyersFirst10s)+' wallets':null);
@@ -227,6 +227,7 @@ async function loadCoinAuditEvidence(c){
     c.auditHolderLoaded=true;
     const profile=result.value;
     if(profile?.success===true&&profile.complete===false){
+     if(Number.isFinite(Number(profile.sample_wallet_count)))c.holdersSampled=Number(profile.sample_wallet_count);
      const top=profile.sample_top10_percent;
      if(top!==null&&top!==undefined&&Number.isFinite(Number(top))){c.top10Pct=Number(top);c.top10Source='sample'}
     }
