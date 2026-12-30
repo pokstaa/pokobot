@@ -123,6 +123,24 @@ test("fetches exactly one holder page and returns its next cursor", async () => 
   assert.equal(page.paginationKey, "cursor-next");
 });
 
+test("stops on an empty terminal page even when Helius repeats its cursor", async () => {
+  let calls = 0;
+  const result = await fetchProgramAccountsV2("program", "mint", "https://rpc.example", {
+    fetchImpl: async () => {
+      calls++;
+      return makeResponse({
+        result: {
+          accounts: calls === 1 ? [account] : [],
+          paginationKey: "cursor-same"
+        }
+      });
+    },
+    sleep: async () => assert.fail("unexpected retry")
+  });
+  assert.equal(calls, 2);
+  assert.equal(result.length, 1);
+});
+
 test("fails closed rather than returning partial accounts at the page cap", async () => {
   await assert.rejects(
     fetchProgramAccountsV2("program", "mint", "https://rpc.example", {
