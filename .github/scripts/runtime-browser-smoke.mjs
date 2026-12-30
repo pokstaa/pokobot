@@ -83,10 +83,16 @@ try {
   }
   console.log("Live complete-holder pagination contract:",JSON.stringify({mint:chartMint,mode:"page",rows:holderPageBody.holders.length,accountCount:holderPageBody.account_count,done:holderPageBody.done,hasNextCursor:!!holderPageBody.next_cursor,programIndex:holderPageBody.program_index,supplyDecimals:holderPageBody.decimals}));
   if(holderPageBody.next_cursor){
-    const nextUrl="https://pokobot-intel.calebpoko12.workers.dev/api/holder-profile?token_address="+encodeURIComponent(chartMint)+"&mode=page&program="+holderPageBody.program_index+"&cursor="+encodeURIComponent(holderPageBody.next_cursor);
-    const nextResponse=await fetch(nextUrl,{signal:AbortSignal.timeout(30000)});
-    const nextBody=await nextResponse.json().catch(()=>null);
-    console.log("Live holder cursor progression:",JSON.stringify({http:nextResponse.status,firstRows:holderPageBody.account_count,nextRows:nextBody?.account_count,nextCursorUsed:nextBody?.cursor_used,cursorRepeated:nextBody?.cursor_repeated,inputCursorLength:nextBody?.cursor_length,outputCursorLength:nextBody?.next_cursor_length,done:nextBody?.done,error:nextBody?.detail||nextBody?.error||null}));
+    const seen=new Set([holderPageBody.next_cursor]);let cursor=holderPageBody.next_cursor;
+    for(let pageNumber=2;pageNumber<=8&&cursor;pageNumber++){
+      const nextUrl="https://pokobot-intel.calebpoko12.workers.dev/api/holder-profile?token_address="+encodeURIComponent(chartMint)+"&mode=page&program="+holderPageBody.program_index+"&cursor="+encodeURIComponent(cursor);
+      const nextResponse=await fetch(nextUrl,{signal:AbortSignal.timeout(30000)});
+      const nextBody=await nextResponse.json().catch(()=>null);
+      const nextCursor=nextBody?.next_cursor||null,repeated=!!nextCursor&&seen.has(nextCursor);
+      console.log("Live holder cursor page:",JSON.stringify({page:pageNumber,http:nextResponse.status,rows:nextBody?.holders?.length,accountCount:nextBody?.account_count,cursorUsed:nextBody?.cursor_used,cursorRepeated:nextBody?.cursor_repeated,cycleDetected:repeated,inputPrefix:cursor.slice(0,8),outputPrefix:nextCursor?.slice(0,8)||null,done:nextBody?.done,error:nextBody?.detail||nextBody?.error||null}));
+      if(!nextResponse.ok||!nextBody?.success||Number(nextBody.account_count)===0||!nextCursor||repeated)break;
+      seen.add(nextCursor);cursor=nextCursor;
+    }
   }
   const auditResponse=await fetch("https://pokobot-intel.calebpoko12.workers.dev/api/free/pumpdata/check?mint="+encodeURIComponent(chartMint),{signal:AbortSignal.timeout(20000)});
   const auditBody=await auditResponse.json().catch(()=>null);
