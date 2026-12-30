@@ -494,9 +494,12 @@ async function holderFull(mint,env){
  const supplyInfo=supplyResult?.value;if(!supplyInfo?.amount||!Number.isInteger(supplyInfo.decimals))throw Error("Token supply unavailable");
  const mintOwner=mintResult?.value?.owner,programIndex=HOLDER_TOKEN_PROGRAMS.indexOf(mintOwner);
  if(programIndex<0)throw Error("Mint is not owned by a supported SPL Token program");
- const wallets=new Map();let scannedAccounts=0;
+ const wallets=new Map(),seenTokenAccounts=new Set();let scannedAccounts=0;
  const consumePage=accounts=>{
   for(const account of accounts){
+   const accountKey=String(account?.pubkey||"");
+   if(accountKey&&seenTokenAccounts.has(accountKey))continue;
+   if(accountKey)seenTokenAccounts.add(accountKey);
    const encoded=account?.account?.data?.[0];if(typeof encoded!=="string")throw Error("RPC returned incomplete account data");
    const binary=atob(encoded),bytes=Uint8Array.from(binary,ch=>ch.charCodeAt(0));if(bytes.length!==40)throw Error("Unexpected token account data slice length");
    const owner=holderBase58(bytes.subarray(0,32)),amount=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength).getBigUint64(32,true);scannedAccounts++;
@@ -541,9 +544,9 @@ async function holderProfilePage(url,mint,request,env,cors){
    const encoded=account?.account?.data?.[0];if(typeof encoded!=="string")throw Error("RPC returned incomplete account data");
    const binary=atob(encoded),bytes=Uint8Array.from(binary,ch=>ch.charCodeAt(0));if(bytes.length!==40)throw Error("Unexpected token account data slice length");
    const owner=holderBase58(bytes.subarray(0,32)),amount=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength).getBigUint64(32,true);
-   if(amount>0n)holders.push({owner,amount:amount.toString()});
+   if(amount>0n)holders.push({token_account:String(account?.pubkey||""),owner,amount:amount.toString()});
   }
-  return json({success:true,program_index:resolvedProgramIndex,holders,account_count:page.accounts.length,next_cursor:page.paginationKey,done:!page.paginationKey,cursor_used:!!cursor,cursor_repeated:!!cursor&&page.paginationKey===cursor,cursor_length:cursor?.length||0,next_cursor_length:page.paginationKey?.length||0,supply_amount:supplyInfo?.amount||null,decimals:supplyInfo?.decimals??null},200,{...cors,"Cache-Control":"no-store"});
+  return json({success:true,program_index:resolvedProgramIndex,holders,account_keys:page.accounts.map(account=>String(account?.pubkey||"")).filter(Boolean),account_count:page.accounts.length,next_cursor:page.paginationKey,done:page.accounts.length===0||!page.paginationKey,cursor_used:!!cursor,cursor_repeated:!!cursor&&page.paginationKey===cursor,cursor_length:cursor?.length||0,next_cursor_length:page.paginationKey?.length||0,supply_amount:supplyInfo?.amount||null,decimals:supplyInfo?.decimals??null},200,{...cors,"Cache-Control":"no-store"});
  }catch(error){return json({success:false,error:"Holder page could not be fetched.",detail:String(error?.message||"RPC unavailable").slice(0,180)},503,cors)}
 }
 async function holderProfile(request,env,cors){
