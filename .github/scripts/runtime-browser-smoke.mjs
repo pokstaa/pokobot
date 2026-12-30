@@ -85,7 +85,7 @@ try {
   if(holderPageBody.next_cursor){
     const seen=new Set([holderPageBody.next_cursor]);let cursor=holderPageBody.next_cursor;
     for(let pageNumber=2;pageNumber<=8&&cursor;pageNumber++){
-      const nextUrl="https://pokobot-intel.calebpoko12.workers.dev/api/holder-profile/page/"+encodeURIComponent(cursor)+"?token_address="+encodeURIComponent(chartMint)+"&mode=page&program="+holderPageBody.program_index+"&page="+pageNumber;
+      const nextUrl="https://pokobot-intel.calebpoko12.workers.dev/api/holders-v2/"+encodeURIComponent(cursor)+"?token_address="+encodeURIComponent(chartMint)+"&mode=page&program="+holderPageBody.program_index+"&page="+pageNumber;
       const nextResponse=await fetch(nextUrl,{signal:AbortSignal.timeout(30000),cache:"no-store"});
       const nextBody=await nextResponse.json().catch(()=>null);
       const nextCursor=nextBody?.next_cursor||null,repeated=!!nextCursor&&seen.has(nextCursor);
@@ -181,7 +181,7 @@ try {
   if(!/MATCHED COHORT|SMALL COHORT|NEEDS MORE LIVE METRICS|NO MATCHING SAMPLES/i.test(researchCohortText))throw new Error("Historical research cohort did not resolve to a recognised state: "+researchCohortText);
   console.log("Historical research cohort lookup rendered:",JSON.stringify(researchCohortText.slice(0,500)));
   const browserCursorProbe=await page.evaluate(async({mint,program,cursor})=>{
-    const url=new URL("https://pokobot-intel.calebpoko12.workers.dev/api/holder-profile/page/"+encodeURIComponent(cursor));
+    const url=new URL("https://pokobot-intel.calebpoko12.workers.dev/api/holders-v2/"+encodeURIComponent(cursor));
     url.searchParams.set("token_address",mint);url.searchParams.set("mode","page");url.searchParams.set("program",String(program));url.searchParams.set("page","browser-probe");
     const response=await fetch(url.toString(),{cache:"no-store",signal:AbortSignal.timeout(15000)});
     const raw=await response.text();let body=null;try{body=JSON.parse(raw)}catch{}
