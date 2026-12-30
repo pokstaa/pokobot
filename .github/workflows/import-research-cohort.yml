@@ -1,12 +1,5 @@
 name: Import POKOBOT research cohort
 on:
-  # One bounded bootstrap run is automatically attempted when this importer
-  # is first installed or deliberately updated. Further windows stay manual.
-  push:
-    branches: [main]
-    paths:
-      - "scripts/import_research_cohort.py"
-      - ".github/workflows/import-research-cohort.yml"
   schedule:
     - cron: "30 0 * * *"
   workflow_dispatch:
