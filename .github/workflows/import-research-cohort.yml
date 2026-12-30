@@ -1,5 +1,12 @@
 name: Import POKOBOT research cohort
 on:
+  # One bounded bootstrap run is automatically attempted when this importer
+  # is first installed or deliberately updated. Further windows stay manual.
+  push:
+    branches: [main]
+    paths:
+      - "scripts/import_research_cohort.py"
+      - ".github/workflows/import-research-cohort.yml"
   workflow_dispatch:
     inputs:
       start_row:
@@ -24,8 +31,8 @@ jobs:
     env:
       HISTORY_IMPORT_TOKEN: ${{ secrets.HISTORY_IMPORT_TOKEN }}
       POKOBOT_WORKER_URL: ${{ vars.POKOBOT_WORKER_URL }}
-      START_ROW: ${{ inputs.start_row }}
-      MAX_RECORDS: ${{ inputs.max_records }}
+      START_ROW: ${{ inputs.start_row || '0' }}
+      MAX_RECORDS: ${{ inputs.max_records || '25000' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
