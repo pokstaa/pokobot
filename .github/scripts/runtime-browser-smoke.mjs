@@ -183,7 +183,7 @@ try {
   const browserCursorProbe=await page.evaluate(async({mint,program,cursor})=>{
     const url=new URL("https://pokobot-intel.calebpoko12.workers.dev/api/holder-profile");
     url.searchParams.set("token_address",mint);url.searchParams.set("mode","page");url.searchParams.set("program",String(program));url.searchParams.set("cursor",cursor);
-    const response=await fetch(url.toString(),{cache:"no-store"});
+    const response=await fetch(url.toString(),{cache:"no-store",signal:AbortSignal.timeout(15000)});
     const body=await response.json().catch(()=>null);
     return {http:response.status,requestHasCursor:url.searchParams.has("cursor"),program:body?.program_index,cursorUsed:body?.cursor_used,cursorRepeated:body?.cursor_repeated,accountCount:body?.account_count,inputPrefix:cursor.slice(0,8),outputPrefix:body?.next_cursor?.slice(0,8)||null,error:body?.detail||body?.error||null};
   },{mint:chartMint,program:holderPageBody.program_index,cursor:holderPageBody.next_cursor});
