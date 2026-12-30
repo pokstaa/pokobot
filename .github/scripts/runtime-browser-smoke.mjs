@@ -82,6 +82,12 @@ try {
     throw new Error("Live complete-holder pagination page failed: HTTP "+holderPageResponse.status+" "+JSON.stringify(holderPageBody).slice(0,700));
   }
   console.log("Live complete-holder pagination contract:",JSON.stringify({mint:chartMint,mode:"page",rows:holderPageBody.holders.length,accountCount:holderPageBody.account_count,done:holderPageBody.done,hasNextCursor:!!holderPageBody.next_cursor,programIndex:holderPageBody.program_index,supplyDecimals:holderPageBody.decimals}));
+  if(holderPageBody.next_cursor){
+    const nextUrl="https://pokobot-intel.calebpoko12.workers.dev/api/holder-profile?token_address="+encodeURIComponent(chartMint)+"&mode=page&program="+holderPageBody.program_index+"&cursor="+encodeURIComponent(holderPageBody.next_cursor);
+    const nextResponse=await fetch(nextUrl,{signal:AbortSignal.timeout(30000)});
+    const nextBody=await nextResponse.json().catch(()=>null);
+    console.log("Live holder cursor progression:",JSON.stringify({http:nextResponse.status,firstRows:holderPageBody.account_count,nextRows:nextBody?.account_count,nextCursorUsed:nextBody?.cursor_used,cursorRepeated:nextBody?.cursor_repeated,inputCursorLength:nextBody?.cursor_length,outputCursorLength:nextBody?.next_cursor_length,done:nextBody?.done,error:nextBody?.detail||nextBody?.error||null}));
+  }
   const auditResponse=await fetch("https://pokobot-intel.calebpoko12.workers.dev/api/free/pumpdata/check?mint="+encodeURIComponent(chartMint),{signal:AbortSignal.timeout(20000)});
   const auditBody=await auditResponse.json().catch(()=>null);
   if(!auditResponse.ok||auditBody?.ok!==true||auditBody?.provider!=="PumpData"||!auditBody?.data||typeof auditBody.data!=="object"||!Object.keys(auditBody.data).length){
