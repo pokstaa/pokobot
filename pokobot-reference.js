@@ -718,7 +718,9 @@ async function loadCompleteHolderProfile(c,request,panel){
  do{
   if(pages>=100)throw Error("Complete holder scan exceeded the 1,000,000-account safety limit. No partial totals are shown.");
   if(cursor){if(seenCursors.has(cursor))throw Error("Holder pagination repeated a cursor at page "+(pages+1)+" ("+cursor.slice(0,8)+"). Scan stopped rather than double-counting wallets.");seenCursors.add(cursor)}
-  const url=HOLDER_PROFILE_API+"?token_address="+encodeURIComponent(c.mint)+"&mode=page&program="+programIndex+(cursor?"&cursor="+encodeURIComponent(cursor):"");
+  const url=cursor
+   ?INTEL_API_BASE+"/api/holder-profile/page/"+encodeURIComponent(cursor)+"?token_address="+encodeURIComponent(c.mint)+"&mode=page&program="+programIndex
+   :HOLDER_PROFILE_API+"?token_address="+encodeURIComponent(c.mint)+"&mode=page&program="+programIndex;
   const page=await getFresh(url,30000);
   if(request!==holderRequest||selected?.mint!==c.mint)return null;
   if(page?.success!==true)throw Error(page?.detail||page?.error||"Holder page unavailable");
