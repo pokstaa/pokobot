@@ -104,6 +104,9 @@ try {
     throw new Error("Live PumpData pre-buy audit contract failed: HTTP "+auditResponse.status+" "+JSON.stringify(auditBody).slice(0,900));
   }
   console.log("Live PumpData pre-buy audit contract:",JSON.stringify({mint:chartMint,provider:auditBody.provider,fields:Object.keys(auditBody.data),hasBundle:!!(auditBody.data.bundle_at_creation||auditBody.data.bundle),hasDeployer:!!(auditBody.data.deployer||auditBody.data.creator)}));
+  const scalarFields=value=>value&&typeof value==="object"&&!Array.isArray(value)?Object.fromEntries(Object.entries(value).filter(([key,val])=>val==null||["string","number","boolean"].includes(typeof val)).slice(0,80)):value;
+  console.log("PumpData nested audit evidence:",JSON.stringify({answer:scalarFields(auditBody.data.answer),launch:scalarFields(auditBody.data.launch),now:scalarFields(auditBody.data.now),live:scalarFields(auditBody.data.live),holders:scalarFields(auditBody.data.holders),buy:scalarFields(auditBody.data.buy),holdersFunding:scalarFields(auditBody.data.holders_funding),activity:scalarFields(auditBody.data.activity),flags:auditBody.data.flags}));
+
   console.log("Live PumpData feed contract:",JSON.stringify({
     launches:launchBody.launches.length,events:eventBody.events.length,namedCreateEvents:namedCreateEvents.length,
     trendingNew:(trendBody.new||[]).length,trendingHot:(trendBody.hot||[]).length,selectedMint:mint,
