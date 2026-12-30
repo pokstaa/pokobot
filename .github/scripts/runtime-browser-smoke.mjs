@@ -85,7 +85,7 @@ try {
   if(holderPageBody.next_cursor){
     const seen=new Set([holderPageBody.next_cursor]);let cursor=holderPageBody.next_cursor;
     for(let pageNumber=2;pageNumber<=8&&cursor;pageNumber++){
-      const nextUrl="https://pokobot-intel.calebpoko12.workers.dev/api/holder-profile?token_address="+encodeURIComponent(chartMint)+"&mode=page&program="+holderPageBody.program_index+"&cursor="+encodeURIComponent(cursor);
+      const nextUrl="https://pokobot-intel.calebpoko12.workers.dev/api/holder-profile/page/"+encodeURIComponent(cursor)+"?token_address="+encodeURIComponent(chartMint)+"&mode=page&program="+holderPageBody.program_index;
       const nextResponse=await fetch(nextUrl,{signal:AbortSignal.timeout(30000)});
       const nextBody=await nextResponse.json().catch(()=>null);
       const nextCursor=nextBody?.next_cursor||null,repeated=!!nextCursor&&seen.has(nextCursor);
@@ -181,8 +181,8 @@ try {
   if(!/MATCHED COHORT|SMALL COHORT|NEEDS MORE LIVE METRICS|NO MATCHING SAMPLES/i.test(researchCohortText))throw new Error("Historical research cohort did not resolve to a recognised state: "+researchCohortText);
   console.log("Historical research cohort lookup rendered:",JSON.stringify(researchCohortText.slice(0,500)));
   const browserCursorProbe=await page.evaluate(async({mint,program,cursor})=>{
-    const url=new URL("https://pokobot-intel.calebpoko12.workers.dev/api/holder-profile");
-    url.searchParams.set("token_address",mint);url.searchParams.set("mode","page");url.searchParams.set("program",String(program));url.searchParams.set("cursor",cursor);
+    const url=new URL("https://pokobot-intel.calebpoko12.workers.dev/api/holder-profile/page/"+encodeURIComponent(cursor));
+    url.searchParams.set("token_address",mint);url.searchParams.set("mode","page");url.searchParams.set("program",String(program));
     const response=await fetch(url.toString(),{cache:"no-store",signal:AbortSignal.timeout(15000)});
     const body=await response.json().catch(()=>null);
     return {http:response.status,requestHasCursor:url.searchParams.has("cursor"),program:body?.program_index,cursorUsed:body?.cursor_used,cursorRepeated:body?.cursor_repeated,accountCount:body?.account_count,inputPrefix:cursor.slice(0,8),outputPrefix:body?.next_cursor?.slice(0,8)||null,error:body?.detail||body?.error||null};
