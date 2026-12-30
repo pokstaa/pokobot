@@ -91,4 +91,10 @@ assert.match(worker, /env\.AI\.run\(env\.AI_MODEL/, 'Plain-language tweet narrat
 assert.match(worker, /idea \(one simple sentence, max 35 words\)/, 'The social narrative must be written in plain English');
 assert.match(js, /function trackSelectedX\(c\)/, 'Only the currently opened coin should be tracked');
 assert.match(js, /activeScreen==='detail'&&document\.visibilityState==='visible'&&selected\?\.mint===mint/, 'Selected-coin X tracking must stop polling when another screen or coin is active');
-assert.match(js, /handle:target\?\.handle\|\|''/, 'The clicked coin’s linked X handle must be included in its scan');
+assert.match(js, /What this coin is about/);
+assert.match(js, /Is attention growing/);
+assert.match(js, /How strong is the evidence/);
+assert.match(js, /images\.pump\.fun\/coin-image\//, 'Coin artwork must be requested from the pump image host for mints that do not end in pump');
+assert.match(js, /parseToken2022Identity/, 'Missing names must be read from Token-2022 metadata');
+assert.match(js, /SOL vol/, 'Chart volume must be labelled as SOL');
+assert.match(worker, /\/api\/token-meta/, 'Metadata JSON must be proxied for the selected coin');

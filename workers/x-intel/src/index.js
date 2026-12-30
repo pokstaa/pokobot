@@ -35,6 +35,7 @@ import { handleFreeProviderRequest, freeProviderHealth } from "./free-providers.
 import { parseWorkersAiResponse } from "./ai-response.mjs";
 import { callSolanaRpc, rpcProviderConfig, rpcProviderHealth } from "./rpc-resilience.mjs";
 import { tokenImageCandidates, initialsSvg, fetchAllowlistedImage, TOKEN_IMAGE_CACHE_CONTROL } from "./token-image.mjs";
+import { handleTokenMetaRequest } from "./token-identity.mjs";
 import { handleWalletFunding } from "./wallet-funding.mjs";
 const coinBriefCache = new Map();
 const xIntelCache = new Map();
@@ -114,6 +115,7 @@ export default {
   const url = new URL(request.url);
   if (!originAllowed) return json({error:"Origin not allowed"},403,cors);
   if (url.pathname === "/api/token-image" && request.method === "GET") return tokenImageProxy(url,cors);
+  if (url.pathname === "/api/token-meta" && request.method === "GET") return handleTokenMetaRequest(request,cors);
   if (url.pathname.startsWith("/api/free/pumpdata/")) return handleFreeProviderRequest(request,env,cors);
   if (url.pathname === "/api/providers/free-health" && request.method === "GET") return json(await freeProviderHealth(env),200,{...cors,"Cache-Control":"public, max-age=10"});
   if (url.pathname === "/api/holder-profile" || url.pathname === "/api/holder-profile/page" || url.pathname.startsWith("/api/holder-profile/page/") || url.pathname === "/api/holders-v2" || url.pathname.startsWith("/api/holders-v2/")) return holderProfile(request,env,cors);

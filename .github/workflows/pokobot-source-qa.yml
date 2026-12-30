@@ -27,6 +27,7 @@ jobs:
           node --check workers/x-intel/src/ai-response.mjs
           node --check workers/x-intel/src/rpc-resilience.mjs
           node --check workers/x-intel/src/token-image.mjs
+          node --check workers/x-intel/src/token-identity.mjs
           node --check workers/x-intel/src/wallet-funding.mjs
       - name: Validate historical importer syntax and quota guards
         run: |
@@ -42,6 +43,7 @@ jobs:
             workers/x-intel/src/ai-response.test.mjs \
             workers/x-intel/src/rpc-resilience.test.mjs \
             workers/x-intel/src/token-image.test.mjs \
+            workers/x-intel/src/token-identity.test.mjs \
             workers/x-intel/src/wallet-funding.test.mjs
       - name: Verify RPC routing and cost guardrails are wired
         run: |

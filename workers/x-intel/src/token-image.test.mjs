@@ -10,11 +10,14 @@ test("rejects non-https and off-allowlist image hosts", () => {
   assert.equal(allowedTokenImageUrl("https://cdn.dexscreener.com/tokens/solana/x.png"), "https://cdn.dexscreener.com/tokens/solana/x.png");
 });
 
-test("candidate order is verified metadata, then DexScreener data CDN", () => {
+test("candidate order is verified metadata, then the pump coin image, then the data CDN", () => {
   const list = tokenImageCandidates(MINT, "https://assets.geckoterminal.com/a.png");
   assert.equal(list[0], "https://assets.geckoterminal.com/a.png");
-  assert.match(list[1], /^https:\/\/dd\.dexscreener\.com\/ds-data\/tokens\/solana\//);
-  assert.equal(tokenImageCandidates(MINT, "https://evil.example/a.png").length, 1);
+  assert.equal(list[1], "https://images.pump.fun/coin-image/" + MINT);
+  assert.match(list[2], /^https:\/\/dd\.dexscreener\.com\/ds-data\/tokens\/solana\//);
+  const fallback = tokenImageCandidates(MINT, "https://evil.example/a.png");
+  assert.equal(fallback[0], "https://images.pump.fun/coin-image/" + MINT);
+  assert.equal(fallback.length, 2);
 });
 
 test("does not follow a redirect off the image allowlist", async () => {
