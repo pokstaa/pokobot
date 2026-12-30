@@ -115,7 +115,7 @@ export default {
   if (url.pathname === "/api/token-image" && request.method === "GET") return tokenImageProxy(url,cors);
   if (url.pathname.startsWith("/api/free/pumpdata/")) return handleFreeProviderRequest(request,env,cors);
   if (url.pathname === "/api/providers/free-health" && request.method === "GET") return json(await freeProviderHealth(env),200,{...cors,"Cache-Control":"public, max-age=10"});
-  if (url.pathname === "/api/holder-profile") return holderProfile(request,env,cors);
+  if (url.pathname === "/api/holder-profile" || url.pathname.startsWith("/api/holder-profile/page/")) return holderProfile(request,env,cors);
   if(url.pathname.startsWith("/api/history/")&&url.pathname!=="/api/history/import"&&env.HISTORY_RATE_LIMITER){
     const ip=request.headers.get("CF-Connecting-IP")||"unknown";
     const limited=await env.HISTORY_RATE_LIMITER.limit({key:ip+":"+url.pathname});
@@ -516,10 +516,10 @@ function holderPageAllowed(ip,now){
  const key="p:"+ip,limit=120,active=(holderProfileRate.get(key)||[]).filter(t=>now-t<60000);
  if(active.length>=limit)return false;active.push(now);holderProfileRate.set(key,active);return true;
 }
-async function holderProfilePage(url,mint,request,env,cors){
+async function holderProfilePage(url,mint,request,env,cors,pathCursor=null){
  const programRaw=url.searchParams.get("program"),programIndex=Number(programRaw);
  if(programRaw===null||!Number.isInteger(programIndex)||programIndex<0||programIndex>=HOLDER_TOKEN_PROGRAMS.length)return json({success:false,error:"A valid holder program index is required."},400,cors);
- const cursor=url.searchParams.get("cursor")||null;
+ const cursor=pathCursor||url.searchParams.get("cursor")||null;
  if(cursor&&cursor.length>2048)return json({success:false,error:"Invalid pagination cursor."},400,cors);
  const ip=request.headers.get("CF-Connecting-IP")||"unknown";
  if(!holderPageAllowed(ip,Date.now()))return json({success:false,error:"Holder page request limit reached. Retry shortly."},429,{...cors,"Retry-After":"10"});
@@ -553,6 +553,11 @@ async function holderProfile(request,env,cors){
  if(request.method!=="GET")return json({error:"Method not allowed"},405,{...cors,"Allow":"GET"});
  const url=new URL(request.url),mint=String(url.searchParams.get("token_address")||"");
  if(!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(mint))return json({error:"A valid Solana token_address is required"},400,cors);
+ const pathPrefix="/api/holder-profile/page/";
+ if(url.pathname.startsWith(pathPrefix)){
+  const pathCursor=decodeURIComponent(url.pathname.slice(pathPrefix.length));
+  return holderProfilePage(url,mint,request,env,cors,pathCursor);
+ }
  if(url.searchParams.get("mode")==="page")return holderProfilePage(url,mint,request,env,cors);
  const quick=url.searchParams.get("mode")==="quick",now=Date.now(),cache=quick?holderProfileQuickCache:holderProfileCache,ttl=quick?20000:60000,cached=cache.get(mint);
  if(cached&&now-cached.at<ttl)return json(cached.data,200,{...cors,"Cache-Control":"public, max-age=15","X-POKOBOT-Cache":"HIT"});
