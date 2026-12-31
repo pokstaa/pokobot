@@ -187,14 +187,21 @@ try {
   if(/(?:^|\\n)\\s*UNAVAILABLE\\s*(?:\\n|$)|Historical archive unavailable:|database binding is not configured/i.test(researchCohortText))throw new Error("Imported research cohort endpoint is unavailable: "+researchCohortText);
   if(!/MATCHED COHORT|SMALL COHORT|NEEDS MORE LIVE METRICS|NO MATCHING SAMPLES/i.test(researchCohortText))throw new Error("Historical research cohort did not resolve to a recognised state: "+researchCohortText);
   console.log("Historical research cohort lookup rendered:",JSON.stringify(researchCohortText.slice(0,500)));
-  const browserCursorProbe=await page.evaluate(async({mint,program,cursor})=>{
-    const url=new URL("https://pokobot-intel.calebpoko12.workers.dev/api/holders-v2/"+encodeURIComponent(cursor));
-    url.searchParams.set("token_address",mint);url.searchParams.set("mode","page");url.searchParams.set("program",String(program));url.searchParams.set("page","browser-probe");
-    const response=await fetch(url.toString(),{cache:"no-store",signal:AbortSignal.timeout(15000)});
-    const raw=await response.text();let body=null;try{body=JSON.parse(raw)}catch{}
-    return {http:response.status,responseUrl:response.url,contentType:response.headers.get("content-type"),rawPrefix:raw.slice(0,220),program:body?.program_index,cursorUsed:body?.cursor_used,cursorRepeated:body?.cursor_repeated,accountCount:body?.account_count,inputPrefix:cursor.slice(0,8),outputPrefix:body?.next_cursor?.slice(0,8)||null,error:body?.detail||body?.error||null};
-  },{mint:chartMint,program:holderPageBody.program_index,cursor:holderPageBody.next_cursor});
-  console.log("Browser-context holder cursor probe:",JSON.stringify(browserCursorProbe));
+  // A completed first page legitimately has no next_cursor. Probe continuation only
+  // when the live RPC response actually supplies one; never dereference null.
+  if(typeof holderPageBody.next_cursor==="string"&&holderPageBody.next_cursor.length){
+    const browserCursorProbe=await page.evaluate(async({mint,program,cursor})=>{
+      const url=new URL("https://pokobot-intel.calebpoko12.workers.dev/api/holders-v2/"+encodeURIComponent(cursor));
+      url.searchParams.set("token_address",mint);url.searchParams.set("mode","page");url.searchParams.set("program",String(program));url.searchParams.set("page","browser-probe");
+      const response=await fetch(url.toString(),{cache:"no-store",signal:AbortSignal.timeout(15000)});
+      const raw=await response.text();let body=null;try{body=JSON.parse(raw)}catch{}
+      return {http:response.status,responseUrl:response.url,contentType:response.headers.get("content-type"),rawPrefix:raw.slice(0,220),program:body?.program_index,cursorUsed:body?.cursor_used,cursorRepeated:body?.cursor_repeated,accountCount:body?.account_count,inputPrefix:cursor.slice(0,8),outputPrefix:body?.next_cursor?.slice(0,8)||null,error:body?.detail||body?.error||null};
+    },{mint:chartMint,program:holderPageBody.program_index,cursor:holderPageBody.next_cursor});
+    console.log("Browser-context holder cursor probe:",JSON.stringify(browserCursorProbe));
+    if(browserCursorProbe.http!==200||browserCursorProbe.cursorRepeated)throw new Error("Live holder cursor continuation failed: "+JSON.stringify(browserCursorProbe));
+  }else{
+    console.log("Browser-context holder cursor probe skipped: first page reports terminal pagination",JSON.stringify({done:holderPageBody.done,rows:holderPageBody.holders.length,accountCount:holderPageBody.account_count}));
+  }
   await page.locator('[data-detail-tab="Holders"]').click();
   await page.waitForFunction(()=>document.querySelector('[data-detail-panel="Holders"] .holder-source')?.textContent.includes("ON-CHAIN"),null,{timeout:30000}).catch(async error=>{
     const holderPanel=page.locator('[data-detail-panel="Holders"]');
