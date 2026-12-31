@@ -101,7 +101,7 @@ assert.match(worker, /\/api\/token-meta/, 'Metadata JSON must be proxied for the
 assert.ok(js.length > 100000, 'pokobot-reference.js must stay the full client, not an empty file');
 assert.match(js, /function scannerFlags\(/);
 assert.match(js, /function paintScanner\(/);
-assert.match(js, /X narrative unavailable/);
+assert.match(js, /No X API key is configured on the worker, so this coin was not searched/);
 assert.match(js, /tradeSide==='sell'/);
 assert.match(html, /id="scannerBoard"/);
 assert.match(html, /id="detailCalloutRows"/);
