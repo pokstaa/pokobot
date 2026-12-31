@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#090a0b"><title>POKOBOT — Solana launchpad</title>
-<link rel="preconnect" href="https://pokobot-intel.calebpoko12.workers.dev" crossorigin><link rel="stylesheet" href="./pokobot-reference.css?v=33"><link rel="stylesheet" href="./pokobot-reference-fidelity.css?v=33">
+<link rel="preconnect" href="https://pokobot-intel.calebpoko12.workers.dev" crossorigin><link rel="stylesheet" href="./pokobot-reference.css?v=34"><link rel="stylesheet" href="./pokobot-reference-fidelity.css?v=34"><link rel="stylesheet" href="./pokobot-polish.css?v=2">
 </head>
 <body>
 <div class="app">
@@ -18,6 +18,7 @@
   <div class="desk-sheet-head"><b>Feed filters</b></div>
   <label>Min liquidity USD<input id="minLiq" type="number" min="0" step="100" inputmode="decimal" value="0"></label>
   <label>Min market cap USD<input id="minCap" type="number" min="0" step="100" inputmode="decimal" value="0"></label>
+  <label>Slippage bps<input id="slippageBps" type="number" min="10" max="500" step="10" inputmode="numeric" value="100"></label>
   <p class="muted">Coins with no liquidity figure yet stay visible. Set either field back to 0 to clear it.</p>
 </div>
 <nav class="market-switch"><button class="active" data-screen="coins">Coins</button><button data-screen="perps">Perps</button></nav>
@@ -29,12 +30,12 @@
       <nav class="section-tabs"><button data-feed-tab="Trending">Trending</button><button data-feed-tab="Movers">Movers</button><button class="active" data-feed-tab="New">New</button><button data-feed-tab="Migrated">Migrated</button><button data-feed-tab="Most holders">Most holders</button><button data-feed-tab="Recently launched">Recently launched</button><button data-feed-tab="Watch">Saved</button></nav>
       <div class="feed-tools"><div><h1 id="feedTitle">New pairs</h1><span>Live Solana tokens</span></div><div class="feed-controls"><button class="feed-control" type="button" data-sol-filter>◎ SOL</button><button class="feed-control" type="button" data-feed-settings aria-label="Feed settings">☷</button></div></div>
       <input id="coinSearch" class="coin-search" type="search" placeholder="Search name, ticker or mint" enterkeyhint="search" autocomplete="off">
-      <div class="feed-list" id="coinRows"></div>
+      <div class="feed-list" id="coinRows"><div class="empty-note">Loading Pump.fun pairs…</div></div>
     </section>
-    <aside class="launch-aside"><div class="aside-heading">Market pulse <span class="live-label">LIVE</span></div><div class="pulse-card"><span class="pulse-kicker">NETWORK</span><b>Solana</b><small>Live market feed</small></div><div class="aside-heading">Quick links</div><button class="aside-action" data-screen="standings">Market standings <span>→</span></button></aside>
+    <aside class="launch-aside"><div class="aside-heading">Market pulse <span class="live-label">LIVE</span></div><div class="pulse-card"><span class="pulse-kicker">NETWORK</span><b>Solana</b><small>PumpData feed</small></div><div class="aside-heading">Scanner <span class="live-label">WHY</span></div><div id="scannerBoard" class="scanner-board"><p class="muted">Waiting for PumpData…</p></div><div class="aside-heading">Quick links</div><button class="aside-action" data-screen="standings">Market standings <span>→</span></button></aside>
   </div>
 </section>
-<section class="screen" id="trendingScreen"><div class="feed-tools"><div><h1>Discover</h1><span>Explore live Solana markets</span></div></div><nav class="section-tabs" data-sort-scope="trending"><button class="active" data-local-sort="Trending">Trending</button><button data-local-sort="New">New</button><button data-local-sort="Movers">Movers</button><button data-local-sort="Most holders">Most holders</button></nav><div class="feed-list" id="trendingRows"></div></section>
+<section class="screen" id="trendingScreen"><div class="feed-tools"><div><h1>Discover</h1><span>Explore live Solana markets</span></div></div><nav class="section-tabs" data-sort-scope="trending"><button class="active" data-local-sort="Trending">Trending</button><button data-local-sort="New">New</button><button data-local-sort="Movers">Movers</button><button data-local-sort="Most holders">Most holders</button></nav><div class="feed-list" id="trendingRows"><div class="empty-note">Loading market activity…</div></div></section>
 <section class="screen" id="perpsScreen"><div class="feed-tools"><div><h1>Perps</h1><span>Perpetual markets</span></div></div><div class="perps-overview"><div class="perps-status" id="perpsStatus">Loading live Jupiter Perps market data…</div><div class="perps-market-grid" id="perpsMarketRows"></div><div class="perps-jlp" id="perpsJlpSummary"></div><p class="perps-source-note">Read-only market information from Jupiter Perpetuals API. No wallet connection, order submission or simulated prices.</p></div></section>
 <section class="screen" id="detailScreen">
   <div class="detail-top"><button class="back" data-screen="coins" aria-label="Back to coins">‹</button><div class="detail-avatar" id="detailAvatar" aria-label="Token image">—</div><div class="detail-name"><b id="detailTitle">Select a coin</b><small id="detailSymbol">Solana</small><button type="button" class="copy-mint" data-copy-mint>Copy mint</button></div><div class="detail-cap"><small>MC</small><b>—</b></div></div>
@@ -47,21 +48,23 @@
   <div id="tradeTape" class="trade-tape" hidden></div>
   <div id="walletFundingEvidence" class="trade-tape" hidden></div>
   <section class="buy-ticket" id="buyTicket">
-    <div class="buy-head"><b>Buy</b><span>Wallet approval required</span></div>
-    <div class="buy-amounts"><button type="button" data-buy-sol="0.05">0.05</button><button type="button" class="active" data-buy-sol="0.1">0.1</button><button type="button" data-buy-sol="0.5">0.5</button></div>
+    <div class="buy-head"><b id="tradeSideLabel">Buy</b><span>Wallet approval required</span></div>
+    <div class="trade-side"><button type="button" class="active" data-trade-side="buy">Buy</button><button type="button" data-trade-side="sell">Sell</button></div>
+    <div class="buy-amounts" id="buyAmounts"><button type="button" data-buy-sol="0.05">0.05</button><button type="button" class="active" data-buy-sol="0.1">0.1</button><button type="button" data-buy-sol="0.5">0.5</button></div>
+    <div class="buy-amounts" id="sellAmounts" hidden><button type="button" data-sell-pct="0.25">25%</button><button type="button" data-sell-pct="0.5">50%</button><button type="button" class="active" data-sell-pct="1">100%</button></div>
     <p id="buyQuote" class="muted">Choose a size and get a quote. Nothing is sent until you approve it in your wallet.</p>
     <button type="button" id="buyConfirm">Get quote</button>
   </section>
   <div class="detail-layout"><nav class="detail-tabs"><button class="active" data-detail-tab="Holders">Holders</button><button data-detail-tab="About">About</button><button data-detail-tab="Intel">Intel</button><button data-detail-tab="Pairs">Pairs</button></nav>
   <section class="detail-content" data-detail-panel="Holders"><div class="empty-note">Open Holders for the free top-account snapshot.</div></section>
   <section class="detail-content" data-detail-panel="About" hidden><div class="empty-note">Token details load from the market row already on screen.</div></section>
-  <section class="detail-content" data-detail-panel="Intel" hidden><div id="coinBrief" class="coin-brief"><div class="empty-note">Intel uses the price, liquidity and trade counts already on this token. It will not invent holders or a social story.</div></div></section>
+  <section class="detail-content" data-detail-panel="Intel" hidden><div id="coinBrief" class="coin-brief"><div class="empty-note">Intel uses the price, liquidity and trade counts already on this token. It will not invent holders or a social story.</div></div><div id="detailCalloutRows" class="callout-feed"></div></section>
   <section class="detail-content" data-detail-panel="Pairs" hidden><div class="empty-note">Pairs load when this tab is open.</div></section>
 </section>
-<section class="screen" id="standingsScreen"><div class="feed-tools"><div><h1>Standings</h1><span>Live Solana market rankings</span></div></div><nav class="section-tabs" data-sort-scope="standings"><button class="active" data-local-sort="Movers">Top movers</button><button data-local-sort="Trending">Top volume</button><button data-local-sort="Most holders">Most holders</button><button data-local-sort="New">New pairs</button></nav><div class="feed-list" id="standingsRows"></div></section>
+<section class="screen" id="standingsScreen"><div class="feed-tools"><div><h1>Standings</h1><span>Live Solana market rankings</span></div></div><nav class="section-tabs" data-sort-scope="standings"><button class="active" data-local-sort="Movers">Top movers</button><button data-local-sort="Trending">Top volume</button><button data-local-sort="Most holders">Most holders</button><button data-local-sort="New">New pairs</button></nav><div class="feed-list" id="standingsRows"><div class="empty-note">Loading movers…</div></div></section>
 </main>
 <nav class="bottom-nav"><button data-screen="coins" class="active" aria-label="Coins"><span class="nav-glyph">◉</span><span>Coins</span></button><button data-screen="trending" aria-label="Discover"><span class="nav-glyph">⌕</span><span>Discover</span></button><button data-screen="standings" aria-label="Standings"><span class="nav-glyph">♜</span><span>Standings</span></button><button data-screen="perps" aria-label="Perps"><span class="nav-glyph">↗</span><span>Perps</span></button></nav>
 </div>
-<script>window.POKOBOT_SHRINE_STREAM_URL=window.POKOBOT_SHRINE_STREAM_URL||"";</script><script src="./pokobot-reference.js?v=156"></script>
+<script>window.POKOBOT_SHRINE_STREAM_URL=window.POKOBOT_SHRINE_STREAM_URL||"";</script><script src="./pokobot-reference.js?v=157"></script>
 </body>
 </html>

@@ -98,3 +98,12 @@ assert.match(js, /images\.pump\.fun\/coin-image\//, 'Coin artwork must be reques
 assert.match(js, /parseToken2022Identity/, 'Missing names must be read from Token-2022 metadata');
 assert.match(js, /SOL vol/, 'Chart volume must be labelled as SOL');
 assert.match(worker, /\/api\/token-meta/, 'Metadata JSON must be proxied for the selected coin');
+assert.ok(js.length > 100000, 'pokobot-reference.js must stay the full client, not an empty file');
+assert.match(js, /function scannerFlags\(/);
+assert.match(js, /function paintScanner\(/);
+assert.match(js, /X narrative unavailable/);
+assert.match(js, /tradeSide==='sell'/);
+assert.match(html, /id="scannerBoard"/);
+assert.match(html, /id="detailCalloutRows"/);
+assert.match(html, /data-trade-side="sell"/);
+assert.match(html, /id="slippageBps"/);
