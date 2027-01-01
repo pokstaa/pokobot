@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#090a0b"><title>POKOBOT — Solana launchpad</title>
-<link rel="preconnect" href="https://pokobot-intel.calebpoko12.workers.dev" crossorigin><link rel="stylesheet" href="./pokobot-reference.css?v=34"><link rel="stylesheet" href="./pokobot-reference-fidelity.css?v=34"><link rel="stylesheet" href="./pokobot-polish.css?v=2">
+<link rel="preconnect" href="https://pokobot-intel.calebpoko12.workers.dev" crossorigin><link rel="stylesheet" href="./pokobot-reference.css?v=34"><link rel="stylesheet" href="./pokobot-reference-fidelity.css?v=34"><link rel="stylesheet" href="./pokobot-polish.css?v=3">
 </head>
 <body>
 <div class="app">
@@ -30,6 +30,8 @@
       <nav class="section-tabs"><button data-feed-tab="Trending">Trending</button><button data-feed-tab="Movers">Movers</button><button class="active" data-feed-tab="New">New</button><button data-feed-tab="Migrated">Migrated</button><button data-feed-tab="Most holders">Most holders</button><button data-feed-tab="Recently launched">Recently launched</button><button data-feed-tab="Watch">Saved</button></nav>
       <div class="feed-tools"><div><h1 id="feedTitle">New pairs</h1><span>Live Solana tokens</span></div><div class="feed-controls"><button class="feed-control" type="button" data-sol-filter>◎ SOL</button><button class="feed-control" type="button" data-feed-settings aria-label="Feed settings">☷</button></div></div>
       <input id="coinSearch" class="coin-search" type="search" placeholder="Search name, ticker or mint" enterkeyhint="search" autocomplete="off">
+      <div id="scannerStrip" class="scanner-strip" hidden></div>
+      <div id="recentCoins" class="recent-row" hidden></div>
       <div class="feed-list" id="coinRows"><div class="empty-note">Loading Pump.fun pairs…</div></div>
     </section>
     <aside class="launch-aside"><div class="aside-heading">Market pulse <span class="live-label">LIVE</span></div><div class="pulse-card"><span class="pulse-kicker">NETWORK</span><b>Solana</b><small>PumpData feed</small></div><div class="aside-heading">Scanner <span class="live-label">WHY</span></div><div id="scannerBoard" class="scanner-board"><p class="muted">Waiting for PumpData…</p></div><div class="aside-heading">Quick links</div><button class="aside-action" data-screen="standings">Market standings <span>→</span></button></aside>
@@ -38,23 +40,24 @@
 <section class="screen" id="trendingScreen"><div class="feed-tools"><div><h1>Discover</h1><span>Explore live Solana markets</span></div></div><nav class="section-tabs" data-sort-scope="trending"><button class="active" data-local-sort="Trending">Trending</button><button data-local-sort="New">New</button><button data-local-sort="Movers">Movers</button><button data-local-sort="Most holders">Most holders</button></nav><div class="feed-list" id="trendingRows"><div class="empty-note">Loading market activity…</div></div></section>
 <section class="screen" id="perpsScreen"><div class="feed-tools"><div><h1>Perps</h1><span>Perpetual markets</span></div></div><div class="perps-overview"><div class="perps-status" id="perpsStatus">Loading live Jupiter Perps market data…</div><div class="perps-market-grid" id="perpsMarketRows"></div><div class="perps-jlp" id="perpsJlpSummary"></div><p class="perps-source-note">Read-only market information from Jupiter Perpetuals API. No wallet connection, order submission or simulated prices.</p></div></section>
 <section class="screen" id="detailScreen">
-  <div class="detail-top"><button class="back" data-screen="coins" aria-label="Back to coins">‹</button><div class="detail-avatar" id="detailAvatar" aria-label="Token image">—</div><div class="detail-name"><b id="detailTitle">Select a coin</b><small id="detailSymbol">Solana</small><button type="button" class="copy-mint" data-copy-mint>Copy mint</button></div><div class="detail-cap"><small>MC</small><b>—</b></div></div>
+  <div class="detail-top"><button class="back" data-screen="coins" aria-label="Back to coins">‹</button><div class="detail-avatar" id="detailAvatar" aria-label="Token image">—</div><div class="detail-name"><b id="detailTitle">Select a coin</b><small id="detailSymbol">Solana</small><span class="detail-links"><button type="button" class="copy-mint" data-copy-mint>Copy mint</button><a id="pumpLink" href="https://pump.fun" target="_blank" rel="noopener noreferrer">Pump.fun</a><a id="solscanLink" href="https://solscan.io" target="_blank" rel="noopener noreferrer">Solscan</a></span></div><div class="detail-cap"><small>MC</small><b>—</b></div></div>
   <p id="detailMeta" class="detail-meta" hidden></p>
   <div class="token-chart"><div class="chart-placeholder"></div><div class="chart-tools"><button type="button" data-chart-zoom="in" aria-label="Zoom in">+</button><button type="button" data-chart-zoom="out" aria-label="Zoom out">−</button><button type="button" data-chart-latest hidden>Latest</button><button type="button" data-chart-settings aria-label="Chart settings">Settings</button></div><div class="chart-settings" id="chartSettings" hidden><button type="button" class="active" data-chart-mode="mc">Market cap</button><button type="button" data-chart-mode="price">Price</button><button type="button" class="active" data-chart-style="candles">Candles</button><button type="button" data-chart-style="line">Line</button></div><div class="range token-range"><button data-range="1s">1s</button><button data-range="1m">1m</button><button data-range="5m">5m</button><button data-range="15m">15m</button><button data-range="30m">30m</button><button class="active" data-range="1h">1h</button><button data-range="1d">1d</button></div><p id="chartFacts" class="chart-facts"></p></div>
   <p id="chartRisk" class="chart-risk" hidden></p>
-  <div id="coinResearch"></div>
-  <section id="tradeBot" class="trade-bot wait" hidden><div class="trade-bot-head"><span>Jarvis</span><b id="tradeBotCall">Checking</b></div><p id="tradeBotText">Jarvis is reading verified market, holder and authority evidence. It will not trade without your wallet approval.</p><p id="tradeBotChart" class="trade-bot-chart">Waiting for candles.</p><p id="tradeBotTweet" class="trade-bot-tweet">No tweet read yet.</p><div class="trade-bot-actions"><button type="button" data-bot-scan>Deep scan</button><button type="button" data-bot-arm>Arm exit</button><button type="button" data-bot-explain>Explain</button></div></section>
-  <div id="detailStatsData" class="token-tape"></div>
-  <div id="tradeTape" class="trade-tape" hidden></div>
-  <div id="walletFundingEvidence" class="trade-tape" hidden></div>
   <section class="buy-ticket" id="buyTicket">
     <div class="buy-head"><b id="tradeSideLabel">Buy</b><span>Wallet approval required</span></div>
     <div class="trade-side"><button type="button" class="active" data-trade-side="buy">Buy</button><button type="button" data-trade-side="sell">Sell</button></div>
+    <div class="slip-row" id="slipPresets"><button type="button" class="active" data-slip="100">1% slip</button><button type="button" data-slip="300">3% slip</button><button type="button" data-slip="500">5% slip</button></div>
     <div class="buy-amounts" id="buyAmounts"><button type="button" data-buy-sol="0.05">0.05</button><button type="button" class="active" data-buy-sol="0.1">0.1</button><button type="button" data-buy-sol="0.5">0.5</button></div>
     <div class="buy-amounts" id="sellAmounts" hidden><button type="button" data-sell-pct="0.25">25%</button><button type="button" data-sell-pct="0.5">50%</button><button type="button" class="active" data-sell-pct="1">100%</button></div>
     <p id="buyQuote" class="muted">Choose a size and get a quote. Nothing is sent until you approve it in your wallet.</p>
     <button type="button" id="buyConfirm">Get quote</button>
   </section>
+  <div id="coinResearch"></div>
+  <section id="tradeBot" class="trade-bot wait" hidden><div class="trade-bot-head"><span>Jarvis</span><b id="tradeBotCall">Checking</b></div><p id="tradeBotText">Jarvis is reading verified market, holder and authority evidence. It will not trade without your wallet approval.</p><p id="tradeBotChart" class="trade-bot-chart">Waiting for candles.</p><p id="tradeBotTweet" class="trade-bot-tweet">No tweet read yet.</p><div class="trade-bot-actions"><button type="button" data-bot-scan>Deep scan</button><button type="button" data-bot-arm>Arm exit</button><button type="button" data-bot-explain>Explain</button></div></section>
+  <div id="detailStatsData" class="token-tape"></div>
+  <div id="tradeTape" class="trade-tape" hidden></div>
+  <div id="walletFundingEvidence" class="trade-tape" hidden></div>
   <div class="detail-layout"><nav class="detail-tabs"><button class="active" data-detail-tab="Holders">Holders</button><button data-detail-tab="About">About</button><button data-detail-tab="Intel">Intel</button><button data-detail-tab="Pairs">Pairs</button></nav>
   <section class="detail-content" data-detail-panel="Holders"><div class="empty-note">Open Holders for the free top-account snapshot.</div></section>
   <section class="detail-content" data-detail-panel="About" hidden><div class="empty-note">Token details load from the market row already on screen.</div></section>
@@ -65,6 +68,6 @@
 </main>
 <nav class="bottom-nav"><button data-screen="coins" class="active" aria-label="Coins"><span class="nav-glyph">◉</span><span>Coins</span></button><button data-screen="trending" aria-label="Discover"><span class="nav-glyph">⌕</span><span>Discover</span></button><button data-screen="standings" aria-label="Standings"><span class="nav-glyph">♜</span><span>Standings</span></button><button data-screen="perps" aria-label="Perps"><span class="nav-glyph">↗</span><span>Perps</span></button></nav>
 </div>
-<script>window.POKOBOT_SHRINE_STREAM_URL=window.POKOBOT_SHRINE_STREAM_URL||"";</script><script src="./pokobot-reference.js?v=158"></script>
+<script>window.POKOBOT_SHRINE_STREAM_URL=window.POKOBOT_SHRINE_STREAM_URL||"";</script><script src="./pokobot-reference.js?v=159"></script>
 </body>
 </html>

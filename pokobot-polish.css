@@ -50,3 +50,18 @@ body{background:#070808}
 @media(min-width:901px){
   .launch-aside{min-width:0}
 }
+
+.scanner-strip{display:none}
+.recent-row{display:flex;gap:6px;overflow-x:auto;padding:0 0 10px}
+.recent-chip{height:28px;padding:0 10px;border-radius:999px;border:1px solid #243028;background:#121614;color:#d7efe0;font-size:11px;font-weight:800;white-space:nowrap}
+.detail-links{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:4px}
+.detail-links a,.copy-mint{color:#8cf6a8;font-size:11px;font-weight:800;text-decoration:none;background:transparent}
+.slip-row{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 0 8px}
+.slip-row button{height:28px;border-radius:8px;background:#1c1e21;color:#c8cacf;font-size:11px;font-weight:800}
+.slip-row button.active{background:#163224;color:#8cf6a8}
+@media(max-width:900px){
+  .scanner-strip{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px}
+  .scanner-strip[hidden]{display:none}
+  .scanner-strip .scan-card{min-width:200px;flex:0 0 auto}
+  .buy-ticket{margin-top:8px}
+}
