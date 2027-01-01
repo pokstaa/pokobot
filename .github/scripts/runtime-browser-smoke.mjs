@@ -188,6 +188,7 @@ try {
   if(!/MATCHED COHORT|SMALL COHORT|NEEDS MORE LIVE METRICS|NO MATCHING SAMPLES/i.test(researchCohortText))throw new Error("Historical research cohort did not resolve to a recognised state: "+researchCohortText);
   console.log("Historical research cohort lookup rendered:",JSON.stringify(researchCohortText.slice(0,500)));
   const browserCursorProbe=await page.evaluate(async({mint,program,cursor})=>{
+    if(typeof cursor!=="string"||!cursor)return {skipped:true,reason:"holder page has no continuation cursor"};
     const url=new URL("https://pokobot-intel.calebpoko12.workers.dev/api/holders-v2/"+encodeURIComponent(cursor));
     url.searchParams.set("token_address",mint);url.searchParams.set("mode","page");url.searchParams.set("program",String(program));url.searchParams.set("page","browser-probe");
     const response=await fetch(url.toString(),{cache:"no-store",signal:AbortSignal.timeout(15000)});
@@ -204,8 +205,9 @@ try {
   });
   const holderRows=await page.locator('[data-detail-panel="Holders"] .holder-list li').count();
   const expectedFullWallets=expectedOwnerSet.size,firstPageWallets=new Set(holderPageBody.holders.map(holder=>holder.owner)).size,holderCountDelta=Math.abs(holderRows-expectedFullWallets),liveDriftTolerance=5;
-  if(holderRows<=firstPageWallets||holderCountDelta>liveDriftTolerance)throw new Error("Complete holder UI row count did not match the multi-page live RPC owner set: "+JSON.stringify({holderRows,firstPageWallets,expectedFullWallets,holderCountDelta,liveDriftTolerance,tokenAccounts:expectedTokenAccountSet.size}));
-  console.log("Live complete holder list rendered:",JSON.stringify({mint:chartMint,rows:holderRows,firstPageWallets,expectedFullWallets,liveDriftTolerance,tokenAccounts:expectedTokenAccountSet.size,source:"Solana RPC · paginated"}));
+  const zeroHolderSet=expectedFullWallets===0&&firstPageWallets===0&&expectedTokenAccountSet.size===0&&Number(holderPageBody.account_count)===0;
+  if(zeroHolderSet ? holderRows!==0 : (holderRows<=firstPageWallets||holderCountDelta>liveDriftTolerance))throw new Error("Complete holder UI row count did not match the multi-page live RPC owner set: "+JSON.stringify({holderRows,firstPageWallets,expectedFullWallets,holderCountDelta,liveDriftTolerance,tokenAccounts:expectedTokenAccountSet.size,zeroHolderSet}));
+  console.log("Live complete holder list rendered:",JSON.stringify({mint:chartMint,rows:holderRows,firstPageWallets,expectedFullWallets,liveDriftTolerance,tokenAccounts:expectedTokenAccountSet.size,zeroHolderSet,source:"Solana RPC · paginated"}));
   const oneHourRequest = page.waitForRequest(request => request.url().includes("/candles") && request.url().includes("res=1h") && request.url().includes(encodeURIComponent(chartMint)), {timeout:10000});
   await page.locator('[data-range="1h"]').click();
   await oneHourRequest;
