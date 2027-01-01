@@ -65,3 +65,12 @@ body{background:#070808}
   .scanner-strip .scan-card{min-width:200px;flex:0 0 auto}
   .buy-ticket{margin-top:8px}
 }
+
+.wallet-open{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}
+.wallet-open[hidden]{display:none}
+.wallet-open a{display:grid;place-items:center;height:36px;border-radius:8px;background:#24184a;color:#efe9ff;font-size:11px;font-weight:800;text-decoration:none}
+.wallet-open a:first-child{background:#8cf6a8;color:#08110b}
+.x-card{display:grid;grid-template-columns:40px minmax(0,1fr);column-gap:8px;align-items:center}
+.x-avatar{width:40px;height:40px;border-radius:50%;object-fit:cover;grid-row:1 / span 3}
+.x-card .callout-post-head,.x-card p,.x-card small,.x-card a{grid-column:2}
+.x-card p{grid-column:1 / -1}
