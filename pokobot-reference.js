@@ -76,7 +76,7 @@ function normalizePumpData(row){
   holdersReported:optional(row.holder_count,row.holders_count,row.holders),
   top10Pct:optional(row.top10_holders_pct,row.top_10_holders_pct,row.top10_pct,row.top10_holders_percent),
   snipersPct:optional(row.snipers_holdings_pct,row.snipers_pct,row.sniper_pct,row.sniper_holdings_pct),
-  devPct:optional(row.dev_holdings_pct,row.developer_holdings_pct,row.dev_pct),
+  devPct:(()=>{const pct=optional(row.dev_holdings_pct,row.developer_holdings_pct,row.dev_pct);if(pct!=null)return pct>0&&pct<=1?pct*100:pct;const share=optional(row.dev_bought_share);return share==null?null:(share>=0&&share<=1?share*100:share)})(),
   bundlerPct:optional(row.bundlers_holdings_pct,row.bundlers_pct,row.bundler_pct,row.bundle_supply_pct),
   earlyConcentrationShare:optional(row.early_concentration_share),dustShare:optional(row.dust_share),
   graduated:row.graduated===true,fdv:n(row.fdv_usd,row.fdv),
@@ -112,10 +112,11 @@ async function loadPumpData(){
   if(fetchLaunches)lastPumpLaunchAt=Date.now();
   const fetchTrending=Date.now()-lastPumpTrendAt>=120000;
   if(fetchTrending)lastPumpTrendAt=Date.now();
-  const [launchResult,trendResult,eventResult]=await Promise.allSettled([
+  const [launchResult,trendResult,eventResult,createCatchup]=await Promise.allSettled([
    fetchLaunches?get(INTEL_API_BASE+'/api/free/pumpdata/launches?t='+launchCursor,10000):Promise.resolve(null),
    fetchTrending?get(INTEL_API_BASE+'/api/free/pumpdata/trending?window=6h',10000):Promise.resolve(null),
-   get(INTEL_API_BASE+'/api/free/pumpdata/events?since='+eventCursor+'&kinds=create,graduation,migration,dev_sell',10000)
+   get(INTEL_API_BASE+'/api/free/pumpdata/events?since='+eventCursor+'&kinds=create,graduation,migration,dev_sell',10000),
+   (async()=>{let since=Math.floor(Date.now()/1000)-25*60,rows=[];for(let page=0;page<3;page++){let payload=null;try{payload=await get(INTEL_API_BASE+'/api/free/pumpdata/events?since='+since+'&kinds=create',10000)}catch{break}const data=payload?.ok?payload.data:null,events=Array.isArray(data?.events)?data.events:[];rows=rows.concat(events);const next=Number(data?.next_since);if(!data?.more||!next||next<=since)break;since=next}return rows})()
   ]);
   const launchPayload=launchResult.status==='fulfilled'&&launchResult.value?.ok?launchResult.value.data:null;
   const trendPayload=trendResult.status==='fulfilled'&&trendResult.value?.ok?trendResult.value.data:null;if(Number(trendPayload?.sol_usd)>0)solUsd=Number(trendPayload.sol_usd);
@@ -124,7 +125,8 @@ async function loadPumpData(){
   if(eventPayload?.next_since)savePumpCursor(PUMPDATA_EVENT_CURSOR_KEY,eventPayload.next_since);
   const launches=pumpDataRows(launchPayload),trends=pumpDataRows(trendPayload),eventRows=pumpDataRows(eventPayload);
   const launchRecords=withoutMayhem(launches.map(normalizePumpData));
-  const createEvents=withoutMayhem(eventRows.filter(row=>String(row.kind||row.type||row.event||'').toLowerCase()==='create').map(normalizePumpData));
+  const caught=createCatchup.status==='fulfilled'&&Array.isArray(createCatchup.value)?createCatchup.value:[];
+  const createEvents=withoutMayhem([...eventRows.filter(row=>String(row.kind||row.type||row.event||'').toLowerCase()==='create'),...caught].map(normalizePumpData));
   const freshLaunchRecords=[...launchRecords,...createEvents].filter(Boolean);
   const freshTrends=withoutMayhem(trends.map(normalizePumpData));
   const freshMigrations=withoutMayhem(eventRows.filter(row=>/migration|migrate/i.test(String(row.kind||row.type||row.event||''))).map(row=>normalizePumpDataMigration({...row,migrated:true})));
@@ -288,7 +290,7 @@ function rowCall(c){const claims=typeof caseClaims==='function'?caseClaims(c):[]
  const social=(c.socials||[]).slice(0,1).map(s=>{const url=safeExternalUrl(s.url||s.href||s.link);return url?'<a class="coin-social" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer" aria-label="'+(s.type==='twitter'?'X':'Site')+'">'+(s.type==='twitter'?'𝕏':'◎')+'</a>':''}).join('');
  const scanned=Number(c.holders)>0?Number(c.holders):0,reported=Number(c.holdersReported)>0?Number(c.holdersReported):0;
  const holderBit=scanned?(c.holdersComplete===true?count(scanned):'~'+count(scanned))+' holders':(reported?count(reported)+' holders':'');
- const bits=[c.symbol?esc(c.symbol):'',age&&age!=='—'?esc(age):'',holderBit?esc(holderBit):''].filter(Boolean);
+ const bits=[c.symbol?esc(c.symbol):'',age&&age!=='—'?('<em>'+esc(age)+'</em>'):'',holderBit?esc(holderBit):''].filter(Boolean);
  const why=(typeof scannerFlags==='function'?(scannerFlags(c)[0]||{}).why:'')||'';
  const star='<span class="star'+(watch.has(c.mint)?' on':'')+'" data-watch="'+esc(c.mint)+'" role="button" aria-label="Save coin">'+(watch.has(c.mint)?'★':'☆')+'</span>';
  const move=mode==='Movers'&&pctMove!=null?'<b class="coin-move '+(pctMove>=0?'positive':'negative')+'">'+pct(pctMove)+'</b>':mode==='Movers'&&flowMove!=null?'<b class="coin-move '+(flowMove>=0?'positive':'negative')+'">'+flowMove.toFixed(2)+' SOL</b>':'';
