@@ -91,6 +91,11 @@ body{background:#070808}
 .chain-flags li,.chain-kols li{margin:0 0 4px}
 .chain-flags li.risk{color:#ffb020}
 .chain-flags li.clear{color:#7dffa1}
+.row-call{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:999px;font-style:normal;font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;vertical-align:1px}
+.row-call.risk{color:#041208;background:#ffb020}
+.row-call.clear{color:#041208;background:#7dffa1}
+.row-call.open{color:#c8c8c8;background:#1a1d1a}
+
 
 
 .trade-risk{margin:6px 0 8px;color:#ffb020;font-size:12px;line-height:1.35}
