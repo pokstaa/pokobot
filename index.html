@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#090a0b"><title>POKOBOT — Solana launchpad</title>
-<link rel="preconnect" href="https://pokobot-intel.calebpoko12.workers.dev" crossorigin><link rel="stylesheet" href="./pokobot-reference.css?v=34"><link rel="stylesheet" href="./pokobot-reference-fidelity.css?v=34"><link rel="stylesheet" href="./pokobot-polish.css?v=5">
+<link rel="preconnect" href="https://pokobot-intel.calebpoko12.workers.dev" crossorigin><link rel="stylesheet" href="./pokobot-reference.css?v=34"><link rel="stylesheet" href="./pokobot-reference-fidelity.css?v=34"><link rel="stylesheet" href="./pokobot-polish.css?v=6">
 </head>
 <body>
 <div class="app">
@@ -60,6 +60,12 @@
     <button type="button" id="buyConfirm">Get quote</button>
   </section>
   <div id="coinResearch"></div>
+  <section id="coinCase" class="coin-case" hidden>
+    <div class="case-head"><span>Case</span><b id="caseCall">Open a coin</b></div>
+    <div id="caseLenses"></div>
+    <div id="caseThread" class="case-thread"></div>
+    <form id="caseAsk" class="case-ask"><input id="caseInput" placeholder="Ask, or paste a mint" autocomplete="off" enterkeyhint="send"><button type="submit">Ask</button></form>
+  </section>
   <section id="tradeBot" class="trade-bot wait" hidden><div class="trade-bot-head"><span>Jarvis</span><b id="tradeBotCall">Checking</b></div><p id="tradeBotText">Jarvis is reading verified market, holder and authority evidence. It will not trade without your wallet approval.</p><p id="tradeBotChart" class="trade-bot-chart">Waiting for candles.</p><p id="tradeBotTweet" class="trade-bot-tweet">No tweet read yet.</p><div class="trade-bot-actions"><button type="button" data-bot-scan>Deep scan</button><button type="button" data-bot-arm>Arm exit</button><button type="button" data-bot-explain>Explain</button></div></section>
   <div id="detailStatsData" class="token-tape"></div>
   <div id="tradeTape" class="trade-tape" hidden></div>
@@ -74,6 +80,6 @@
 </main>
 <nav class="bottom-nav"><button data-screen="coins" class="active" aria-label="Coins"><span class="nav-glyph">◉</span><span>Coins</span></button><button data-screen="trending" aria-label="Discover"><span class="nav-glyph">⌕</span><span>Discover</span></button><button data-screen="standings" aria-label="Standings"><span class="nav-glyph">♜</span><span>Standings</span></button><button data-screen="perps" aria-label="Perps"><span class="nav-glyph">↗</span><span>Perps</span></button></nav>
 </div>
-<script>window.POKOBOT_SHRINE_STREAM_URL=window.POKOBOT_SHRINE_STREAM_URL||"";</script><script src="./pokobot-reference.js?v=161"></script>
+<script>window.POKOBOT_SHRINE_STREAM_URL=window.POKOBOT_SHRINE_STREAM_URL||"";</script><script src="./pokobot-reference.js?v=162"></script>
 </body>
 </html>

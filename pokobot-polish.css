@@ -66,7 +66,24 @@ body{background:#070808}
   .buy-ticket{margin-top:8px}
 }
 
-.wallet-hold{margin:6px 0;color:#b7d2c0;font-size:12px;line-height:1.35}
+.coin-case{margin:12px 0;padding:12px;border:1px solid #1c3a28;border-radius:14px;background:#07110c}
+.case-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px}
+.case-head span{color:#7dffa1;font-size:12px;letter-spacing:.04em;text-transform:uppercase}
+.case-head b{font-size:14px}
+.case-lens{display:grid;grid-template-columns:1fr auto;gap:2px 8px;margin:0 0 8px;font-size:12px}
+.case-lens b{font-weight:600}
+.case-lens small{grid-column:1/-1;color:#b7d2c0}
+.case-lens.clear span{color:#7dffa1}
+.case-lens.risk span{color:#ffb020}
+.case-lens.unproven span{color:#8d8d8d}
+.case-thread{display:flex;flex-direction:column;gap:6px;max-height:180px;overflow:auto;margin:8px 0}
+.case-line{margin:0;font-size:13px;line-height:1.35}
+.case-line.you{color:#e8fff0}
+.case-line.case{color:#b7d2c0}
+.case-ask{display:flex;gap:6px}
+.case-ask input{flex:1;min-width:0;background:#050a07;color:#e8fff0;border:1px solid #1c3a28;border-radius:999px;padding:8px 12px;font:inherit}
+.case-ask button{border:0;border-radius:999px;background:#7dffa1;color:#041208;font-weight:700;padding:0 14px}
+
 .trade-risk{margin:6px 0 8px;color:#ffb020;font-size:12px;line-height:1.35}
 
 .wallet-open[hidden]{display:none}
